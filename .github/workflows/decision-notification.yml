@@ -1201,6 +1201,49 @@ jobs:
             fi
           done
 
+      - name: Persist direct Formal Decision Dashboard projection
+        # Keep the canonical-event hard gate unchanged. This is a read-only
+        # Dashboard projection for a direct completion carrying frozen body only.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true' && steps.formal_completion_event.outputs.review_event_path == '' }}
+        shell: bash
+        env:
+          COMPLETION_PATH: ${{ inputs.scheduled_review_completion_path }}
+        run: |
+          set -euo pipefail
+          case "$COMPLETION_PATH" in
+            requests/live_snapshot/*) ;;
+            *) COMPLETION_PATH="requests/live_snapshot/$COMPLETION_PATH" ;;
+          esac
+          dashboard_backup="/tmp/formal-direct-dashboard.md"
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.sync_formal_files import sync_dashboard_projection
+          result = sync_dashboard_projection(Path("."))
+          if not isinstance(result, dict) or result.get("error") or result.get("status") in {"ERROR", "FAIL", "FAILED"}:
+              raise SystemExit(f"Dashboard projection failed: {result}")
+          print(result)
+          PY
+          cp -- ETF当前状态_DASHBOARD.md "$dashboard_backup"
+          git config user.name "ETF notification bot"
+          git config user.email "etf-notification-bot@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git reset --hard origin/main
+            cp -- "$dashboard_backup" ETF当前状态_DASHBOARD.md
+            git add -- ETF当前状态_DASHBOARD.md
+            if git diff --cached --quiet; then
+              echo "Direct Formal Decision Dashboard projection already present in current main."
+              break
+            fi
+            git commit -m "state: persist direct Formal Decision Dashboard projection"
+            if git push origin HEAD:main; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Direct Formal Decision Dashboard projection persistence exhausted latest-main retries." >&2
+              exit 1
+            fi
+          done
       - name: Gate Trade Review push compensation
         id: trade_review_compensation
         if: ${{ github.event_name == 'push' && steps.push_kind.outputs.trade_review_recovery_candidate == 'true' }}
