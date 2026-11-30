@@ -233,7 +233,8 @@ jobs:
                 # primary handoff; push remains persistence/audit only.
                 echo "scheduled_review_completion=false" >> "$GITHUB_OUTPUT"
                 echo "scheduled_review_completion_path=" >> "$GITHUB_OUTPUT"
-                ;;             *)
+                ;;
+             *)
                 echo "Unknown completion contract in $completion_path; fail closed." >&2
                 exit 1
                 ;;
