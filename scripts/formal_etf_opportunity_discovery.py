@@ -935,11 +935,11 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
     }
 
 
-def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_history_end_date: str, management_review: dict[str, Any] | None = None) -> dict[str, Any] | None:
+def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_history_end_date: str, management_review: dict[str, Any] | None = None, review_only: bool = False) -> dict[str, Any] | None:
     completed = [x for x in history if str(x.get("date") or "") <= required_history_end_date]
     info_classes = list(row.get("_discovery_information_classes") or [])
     if len(completed) < MIN_HISTORY:
-        if len(completed) < SHORT_HISTORY_MIN or not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER"}:
+        if not review_only and (len(completed) < SHORT_HISTORY_MIN or not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER"}):
             return None
         avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
         return {
@@ -965,11 +965,36 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "comparison_basis": ["当前相对结构", "有限历史", "成交与可执行性", "风险收益", "资本效率"],
             "decision_boundary": "短历史仅授予本节点Observation资格完整评估；不得替代正式行情、Observation ADMIT或MASTER，不产生Trial/Confirm、金额或交易动作。",
             "management_review": management_review or {},
+            "_holding_review_only": review_only,
         }
     current_states = classify_states(completed)
     admission_basis = _formal_admission_basis(row, completed, info_classes, current_states)
-    if admission_basis is None:
+    if admission_basis is None and not review_only:
         return None
+    if admission_basis is None and review_only:
+        avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
+        return {
+            "code": row["code"], "name": row["name"], "display_name": f'{row["name"]}（{row["code"]}）',
+            "category": "HOLDING_EVIDENCE_REVIEW", "eligibility": "HOLDING_REVIEW_ONLY",
+            "object_role": "HOLDING", "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+            "data_availability": "CONFIRMED", "sell_conclusion": "NO_SELL_CONCLUSION",
+            "information_classes": info_classes, "entered_states": [], "surfaced_states": current_states,
+            "discovery_spot": {k: row.get(k) for k in (
+                "price", "change_pct", "amount", "amplitude_pct", "turnover_pct", "volume_ratio",
+                "high", "low", "open", "prev_close", "return_60d_pct", "return_ytd_pct", "provider_timestamp"
+            )},
+            "historical_context": {
+                "status": "READY", "as_of": completed[-1]["date"] if completed else None,
+                "sample_count": len(completed), "avg_amount_20": round(avg_amount, 2),
+                "volume_amount_trend": _volume_amount_trend(completed),
+            },
+            "admission_basis": {"status": "NOT_ADMITTED", "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"},
+            "comparison_basis": ["历史趋势/状态变化", "当前相对结构", "成交与可执行性", "风险收益", "资本效率"],
+            "management_review": management_review or {},
+            "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+            "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+            "_holding_review_only": True,
+        }
     previous_states = _state_names(completed[:-1]) if len(completed) > MIN_HISTORY else set()
     entered = sorted({x["state"] for x in current_states} - previous_states)
     avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
@@ -1126,6 +1151,10 @@ def discover_formal_candidates(
     held_codes = {str(x) for x in (held_codes or set())}
     broad_median = _broad_return_median(broad)
     prefiltered = _bounded_prefilter(broad, held_codes, market_date)
+    broad_by_code_for_holdings = {str(item.get("code") or ""): item for item in broad if str(item.get("code") or "")}
+    held_rows = [broad_by_code_for_holdings[code] for code in sorted(held_codes) if code in broad_by_code_for_holdings]
+    held_row_codes = {str(item.get("code") or "") for item in held_rows}
+    prefiltered = held_rows + [item for item in prefiltered if str(item.get("code") or "") not in held_row_codes]
     if probe_held_only:
         # Read-only validation mode: force every held ETF available in the
         # broad universe into the existing history-validation path. This does
@@ -1147,9 +1176,10 @@ def discover_formal_candidates(
             tagged["_broad_return_median_pct"] = broad_median
             prefiltered.append(tagged)
     prefilter_elapsed = round(time.monotonic() - prefilter_started, 3)
-    history_success_budget = len(prefiltered) if probe_held_only else MAX_HISTORY_SUCCESS_BUDGET
+    history_success_budget = len(prefiltered) if probe_held_only else max(MAX_HISTORY_SUCCESS_BUDGET, len(held_rows))
     max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
     candidates = []
+    holding_evidence_by_code: dict[str, dict[str, Any]] = {}
     failures = []
     node_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
     snapshot_dirty = False
@@ -1227,7 +1257,11 @@ def discover_formal_candidates(
                 node_history[code] = history
                 snapshot_dirty = True
             history_succeeded += 1
-            item = _candidate(row, history, required_history_end_date, _management_review_contract(code, managed_codes, held_codes))
+            item = _candidate(
+                row, history, required_history_end_date,
+                _management_review_contract(code, managed_codes, held_codes),
+                review_only=code in held_codes,
+            )
             if item:
                 item["history_source"] = history_source
                 item_code = str(item.get("code") or "")
@@ -1237,7 +1271,10 @@ def discover_formal_candidates(
                     if item_code in managed_codes
                     else "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT"
                 )
-                candidates.append(item)
+                if item.get("_holding_review_only"):
+                    holding_evidence_by_code[item_code] = item
+                else:
+                    candidates.append(item)
     if history_by_code is None and snapshot_dirty:
         persist_discovery_history_snapshot(root, market_date, node_history)
     elapsed = round(time.monotonic() - started, 3)
@@ -1263,12 +1300,16 @@ def discover_formal_candidates(
     holding_reviews = []
     for code in sorted(held_codes):
         admitted = admitted_holding_reviews.get(code)
+        evidence_only = holding_evidence_by_code.get(code)
         if admitted:
             review = dict(admitted)
             review["object_role"] = "HOLDING"
             review["evaluation_status"] = "DISCOVERY_ADMITTED"
             review["sell_conclusion"] = "NO_SELL_CONCLUSION"
             review["holding_review_rule"] = "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
+        elif evidence_only:
+            review = dict(evidence_only)
+            review.pop("_holding_review_only", None)
         else:
             source_row = broad_by_code.get(code) or {}
             review = {
