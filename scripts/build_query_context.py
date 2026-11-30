@@ -2174,7 +2174,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
                 "producer_required": True,
                 "consumption_boundary": "QUERY_CONTEXT_CONSUMER_ONLY",
             }
-        discovered_codes = [str(x.get("code") or "") for x in (formal_discovery_candidates(discovery) or []) if x.get("code")]
+        discovered_codes = [str(x.get("code") or "") for x in (formal_discovery_candidates(formal_discovery) or []) if x.get("code")]
         existing_quote_symbols = {
             str(x.get("symbol") or x.get("code") or "").upper().replace(".SH", "").replace(".SZ", "")
             for x in (market_quote.get("quotes") or []) if isinstance(x, dict)
@@ -2226,7 +2226,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
         if int(position.get("quantity") or 0) > 0 and code not in seen_system_codes:
             system_objects.append({"object_code": code, "object_name": position.get("name") or code, "source_type": "SYSTEM_MONITORED"})
             seen_system_codes.add(code)
-    for item in formal_discovery_candidates(discovery) or []:
+    for item in formal_discovery_candidates(formal_discovery) or []:
         code = str(item.get("code") or "").upper()
         if code and code not in seen_system_codes:
             system_objects.append({"object_code": code, "object_name": item.get("name") or code, "source_type": "NODE_LOCAL_OBSERVATION_EVALUATION"})
@@ -2361,7 +2361,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
         "interactive_decision_freshness": market_quote.get("decision_freshness", {}),
         "trading_day_status": trading_day_status, "user_visible_time_anchor": user_visible_time_anchor, "runtime_health": runtime_health,
         "system_consistency_status": consistency.get("status", "MISSING"), "system_consistency_hard_errors": consistency.get("hard_error_count", None),
-        "etf_universe_count": len(etf_universe.get("objects") or []), "etf_universe_identity": universe_identity, "formal_discovery_candidate_count": len(formal_discovery_candidates(discovery) or []), "overseas_context_status": overseas_context.get("quality_status", "MISSING"),
+        "etf_universe_count": len(etf_universe.get("objects") or []), "etf_universe_identity": universe_identity, "formal_discovery_candidate_count": len(formal_discovery_candidates(formal_discovery) or []), "overseas_context_status": overseas_context.get("quality_status", "MISSING"),
         "overseas_generated_at_beijing": overseas_context.get("generated_at_beijing", ""),
         "hyperliquid_provenance": hyperliquid_provenance,
         "us_extended_hours_status": us_extended.get("quality_status", "MISSING"), "us_extended_hours_generated_at_beijing": us_extended.get("generated_at_beijing", ""),
@@ -2435,5 +2435,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
 
