@@ -1068,6 +1068,7 @@ def discover_formal_candidates(
     history_by_code: dict[str, list[dict[str, Any]]] | None = None,
     external_driver_context: dict[str, Any] | None = None,
     verified_spot_rows: list[dict[str, Any]] | None = None,
+    probe_held_only: bool = False,
 ) -> dict[str, Any]:
     generated_dt = datetime.now(BEIJING)
     generated = generated_dt.isoformat(timespec="seconds")
@@ -1124,8 +1125,29 @@ def discover_formal_candidates(
     prefilter_started = time.monotonic()
     held_codes = {str(x) for x in (held_codes or set())}
     prefiltered = _bounded_prefilter(broad, held_codes, market_date)
+    if probe_held_only:
+        # Read-only validation mode: force every held ETF available in the
+        # broad universe into the existing history-validation path. This does
+        # not alter the production candidate queue or persist any state.
+        broad_by_code_for_probe = {
+            str(item.get("code") or ""): item
+            for item in broad
+            if str(item.get("code") or "")
+        }
+        held_probe_rows = [
+            broad_by_code_for_probe[code]
+            for code in sorted(held_codes)
+            if code in broad_by_code_for_probe
+        ]
+        prefiltered = []
+        for item in held_probe_rows:
+            tagged = dict(item)
+            tagged["_discovery_information_classes"] = _information_classes(item, broad_median)
+            tagged["_broad_return_median_pct"] = broad_median
+            prefiltered.append(tagged)
     prefilter_elapsed = round(time.monotonic() - prefilter_started, 3)
-    max_history_attempts = min(len(prefiltered), MAX_HISTORY_SUCCESS_BUDGET * MAX_HISTORY_ATTEMPT_MULTIPLIER)
+    history_success_budget = len(prefiltered) if probe_held_only else MAX_HISTORY_SUCCESS_BUDGET
+    max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
     candidates = []
     failures = []
     node_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
@@ -1161,8 +1183,8 @@ def discover_formal_candidates(
     # A batch is never wider than the remaining success seats, so concurrency
     # cannot over-consume the 12-success resource contract.
     queue_index = 0
-    while history_succeeded < MAX_HISTORY_SUCCESS_BUDGET and history_attempted < max_history_attempts and queue_index < len(prefiltered):
-        remaining_success = MAX_HISTORY_SUCCESS_BUDGET - history_succeeded
+    while history_succeeded < history_success_budget and history_attempted < max_history_attempts and queue_index < len(prefiltered):
+        remaining_success = history_success_budget - history_succeeded
         remaining_attempts = max_history_attempts - history_attempted
         batch_size = min(MAX_HISTORY_FETCH_WORKERS, remaining_success, remaining_attempts, len(prefiltered) - queue_index)
         batch = prefiltered[queue_index:queue_index + batch_size]
@@ -1278,12 +1300,13 @@ def discover_formal_candidates(
         "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
         "broad_source_reconciliation": broad_source_meta,
         "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
+        "probe_held_only": probe_held_only,
         "broad_universe_count": len(broad),
         "managed_identity_count": sum(1 for x in broad if x.get("code") in managed_codes),
         "held_identity_count": sum(1 for x in broad if x.get("code") in held_codes),
         "managed_excluded_count": 0,
         "history_prefilter_count": len(prefiltered), "candidate_count": len(candidates),
-        "history_success_budget": MAX_HISTORY_SUCCESS_BUDGET, "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
+        "history_success_budget": history_success_budget, "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,
         "history_failure_count": len(failures), "history_elapsed_seconds": elapsed,

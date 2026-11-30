@@ -13,11 +13,11 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 try:
-    from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date
+    from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
     from formal_opportunity_projection import refresh_pending_opportunity_from_discovery
     from state_manager import atomic_json_write
 except ModuleNotFoundError:
-    from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date
+    from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
     from scripts.formal_opportunity_projection import refresh_pending_opportunity_from_discovery
     from scripts.state_manager import atomic_json_write
 
@@ -37,7 +37,7 @@ def load_json(path: Path, default):
         return default
 
 
-def build() -> dict:
+def build(*, probe_held_only: bool = False) -> dict:
     current = load_json(ROOT / "data/state/CURRENT.json", {})
     explicit_snapshot = str(os.environ.get("DISCOVERY_SNAPSHOT_PATH") or "").strip()
     snapshot_path = explicit_snapshot or str(current.get("latest_snapshot") or "")
@@ -117,9 +117,31 @@ def build() -> dict:
         required_history_end_date=required_history_end_date,
         managed_codes=managed_codes,
         held_codes=held_codes,
+        history_by_code=load_discovery_history_snapshot(ROOT, market_date) if probe_held_only else None,
         verified_spot_rows=verified_spot_rows,
         external_driver_context={"latest": hyperliquid_latest, "mapping": (hyperliquid_latest or {}).get("mapping") or {}, "node_binding": hyperliquid_node},
+        probe_held_only=probe_held_only,
     )
+    if probe_held_only:
+        return {
+            "status": "PROBE_COMPLETE",
+            "probe_held_only": True,
+            "market_date": market_date,
+            "latest_valid_node": node,
+            "required_history_end_date": required_history_end_date,
+            "broad_universe_count": discovery.get("broad_universe_count", 0),
+            "held_identity_count": discovery.get("held_identity_count", 0),
+            "history_prefilter_count": discovery.get("history_prefilter_count", 0),
+            "history_attempted_count": discovery.get("history_attempted_count", 0),
+            "history_succeeded_count": discovery.get("history_succeeded_count", 0),
+            "history_reused_count": discovery.get("history_reused_count", 0),
+            "history_repair_attempted_count": discovery.get("history_repair_attempted_count", 0),
+            "history_failure_count": discovery.get("history_failure_count", 0),
+            "history_elapsed_seconds": discovery.get("history_elapsed_seconds", 0),
+            "holding_reviews": discovery.get("holding_reviews", []),
+            "history_failures": discovery.get("history_failures", []),
+            "persistence": "NONE_READ_ONLY_PROBE",
+        }
     generated = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds")
     artifact = {
         "schema_version": "1.0",
@@ -177,8 +199,12 @@ def build() -> dict:
 
 
 def main() -> None:
-    result = build()
-    if result.get("status") in {"READY", "PASS", "DEGRADED"}:
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--probe-held-only", action="store_true", help="read-only validation of all held ETFs; never persists Discovery state")
+    args = parser.parse_args()
+    result = build(probe_held_only=args.probe_held_only)
+    if result.get("status") in {"READY", "PASS", "DEGRADED"} and not args.probe_held_only:
         try:
             from pulse_history import append_pulse_history
         except ModuleNotFoundError:
