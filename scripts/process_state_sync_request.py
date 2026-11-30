@@ -1149,7 +1149,15 @@ def record_formal_decision(request: dict) -> tuple[bool, str]:
     fingerprint = hashlib.sha256(json.dumps({"request_id": fingerprint_request_id, "market_date": market_date, "formal_decision": decision}, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     decision_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(decision.get("decision_id") or request_id or f"{market_date}_{fingerprint[:12]}"))
 
-    decision_time = str(decision.get("data_as_of_beijing") or "")
+    # The formal decision cutoff is the task runtime/request time, not the
+    # market snapshot capture time. data_as_of_beijing describes the market
+    # fact and may precede a same-snapshot Discovery generated before runtime.
+    decision_time = str(
+        request.get("runtime_now")
+        or request.get("requested_at_beijing")
+        or decision.get("runtime_now")
+        or ""
+    ).strip()
     if not decision_time:
         decision_time = datetime.now(SHANGHAI).isoformat(timespec="seconds")
     availability_time = str(
