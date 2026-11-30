@@ -228,13 +228,14 @@ jobs:
                 echo "scheduled_review_completion_path=" >> "$GITHUB_OUTPUT"
                 ;;
               TRADE_REVIEW)
-                # Trade Review completion persistence is not a notification wake.
-                # The Actor's same-run explicit workflow_dispatch is the sole
-                # primary handoff; push remains persistence/audit only.
+                # Completion push is only a bounded disaster-recovery candidate.
+                # The same-run explicit workflow_dispatch remains the primary handoff.
+                echo "trade_review_recovery_candidate=true" >> "$GITHUB_OUTPUT"
+                echo "trade_review_recovery_path=$completion_path" >> "$GITHUB_OUTPUT"
                 echo "scheduled_review_completion=false" >> "$GITHUB_OUTPUT"
                 echo "scheduled_review_completion_path=" >> "$GITHUB_OUTPUT"
                 ;;
-             *)
+              *)
                 echo "Unknown completion contract in $completion_path; fail closed." >&2
                 exit 1
                 ;;
@@ -243,6 +244,8 @@ jobs:
             echo "Ambiguous completion push: expected exactly one completion file, found ${#completion_paths[@]}" >&2
             exit 1
           else
+            echo "trade_review_recovery_candidate=false" >> "$GITHUB_OUTPUT"
+            echo "trade_review_recovery_path=" >> "$GITHUB_OUTPUT"
             echo "formal_completion=false" >> "$GITHUB_OUTPUT"
             echo "formal_review_source_path=" >> "$GITHUB_OUTPUT"
           fi
@@ -1194,15 +1197,46 @@ jobs:
             fi
           done
 
+      - name: Gate Trade Review push compensation
+        id: trade_review_compensation
+        if: ${{ github.event_name == 'push' && steps.push_kind.outputs.trade_review_recovery_candidate == 'true' }}
+        shell: bash
+        env:
+          COMPLETION_PATH: ${{ steps.push_kind.outputs.trade_review_recovery_path }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python - "$COMPLETION_PATH" <<'PY'
+          import json, os, sys, urllib.request
+          path = sys.argv[1]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+          url = f"https://api.github.com/repos/{repo}/actions/workflows/decision-notification.yml/runs?event=workflow_dispatch&branch=main&per_page=100"
+          req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json", "Authorization":f"Bearer {token}", "X-GitHub-Api-Version":"2022-11-28"})
+          try:
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  data=json.load(response)
+          except Exception as exc:
+              print(f"primary dispatch lookup unknown: {exc}", file=sys.stderr)
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("eligible=false\n")
+              raise SystemExit(0)
+          expected=f"ETF decision notification — {path}"
+          found=any(str(run.get("name") or "") == expected for run in data.get("workflow_runs", []))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("eligible=%s\n" % ("false" if found else "true"))
+          PY
+
       - name: Send material user-action notification
         id: event_notify
         # Delivery uses the already-bound current REPORT/review event. It must still run when a prior state persistence step fails; the sender remains fail-closed and never creates a second object.
-        if: ${{ always() && ((github.event_name == 'push' && (steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true' || steps.push_kind.outputs.decision == 'true' || steps.push_kind.outputs.trade == 'true' || steps.push_kind.outputs.account == 'true' || steps.push_kind.outputs.report == 'true' || steps.push_kind.outputs.report_handoff == 'true' || steps.push_kind.outputs.discovery_pulse == 'true' || steps.push_kind.outputs.hyperliquid_pulse == 'true')) || (github.event_name == 'workflow_dispatch' && (inputs.scheduled_review_completion_path != '' || steps.scheduled_completion_event.outputs.review_event_path != '' || steps.formal_completion_event.outputs.review_event_path != ''))) }}
+        if: ${{ always() && ((github.event_name == 'push' && (steps.trade_review_compensation.outputs.eligible == 'true' || steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true' || steps.push_kind.outputs.decision == 'true' || steps.push_kind.outputs.trade == 'true' || steps.push_kind.outputs.account == 'true' || steps.push_kind.outputs.report == 'true' || steps.push_kind.outputs.report_handoff == 'true' || steps.push_kind.outputs.discovery_pulse == 'true' || steps.push_kind.outputs.hyperliquid_pulse == 'true')) || (github.event_name == 'workflow_dispatch' && (inputs.scheduled_review_completion_path != '' || steps.scheduled_completion_event.outputs.review_event_path != '' || steps.formal_completion_event.outputs.review_event_path != ''))) }}
         env:
           REPORT_DELIVERY_PATH: ${{ steps.push_kind.outputs.report_path || steps.scheduled_review_report_persist.outputs.report_path }}
           REPORT_HANDOFF_PATH: ${{ steps.push_kind.outputs.report_handoff_path }}
           REVIEW_EVENT_PATH: ${{ steps.scheduled_completion_event.outputs.review_event_path || steps.formal_completion_event.outputs.review_event_path || steps.push_kind.outputs.review_event_path || steps.workflow_review.outputs.review_event_path }}
-          SCHEDULED_REVIEW_COMPLETION_PATH: ${{ (github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path) || (github.event_name == 'push' && (steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true') && steps.push_kind.outputs.scheduled_review_completion_path) }}
+          SCHEDULED_REVIEW_COMPLETION_PATH: ${{ (github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path) || (github.event_name == 'push' && steps.trade_review_compensation.outputs.eligible == 'true' && steps.push_kind.outputs.trade_review_recovery_path) || (github.event_name == 'push' && (steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true') && steps.push_kind.outputs.scheduled_review_completion_path) }}
           FORMAL_COMPLETION_EVENT: ${{ steps.formal_completion_event.outputs.review_event_path != '' && 'true' || 'false' }}
           FORCE_NOTIFICATION_RESEND: ${{ github.event_name == 'workflow_dispatch' && inputs.force_resend || (github.event_name == 'push' && steps.push_kind.outputs.formal_force_resend == 'true' && 'true' || 'false') }}
           PULSE_WAKE: ${{ github.event_name == 'push' && (steps.push_kind.outputs.discovery_pulse == 'true' || steps.push_kind.outputs.hyperliquid_pulse == 'true') && 'true' || 'false' }}
