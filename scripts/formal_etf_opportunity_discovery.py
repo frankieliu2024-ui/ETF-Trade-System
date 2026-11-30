@@ -896,6 +896,45 @@ def _management_review_contract(code: str, managed_codes: set[str], held_codes: 
     }
 
 
+def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]], info_classes: list[str], current_states: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Return an explicit admission basis; daily strength alone is only a lead."""
+    if len(completed) < MIN_HISTORY:
+        return None
+    state_names = {str(item.get("state") or "") for item in current_states}
+    volume_trend = _volume_amount_trend(completed)
+    trend_values = [
+        (volume_trend.get("volume") or {}).get("trend"),
+        (volume_trend.get("amount") or {}).get("trend"),
+    ]
+    if "CONTRACTING" in trend_values:
+        return None
+    r60 = _num(row.get("return_60d_pct"))
+    trend_route = (
+        r60 is not None
+        and r60 > 0
+        and bool({"PERSISTENT_TREND", "TREND_CHANGE"} & state_names)
+    )
+    repair_route = (
+        "NEW_RELATIVE_DIVERGENCE" in info_classes
+        and bool({"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names)
+    )
+    if trend_route:
+        route = "TREND_CONTINUATION"
+    elif repair_route:
+        route = "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"
+    else:
+        return None
+    return {
+        "status": "ADMITTED",
+        "route": route,
+        "required_history": MIN_HISTORY,
+        "information_classes": list(info_classes),
+        "state_confirmation": sorted(state_names),
+        "volume_amount_trend": volume_trend,
+        "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。",
+    }
+
+
 def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_history_end_date: str, management_review: dict[str, Any] | None = None) -> dict[str, Any] | None:
     completed = [x for x in history if str(x.get("date") or "") <= required_history_end_date]
     info_classes = list(row.get("_discovery_information_classes") or [])
@@ -928,12 +967,11 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "management_review": management_review or {},
         }
     current_states = classify_states(completed)
+    admission_basis = _formal_admission_basis(row, completed, info_classes, current_states)
+    if admission_basis is None:
+        return None
     previous_states = _state_names(completed[:-1]) if len(completed) > MIN_HISTORY else set()
     entered = sorted({x["state"] for x in current_states} - previous_states)
-    aligned = [x for x in current_states if x["state"] in set(_potential_families(row))]
-    relative_only = "NEW_RELATIVE_DIVERGENCE" in info_classes
-    if not entered and not aligned and not relative_only and "EXTERNAL_DRIVER_TRIGGER" not in info_classes:
-        return None
     avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
     return {
         "code": row["code"], "name": row["name"], "display_name": f'{row["name"]}（{row["code"]}）',
@@ -949,6 +987,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         "trial_confirm_permission": False, "trade_signal": None, "decision_output_generated": False,
         "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
         "entered_states": entered, "surfaced_states": current_states, "information_classes": info_classes,
+        "admission_basis": admission_basis,
         "external_driver_evidence": list(row.get("_external_driver_triggers") or []),
         "discovery_spot": {k: row.get(k) for k in (
             "price", "change_pct", "amount", "amplitude_pct", "turnover_pct", "volume_ratio",
