@@ -293,8 +293,14 @@ class TestMarketRiskMetricGuard(unittest.TestCase):
         from scripts.state_manager import build_decision_context
         from scripts.build_query_context import build as build_query
 
-        decision = build_decision_context(REPO_ROOT)
-        query = build_query(REPO_ROOT)
+        # This contract validates risk-fact precedence, not live quote transport.
+        # Keep the non-production consistency lane hermetic; production callers
+        # retain the normal market quote router and refresh semantics.
+        empty_quote_context = {"quotes": [], "failures": [], "decision_freshness": {}}
+        with patch("scripts.state_manager.build_market_quote_context", return_value=empty_quote_context), \
+             patch("scripts.build_query_context.build_market_quote_context", return_value=empty_quote_context):
+            decision = build_decision_context(REPO_ROOT)
+            query = build_query(REPO_ROOT)
         decision_metric = decision.get("etf_strategy_risk_metrics") or {}
         query_metric = (query.get("decision_context") or {}).get("etf_strategy_risk_metrics") or {}
         equity = read_json(REPO_ROOT / "data" / "state" / "etf_strategy_equity.json")
