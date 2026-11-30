@@ -239,7 +239,7 @@ jobs:
             python scripts/cloud_runner_snapshot.py --node "$NODE_LABEL"
           fi
       - name: Normalize runtime health observability
-        if: ${{ steps.capture.outcome == 'success' && steps.session_gate.outputs.should_capture == 'true' }}
+        if: ${{ steps.capture.outcome == 'success' && steps.session_gate.outputs.should_capture == 'true' && github.event.inputs.probe_held_reviews != 'true' }}
         env:
           EVENT_SCHEDULE: ${{ github.event.schedule || '' }}
           SCHEDULED_SLOT_AT: ${{ steps.session_gate.outputs.scheduled_slot_at }}
@@ -315,12 +315,20 @@ jobs:
           print(json.dumps({'snapshot_written': written, 'reason': reason}, ensure_ascii=False))
           PY
       - name: Probe all held ETF Discovery evidence (read-only)
-        if: ${{ steps.snapshot_result.outputs.snapshot_written == 'true' && github.event.inputs.probe_only == 'true' && github.event.inputs.probe_held_reviews == 'true' }}
-        env:
-          DISCOVERY_SNAPSHOT_PATH: ${{ steps.snapshot_result.outputs.latest_snapshot }}
+        if: ${{ github.event.inputs.probe_only == 'true' && github.event.inputs.probe_held_reviews == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
+          export DISCOVERY_SNAPSHOT_PATH="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
+          snapshot = str(current.get("latest_snapshot") or "").strip()
+          if not snapshot:
+              raise SystemExit("current main has no latest legal snapshot for read-only held probe")
+          print(snapshot)
+          PY
+          )"
           python scripts/build_weekly_discovery.py --probe-held-only
       - name: Refresh fixed-ratio metrics from this snapshot
         id: fixed_ratio_refresh
