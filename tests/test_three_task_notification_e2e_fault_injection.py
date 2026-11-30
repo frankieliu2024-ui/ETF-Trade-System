@@ -85,8 +85,12 @@ class ThreeTaskNotificationE2EFaultInjectionTests(unittest.TestCase):
         trade_start = workflow.index("TRADE_REVIEW)")
         trade_end = workflow.index(";;", trade_start)
         trade_branch = workflow[trade_start:trade_end]
-        self.assertIn('echo "scheduled_review_completion=true"', trade_branch)
-        self.assertIn('echo "scheduled_review_completion_path=$completion_path"', trade_branch)
+        self.assertIn('echo "trade_review_recovery_candidate=true"', trade_branch)
+        self.assertIn('echo "trade_review_recovery_path=$completion_path"', trade_branch)
+        self.assertIn('echo "scheduled_review_completion=false"', trade_branch)
+        self.assertIn('echo "scheduled_review_completion_path="', trade_branch)
+        self.assertIn("Gate Trade Review push compensation", workflow)
+        self.assertIn("steps.trade_review_compensation.outputs.eligible == 'true'", workflow)
 
     def test_task_identity_and_report_type_are_not_crossed(self):
         expected = {
