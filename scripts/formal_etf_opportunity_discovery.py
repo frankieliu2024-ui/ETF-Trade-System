@@ -916,7 +916,7 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
     )
     repair_route = (
         "NEW_RELATIVE_DIVERGENCE" in info_classes
-        and bool({"TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names)
+        and bool({"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names)
     )
     if trend_route:
         route = "TREND_CONTINUATION"
