@@ -102,7 +102,7 @@ jobs:
               fi
             else
               conflicted="$(git diff --name-only --diff-filter=U)"
-              unexpected="$(printf '%s\n' "$conflicted" | grep -Fvx 'data/state/account_fact.json' || true)
+              unexpected="$(printf '%s\n' "$conflicted" | grep -Fvx 'data/state/account_fact.json' || true)"
               if [ -z "$unexpected" ] && [ -n "$conflicted" ]; then
                 git checkout --theirs -- data/state/account_fact.json
                 git add data/state/account_fact.json
