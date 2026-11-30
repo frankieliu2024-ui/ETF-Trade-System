@@ -51,9 +51,23 @@ def _test_evidence_summary(output: str) -> str:
     text = str(output or "")
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     summary = [line for line in lines if line.startswith("Ran ") or line == "OK" or line.startswith("FAILED")]
+    # Preserve a bounded, non-production-only failure diagnosis.  The prior
+    # parser discarded unittest's exception type/message, leaving repeated
+    # contract failures indistinguishable and forcing blind production edits.
+    diagnosis = []
+    if any(line.startswith("FAILED") for line in summary):
+        for line in lines:
+            if line.startswith(("AssertionError:", "TypeError:", "ValueError:", "KeyError:", "RuntimeError:", "ImportError:", "ModuleNotFoundError:")):
+                diagnosis.append(line[:240])
+        if not diagnosis:
+            for line in lines:
+                if line.startswith("ERROR:") or line.startswith("Exception:"):
+                    diagnosis.append(line[:240])
     if not summary:
         summary = ["test_process_completed"] if text else ["no_test_output"]
-    return "environment=NON_PRODUCTION; consumable_by_business_tasks=false; " + " ".join(summary[-3:])
+    if diagnosis:
+        summary.extend(diagnosis[-2:])
+    return "environment=NON_PRODUCTION; consumable_by_business_tasks=false; " + " ".join(summary[-5:])
 
 
 def request_bound_snapshot_alignment(query_context: dict, decision_context: dict) -> tuple[bool, str]:
