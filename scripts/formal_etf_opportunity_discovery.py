@@ -1124,6 +1124,7 @@ def discover_formal_candidates(
     hyperliquid_contribution = build_contribution(context=external_driver_context or {}, task="DISCOVERY")
     prefilter_started = time.monotonic()
     held_codes = {str(x) for x in (held_codes or set())}
+    broad_median = _broad_return_median(broad)
     prefiltered = _bounded_prefilter(broad, held_codes, market_date)
     if probe_held_only:
         # Read-only validation mode: force every held ETF available in the
