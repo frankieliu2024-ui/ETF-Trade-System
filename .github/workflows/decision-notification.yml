@@ -228,13 +228,12 @@ jobs:
                 echo "scheduled_review_completion_path=" >> "$GITHUB_OUTPUT"
                 ;;
               TRADE_REVIEW)
-                # Trade Review completion pushes are canonical notification wakes.
-                # Bind the exact changed completion path; downstream validation,
-                # event/report projection and idempotency remain mandatory.
-                echo "scheduled_review_completion=true" >> "$GITHUB_OUTPUT"
-                echo "scheduled_review_completion_path=$completion_path" >> "$GITHUB_OUTPUT"
-                ;;
-              *)
+                # Trade Review completion persistence is not a notification wake.
+                # The Actor's same-run explicit workflow_dispatch is the sole
+                # primary handoff; push remains persistence/audit only.
+                echo "scheduled_review_completion=false" >> "$GITHUB_OUTPUT"
+                echo "scheduled_review_completion_path=" >> "$GITHUB_OUTPUT"
+                ;;             *)
                 echo "Unknown completion contract in $completion_path; fail closed." >&2
                 exit 1
                 ;;
