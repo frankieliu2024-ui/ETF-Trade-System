@@ -263,14 +263,8 @@ jobs:
               # only this derived file while we were running, keep this run's
               # freshly rebuilt health projection and continue the publish.
               conflicted="$(git diff --name-only --diff-filter=U)"
-              allowed_conflicts=1
-              for conflicted_file in $conflicted; do
-                case "$conflicted_file" in
-                  data/state/maintenance_health.json|ETF当前状态_DASHBOARD.md|data/state/CURRENT.json) ;;
-                  *) allowed_conflicts=0 ;;
-                esac
-              done
-              if [ "$allowed_conflicts" -eq 1 ] && [ -n "$conflicted" ]; then
+              unexpected_conflicts="$(printf '%s\\n' "$conflicted" | grep -Ev '^(data/state/maintenance_health\\.json|ETF当前状态_DASHBOARD\\.md|data/state/CURRENT\\.json)$' || true)"
+              if [ -z "$unexpected_conflicts" ] && [ -n "$conflicted" ]; then
                 git checkout --theirs -- $conflicted
                 git add $conflicted
                 GIT_EDITOR=true git -c core.editor=true rebase --continue
