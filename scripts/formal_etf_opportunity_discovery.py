@@ -1295,7 +1295,7 @@ def discover_formal_candidates(
             "measurement_role": "OBSERVABILITY_ONLY_NOT_DECISION_GATE",
         },
         "coverage_status": coverage_status,
-        "history_failures": failures, "candidates": candidates,
+        "history_failures": failures, "candidates": candidates, "holding_reviews": holding_reviews,
         "observation_capacity": {"target_typical": "5-10", "allowed_min": 0, "resource_protection_max": MAX_OBSERVATION_CANDIDATES},
         "selection_contract": {
             "all_market_boundary": True,
