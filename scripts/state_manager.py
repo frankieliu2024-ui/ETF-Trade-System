@@ -53,7 +53,7 @@ def formal_discovery_candidates(formal_discovery: dict[str, Any] | None) -> list
     """
     if not isinstance(formal_discovery, dict):
         return []
-    flat = formal_formal_discovery_candidates(discovery)
+    flat = formal_discovery_candidates(discovery)
     if isinstance(flat, list):
         return [item for item in flat if isinstance(item, dict)]
     nested = formal_discovery.get("discovery")
