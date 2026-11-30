@@ -964,12 +964,20 @@ def build_decision_fact_pack(root: Path, request: dict, current: dict, account: 
         if not isinstance(item, dict):
             continue
         discovery_inputs.append({
+            **item,
             "code": str(item.get("code") or ""),
             "name": item.get("name") or "",
             "eligibility": item.get("eligibility") or item.get("status") or "",
             "formal_quote_status": item.get("formal_quote_status") or "",
             "evidence": item.get("evidence") or item.get("features") or {},
             "external_driver_evidence": item.get("external_driver_evidence") or [],
+            "information_classes": item.get("information_classes") or [],
+            "surfaced_states": item.get("surfaced_states") or [],
+            "historical_context": item.get("historical_context") or {},
+            "discovery_spot": item.get("discovery_spot") or {},
+            "comparison_basis": item.get("comparison_basis") or [],
+            "admission_basis": item.get("admission_basis") or {},
+            "disqualification_reason": item.get("disqualification_reason") or "",
         })
 
     request_id = str(request.get("request_id") or "").strip()
