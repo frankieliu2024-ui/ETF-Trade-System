@@ -84,6 +84,38 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/process_state_sync_request.py "$REQUEST_PATH"
+      - name: Publish canonical account fact immediately
+        id: canonical_publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/state/account_fact.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: publish canonical account fact immediately"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+            else
+              conflicted="$(git diff --name-only --diff-filter=U)"
+              unexpected="$(printf '%s\n' "$conflicted" | grep -Fvx 'data/state/account_fact.json' || true)"
+              if [ -z "$unexpected" ] && [ -n "$conflicted" ]; then
+                git checkout --theirs -- data/state/account_fact.json
+                git add data/state/account_fact.json
+                GIT_EDITOR=true git -c core.editor=true rebase --continue
+                if git push origin HEAD:main; then
+                  exit 0
+                fi
+              fi
+            fi
+            git rebase --abort || true
+          done
+          exit 1
+
       - name: Rebuild execution quality projection
         id: execution_quality
         shell: bash
@@ -200,7 +232,8 @@ jobs:
           # the published health file reflects the final closed-loop result.
           python scripts/maintenance_guard.py --scope account-fast
 
-      - name: Commit account fact maintenance
+      - name: Commit derived account projections
+        continue-on-error: true
         env:
           REQUEST_PATH: ${{ steps.request.outputs.request_path }}
         shell: bash
@@ -213,7 +246,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Publish the canonical fact and every deterministic projection produced from this same fact.
-          git add data/state/account_fact.json data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json data/state/maintenance_health.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
+          git add data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json data/state/maintenance_health.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
           git diff --cached --quiet && exit 0
           git commit -m "chore: publish account facts through direct maintenance lane"
           # The owner may generate derived files while applying the canonical fact.
