@@ -298,7 +298,8 @@ class TestMarketRiskMetricGuard(unittest.TestCase):
         # retain the normal market quote router and refresh semantics.
         empty_quote_context = {"quotes": [], "failures": [], "decision_freshness": {}}
         with patch("scripts.state_manager.build_market_quote_context", return_value=empty_quote_context), \
-             patch("scripts.build_query_context.build_market_quote_context", return_value=empty_quote_context):
+             patch("scripts.build_query_context.build_market_quote_context", return_value=empty_quote_context), \
+             patch("scripts.state_manager.build_lifecycle_projection", return_value={}):
             decision = build_decision_context(REPO_ROOT)
             query = build_query(REPO_ROOT)
         decision_metric = decision.get("etf_strategy_risk_metrics") or {}
