@@ -822,7 +822,7 @@ def main() -> int:
         "request": str(target.relative_to(ROOT)).replace("\\", "/"),
         "handoff": handoff,
     }, ensure_ascii=False))
-    return 0
+    return 0 if bool(handoff.get("ok")) else 1
 
 
 if __name__ == "__main__":
