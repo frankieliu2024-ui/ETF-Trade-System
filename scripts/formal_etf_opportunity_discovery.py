@@ -972,8 +972,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         return None
     previous_states = _state_names(completed[:-1]) if len(completed) > MIN_HISTORY else set()
     entered = sorted({x["state"] for x in current_states} - previous_states)
-    avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:])
- / min(20, len(completed))
+    avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
     return {
         "code": row["code"], "name": row["name"], "display_name": f'{row["name"]}（{row["code"]}）',
         "category": "OBSERVATION_EVALUATION_INPUT", "eligibility": "OBSERVATION_FULL_EVALUATION",
