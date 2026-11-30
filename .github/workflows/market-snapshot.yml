@@ -315,7 +315,7 @@ jobs:
           print(json.dumps({'snapshot_written': written, 'reason': reason}, ensure_ascii=False))
           PY
       - name: Probe all held ETF Discovery evidence (read-only)
-        if: ${{ github.event.inputs.probe_only == 'true' && github.event.inputs.probe_held_reviews == 'true' }}
+        if: ${{ github.event.inputs.probe_only != 'true' || github.event.inputs.probe_held_reviews == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
