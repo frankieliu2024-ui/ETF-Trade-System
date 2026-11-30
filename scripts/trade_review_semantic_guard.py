@@ -4,6 +4,11 @@ import json
 import re
 from pathlib import Path
 
+try:
+    from state_manager import formal_discovery_candidates
+except ModuleNotFoundError:
+    from scripts.state_manager import formal_discovery_candidates
+
 
 def _read_json(root: Path, relative: str) -> dict:
     try:
@@ -21,7 +26,7 @@ def validate_trade_review_presentation_semantics(root: Path, review: dict, final
     if not isinstance(opportunity, dict): opportunity = _read_json(root, "data/state/formal_opportunity_current.json")
     correction = re.compile(r"(?:不能|不得|不可|不应|不能将|不得将).{0,20}(?:写成|断言|误读|等同|替代)")
     status = str(discovery.get("status") or "").upper()
-    candidates = discovery.get("candidates") or []
+    candidates = formal_discovery_candidates(discovery) or []
     if status in {"READY", "COMPLETED", "COMPLETE"} and candidates:
         missing = re.compile(r"(?:没有|缺失|未形成|不可用|未完成).{0,16}(?:DISCOVERY|全市场发现)|(?:DISCOVERY|全市场发现).{0,16}(?:没有|缺失|未形成|不可用|未完成)", re.IGNORECASE)
         if missing.search(content) and not correction.search(content): raise ValueError(f"trade review prose contradicts current Discovery: status={status}, candidate_count={len(candidates)}")

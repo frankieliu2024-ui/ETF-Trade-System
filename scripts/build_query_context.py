@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from state_manager import atomic_json_write, build_decision_context, now_utc, read_account_fact, read_current, read_json
+    from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
     from build_stock_context import active_account_asset_codes
     from market_quote_router import build_market_quote_context
     from formal_etf_opportunity_discovery import attach_formal_quotes
@@ -19,7 +19,7 @@ try:
     from pulse_history import read_pulse_projection, summarize_hyperliquid_layers
     from hyperliquid_contribution import build_contribution
 except ModuleNotFoundError:
-    from scripts.state_manager import atomic_json_write, build_decision_context, now_utc, read_account_fact, read_current, read_json
+    from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
     from scripts.build_stock_context import active_account_asset_codes
     from scripts.market_quote_router import build_market_quote_context
     from scripts.formal_etf_opportunity_discovery import attach_formal_quotes
@@ -246,7 +246,7 @@ def _reusable_formal_discovery(root: Path, current: dict, universe_identity: str
         return None
     reused = dict(discovery)
     candidates = []
-    for item in discovery.get("candidates") or []:
+    for item in formal_discovery_candidates(discovery) or []:
         candidate = dict(item)
         code = str(candidate.get("code") or "")
         candidate["management_identity"] = "MANAGED" if code in managed_codes else None
@@ -275,7 +275,7 @@ def _refresh_reused_discovery_external_evidence(discovery: dict, external: dict 
     except ModuleNotFoundError:
         from scripts.formal_etf_opportunity_discovery import _apply_external_driver_triggers
 
-    candidates = _apply_external_driver_triggers(list(discovery.get("candidates") or []), external)
+    candidates = _apply_external_driver_triggers(list(formal_discovery_candidates(discovery) or []), external)
     refreshed = dict(discovery)
     refreshed_candidates = []
     for candidate in candidates:
@@ -960,7 +960,7 @@ def build_decision_fact_pack(root: Path, request: dict, current: dict, account: 
         })
 
     discovery_inputs = []
-    for item in discovery.get("candidates") or []:
+    for item in formal_discovery_candidates(discovery) or []:
         if not isinstance(item, dict):
             continue
         discovery_inputs.append({
@@ -1178,7 +1178,7 @@ def build_decision_fact_pack(root: Path, request: dict, current: dict, account: 
         "discovery": {
             "status": discovery_status,
             "coverage_status": discovery.get("coverage_status") or "UNKNOWN",
-            "candidate_count": len(discovery.get("candidates") or []),
+            "candidate_count": len(formal_discovery_candidates(discovery) or []),
             "effect_boundary": "部分覆盖只限制缺失对象或历史证据，不把合法候选集合解释为全市场机会为零。",
         },
         "lifecycle_and_sell_chain": {
@@ -2166,7 +2166,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
                 "producer_required": True,
                 "consumption_boundary": "QUERY_CONTEXT_CONSUMER_ONLY",
             }
-        discovered_codes = [str(x.get("code") or "") for x in (formal_discovery.get("candidates") or []) if x.get("code")]
+        discovered_codes = [str(x.get("code") or "") for x in (formal_discovery_candidates(discovery) or []) if x.get("code")]
         existing_quote_symbols = {
             str(x.get("symbol") or x.get("code") or "").upper().replace(".SH", "").replace(".SZ", "")
             for x in (market_quote.get("quotes") or []) if isinstance(x, dict)
@@ -2218,7 +2218,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
         if int(position.get("quantity") or 0) > 0 and code not in seen_system_codes:
             system_objects.append({"object_code": code, "object_name": position.get("name") or code, "source_type": "SYSTEM_MONITORED"})
             seen_system_codes.add(code)
-    for item in formal_discovery.get("candidates") or []:
+    for item in formal_discovery_candidates(discovery) or []:
         code = str(item.get("code") or "").upper()
         if code and code not in seen_system_codes:
             system_objects.append({"object_code": code, "object_name": item.get("name") or code, "source_type": "NODE_LOCAL_OBSERVATION_EVALUATION"})
@@ -2353,7 +2353,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
         "interactive_decision_freshness": market_quote.get("decision_freshness", {}),
         "trading_day_status": trading_day_status, "user_visible_time_anchor": user_visible_time_anchor, "runtime_health": runtime_health,
         "system_consistency_status": consistency.get("status", "MISSING"), "system_consistency_hard_errors": consistency.get("hard_error_count", None),
-        "etf_universe_count": len(etf_universe.get("objects") or []), "etf_universe_identity": universe_identity, "formal_discovery_candidate_count": len(formal_discovery.get("candidates") or []), "overseas_context_status": overseas_context.get("quality_status", "MISSING"),
+        "etf_universe_count": len(etf_universe.get("objects") or []), "etf_universe_identity": universe_identity, "formal_discovery_candidate_count": len(formal_discovery_candidates(discovery) or []), "overseas_context_status": overseas_context.get("quality_status", "MISSING"),
         "overseas_generated_at_beijing": overseas_context.get("generated_at_beijing", ""),
         "hyperliquid_provenance": hyperliquid_provenance,
         "us_extended_hours_status": us_extended.get("quality_status", "MISSING"), "us_extended_hours_generated_at_beijing": us_extended.get("generated_at_beijing", ""),

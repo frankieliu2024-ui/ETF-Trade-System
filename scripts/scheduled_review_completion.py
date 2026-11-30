@@ -8,6 +8,11 @@ import re
 from pathlib import Path
 
 try:
+    from state_manager import formal_discovery_candidates
+except ModuleNotFoundError:
+    from scripts.state_manager import formal_discovery_candidates
+
+try:
     from formal_entry_contract import formal_decision_title
     from runtime_session_gate import classify_live_snapshot_request
     from task_runtime_identity import derive_runtime_identity, derive_scheduled_review_identity
@@ -855,7 +860,7 @@ def select_latest_qualified_formal_discovery(
             return None
     except (TypeError, ValueError):
         return None
-    candidates = discovery.get("candidates")
+    candidates = formal_discovery_candidates(discovery)
     if not isinstance(candidates, list):
         return None
     codes = [str(c.get("code") or "").strip() for c in candidates if isinstance(c, dict)]
@@ -1073,7 +1078,7 @@ def build_formal_evidence_consumption_audit(fact_summary: dict | None, final_con
                 if value and value not in obj["source_refs"]:
                     obj["source_refs"].append(value)
 
-    add(discovery.get("candidates") if isinstance(discovery, dict) else [], "DISCOVERY")
+    add(formal_discovery_candidates(discovery) if isinstance(discovery, dict) else [], "DISCOVERY")
     add(pack.get("discovery_inputs"), "DISCOVERY")
     add(pack.get("observation_inputs"), "OBSERVATION")
     add(pack.get("observation_review_inputs"), "OBSERVATION")
