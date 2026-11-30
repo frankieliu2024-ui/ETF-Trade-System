@@ -965,6 +965,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "comparison_basis": ["当前相对结构", "有限历史", "成交与可执行性", "风险收益", "资本效率"],
             "decision_boundary": "短历史仅授予本节点Observation资格完整评估；不得替代正式行情、Observation ADMIT或MASTER，不产生Trial/Confirm、金额或交易动作。",
             "management_review": management_review or {},
+            "_holding_review_only": review_only,
         }
     current_states = classify_states(completed)
     admission_basis = _formal_admission_basis(row, completed, info_classes, current_states)
