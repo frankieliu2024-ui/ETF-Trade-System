@@ -178,7 +178,13 @@ jobs:
           # Strategy equity/risk is rebuilt immediately before this step.
           # Re-render the factual Dashboard from that same canonical state so
           # the human projection cannot retain the pre-rebuild risk value.
-          python scripts/sync_formal_files.py
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from sync_formal_files import sync_dashboard_projection
+          print(sync_dashboard_projection(Path.cwd()))
+          PY
 
       - name: Verify account fact by code
         shell: bash
@@ -282,41 +288,14 @@ jobs:
           PY
           )"
           test -n "$request_id"
-          request_already_published() {
-            python -c '
-          import json, sys
-          try:
-              account = json.load(sys.stdin)
-          except json.JSONDecodeError:
-              raise SystemExit(1)
-          request_id = sys.argv[1]
-          published = (
-              account.get("account_snapshot_source_request_id")
-              or account.get("account_sync_request_id")
-              or account.get("source_request_id")
-          )
-          raise SystemExit(0 if published == request_id else 1)
-          ' "$request_id"
-          }
           for attempt in 1 2 3; do
             git fetch origin main
-            if git show origin/main:data/state/account_fact.json | request_already_published; then
-              echo "Canonical account request $request_id is already published on origin/main; restoring derived projections before idempotent exit."
-              restore_derived
-              exit 0
-            fi
             if git rebase origin/main; then
               if git push origin HEAD:main; then
                 restore_derived
                 exit 0
               fi
             else
-              if git show origin/main:data/state/account_fact.json | request_already_published; then
-                git rebase --abort || true
-                echo "Canonical account request $request_id was published concurrently; restoring derived projections before idempotent exit."
-                restore_derived
-                exit 0
-              fi
               # maintenance_health.json is a deterministic projection produced
               # from this same account fact. If another maintenance lane updated
               # only this derived file while we were running, keep this run's
