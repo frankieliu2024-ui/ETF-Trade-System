@@ -270,6 +270,9 @@ jobs:
           # The owner may generate derived files while applying the canonical fact.
           # Keep them out of the rebase workspace so latest-main retry is clean.
           git stash push --include-untracked -m "account-fact-maintenance-derived" >/dev/null || true
+          restore_derived() {
+            git stash pop >/dev/null || true
+          }
           request_id="$(python - "$REQUEST_PATH" <<PY
           import json, sys
           from pathlib import Path
@@ -296,17 +299,20 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             if git show origin/main:data/state/account_fact.json | request_already_published; then
-              echo "Canonical account request $request_id is already published on origin/main; treating duplicate publish as idempotent success."
+              echo "Canonical account request $request_id is already published on origin/main; restoring derived projections before idempotent exit."
+              restore_derived
               exit 0
             fi
             if git rebase origin/main; then
               if git push origin HEAD:main; then
+                restore_derived
                 exit 0
               fi
             else
               if git show origin/main:data/state/account_fact.json | request_already_published; then
                 git rebase --abort || true
-                echo "Canonical account request $request_id was published concurrently; treating the failed duplicate rebase as idempotent success."
+                echo "Canonical account request $request_id was published concurrently; restoring derived projections before idempotent exit."
+                restore_derived
                 exit 0
               fi
               # maintenance_health.json is a deterministic projection produced
