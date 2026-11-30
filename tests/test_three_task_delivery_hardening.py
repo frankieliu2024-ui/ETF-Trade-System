@@ -33,6 +33,7 @@ def test_direct_completion_entry_continues_to_same_run_notification_handoff():
     assert "from scheduled_review_completion_owner import execute_post_handoff" in COMPLETION
     assert "handoff = execute_post_handoff(target)" in COMPLETION
     assert '"handoff": handoff' in COMPLETION
+    assert 'return 0 if bool(handoff.get("ok")) else 1' in COMPLETION
 
 
 
