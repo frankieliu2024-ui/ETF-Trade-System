@@ -466,6 +466,26 @@ def main() -> None:
         "request_bound": bool(trigger_identity["request_id"]),
     }
     context["managed_position_sell_review"] = build_managed_position_projection(ROOT)
+    # Carry the same-node Discovery evidence for every held ETF into the
+    # existing Formal Decision context. This is a read-only evidence projection:
+    # it does not turn holdings into Discovery candidates or create sell actions.
+    discovery_reviews = []
+    if isinstance(formal_discovery, dict):
+        nested_discovery = formal_discovery.get("discovery")
+        if isinstance(nested_discovery, dict):
+            discovery_reviews = nested_discovery.get("holding_reviews") or []
+        if not isinstance(discovery_reviews, list):
+            discovery_reviews = formal_discovery.get("holding_reviews") or []
+    context["holding_discovery_reviews"] = [
+        item for item in discovery_reviews if isinstance(item, dict)
+    ]
+    context["holding_discovery_review_contract"] = {
+        "source": "SAME_NODE_FORMAL_DISCOVERY",
+        "read_only": True,
+        "purpose": "为全部实际持仓提供Discovery历史、结构、成交量和换手率证据，供MASTER Formal Decision结合账户事实、固定止盈止损和资本竞争判断继续持有、减仓或退出。",
+        "not_an_action": "holding_discovery_reviews不得单独生成卖出、减仓、买入、Trial、Confirm、金额或订单。",
+        "missing_evidence": "未准入或证据不可用时必须保留状态，不得解释为结构失效、卖出资格或机会为零。",
+    }
     context.setdefault("research_evidence", {})["market_regime_context"] = market_regime
     context["research_evidence"]["market_structure_context"] = market_structure
     context["research_evidence"]["skfolio_risk_evidence"] = skfolio_summary
