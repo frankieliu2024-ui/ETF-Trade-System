@@ -16,7 +16,7 @@ except ModuleNotFoundError:
     from scripts.trade_review_semantic_guard import normalize_verified_close_data_time, validate_trade_review_presentation_semantics
 from statistics import median
 
-from state_manager import atomic_json_write, build_etf_strategy_risk_metrics
+from state_manager import atomic_json_write, build_etf_strategy_risk_metrics, formal_discovery_candidates
 try:
     from emergency_market_evidence import validate_external_market_evidence
 except ModuleNotFoundError:
@@ -1507,7 +1507,7 @@ def discovery_eligibility_inputs(root: Path, market_date: str = "", context: dic
     discovery = context.get("formal_etf_discovery") or context.get("opportunity_inputs") or (context.get("decision_fact_pack") or {}).get("opportunity_inputs") or {}
     return {
         normalize_code(item.get('code') or ""): item
-        for item in (discovery.get("candidates") or [])
+        for item in (formal_discovery_candidates(discovery) or [])
         if isinstance(item, dict) and normalize_code(item.get('code') or "")
     }
 
