@@ -54,6 +54,24 @@ class FormalDecisionPitEnrichmentTests(unittest.TestCase):
             self.assertEqual(selected, afternoon)
             self.assertEqual(status, "POINT_IN_TIME_SNAPSHOT_TWO_CLOCK_VALIDATED")
 
+    def test_same_snapshot_discovery_generated_after_capture_before_runtime_is_legal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            same_batch = self._snapshot(
+                root, "105333",
+                "2026-11-30T10:53:33+08:00",
+                "2026-11-30T10:54:06+08:00",
+            )
+            with patch.object(sync, "ROOT", root):
+                selected, _, status = sync.select_point_in_time_snapshot(
+                    "2026-11-30",
+                    "2026-11-30T11:02:00+08:00",
+                    availability_time="2026-11-30T11:02:01+08:00",
+                    consumed_snapshot=same_batch,
+                )
+            self.assertEqual(selected, same_batch)
+            self.assertEqual(status, "CONSUMED_SNAPSHOT_VALIDATED")
+
     def test_snapshot_after_persistence_boundary_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
