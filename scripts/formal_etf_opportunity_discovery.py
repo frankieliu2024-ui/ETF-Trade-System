@@ -1222,6 +1222,44 @@ def discover_formal_candidates(
     # opportunities by state or liquidity: that would recreate a hidden Top-N.
     candidates.sort(key=lambda item: str(item.get("code") or ""))
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
+
+    # Preserve a separate, read-only review record for every held ETF. A held
+    # ETF that is not admitted as a new Discovery candidate must remain visible
+    # as evaluated/not-admitted; it must never disappear and must never be
+    # converted into a sell conclusion by Discovery alone.
+    broad_by_code = {
+        str(item.get("code") or ""): item
+        for item in broad
+        if str(item.get("code") or "")
+    }
+    admitted_holding_reviews = {
+        str(item.get("code") or ""): item
+        for item in candidates
+        if str(item.get("code") or "") in held_codes
+    }
+    holding_reviews = []
+    for code in sorted(held_codes):
+        admitted = admitted_holding_reviews.get(code)
+        if admitted:
+            review = dict(admitted)
+            review["object_role"] = "HOLDING"
+            review["evaluation_status"] = "DISCOVERY_ADMITTED"
+            review["sell_conclusion"] = "NO_SELL_CONCLUSION"
+            review["holding_review_rule"] = "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
+        else:
+            source_row = broad_by_code.get(code) or {}
+            review = {
+                "code": code,
+                "name": str(source_row.get("name") or source_row.get("provider_name") or code),
+                "object_role": "HOLDING",
+                "evaluation_status": "NOT_ADMITTED_BY_DISCOVERY",
+                "data_availability": "NOT_CONFIRMED",
+                "sell_conclusion": "NO_SELL_CONCLUSION",
+                "reason": "当前持仓未进入本批次Discovery正式候选；这不等同于结构失效或卖出资格。",
+                "management_review": _management_review_contract(code, managed_codes, held_codes),
+                "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成最终继续持有、减仓或退出判断。",
+            }
+        holding_reviews.append(review)
     # A broad snapshot with no prefiltered objects is not a completed empty
     # Discovery. It means the current node did not provide enough executable
     # fields to start the required historical validation, so it must remain
