@@ -4554,11 +4554,23 @@ def _validate_account_snapshot_candidate(candidate: dict, supplied: dict) -> Non
         }
     if positions and any(_snapshot_number(p.get("market_value")) is None for p in positions):
         raise ValueError("account snapshot position market_value is required for reconciliation")
-    if abs(position_market_value - stock_market_value) > 0.01:
+    # Broker screenshots capture the headline market value and rows at slightly
+    # different ticks.  Preserve both broker-displayed values, but do not reject
+    # an otherwise valid snapshot for a small intraday quote drift.  Keep the
+    # tolerance aligned with the existing account-total reconciliation rule.
+    position_market_value_delta = round(position_market_value - stock_market_value, 2)
+    if abs(position_market_value_delta) > 1.00:
         raise ValueError(
             "account snapshot position market value reconciliation failed: "
             f"positions={round(position_market_value, 2)}, stock_market_value={stock_market_value}"
         )
+    if position_market_value_delta:
+        candidate["position_market_value_reconciliation_warning"] = {
+            "type": "INTRADAY_QUOTE_DRIFT",
+            "delta": position_market_value_delta,
+            "status": "PENDING_SNAPSHOT_RECONCILIATION",
+            "note": "持仓逐项市值与截图顶部股票市值存在小额盘中行情漂移，保留原始展示值，不归因于费用或现金。",
+        }
 
 
 def _canonicalize_account_positions(prior: dict, supplied: dict, merged: dict) -> None:
