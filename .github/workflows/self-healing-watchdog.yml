@@ -297,10 +297,33 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            while IFS= read -r -d '' file; do
-              mkdir -p "$(dirname "$file")"
-              cp "/tmp/etf-watchdog-derived-publish/$file" "$file"
-            done < /tmp/etf-watchdog-derived-files
+
+            # The source main may have advanced after the derived files were
+            # prepared. Never copy a derived projection across a newer
+            # CURRENT/Discovery batch. Rebuild from the rebased main instead.
+            rebuild_after_rebase="$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
+          staged = json.loads(Path("/tmp/etf-watchdog-derived-publish/data/state/decision_context.json").read_text(encoding="utf-8"))
+          current_snapshot = str(current.get("latest_snapshot") or "")
+          staged_snapshot = str((staged.get("current") or {}).get("latest_snapshot") or "")
+          print("true" if current_snapshot != staged_snapshot else "false")
+          PY
+            )"
+            if [ "$rebuild_after_rebase" = "true" ]; then
+              echo "main advanced after watchdog derived build; rebuilding from latest main."
+              python scripts/build_post_market_review.py --context-only
+              python scripts/build_query_context.py
+              python scripts/build_state_context.py --decision-ready-only
+              python scripts/build_e2e_status.py
+            else
+              while IFS= read -r -d '' file; do
+                mkdir -p "$(dirname "$file")"
+                cp "/tmp/etf-watchdog-derived-publish/$file" "$file"
+              done < /tmp/etf-watchdog-derived-files
+            fi
             git add -- \
               data/state/query_context.json \
               data/state/decision_context.json \
