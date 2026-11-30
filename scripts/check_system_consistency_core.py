@@ -57,7 +57,11 @@ def _test_evidence_summary(output: str) -> str:
     diagnosis = []
     if any(line.startswith("FAILED") for line in summary):
         for line in lines:
-            if line.startswith(("AssertionError:", "TypeError:", "ValueError:", "KeyError:", "RuntimeError:", "ImportError:", "ModuleNotFoundError:")):
+            # unittest may render the actual exception as a qualified type
+            # (for example requests.exceptions.ReadTimeout) rather than with
+            # the type at column zero.  Retain only a short, non-production
+            # diagnostic line; production readers never consume this summary.
+            if re.search(r"(?:AssertionError|TypeError|ValueError|KeyError|RuntimeError|ImportError|ModuleNotFoundError|Timeout|Exception)(?::|\\b)", line, re.IGNORECASE):
                 diagnosis.append(line[:240])
         if not diagnosis:
             for line in lines:
