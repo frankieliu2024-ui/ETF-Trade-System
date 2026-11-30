@@ -71,7 +71,13 @@ def _test_evidence_summary(output: str) -> str:
         summary = ["test_process_completed"] if text else ["no_test_output"]
     if diagnosis:
         summary.extend(diagnosis[-2:])
-    return "environment=NON_PRODUCTION; consumable_by_business_tasks=false; " + " ".join(summary[-5:])
+    elif any(line.startswith("FAILED") for line in summary):
+        # Keep a bounded tail when the runner emits no parseable exception line
+        # (for example a process-level termination or a framework wrapper).
+        # This is diagnostic-only NON_PRODUCTION evidence and never relaxes the
+        # contract or becomes consumable by business tasks.
+        summary.extend([line[:240] for line in lines[-6:]])
+    return "environment=NON_PRODUCTION; consumable_by_business_tasks=false; " + " ".join(summary[-8:])
 
 
 def request_bound_snapshot_alignment(query_context: dict, decision_context: dict) -> tuple[bool, str]:
