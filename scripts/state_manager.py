@@ -44,6 +44,24 @@ def canonical(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def formal_discovery_candidates(formal_discovery: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Return Discovery candidates from both persisted schema generations.
+
+    The producer currently persists candidates under ``discovery.candidates``;
+    older callers used the flat ``candidates`` field. Consumers must normalize
+    at the boundary so a valid Discovery is never projected as empty.
+    """
+    if not isinstance(formal_discovery, dict):
+        return []
+    flat = formal_formal_discovery_candidates(discovery)
+    if isinstance(flat, list):
+        return [item for item in flat if isinstance(item, dict)]
+    nested = formal_discovery.get("discovery")
+    if isinstance(nested, dict) and isinstance(nested.get("candidates"), list):
+        return [item for item in nested["candidates"] if isinstance(item, dict)]
+    return []
+
+
 def atomic_json_write(path: Path, value: Any, expected_sha256: str | None = None) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     if expected_sha256 is not None:
@@ -566,7 +584,7 @@ def build_decision_trace(root: Path, timing: dict[str, str] | None = None) -> di
 
 def _extend_analysis_coverage_with_discovery(base: dict[str, Any], formal_discovery: dict[str, Any] | None) -> dict[str, Any]:
     discovery = formal_discovery or {}
-    candidates = [x for x in (discovery.get("candidates") or []) if isinstance(x, dict)]
+    candidates = [x for x in (formal_discovery_candidates(discovery) or []) if isinstance(x, dict)]
     available = sum(
         str((x.get("historical_context") or {}).get("status") or "").upper() == "READY"
         and (x.get("formal_quote") or {}).get("latest_price") is not None
@@ -590,7 +608,7 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
     can be qualified as a node-level opportunity without first entering Observation.
     """
     discovery = formal_discovery or {}
-    candidates = [x for x in (discovery.get("candidates") or []) if isinstance(x, dict)]
+    candidates = [x for x in (formal_discovery_candidates(discovery) or []) if isinstance(x, dict)]
     eligibility_inputs = []
     for item in candidates:
         code = str(item.get("code") or "")
