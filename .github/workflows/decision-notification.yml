@@ -1179,6 +1179,10 @@ jobs:
               mkdir -p data/state
               cp -- "$current_backup" data/state/CURRENT.json
             fi
+            # Restore the projection generated before the latest-main reset.
+            # Without this, the event/report survive but the Dashboard index
+            # is silently reverted to the pre-completion version.
+            cp -- "$dashboard_backup" ETF当前状态_DASHBOARD.md
             git add -- "$EVENT_PATH"
             [ -n "$report_path" ] && [ -f "$report_path" ] && git add -- "$report_path" || true
             git add -- ETF当前状态_DASHBOARD.md
