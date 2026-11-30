@@ -400,6 +400,14 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             if str(event.get("event_type") or "").upper() not in {"FORMAL_DECISION", "FORMAL_DECISION_REPORT"}:
                 continue
             stamp = event.get("decision_time_beijing") or event.get("decision_effective_at_beijing") or event.get("reviewed_at_beijing") or event.get("recorded_at_beijing")
+            # Direct scheduled Formal Decision completions may contain only the
+            # frozen body and request_id. Recover the timestamp from the
+            # immutable request filename for Dashboard projection only; this
+            # never promotes the payload to a canonical event.
+            if not stamp and path.parent.name == "live_snapshot":
+                match = re.search(r"formal-(\\d{8})-(\\d{6})", path.name)
+                if match:
+                    stamp = f"{match.group(1)[:4]}-{match.group(1)[4:6]}-{match.group(1)[6:]}T{match.group(2)[:2]}:{match.group(2)[2:4]}:{match.group(2)[4:]}+08:00"
             try:
                 from datetime import datetime
                 parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
