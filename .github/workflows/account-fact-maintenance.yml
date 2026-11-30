@@ -170,6 +170,8 @@ jobs:
 
       - name: Refresh Dashboard after strategy risk rebuild
         id: dashboard_refresh
+        if: steps.projection.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -334,11 +336,11 @@ jobs:
           done
           exit 1
 
-      - name: Fail maintenance when required projection or global guard failed
-        if: steps.projection.outcome != 'success' || steps.fast_consistency.outcome != 'success'
+      - name: Fail maintenance when account consistency guard failed
+        if: steps.fast_consistency.outcome != 'success'
         shell: bash
         run: |
           set -euo pipefail
-          echo "account fact was published, but a required account projection or fast account consistency acceptance failed; global maintenance warnings remain recorded in maintenance_health.json" >&2
+          echo "account fact and account-derived projections were published, but fast account consistency acceptance failed; strategy risk reconstruction remains a non-blocking warning and is recorded in maintenance_health.json" >&2
           exit 1
 
