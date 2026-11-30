@@ -94,10 +94,25 @@ jobs:
           git add data/state/account_fact.json
           git diff --cached --quiet && exit 0
           git commit -m "chore: publish canonical account fact immediately"
+          # process_state_sync_request.py may also update deterministic derived
+          # projections. Keep those changes out of the rebase workspace while
+          # publishing the canonical account fact, then restore them for the
+          # downstream projection/readback steps.
+          derived_stash=""
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            git stash push --include-untracked -m "account-fact-derived-before-canonical-publish" >/dev/null
+            derived_stash="yes"
+          fi
+          restore_derived() {
+            if [ "$derived_stash" = "yes" ]; then
+              git stash pop >/dev/null || true
+            fi
+          }
           for attempt in 1 2 3; do
             git fetch origin main
             if git rebase origin/main; then
               if git push origin HEAD:main; then
+                restore_derived
                 exit 0
               fi
             else
@@ -108,12 +123,15 @@ jobs:
                 git add data/state/account_fact.json
                 GIT_EDITOR=true git -c core.editor=true rebase --continue
                 if git push origin HEAD:main; then
+                  restore_derived
                   exit 0
                 fi
               fi
             fi
             git rebase --abort || true
           done
+          restore_derived
+          exit 1
           exit 1
 
       - name: Rebuild execution quality projection
