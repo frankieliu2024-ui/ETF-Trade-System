@@ -405,7 +405,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # immutable request filename for Dashboard projection only; this
             # never promotes the payload to a canonical event.
             if not stamp and path.parent.name == "live_snapshot":
-                match = re.search(r"formal-(\\d{8})-(\\d{6})", path.name)
+                match = re.search(r"formal-(\d{8})-(\d{6})", path.name)
                 if match:
                     stamp = f"{match.group(1)[:4]}-{match.group(1)[4:6]}-{match.group(1)[6:]}T{match.group(2)[:2]}:{match.group(2)[2:4]}:{match.group(2)[4:]}+08:00"
             try:
