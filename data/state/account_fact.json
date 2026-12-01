@@ -1,18 +1,18 @@
 {
   "status": "VALID",
-  "updated_at": "2026-11-30T15:47:00+08:00",
+  "updated_at": "2026-12-01T13:17:00+08:00",
   "source": "CHATGPT_USER_BROKER_SCREENSHOT",
   "fee_fact_updated_at": "2026-11-27T16:24:30+08:00",
   "fee_fact_source": "BROKER_SETTLEMENT_SCREENSHOTS_20261127_USER_CONFIRMED_MERGED",
   "account_reconciled_at": "2026-10-16T17:34:33+08:00",
   "account_reconciliation_source": "BROKER_HOLDINGS_AND_STATEMENT_SCREENSHOTS_20261016_USER_CONFIRMED",
-  "last_confirmed_market_date": "2026-11-30",
-  "total_asset": 164815.09,
-  "stock_market_value": 65655.7,
-  "cash": 99158.39,
-  "holding_pnl": 1443.42,
-  "daily_pnl": 594.2,
-  "daily_pnl_pct": 0.36,
+  "last_confirmed_market_date": "2026-12-01",
+  "total_asset": null,
+  "stock_market_value": null,
+  "cash": null,
+  "holding_pnl": null,
+  "daily_pnl": null,
+  "daily_pnl_pct": null,
   "orders": [],
   "trades": [
     {
@@ -165,6 +165,22 @@
       "market_value": 4843.8,
       "holding_pnl": -110.8,
       "holding_pnl_pct": -2.236
+    },
+    {
+      "name": "华胜天成",
+      "code": "600410",
+      "asset_type": "STOCK",
+      "quantity": 800,
+      "available_quantity": 800,
+      "cost": 24.62
+    },
+    {
+      "name": "杭电股份",
+      "code": "603618",
+      "asset_type": "STOCK",
+      "quantity": 900,
+      "available_quantity": 900,
+      "cost": 22.92
     }
   ],
   "validity_mode": "EVENT_DRIVEN_CARRY_FORWARD",
@@ -185,8 +201,8 @@
     "applicable_object": "159992",
     "validity": "ACTIVE",
     "execution_status": "EXECUTED",
-    "execution_fact_ref": "events/trades/broker-buy-20261130-588790-7000-0.705.json",
-    "last_executed_event_id": "broker-buy-20261130-588790-7000-0.705",
+    "execution_fact_ref": "events/trades/broker-buy-20261201-603618-900-22.920.json",
+    "last_executed_event_id": "broker-buy-20261201-603618-900-22.920",
     "current_applicability": "NOT_CURRENT",
     "decision_status": "HISTORICAL",
     "superseded_by_account_fact_at": "2026-10-16T15:00:00+08:00",
@@ -3064,6 +3080,36 @@
       "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
       "read_only": true
+    },
+    {
+      "event_id": "account_change_c410e3734968058ac604",
+      "idempotency_key": "account_change_c410e3734968058ac604",
+      "event_type": "USER_REPORTED_TRADE",
+      "event_time": "2026-12-01T13:17:00+08:00",
+      "object": "华胜天成（600410）",
+      "code": "600410",
+      "quantity_before": 0.0,
+      "quantity_after": 800.0,
+      "quantity_delta": 800.0,
+      "change_summary": "买入/新增持仓",
+      "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "read_only": true
+    },
+    {
+      "event_id": "account_change_3019ca65a83c6614296c",
+      "idempotency_key": "account_change_3019ca65a83c6614296c",
+      "event_type": "USER_REPORTED_TRADE",
+      "event_time": "2026-12-01T13:17:00+08:00",
+      "object": "杭电股份（603618）",
+      "code": "603618",
+      "quantity_before": 0.0,
+      "quantity_after": 900.0,
+      "quantity_delta": 900.0,
+      "change_summary": "买入/新增持仓",
+      "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "read_only": true
     }
   ],
   "settlement_obligations": [
@@ -3100,8 +3146,8 @@
   ],
   "reserved_cash_for_settlement": 0,
   "deployable_cash_before_settlement": 99158.39,
-  "deployable_cash": 99158.39,
-  "settlement_cash_shortfall": 0.0,
+  "deployable_cash": null,
+  "settlement_cash_shortfall": null,
   "settlement_constraint_status": "NONE",
   "account_fact_derivation_note": "当前账户金额、现金和持仓来自本次用户提供的券商截图；未显示代码的可见资产保持未确认，不并入正式ETF持仓。",
   "broker_displayed_at_beijing": "2026-11-17T17:47:00+08:00",
@@ -3152,19 +3198,31 @@
   },
   "confirmed_trades": [
     {
-      "event_id": "broker-buy-20261130-588790-7000-0.705",
-      "code": "588790",
-      "name": "科创AIETF博时",
-      "broker_display_name": "科创智能",
-      "asset_type": "ETF",
+      "event_id": "broker-buy-20261201-600410-800-24.620",
+      "code": "600410",
+      "name": "华胜天成",
+      "asset_type": "STOCK",
       "side": "BUY",
-      "quantity": 7000,
-      "price": 0.705,
-      "amount": 4935,
-      "executed_at_beijing": "2026-11-30T14:36:59+08:00",
+      "quantity": 800,
+      "price": 24.62,
+      "amount": 19696,
+      "executed_at_beijing": "2026-12-01T13:16:34+08:00",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
-      "lifecycle": "Trial",
-      "decision_reference": "ETF正式决策 2026-11-30 14:30",
+      "lifecycle": "IPO_BASE_POSITION",
+      "fee_status": "PENDING_CONFIRMATION"
+    },
+    {
+      "event_id": "broker-buy-20261201-603618-900-22.920",
+      "code": "603618",
+      "name": "杭电股份",
+      "asset_type": "STOCK",
+      "side": "BUY",
+      "quantity": 900,
+      "price": 22.92,
+      "amount": 20628,
+      "executed_at_beijing": "2026-12-01T13:02:26+08:00",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "lifecycle": "IPO_BASE_POSITION",
       "fee_status": "PENDING_CONFIRMATION"
     }
   ],
@@ -3481,5 +3539,6 @@
     }
   ],
   "formal_fact_type": "BROKER_ACCOUNT_SNAPSHOT",
-  "no_new_trade_confirmed": false
+  "no_new_trade_confirmed": false,
+  "position_projection_note": "持仓列表沿用最近已确认账户事实；本次新增两只个股仅确认成交数量和成本，当前行情、市值、浮动盈亏尚未取得，不据此填充。"
 }
