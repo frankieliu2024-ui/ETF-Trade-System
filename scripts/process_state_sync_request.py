@@ -3725,6 +3725,12 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
         )
         if (marker and marker in section) or (linked and linked in section) or exact_identity:
             found.add(match.group(1))
+    # An exact TRADE_EVENT row is the strongest existing ownership evidence.
+    # The transaction table can sit between CASE headings, so scanning the
+    # surrounding section may otherwise attribute the same event to a prior
+    # CASE block. Preserve the exact row owner and do not widen it by section.
+    if old_case_ids:
+        return sorted(set(old_case_ids))
     resolved = sorted(set(old_case_ids) | found)
     if len(resolved) > 1:
         raise ValueError(
