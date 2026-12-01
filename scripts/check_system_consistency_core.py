@@ -10,9 +10,9 @@ from time import monotonic
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 try:
-    from provider_policy import effective_etf_policies
+    from provider_policy import effective_etf_policies, resolve_object_policy
 except ModuleNotFoundError:
-    from scripts.provider_policy import effective_etf_policies
+    from scripts.provider_policy import effective_etf_policies, resolve_object_policy
 from zoneinfo import ZoneInfo
 
 try:
@@ -688,7 +688,15 @@ def main() -> int:
     check("providers:direct_only_no_proxy", not invalid_direct, f"direct_only objects with proxy fallback={invalid_direct}")
     account = read_json("data/state/account_fact.json")
     account_stocks = [str(item.get("code")) for item in (account.get("positions") or []) if item.get("asset_type") == "STOCK" and float(item.get("quantity") or 0) > 0]
-    stock_missing_fallback = sorted(code for code in account_stocks if code + (".SH" if code.startswith(("6", "5")) else ".SZ") not in fallback_policy)
+    stock_missing_fallback = sorted(
+        code for code in account_stocks
+        if resolve_object_policy(
+            provider_cfg,
+            code + (".SH" if code.startswith(("6", "5")) else ".SZ"),
+            asset_class="STOCK",
+            code=code,
+        ) is None
+    )
     check("providers:account_stock_fallback_policy", not stock_missing_fallback, f"account stocks without direct fallback={stock_missing_fallback}", warning=True)
     shanghai_rule = fallback_policy.get("000001.SH") or {}
     shanghai_direct_sources = [shanghai_rule.get("primary"), *(shanghai_rule.get("fallback") or [])]
