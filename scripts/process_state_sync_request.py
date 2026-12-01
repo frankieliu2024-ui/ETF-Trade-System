@@ -4918,6 +4918,62 @@ def account_fact_is_older(prior: dict, supplied: dict) -> bool:
 
 
 
+
+def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[dict]) -> dict:
+    """Apply only deterministic, idempotent state derivable from confirmed trades."""
+    result = json.loads(json.dumps(merged or {}))
+    prior_trades = prior.get("confirmed_trades") or [] if isinstance(prior, dict) else []
+    prior_ids = {str(item.get("event_id") or item.get("idempotency_key") or "") for item in prior_trades if isinstance(item, dict)}
+    net_cash_delta = 0.0
+    applied = []
+    positions = result.setdefault("positions", [])
+    by_code = {str(item.get("code") or ""): item for item in positions if isinstance(item, dict)}
+    for trade in trades or []:
+        if not isinstance(trade, dict):
+            continue
+        event_id = str(trade.get("event_id") or trade.get("idempotency_key") or "").strip()
+        if event_id and event_id in prior_ids:
+            continue
+        code = str(trade.get("code") or "").strip()
+        side = str(trade.get("side") or "").upper().strip()
+        quantity = float(trade.get("quantity") or 0)
+        price = float(trade.get("price") or 0)
+        amount = float(trade.get("amount") or quantity * price)
+        if not code or quantity <= 0 or price < 0 or side not in {"BUY", "SELL"}:
+            continue
+        fee = trade.get("fee_amount")
+        fee_value = float(fee) if isinstance(fee, (int, float)) else 0.0
+        net_cash_delta += (-(amount + fee_value) if side == "BUY" else amount - fee_value)
+        row = by_code.get(code)
+        if row is None:
+            row = {"code": code, "name": trade.get("name") or code, "asset_type": trade.get("asset_type") or "ETF", "quantity": 0, "available_quantity": 0, "cost": 0.0}
+            positions.append(row)
+            by_code[code] = row
+        old_qty = float(row.get("quantity") or 0)
+        old_cost = float(row.get("cost") or 0)
+        if side == "BUY":
+            new_qty = old_qty + quantity
+            row["cost"] = round((old_qty * old_cost + amount + fee_value) / new_qty, 6) if new_qty else 0.0
+            row["quantity"] = int(new_qty) if new_qty.is_integer() else new_qty
+            # ETF purchases are not assumed available for same-day sale.
+        else:
+            new_qty = max(0.0, old_qty - quantity)
+            row["quantity"] = int(new_qty) if new_qty.is_integer() else new_qty
+            available = float(row.get("available_quantity") or 0)
+            row["available_quantity"] = int(max(0.0, available - quantity)) if max(0.0, available - quantity).is_integer() else max(0.0, available - quantity)
+        applied.append(event_id or f"{code}:{side}:{quantity}:{price}")
+    if applied:
+        cash = result.get("cash")
+        if isinstance(cash, (int, float)):
+            derived_cash = round(float(cash) + net_cash_delta, 2)
+            result["cash"] = derived_cash
+            result["available_cash"] = derived_cash
+            result["deployable_cash_before_settlement"] = derived_cash
+            result["cash_fact_status"] = "DERIVED_FROM_CONFIRMED_TRADE"
+            result["cash_fact_source"] = "confirmed_trades_plus_prior_cash"
+        result["trade_derived_state"] = {"status": "APPLIED", "applied_trade_ids": applied, "fields": ["positions.quantity", "positions.available_quantity", "positions.cost", "cash", "available_cash"], "market_fields_unchanged": True}
+    return result
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("request_path")
@@ -5338,6 +5394,8 @@ def main() -> int:
 
         if isinstance(supplied_account, dict):
             supplied_account = merge_account_fact(prior_account, supplied_account)
+            if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
+                supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
             supplied_account.setdefault("status", "VALID")
             supplied_account.setdefault("validity_mode", "EVENT_DRIVEN_CARRY_FORWARD")
             if account_fact_is_older(prior_account, supplied_account):
