@@ -90,8 +90,15 @@ jobs:
           print("true" if str(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("request_type") or "").upper() == "TRADE_FACT_REFRESH" else "false")
           PY
           )"
+          request_type="$(python - "$request_path" <<'PY'
+          import json, sys
+          from pathlib import Path
+          print(str(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("request_type") or "").upper())
+          PY
+          )"
           echo "request_path=$request_path" >> "$GITHUB_OUTPUT"
           echo "trade_only=$trade_only" >> "$GITHUB_OUTPUT"
+          echo "request_type=$request_type" >> "$GITHUB_OUTPUT"
       - name: Apply canonical account fact
         id: sync
         shell: bash
@@ -189,7 +196,7 @@ jobs:
 
       - name: Refresh Dashboard after strategy risk rebuild
         id: dashboard_refresh
-        if: steps.projection.outcome == 'success'
+        if: steps.projection.outcome == 'success' && steps.request.outputs.request_type != 'ACCOUNT_FACT_REFRESH'
         continue-on-error: true
         shell: bash
         run: |
