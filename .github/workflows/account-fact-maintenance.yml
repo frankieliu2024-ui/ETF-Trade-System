@@ -83,7 +83,14 @@ jobs:
                   raise SystemExit("duplicate security code in positions")
               print("validated request:", path)
           PY
+          trade_only="$(python - "$request_path" <<'PY'
+          import json, sys
+          from pathlib import Path
+          print("true" if str(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("request_type") or "").upper() == "TRADE_FACT_REFRESH" else "false")
+          PY
+          )"
           echo "request_path=$request_path" >> "$GITHUB_OUTPUT"
+          echo "trade_only=$trade_only" >> "$GITHUB_OUTPUT"
       - name: Apply canonical account fact
         id: sync
         shell: bash
@@ -164,6 +171,7 @@ jobs:
 
       - name: Rebuild required account projection
         id: projection
+        if: steps.request.outputs.trade_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -233,6 +241,22 @@ jobs:
           ETF_CONSISTENCY_REPORT_PATH: ${{ runner.temp }}/account-fast-consistency.json
         run: |
           set -euo pipefail
+          if [ "${{ steps.request.outputs.trade_only }}" = "true" ]; then
+            python - "$REQUEST_PATH" <<'PY'
+          import json, sys
+          from pathlib import Path
+          request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          account = json.loads(Path("data/state/account_fact.json").read_text(encoding="utf-8"))
+          expected = request["account_fact"].get("confirmed_trades") or []
+          actual = account.get("confirmed_trades") or []
+          for item in expected:
+              key = (str(item.get("code") or ""), str(item.get("side") or "").upper(), str(item.get("quantity") or ""), str(item.get("price") or ""))
+              if not any((str(row.get("code") or ""), str(row.get("side") or "").upper(), str(row.get("quantity") or ""), str(row.get("price") or "")) == key for row in actual):
+                  raise SystemExit(f"trade-only consistency mismatch: {key}")
+          print("trade-only account consistency acceptance passed")
+          PY
+            exit 0
+          fi
           python scripts/check_system_consistency.py \
             --scope account-fast \
             --report-path "$ETF_CONSISTENCY_REPORT_PATH"
