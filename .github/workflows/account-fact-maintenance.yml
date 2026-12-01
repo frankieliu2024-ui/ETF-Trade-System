@@ -70,18 +70,18 @@ jobs:
               if not isinstance(trades, list) or not trades:
                   raise SystemExit("trade-only request requires account_fact.confirmed_trades")
               print("validated trade-only request:", path)
-              raise SystemExit(0)
-          positions = obj["account_fact"].get("positions")
-          if not isinstance(positions, list) or not positions:
-              raise SystemExit("account_fact.positions is required")
-          codes = []
-          for item in positions:
-              if not isinstance(item, dict) or not str(item.get("code") or "").isdigit():
-                  raise SystemExit("every position must be keyed by a security code")
-              codes.append(str(item["code"]))
-          if len(codes) != len(set(codes)):
-              raise SystemExit("duplicate security code in positions")
-          print("validated request:", path)
+          else:
+              positions = obj["account_fact"].get("positions")
+              if not isinstance(positions, list) or not positions:
+                  raise SystemExit("account_fact.positions is required")
+              codes = []
+              for item in positions:
+                  if not isinstance(item, dict) or not str(item.get("code") or "").isdigit():
+                      raise SystemExit("every position must be keyed by a security code")
+                  codes.append(str(item["code"]))
+              if len(codes) != len(set(codes)):
+                  raise SystemExit("duplicate security code in positions")
+              print("validated request:", path)
           PY
           echo "request_path=$request_path" >> "$GITHUB_OUTPUT"
       - name: Apply canonical account fact
