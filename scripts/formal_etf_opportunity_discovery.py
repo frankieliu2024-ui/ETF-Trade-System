@@ -27,6 +27,8 @@ MIN_AMOUNT = 10_000_000.0
 MAX_OBSERVATION_INPUTS_PER_FAMILY = 4
 MAX_OBSERVATION_CANDIDATES = 12
 MAX_HISTORY_SUCCESS_BUDGET = 12
+# Keep opportunity validation capacity independent from read-only holding evidence.
+MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 10
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
 MAX_TENCENT_HYDRATION_WORKERS = 6
@@ -1176,7 +1178,19 @@ def discover_formal_candidates(
             tagged["_broad_return_median_pct"] = broad_median
             prefiltered.append(tagged)
     prefilter_elapsed = round(time.monotonic() - prefilter_started, 3)
-    history_success_budget = len(prefiltered) if probe_held_only else max(MAX_HISTORY_SUCCESS_BUDGET, len(held_rows))
+    holding_history_success_budget = len(prefiltered) if probe_held_only else len(held_rows)
+    opportunity_history_success_budget = 0 if probe_held_only else MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET
+    history_success_budget = (
+        len(prefiltered)
+        if probe_held_only
+        else min(
+            len(prefiltered),
+            max(
+                MAX_HISTORY_SUCCESS_BUDGET,
+                holding_history_success_budget + opportunity_history_success_budget,
+            ),
+        )
+    )
     max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
@@ -1212,7 +1226,7 @@ def discover_formal_candidates(
     # Preserve deterministic queue semantics and the successful-evidence budget.
     # Only independent provider repairs inside the current queue window overlap.
     # A batch is never wider than the remaining success seats, so concurrency
-    # cannot over-consume the 12-success resource contract.
+    # cannot over-consume the bounded success resource contract.
     queue_index = 0
     while history_succeeded < history_success_budget and history_attempted < max_history_attempts and queue_index < len(prefiltered):
         remaining_success = history_success_budget - history_succeeded
@@ -1348,6 +1362,8 @@ def discover_formal_candidates(
         "held_identity_count": sum(1 for x in broad if x.get("code") in held_codes),
         "managed_excluded_count": 0,
         "history_prefilter_count": len(prefiltered), "candidate_count": len(candidates),
+        "holding_history_success_budget": holding_history_success_budget,
+        "opportunity_history_success_budget": opportunity_history_success_budget,
         "history_success_budget": history_success_budget, "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,
