@@ -1,0 +1,56 @@
+{
+  "request_id": "20261201_133331_trade_fact_refresh_159327_trial",
+  "request_type": "TRADE_FACT_REFRESH",
+  "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+  "interaction_scenario": "USER_BROKER_SCREENSHOT_INTRADAY_TRADE_FACT",
+  "requested_at_beijing": "2026-12-01T13:33:31+08:00",
+  "market_date": "2026-12-01",
+  "reason": "盘中成交事实专用同步：用户依据ETF正式决策2026-12-01 13:26执行半导体设备ETF万家（159327）Trial。仅同步成交事件与生命周期，不覆盖完整账户汇总或盘中市值。",
+  "account_fact": {
+    "status": "VALID",
+    "updated_at": "2026-12-01T13:33:31+08:00",
+    "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+    "confirmed_trades": [
+      {
+        "event_id": "broker-buy-20261201-159327-5400-0.923",
+        "code": "159327",
+        "name": "半导体设备ETF万家",
+        "broker_display_name": "半导材料",
+        "asset_type": "ETF",
+        "side": "BUY",
+        "quantity": 5400,
+        "price": 0.923,
+        "amount": 4984.2,
+        "executed_at_beijing": "2026-12-01T13:31:31+08:00",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "lifecycle": "Trial",
+        "decision_reference": "ETF正式决策 2026-12-01 13:26",
+        "fee_status": "PENDING_CONFIRMATION"
+      }
+    ]
+  },
+  "formal_fact_type": "CONFIRMED_TRADE",
+  "fact_type": "CONFIRMED_TRADE",
+  "canonical_ingress_required": true,
+  "evidence": [
+    {
+      "type": "USER_UPLOADED_BROKER_SCREENSHOT",
+      "received_at_beijing": "2026-12-01T13:33:00+08:00",
+      "description": "中国银河证券当日成交截图，显示半导材料（代码159327）13:31:31买入5400份，成交价0.923元，成交金额4984.200元。"
+    },
+    {
+      "type": "USER_UPLOADED_BROKER_SCREENSHOT",
+      "received_at_beijing": "2026-12-01T13:28:54+08:00",
+      "description": "ETF正式决策2026-12-01 13:26截图，明确建议半导体设备ETF万家（159327）进入Trial竞争，建议部署5000元。"
+    }
+  ],
+  "fee_facts": [],
+  "warnings": [
+    "本请求为盘中成交事实专用入口，不更新总资产、现金、总市值、浮动盈亏或完整持仓快照。",
+    "券商显示名称“半导材料”按代码159327归一为半导体设备ETF万家。",
+    "手续费待确认；本成交进入ETF Trial生命周期，但不自动下单、不自动调仓。"
+  ],
+  "task_id": "ETF账户事实维护",
+  "task_name": "ETF账户事实维护",
+  "report_type": "BROKER_CONFIRMED_TRADE"
+}
