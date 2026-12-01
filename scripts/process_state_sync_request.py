@@ -4924,6 +4924,7 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
     result = json.loads(json.dumps(merged or {}))
     prior_trades = prior.get("confirmed_trades") or [] if isinstance(prior, dict) else []
     prior_ids = {str(item.get("event_id") or item.get("idempotency_key") or "") for item in prior_trades if isinstance(item, dict)}
+    derived_ids = set((prior.get("trade_derived_state") or {}).get("applied_trade_ids") or []) if isinstance(prior, dict) else set()
     net_cash_delta = 0.0
     applied = []
     positions = result.setdefault("positions", [])
@@ -4932,7 +4933,7 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         if not isinstance(trade, dict):
             continue
         event_id = str(trade.get("event_id") or trade.get("idempotency_key") or "").strip()
-        if event_id and event_id in prior_ids:
+        if event_id and event_id in prior_ids and event_id in derived_ids:
             continue
         code = str(trade.get("code") or "").strip()
         side = str(trade.get("side") or "").upper().strip()
