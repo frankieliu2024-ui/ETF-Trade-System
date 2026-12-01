@@ -1,45 +1,64 @@
 {
-  "generated_at": "2026-12-01T10:32:36Z",
-  "generated_at_beijing": "2026-12-01T18:32:36+08:00",
+  "generated_at": "2026-12-01T10:55:38Z",
+  "generated_at_beijing": "2026-12-01T18:55:38+08:00",
   "repository": {
-    "head_sha": "64c727b9fb2fb8823b80104df7f65c327bc12750",
-    "github_sha": "64c727b9fb2fb8823b80104df7f65c327bc12750",
-    "github_run_id": "46626982429",
+    "head_sha": "d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9",
+    "github_sha": "d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9",
+    "github_run_id": "46630747366",
     "github_ref": "refs/heads/main"
   },
   "commit_audit": {
-    "checked_commit": "64c727b9fb2fb8823b80104df7f65c327bc12750",
-    "workflow_sha": "64c727b9fb2fb8823b80104df7f65c327bc12750",
+    "checked_commit": "d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9",
+    "workflow_sha": "d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9",
     "persisted_state_commit": "",
     "persisted_state_commit_note": "由后续状态提交持久化；不递归追踪报告文件自身的最终SHA。"
   },
   "semantic_freshness": {
-    "base": "4209c86046a8b525c3e82cdc43eb26152378d4c7",
-    "head": "64c727b9fb2fb8823b80104df7f65c327bc12750",
+    "base": "64c727b9fb2fb8823b80104df7f65c327bc12750",
+    "head": "d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9",
     "changed_paths": [
+      ".github/workflows/account-fact-maintenance.yml",
+      "ETF当前状态_DASHBOARD.md",
+      "data/market/snapshots/2026-12-01_182711.json",
       "data/state/CURRENT.json",
       "data/state/account_fact.json",
+      "data/state/dashboard_update_candidate.json",
+      "data/state/decision_context.json",
+      "data/state/discovery_pulse_index.json",
+      "data/state/discovery_pulse_latest.json",
+      "data/state/etf_strategy_equity.json",
       "data/state/execution_quality.json",
+      "data/state/fixed_ratio_position_metrics.json",
+      "data/state/formal_discovery_current.json",
+      "data/state/formal_opportunity_current.json",
       "data/state/maintenance_health.json",
-      "data/state/notification_center.json",
+      "data/state/runtime_health.json",
       "data/state/stock_context.json",
       "data/state/stock_market_context.json",
       "data/state/system_consistency.json",
       "data/state/us_extended_hours_context.json",
       "data/state/us_extended_hours_context_previous.json",
-      "data/state/us_pulse_runtime_health.json",
-      "scripts/build_account_stock_market_legacy.py"
+      "data/state/us_pulse_runtime_health.json"
     ],
     "categories": {
       "STABLE_PRODUCTION_CHANGE": [
-        "scripts/build_account_stock_market_legacy.py"
+        ".github/workflows/account-fact-maintenance.yml"
       ],
       "DYNAMIC_RUNTIME_FACT": [
+        "data/market/snapshots/2026-12-01_182711.json",
         "data/state/CURRENT.json",
         "data/state/account_fact.json",
+        "data/state/dashboard_update_candidate.json",
+        "data/state/decision_context.json",
+        "data/state/discovery_pulse_index.json",
+        "data/state/discovery_pulse_latest.json",
+        "data/state/etf_strategy_equity.json",
         "data/state/execution_quality.json",
+        "data/state/fixed_ratio_position_metrics.json",
+        "data/state/formal_discovery_current.json",
+        "data/state/formal_opportunity_current.json",
         "data/state/maintenance_health.json",
-        "data/state/notification_center.json",
+        "data/state/runtime_health.json",
         "data/state/stock_context.json",
         "data/state/stock_market_context.json",
         "data/state/system_consistency.json",
@@ -47,366 +66,368 @@
         "data/state/us_extended_hours_context_previous.json",
         "data/state/us_pulse_runtime_health.json"
       ],
-      "FORMAL_FACT_MUTATION": [],
+      "FORMAL_FACT_MUTATION": [
+        "ETF当前状态_DASHBOARD.md"
+      ],
       "REQUEST_OR_TRIGGER_FACT": [],
       "UNKNOWN": []
     },
     "decision": "REPLAY_REQUIRED",
     "integration_action": "REPLAY_REQUIRED",
-    "validated_commit": "4209c86046a8b525c3e82cdc43eb26152378d4c7",
-    "current_head": "64c727b9fb2fb8823b80104df7f65c327bc12750",
+    "validated_commit": "64c727b9fb2fb8823b80104df7f65c327bc12750",
+    "current_head": "d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9",
     "head_advanced": true,
     "stable_contract_freshness": "REVIEW_REQUIRED",
     "runtime_fact_freshness": "CURRENT"
   },
   "status": "WARNING",
   "hard_error_count": 0,
-  "warning_count": 2,
+  "warning_count": 1,
   "checks": [
     {
       "name": "tests:market_risk_formal_review_override",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.003s OK; duration_seconds=0.336"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.002s OK; duration_seconds=0.27"
     },
     {
       "name": "tests:market_risk_dashboard_no_fallback",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.004s OK; duration_seconds=0.341"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.002s OK; duration_seconds=0.177"
     },
     {
       "name": "tests:market_risk_fresh_reconstruction",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.135"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.002s OK; duration_seconds=0.316"
     },
     {
       "name": "tests:market_risk_e2e_stale",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.275"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.005s OK; duration_seconds=0.259"
     },
     {
       "name": "tests:market_risk_historical_degraded",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.137"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.004s OK; duration_seconds=0.309"
     },
     {
       "name": "tests:market_risk_close_degraded",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.007s OK; duration_seconds=0.371"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.003s OK; duration_seconds=0.31"
     },
     {
       "name": "tests:market_risk_e2e_blocked",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.35"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.004s OK; duration_seconds=0.273"
     },
     {
       "name": "tests:market_risk_new_market_day",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.351"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.005s OK; duration_seconds=0.281"
     },
     {
       "name": "tests:market_risk_live_context_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 61.287s OK; duration_seconds=61.399"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 71.042s OK; duration_seconds=71.288"
     },
     {
       "name": "tests:market_file_test_market_561980_component_lead",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.057s OK; duration_seconds=0.192"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.015s OK; duration_seconds=0.28"
     },
     {
       "name": "tests:market_file_test_market_ancestral_capital_evidence",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.149"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.267"
     },
     {
       "name": "tests:market_file_test_market_apac_late_update_guard",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.003s OK; duration_seconds=0.306"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.000s OK; duration_seconds=0.281"
     },
     {
       "name": "tests:market_file_test_market_async_context_freshness",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.282"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.181"
     },
     {
       "name": "tests:market_file_test_market_case_mapping_terminal",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.005s OK; duration_seconds=0.27"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.009s OK; duration_seconds=0.262"
     },
     {
       "name": "tests:market_file_test_market_close_recovery",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.074s OK; duration_seconds=0.294"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.115s OK; duration_seconds=0.313"
     },
     {
       "name": "tests:market_file_test_market_confirmed_trade_fee_overlay",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.013s OK; duration_seconds=0.22"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.020s OK; duration_seconds=0.248"
     },
     {
       "name": "tests:market_file_test_market_data_guard",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.000s OK; duration_seconds=0.138"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.000s OK; duration_seconds=0.168"
     },
     {
       "name": "tests:market_file_test_market_divergence_presentation",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.009s OK; duration_seconds=0.125"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.028s OK; duration_seconds=0.364"
     },
     {
       "name": "tests:market_file_test_market_etf_t_swing",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 30 tests in 0.169s OK; duration_seconds=0.384"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 30 tests in 0.293s OK; duration_seconds=0.652"
     },
     {
       "name": "tests:market_file_test_market_formal_dynamic_research_evidence",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.014s OK; duration_seconds=0.211"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.018s OK; duration_seconds=0.301"
     },
     {
       "name": "tests:market_file_test_market_formal_file_sync",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.003s OK; duration_seconds=0.134"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.000s OK; duration_seconds=0.173"
     },
     {
       "name": "tests:market_file_test_market_governance_review_closure_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.004s OK; duration_seconds=0.11"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.003s OK; duration_seconds=0.201"
     },
     {
       "name": "tests:market_file_test_market_historical_intraday",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.056s OK; duration_seconds=0.269"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.068s OK; duration_seconds=0.219"
     },
     {
       "name": "tests:market_file_test_market_if_ic_basis_registration",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.005s OK; duration_seconds=0.241"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.002s OK; duration_seconds=0.164"
     },
     {
       "name": "tests:market_file_test_market_if_ic_fast_fail",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.007s OK; duration_seconds=0.328"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.004s OK; duration_seconds=0.261"
     },
     {
       "name": "tests:market_file_test_market_intraday_response_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.001s OK; duration_seconds=0.074"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.003s OK; duration_seconds=0.151"
     },
     {
       "name": "tests:market_file_test_market_kospi_previous_close",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.000s OK; duration_seconds=0.326"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.004s OK; duration_seconds=0.2"
     },
     {
       "name": "tests:market_file_test_market_level_and_refresh_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 4 tests in 0.004s OK; duration_seconds=0.113"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 4 tests in 0.004s OK; duration_seconds=0.121"
     },
     {
       "name": "tests:market_file_test_market_master_index_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.002s OK; duration_seconds=0.055"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.008s OK; duration_seconds=0.143"
     },
     {
       "name": "tests:market_file_test_market_master_nonmechanical_risk_active_return",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.004s OK; duration_seconds=0.077"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.002s OK; duration_seconds=0.124"
     },
     {
       "name": "tests:market_file_test_market_minute_context_formal",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.001s OK; duration_seconds=0.14"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.004s OK; duration_seconds=0.303"
     },
     {
       "name": "tests:market_file_test_market_minute_path",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.005s OK; duration_seconds=0.437"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.009s OK; duration_seconds=0.348"
     },
     {
       "name": "tests:market_file_test_market_minute_shadow_complexity_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.000s OK; duration_seconds=0.151"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.003s OK; duration_seconds=0.15"
     },
     {
       "name": "tests:market_file_test_market_monitor",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.003s; duration_seconds=0.09"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.001s; duration_seconds=0.182"
     },
     {
       "name": "tests:market_file_test_market_notification_canonical_owner",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.000s OK; duration_seconds=0.179"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.003s OK; duration_seconds=0.2"
     },
     {
       "name": "tests:market_file_test_market_notification_materiality_guard",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 83 tests in 0.379s OK; duration_seconds=0.694"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 83 tests in 0.452s OK; duration_seconds=0.784"
     },
     {
       "name": "tests:market_file_test_market_phase4_no_mechanical_hard_gates",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.007s OK; duration_seconds=0.191"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.015s OK; duration_seconds=0.376"
     },
     {
       "name": "tests:market_file_test_market_production_health_coverage",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 10 tests in 0.018s OK; duration_seconds=0.156"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 10 tests in 0.007s OK; duration_seconds=0.095"
     },
     {
       "name": "tests:market_file_test_market_provider_display_sync",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 11 tests in 0.094s OK; duration_seconds=0.272"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 11 tests in 0.071s OK; duration_seconds=0.197"
     },
     {
       "name": "tests:market_file_test_market_query_object",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 4 tests in 0.015s OK; duration_seconds=0.175"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 4 tests in 0.019s OK; duration_seconds=0.233"
     },
     {
       "name": "tests:market_file_test_market_query_routing_authority",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.000s OK; duration_seconds=0.111"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.1"
     },
     {
       "name": "tests:market_file_test_market_query_time_refresh",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 15 tests in 0.076s OK; duration_seconds=0.313"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 15 tests in 0.122s OK; duration_seconds=0.313"
     },
     {
       "name": "tests:market_file_test_market_quote_router",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.000s OK; duration_seconds=0.064"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 6 tests in 0.000s OK; duration_seconds=0.159"
     },
     {
       "name": "tests:market_file_test_market_replay_fee_coherence",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.008s OK; duration_seconds=0.236"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.012s OK; duration_seconds=0.292"
     },
     {
       "name": "tests:market_file_test_market_report_transport_retry",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.013s OK; duration_seconds=0.225"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.017s OK; duration_seconds=0.165"
     },
     {
       "name": "tests:market_file_test_market_research_production_economics_rule",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.001s OK; duration_seconds=0.087"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.004s OK; duration_seconds=0.118"
     },
     {
       "name": "tests:market_file_test_market_rules_version_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.013s OK; duration_seconds=0.216"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.010s OK; duration_seconds=0.158"
     },
     {
       "name": "tests:market_file_test_market_runtime_recovery_consistency_gate",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 9 tests in 0.078s OK; duration_seconds=0.327"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 9 tests in 0.111s OK; duration_seconds=0.342"
     },
     {
       "name": "tests:market_file_test_market_scheduled_formal_decision_wait_contract_v2",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.003s OK; duration_seconds=0.077"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.001s OK; duration_seconds=0.124"
     },
     {
       "name": "tests:market_file_test_market_snapshot_ingress_filter",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.003s OK; duration_seconds=0.13"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.003s OK; duration_seconds=0.118"
     },
     {
       "name": "tests:market_file_test_market_state_consistency",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 11 tests in 0.020s OK; duration_seconds=0.076"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 11 tests in 0.056s OK; duration_seconds=0.185"
     },
     {
       "name": "tests:market_file_test_market_stock_minute_overlay",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.008s OK; duration_seconds=0.371"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 3 tests in 0.001s OK; duration_seconds=0.265"
     },
     {
       "name": "tests:market_file_test_market_structure_c2_evidence",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 4 tests in 0.011s OK; duration_seconds=0.316"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 4 tests in 0.010s OK; duration_seconds=0.221"
     },
     {
       "name": "tests:market_file_test_market_us_pulse_schedule_backstop",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.003s OK; duration_seconds=0.104"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.000s OK; duration_seconds=0.135"
     },
     {
       "name": "tests:market_file_test_market_validation_acceptance_control_plane",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 11 tests in 0.052s OK; duration_seconds=0.231"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 11 tests in 0.055s OK; duration_seconds=0.298"
     },
     {
       "name": "tests:market_file_test_market_workflow_failure_guard_pr_head",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.006s OK; duration_seconds=0.166"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 2 tests in 0.002s OK; duration_seconds=0.127"
     },
     {
       "name": "tests:market_file_test_market_zz_formal_dynamic_evidence_observability",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.001s OK; duration_seconds=0.109"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 1 test in 0.004s OK; duration_seconds=0.152"
     },
     {
       "name": "tests:opening_current_self_healing",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 29 tests in 0.823s OK; duration_seconds=0.943"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 29 tests in 0.873s OK; duration_seconds=1.129"
     },
     {
       "name": "tests:semantic_latest_main",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 8 tests in 0.417s OK; duration_seconds=0.523"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 8 tests in 0.550s OK; duration_seconds=0.648"
     },
     {
       "name": "tests:research_artifact_contract",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 1.318s OK; duration_seconds=1.408"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 1.697s OK; duration_seconds=1.825"
     },
     {
       "name": "tests:research_historical_stop_gate",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.125"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.14"
     },
     {
       "name": "tests:lifecycle_state",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 21 tests in 0.026s OK; duration_seconds=0.102"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 21 tests in 0.107s OK; duration_seconds=0.256"
     },
     {
       "name": "tests:historical_market_fact_recovery",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.001s OK; duration_seconds=0.143"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.003s OK; duration_seconds=0.163"
     },
     {
       "name": "tests:executed_trade_case_lifecycle",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 15 tests in 0.051s OK; duration_seconds=0.305"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 15 tests in 0.048s OK; duration_seconds=0.229"
     },
     {
       "name": "tests:settlement_obligations",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.002s OK; duration_seconds=0.097"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.009s OK; duration_seconds=0.271"
     },
     {
       "name": "tests:formal_file_mutation_gateway",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.020s OK; duration_seconds=0.209"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.010s OK; duration_seconds=0.122"
     },
     {
       "name": "tests:review_prerequisite_lifecycle",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.006s OK; duration_seconds=0.168"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 7 tests in 0.004s OK; duration_seconds=0.173"
     },
     {
       "name": "tests:production_reliability",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 41 tests in 0.066s OK; duration_seconds=0.235"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 41 tests in 0.056s OK; duration_seconds=0.266"
     },
     {
       "name": "tests:workflow_sha_snapshot",
       "status": "PASS",
-      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.000s OK; duration_seconds=0.15"
+      "detail": "environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 5 tests in 0.001s OK; duration_seconds=0.124"
     },
     {
       "name": "tests:runtime_modules_compile",
@@ -676,17 +697,17 @@
     {
       "name": "git:head_commit",
       "status": "PASS",
-      "detail": "HEAD=64c727b9fb2fb8823b80104df7f65c327bc12750"
+      "detail": "HEAD=d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9"
     },
     {
       "name": "git:semantic_latest_main",
       "status": "PASS",
-      "detail": "{\"base\": \"4209c86046a8b525c3e82cdc43eb26152378d4c7\", \"head\": \"64c727b9fb2fb8823b80104df7f65c327bc12750\", \"changed_paths\": [\"data/state/CURRENT.json\", \"data/state/account_fact.json\", \"data/state/execution_quality.json\", \"data/state/maintenance_health.json\", \"data/state/notification_center.json\", \"data/state/stock_context.json\", \"data/state/stock_market_context.json\", \"data/state/system_consistency.json\", \"data/state/us_extended_hours_context.json\", \"data/state/us_extended_hours_context_previous.json\", \"data/state/us_pulse_runtime_health.json\", \"scripts/build_account_stock_market_legacy.py\"], \"categories\": {\"STABLE_PRODUCTION_CHANGE\": [\"scripts/build_account_stock_market_legacy.py\"], \"DYNAMIC_RUNTIME_FACT\": [\"data/state/CURRENT.json\", \"data/state/account_fact.json\", \"data/state/execution_quality.json\", \"data/state/maintenance_health.json\", \"data/state/notification_center.json\", \"data/state/stock_context.json\", \"data/state/stock_market_context.json\", \"data/state/system_consistency.json\", \"data/state/us_extended_hours_context.json\", \"data/state/us_extended_hours_context_previous.json\", \"data/state/us_pulse_runtime_health.json\"], \"FORMAL_FACT_MUTATION\": [], \"REQUEST_OR_TRIGGER_FACT\": [], \"UNKNOWN\": []}, \"decision\": \"REPLAY_REQUIRED\", \"integration_action\": \"REPLAY_REQUIRED\"}"
+      "detail": "{\"base\": \"64c727b9fb2fb8823b80104df7f65c327bc12750\", \"head\": \"d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9\", \"changed_paths\": [\".github/workflows/account-fact-maintenance.yml\", \"ETF当前状态_DASHBOARD.md\", \"data/market/snapshots/2026-12-01_182711.json\", \"data/state/CURRENT.json\", \"data/state/account_fact.json\", \"data/state/dashboard_update_candidate.json\", \"data/state/decision_context.json\", \"data/state/discovery_pulse_index.json\", \"data/state/discovery_pulse_latest.json\", \"data/state/etf_strategy_equity.json\", \"data/state/execution_quality.json\", \"data/state/fixed_ratio_position_metrics.json\", \"data/state/formal_discovery_current.json\", \"data/state/formal_opportunity_current.json\", \"data/state/maintenance_health.json\", \"data/state/runtime_health.json\", \"data/state/stock_context.json\", \"data/state/stock_market_context.json\", \"data/state/system_consistency.json\", \"data/state/us_extended_hours_context.json\", \"data/state/us_extended_hours_context_previous.json\", \"data/state/us_pulse_runtime_health.json\"], \"categories\": {\"STABLE_PRODUCTION_CHANGE\": [\".github/workflows/account-fact-maintenance.yml\"], \"DYNAMIC_RUNTIME_FACT\": [\"data/market/snapshots/2026-12-01_182711.json\", \"data/state/CURRENT.json\", \"data/state/account_fact.json\", \"data/state/dashboard_update_candidate.json\", \"data/state/decision_context.json\", \"data/state/discovery_pulse_index.json\", \"data/state/discovery_pulse_latest.json\", \"data/state/etf_strategy_equity.json\", \"data/state/execution_quality.json\", \"data/state/fixed_ratio_position_metrics.json\", \"data/state/formal_discovery_current.json\", \"data/state/formal_opportunity_current.json\", \"data/state/maintenance_health.json\", \"data/state/runtime_health.json\", \"data/state/stock_context.json\", \"data/state/stock_market_context.json\", \"data/state/system_consistency.json\", \"data/state/us_extended_hours_context.json\", \"data/state/us_extended_hours_context_previous.json\", \"data/state/us_pulse_runtime_health.json\"], \"FORMAL_FACT_MUTATION\": [\"ETF当前状态_DASHBOARD.md\"], \"REQUEST_OR_TRIGGER_FACT\": [], \"UNKNOWN\": []}, \"decision\": \"REPLAY_REQUIRED\", \"integration_action\": \"REPLAY_REQUIRED\"}"
     },
     {
       "name": "git:workflow_sha_matches_head",
       "status": "PASS",
-      "detail": "HEAD=64c727b9fb2fb8823b80104df7f65c327bc12750 GITHUB_SHA=64c727b9fb2fb8823b80104df7f65c327bc12750"
+      "detail": "HEAD=d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9 GITHUB_SHA=d1b8e89ded8b45823a1bfdf0179f62bd3aee32d9"
     },
     {
       "name": "git:critical_files_tracked",
@@ -1261,12 +1282,12 @@
     {
       "name": "dynamic_freshness:decision_recalculated",
       "status": "PASS",
-      "detail": "declared=STALE expected=STALE age_seconds=1603"
+      "detail": "declared=FRESH expected=FRESH age_seconds=23"
     },
     {
       "name": "dynamic_freshness:query_decision_aligned",
       "status": "PASS",
-      "detail": "query=STALE decision=STALE"
+      "detail": "asynchronous_build_clocks allowed; query=STALE decision=FRESH; query/decision freshness self-checks PASS and snapshot identity PASS"
     },
     {
       "name": "dynamic_freshness:current_snapshot_boundary",
@@ -1276,7 +1297,7 @@
     {
       "name": "decision:coverage_summary",
       "status": "PASS",
-      "detail": "coverage_status=COMPLETE"
+      "detail": "coverage_status=INCOMPLETE"
     },
     {
       "name": "decision:quality_summary",
@@ -1296,27 +1317,27 @@
     {
       "name": "decision:query_decision_current_aligned",
       "status": "PASS",
-      "detail": "query=data/market/snapshots/2026-12-01_150229.json decision=data/market/snapshots/2026-12-01_150229.json"
+      "detail": "query=data/market/snapshots/2026-12-01_150229.json decision=data/market/snapshots/2026-12-01_182711.json same_day_monotonic_snapshot_rollforward=true"
     },
     {
       "name": "formal_layers:opportunity_bound_to_current_discovery",
       "status": "PASS",
-      "detail": "discovery_generation=2026-12-01T15:03:12+08:00 opportunity_source_generation=2026-12-01T15:03:12+08:00 snapshot=data/market/snapshots/2026-12-01_150229.json source_snapshot=data/market/snapshots/2026-12-01_150229.json"
+      "detail": "discovery_generation=2026-12-01T18:27:24+08:00 opportunity_source_generation=2026-12-01T18:27:24+08:00 snapshot=data/market/snapshots/2026-12-01_182711.json source_snapshot=data/market/snapshots/2026-12-01_182711.json"
     },
     {
       "name": "formal_layers:opportunity_same_discovery_batch",
       "status": "PASS",
-      "detail": "discovery_generation=2026-12-01T15:03:12+08:00 opportunity_source_generation=2026-12-01T15:03:12+08:00"
+      "detail": "discovery_generation=2026-12-01T18:27:24+08:00 opportunity_source_generation=2026-12-01T18:27:24+08:00"
     },
     {
       "name": "formal_layers:review_context_aligned",
       "status": "PASS",
-      "detail": "review_discovery_generation=2026-11-13T15:06:48+08:00 review_opportunity_source_generation=2026-11-13T15:06:48+08:00 review_snapshot=data/market/snapshots/2026-11-13_150611.json review_opportunity_snapshot=data/market/snapshots/2026-11-13_150611.json current_discovery_snapshot=data/market/snapshots/2026-12-01_150229.json"
+      "detail": "review_discovery_generation=2026-11-13T15:06:48+08:00 review_opportunity_source_generation=2026-11-13T15:06:48+08:00 review_snapshot=data/market/snapshots/2026-11-13_150611.json review_opportunity_snapshot=data/market/snapshots/2026-11-13_150611.json current_discovery_snapshot=data/market/snapshots/2026-12-01_182711.json"
     },
     {
       "name": "point_in_time:context_not_before_market",
       "status": "PASS",
-      "detail": "context=2026-12-01T07:29:12Z market=2026-12-01T15:02:29+08:00"
+      "detail": "context=2026-12-01T10:27:34Z market=2026-12-01T18:27:11+08:00"
     },
     {
       "name": "point_in_time:account_time_separate",
@@ -1576,22 +1597,22 @@
     {
       "name": "runtime_health:pass_requires_snapshot",
       "status": "PASS",
-      "detail": "runtime_snapshot=data/market/snapshots/2026-12-01_150229.json current_snapshot=data/market/snapshots/2026-12-01_143155.json"
+      "detail": "runtime_snapshot=data/market/snapshots/2026-12-01_182711.json current_snapshot=data/market/snapshots/2026-12-01_182711.json"
     },
     {
       "name": "a_share_runtime:live_state_available",
       "status": "PASS",
-      "detail": "runtime_status=PASS current_snapshot=data/market/snapshots/2026-12-01_143155.json"
+      "detail": "runtime_status=PASS current_snapshot=data/market/snapshots/2026-12-01_182711.json"
     },
     {
       "name": "a_share_runtime:current_ready",
       "status": "PASS",
-      "detail": "market_date=2026-12-01 node=live status=READY"
+      "detail": "market_date=2026-12-01 node=close status=READY"
     },
     {
       "name": "a_share_runtime:snapshot_exists",
       "status": "PASS",
-      "detail": "path=data/market/snapshots/2026-12-01_143155.json"
+      "detail": "path=data/market/snapshots/2026-12-01_182711.json"
     },
     {
       "name": "a_share_runtime:snapshot_count",
@@ -1616,7 +1637,7 @@
     {
       "name": "a_share_runtime:beijing_capture",
       "status": "PASS",
-      "detail": "captured_at_beijing=2026-12-01T14:31:55+08:00 timezone=Asia/Shanghai"
+      "detail": "captured_at_beijing=2026-12-01T18:27:11+08:00 timezone=Asia/Shanghai"
     },
     {
       "name": "state_coherence:current_account_mirror",
@@ -1635,13 +1656,13 @@
     },
     {
       "name": "stock_runtime:market_complete",
-      "status": "WARNING",
-      "detail": "codes=[] status=FAILED"
+      "status": "PASS",
+      "detail": "codes=['600410', '603618'] status=PASS"
     },
     {
       "name": "stock_runtime:market_time_alignment",
       "status": "PASS",
-      "detail": "not_comparable"
+      "detail": "session_aligned_close_reference max_core_minus_stock_seconds=7956"
     },
     {
       "name": "overseas_runtime:structured",
@@ -1676,7 +1697,7 @@
     {
       "name": "risk:formal_precedence",
       "status": "PASS",
-      "detail": "formal=-31.9571 source=data/state/etf_strategy_equity.json::summary.current_strategy_return_pct_gross dashboard/e2e aligned e2e_state=READY"
+      "detail": "formal=-31.9847 source=data/state/etf_strategy_equity.json::summary.current_strategy_return_pct_gross dashboard/e2e aligned e2e_state=READY"
     },
     {
       "name": "formal_files:executed_trade_event_sync",
@@ -2506,8 +2527,7 @@
   ],
   "errors": [],
   "warnings": [
-    "providers:account_stock_fallback_policy: account stocks without direct fallback=['600410', '603618']",
-    "stock_runtime:market_complete: codes=[] status=FAILED"
+    "providers:account_stock_fallback_policy: account stocks without direct fallback=['600410', '603618']"
   ],
   "principle": "一致性检查覆盖文本口径、配置、运行链、关键状态文件、Git跟踪/HEAD提交、workflow接线、数据时点字段、美股扩展时段链和自动验收结果；硬冲突不得进入生产。",
   "production_mutation_protocol": {
@@ -2530,5 +2550,5 @@
       "最新main上的正式源文件 > 旧分支生成的动态状态"
     ]
   },
-  "persisted_at_beijing": "2026-12-01T18:33:58.574323+08:00"
+  "persisted_at_beijing": "2026-12-01T18:57:14.989177+08:00"
 }
