@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-01T13:29:14+08:00",
+  "checked_at": "2026-12-01T13:52:02+08:00",
   "mode": "DETERMINISTIC_RUNTIME_SELF_HEALING",
   "enabled": true,
   "classification": "DERIVED_CONTEXT_IDENTITY_DRIFT",
@@ -10,17 +10,21 @@
   "watch_window_active": true,
   "same_day_current_required": true,
   "same_day_current_missing": false,
-  "current_capture_at": "2026-12-01T13:16:15+08:00",
-  "current_capture_age_seconds": 779,
-  "expected_pulse_at": "2026-12-01T13:19:00+08:00",
-  "expected_pulse_missing": true,
+  "current_capture_at": "2026-12-01T13:33:37+08:00",
+  "current_capture_age_seconds": 1105,
+  "expected_pulse_at": null,
+  "expected_pulse_missing": false,
   "runtime_health_status": "PASS",
-  "system_consistency_status": "WARNING",
+  "system_consistency_status": "FAIL",
   "market_recovery_consistency_gate": {
-    "global_status": "WARNING",
-    "blocks_market_recovery": false,
-    "classification": "NO_GLOBAL_HARD_FAIL",
-    "errors": []
+    "global_status": "FAIL",
+    "blocks_market_recovery": true,
+    "classification": "GLOBAL_FAIL_BLOCKS_MARKET_RECOVERY_FAIL_SAFE",
+    "errors": [
+      "state_coherence:current_account_mirror: current={'status': 'VALID', 'updated_at': '2026-11-30T15:47:00+08:00', 'source': 'CHATGPT_USER_BROKER_SCREENSHOT', 'cash': 99158.39, 'reserved_cash_for_settlement': 0, 'deployable_cash': 99158.39, 'settlement_constraint_status': 'NONE', 'account_snapshot_id': 'acctsnap-eb5c83281dae21913c95', 'account_snapshot_version': 'acctsnap-eb5c83281dae21913c95'} canonical={k: account.get(k) for k in mirror_keys}",
+      "state_coherence:settlement_cash_derivation: reserved=0 expected=0 deployable=None expected=None",
+      "stock_runtime:dynamic_account_membership: detected=[] expected=['600410', '603618']"
+    ]
   },
   "master_rules_version": "V2.2.34",
   "current_rules_version": "V2.2.34",
