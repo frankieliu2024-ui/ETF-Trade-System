@@ -5588,9 +5588,26 @@ def main() -> int:
             # observation-universe mutation. Defer that non-core projection so
             # the canonical account write remains fast and bounded.
             observation_projection_status = "DEFERRED_ACCOUNT_FACT_ONLY"
-        formal_files_sync = sync_formal_files(ROOT, account)
-        # sync_formal_files.py is the sole Dashboard projection owner.
-        # Do not invoke a second renderer in the account-sync transaction.
+        if account_fact_refresh_only:
+            # ACCOUNT_FACT_REFRESH is a canonical fact-ingress lane. Keep the
+            # write bounded: account_fact/CURRENT and required trade facts are
+            # durable here; large formal-document reconciliation is deferred to
+            # its independent maintenance path.
+            formal_files_sync = {
+                "dashboard_changed": False,
+                "archive_changed": False,
+                "experience_changed": False,
+                "experience_fee_rows_updated": 0,
+                "case_projections_repaired": 0,
+                "current_account_reference_changed": False,
+                "completed_research_archive_changed": False,
+                "deferred": True,
+                "deferred_reason": "ACCOUNT_FACT_FAST_PATH",
+            }
+        else:
+            formal_files_sync = sync_formal_files(ROOT, account)
+            # sync_formal_files.py is the sole Dashboard projection owner.
+            # Do not invoke a second renderer in the account-sync transaction.
         dashboard_sync = formal_files_sync
 
 
