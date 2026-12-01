@@ -3776,6 +3776,42 @@ def _case_ids_for_transaction_projection(event: dict, text: str, table_start: in
     return _case_ids_from_existing_experience_for_trade(event, text, table_start, table_end)
 
 
+def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]:
+    """Create a deterministic CASE owner for an executed Trial with explicit decision linkage.
+
+    This is an identity projection, not a trading decision. It only applies to
+    confirmed EXECUTED Trial events with an explicit formal-decision link.
+    """
+    if str(event.get("execution_status") or "").upper() != "EXECUTED":
+        return "", text
+    if str(event.get("lifecycle") or "").strip().upper() != "TRIAL":
+        return "", text
+    linked = str(event.get("linked_decision_id") or "").strip()
+    if not linked or not linked.upper().startswith(("FORMAL_COMPLETION:", "FORMAL-")):
+        return "", text
+    event_id = str(event.get("event_id") or "").strip()
+    code = str(event.get("code") or "").strip()
+    if not event_id or not code:
+        return "", text
+    existing = _explicit_case_ids_from_text(text)
+    for case_id in existing:
+        if event_id in text and case_id in text:
+            return case_id, text
+    event_date = str(event.get("execution_date") or event.get("executed_at_beijing") or event.get("confirmed_at_beijing") or "")[:10]
+    if not event_date:
+        return "", text
+    used = {int(match.group(1)) for case_id in existing if (match := re.match(rf"CASE-{re.escape(event_date)}-(\\d{{2}})$", case_id))}
+    ordinal = max(used or {0}) + 1
+    case_id = f"CASE-{event_date}-{ordinal:02d}"
+    heading = (f"### 2.1.{ordinal} {case_id}：已执行Trial成交归属（{code}）\\n\\n"
+               f"- 成交事件：{event_id}\\n- 关联正式决策：{linked}\\n"
+               "- 案例身份由已确认成交与显式正式决策关联生成；本节不新增交易判断。\\n")
+    marker = "## 3. 历史研究与专项回测"
+    if marker in text and case_id not in text:
+        text = text.replace(marker, heading + "\\n" + marker, 1)
+    return case_id, text
+
+
 def sync_experience_transaction_index(event: dict) -> None:
     """Upsert a confirmed trade into Experience §2.1 and keep its counts aligned.
 
@@ -3837,6 +3873,10 @@ def sync_experience_transaction_index(event: dict) -> None:
     case_ids = _case_ids_for_transaction_projection(
         event, text, projection_table_start, projection_table_end
     )
+    if not case_ids:
+        generated_case_id, text = _ensure_executed_trial_case_owner(event, text)
+        if generated_case_id:
+            case_ids = [generated_case_id]
     note_parts = list(case_ids)
     if lifecycle:
         note_parts.append(lifecycle)
