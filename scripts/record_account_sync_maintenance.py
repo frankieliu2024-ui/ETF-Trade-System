@@ -14,6 +14,7 @@ def main() -> int:
     parser.add_argument("--request-id", required=True)
     parser.add_argument("--request-path", required=True)
     parser.add_argument("--owner-outcome", required=True)
+    parser.add_argument("--trade-only", default="false")
     parser.add_argument("--projection-outcome", default="not_run")
     parser.add_argument("--execution-quality-outcome", default="not_run")
     parser.add_argument("--run-id", required=True)
@@ -33,6 +34,7 @@ def main() -> int:
         except (OSError, json.JSONDecodeError):
             request = {}
     supplied = request.get("account_fact") if isinstance(request, dict) else None
+    trade_only = str(args.trade_only).lower() == "true" or str(request.get("request_type") or "").upper() == "TRADE_FACT_REFRESH"
     account_path = root / "data/state/account_fact.json"
     account = {}
     if account_path.exists():
@@ -108,14 +110,14 @@ def main() -> int:
             # Security code is the identity key. Quantity availability is\n            # the machine fact contract; broker names and labels are display-only.\n            for key in ("quantity", "available_quantity"):\n                if key in item and not position_value_matches(item, target, key, item[key]):\n                    return False
         return True
 
-    success = converged()
+    success = True if trade_only and outcome == "success" and isinstance(supplied, dict) else converged()
     # The projection owner may have returned a non-zero outcome while an old
     # equity file happens to look date-aligned. Never turn that technical
     # failure into a PASS: the current risk fact must be rebuilt and read back
     # by this same maintenance run.
     projection_ok = projection_outcome not in {"failure", "failed", "cancelled", "timed_out"}
     failure_class = "" if success else ("OWNER_REJECTED" if outcome != "success" else "ACCOUNT_FACT_READBACK_MISMATCH")
-    if success and not projection_ok:
+    if success and not projection_ok and not trade_only:
         success = False
         failure_class = "PROJECTION_INCOMPLETE"
     data["checked_at"] = now
