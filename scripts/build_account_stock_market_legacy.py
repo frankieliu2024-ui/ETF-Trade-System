@@ -242,7 +242,10 @@ def build() -> dict:
     # the dynamically detected list when role confirmation is still pending;
     # otherwise valid account stocks can be present in stock_context yet never
     # reach the quote builder.
-    # Every positive non-ETF holding is a mandatory object-level market target.\n    # IPO role classification remains a business label, not a prerequisite for\n    # current holding valuation and risk monitoring.\n    stocks = stock_layer.get("detected_non_etf_stocks", []) or stock_layer.get("monitored_account_stocks", []) or []
+    # Every positive non-ETF holding is a mandatory object-level market target.
+    # IPO role classification remains a business label, not a prerequisite for
+    # current holding valuation and risk monitoring.
+    stocks = stock_layer.get("detected_non_etf_stocks", []) or stock_layer.get("monitored_account_stocks", []) or []
     result = {
         "generated_at": now_utc(),
         "source_stock_context": "data/state/stock_context.json",
