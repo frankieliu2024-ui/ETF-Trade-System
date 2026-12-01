@@ -807,6 +807,8 @@ def fixed_ratio_metrics(position: dict, record: dict | None = None) -> tuple[str
     highest_pct = max(highest_pct, current_pct if record is None else highest_pct)
     drawdown = highest_pct - current_pct
     coverage_as_of = str(record.get("coverage_as_of") or "").strip() if isinstance(record, dict) else ""
+    if not coverage_as_of:
+        coverage_as_of = str(position.get("_market_snapshot_as_of") or "").strip()
     snapshot_time = coverage_as_of.replace("T", " ").split("+", 1)[0][:16] if coverage_as_of else "未覆盖"
     return (
         f"{current_pct:+.2f}%",
