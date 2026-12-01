@@ -29,7 +29,7 @@ try:
     from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
 except ModuleNotFoundError:
     from scripts.fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
-from sync_formal_files import sync_formal_files, sync_dashboard_projection, latest_canonical_formal_decision, format_position_pnl
+from sync_formal_files import sync_formal_files, sync_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, overlay_latest_market_prices
 from observation_etf_management import (
     ObservationUniverseResourceLimitError,
     persist_monitor_universe,
@@ -603,7 +603,7 @@ def fixed_ratio_metrics(position: dict, record: dict | None = None) -> tuple[str
     )
 
 def build_dashboard_block(account: dict, decision: dict | None, request: dict) -> str:
-    positions = account.get("positions") or []
+    positions = overlay_latest_market_prices(ROOT, account.get("positions") or [])
     fixed_ratio_records = refresh_fixed_ratio_metrics(root, account)
     membership = active_account_asset_codes(ROOT, account)
     etfs = [p for p in positions if normalize_code(p.get("code")) in membership["etf"]]

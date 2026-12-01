@@ -832,10 +832,21 @@ def overlay_latest_market_prices(root: Path, positions: list[dict]) -> list[dict
             for row in (snapshot.get("rows") or [])
             if isinstance(row, dict)
         }
+        stock_context = load_json(root / "data/state/stock_market_context.json") if (root / "data/state/stock_market_context.json").exists() else {}
+        stock_rows = stock_context.get("objects") if isinstance(stock_context, dict) else {}
         result = []
         for position in positions:
             item = dict(position)
             row = rows.get(str(item.get("code") or "").strip())
+            if not row:
+                stock_row = stock_rows.get(str(item.get("code") or "").strip()) if isinstance(stock_rows, dict) else None
+                if isinstance(stock_row, dict) and stock_row.get("close") is not None:
+                    item["current_price"] = stock_row["close"]
+                    item["last_price"] = stock_row["close"]
+                    item["_market_snapshot_as_of"] = stock_row.get("as_of_beijing") or ""
+                    item["_market_snapshot_quality"] = stock_row.get("quality_status") or ""
+                    result.append(item)
+                    continue
             if row and row.get("close") is not None:
                 item["current_price"] = row["close"]
                 item["last_price"] = row["close"]
