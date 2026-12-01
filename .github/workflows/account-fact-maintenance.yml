@@ -59,21 +59,29 @@ jobs:
           from pathlib import Path
           path = Path(sys.argv[1])
           obj = json.loads(path.read_text(encoding="utf-8"))
-          if str(obj.get("request_type") or "").upper() not in {"STATE_SYNC_ONLY", "ACCOUNT_FACT_REFRESH"}:
+          request_type = str(obj.get("request_type") or "").upper()
+          trade_only = request_type == "TRADE_FACT_REFRESH"
+          if request_type not in {"STATE_SYNC_ONLY", "ACCOUNT_FACT_REFRESH", "TRADE_FACT_REFRESH"}:
               raise SystemExit("unsupported account-sync request_type")
           if not isinstance(obj.get("account_fact"), dict):
               raise SystemExit("account_fact is required")
-          positions = obj["account_fact"].get("positions")
-          if not isinstance(positions, list) or not positions:
-              raise SystemExit("account_fact.positions is required")
-          codes = []
-          for item in positions:
-              if not isinstance(item, dict) or not str(item.get("code") or "").isdigit():
-                  raise SystemExit("every position must be keyed by a security code")
-              codes.append(str(item["code"]))
-          if len(codes) != len(set(codes)):
-              raise SystemExit("duplicate security code in positions")
-          print("validated request:", path)
+          if trade_only:
+              trades = obj["account_fact"].get("confirmed_trades")
+              if not isinstance(trades, list) or not trades:
+                  raise SystemExit("trade-only request requires account_fact.confirmed_trades")
+              print("validated trade-only request:", path)
+          else:
+              positions = obj["account_fact"].get("positions")
+              if not isinstance(positions, list) or not positions:
+                  raise SystemExit("account_fact.positions is required")
+              codes = []
+              for item in positions:
+                  if not isinstance(item, dict) or not str(item.get("code") or "").isdigit():
+                      raise SystemExit("every position must be keyed by a security code")
+                  codes.append(str(item["code"]))
+              if len(codes) != len(set(codes)):
+                  raise SystemExit("duplicate security code in positions")
+              print("validated request:", path)
           PY
           echo "request_path=$request_path" >> "$GITHUB_OUTPUT"
       - name: Apply canonical account fact
@@ -198,15 +206,25 @@ jobs:
           request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           account = json.loads(Path("data/state/account_fact.json").read_text(encoding="utf-8"))
           by_code = {str(item.get("code")): item for item in account.get("positions", [])}
-          for item in request["account_fact"]["positions"]:
-              code = str(item["code"])
-              actual = by_code.get(code)
-              if actual is None:
-                  raise SystemExit(f"missing account position: {code}")
-              for key in ("quantity", "available_quantity"):
-                  if key in item and actual.get(key) != item[key]:
-                      raise SystemExit(f"position mismatch for {code}: {key}")
-          print("account fact readback passed with code-keyed identity")
+          request_type = str(request.get("request_type") or "").upper()
+          if request_type == "TRADE_FACT_REFRESH":
+              expected = request["account_fact"].get("confirmed_trades") or []
+              actual_trades = account.get("confirmed_trades") or []
+              for item in expected:
+                  key = (str(item.get("code") or ""), str(item.get("side") or "").upper(), str(item.get("quantity") or ""), str(item.get("price") or ""))
+                  if not any((str(row.get("code") or ""), str(row.get("side") or "").upper(), str(row.get("quantity") or ""), str(row.get("price") or "")) == key for row in actual_trades):
+                      raise SystemExit(f"missing confirmed trade: {key}")
+              print("trade-only account fact readback passed")
+          else:
+              for item in request["account_fact"]["positions"]:
+                  code = str(item["code"])
+                  actual = by_code.get(code)
+                  if actual is None:
+                      raise SystemExit(f"missing account position: {code}")
+                  for key in ("quantity", "available_quantity"):
+                      if key in item and actual.get(key) != item[key]:
+                          raise SystemExit(f"position mismatch for {code}: {key}")
+              print("account fact readback passed with code-keyed identity")
           PY
       - name: Run fast account consistency acceptance
         id: fast_consistency
