@@ -1,22 +1,22 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-01T14:39:36+08:00",
+  "checked_at": "2026-12-01T15:59:07+08:00",
   "mode": "DETERMINISTIC_MAINTENANCE_GUARD",
   "scope": "FULL",
-  "global_health_status": "PASS",
-  "status": "PASS",
-  "system_consistency_status": "WARNING",
-  "self_healing_classification": "DERIVED_CONTEXT_IDENTITY_DRIFT",
+  "global_health_status": "FAIL",
+  "status": "FAIL",
+  "system_consistency_status": "FAIL",
+  "self_healing_classification": "DISCOVERY_IDENTITY_DRIFT",
   "runtime_health_status": "PASS",
-  "current_snapshot": "data/market/snapshots/2026-12-01_135846.json",
+  "current_snapshot": "data/market/snapshots/2026-12-01_143155.json",
   "reconciliation": {
-    "status": "PASS",
-    "trade_count": 68,
+    "status": "FAIL",
+    "trade_count": 69,
     "fact_enrichment_only_count": 0,
-    "executed_trade_event_overlay_count": 0,
+    "executed_trade_event_overlay_count": 1,
     "position_ledger_basis": "CANONICAL_REPLAY_FINAL_COMPLETE_POSITION_IDENTITY",
     "position_reconciliation": {
-      "status": "PASS",
+      "status": "FAIL",
       "checks": [
         {
           "code": "159101",
@@ -52,6 +52,13 @@
           "account_quantity": 4600.0,
           "difference": 0.0,
           "status": "PASS"
+        },
+        {
+          "code": "159327",
+          "ledger_quantity": 0.0,
+          "account_quantity": 5400.0,
+          "difference": 5400.0,
+          "status": "FAIL"
         },
         {
           "code": "159981",
@@ -104,7 +111,7 @@
       "auxiliary_reconstructed_confirmed_fee_sum": 237.23,
       "auxiliary_summary_known_fees": 237.23,
       "auxiliary_difference": 0.0,
-      "executed_event_overlay_count": 0,
+      "executed_event_overlay_count": 1,
       "executed_event_confirmed_fee_sum": 0.0,
       "effective_confirmed_fee_sum": 237.23,
       "formal_review_confirmed_fees": null,
