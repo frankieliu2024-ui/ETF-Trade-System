@@ -1,0 +1,64 @@
+{
+  "request_id": "20261201_131700_account_sync_chatgpt_ipo_base_positions",
+  "request_type": "ACCOUNT_FACT_REFRESH",
+  "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+  "interaction_scenario": "USER_BROKER_SCREENSHOT_TRADE_FACT_REFRESH",
+  "requested_at_beijing": "2026-12-01T13:17:00+08:00",
+  "market_date": "2026-12-01",
+  "reason": "用户提供中国银河证券当日成交截图，确认两笔打新底仓个股买入；仅同步截图明确显示的成交事实，不更新未显示的账户余额或持仓市值。",
+  "account_fact": {
+    "status": "VALID",
+    "updated_at": "2026-12-01T13:17:00+08:00",
+    "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+    "last_confirmed_market_date": "2026-12-01",
+    "confirmed_trades": [
+      {
+        "event_id": "broker-buy-20261201-600410-800-24.620",
+        "code": "600410",
+        "name": "华胜天成",
+        "asset_type": "STOCK",
+        "side": "BUY",
+        "quantity": 800,
+        "price": 24.62,
+        "amount": 19696,
+        "executed_at_beijing": "2026-12-01T13:16:34+08:00",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "lifecycle": "IPO_BASE_POSITION",
+        "fee_status": "PENDING_CONFIRMATION"
+      },
+      {
+        "event_id": "broker-buy-20261201-603618-900-22.920",
+        "code": "603618",
+        "name": "杭电股份",
+        "asset_type": "STOCK",
+        "side": "BUY",
+        "quantity": 900,
+        "price": 22.92,
+        "amount": 20628,
+        "executed_at_beijing": "2026-12-01T13:02:26+08:00",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "lifecycle": "IPO_BASE_POSITION",
+        "fee_status": "PENDING_CONFIRMATION"
+      }
+    ]
+  },
+  "formal_fact_type": "BROKER_CONFIRMED_TRADE",
+  "fact_type": "BROKER_CONFIRMED_TRADE",
+  "canonical_ingress_required": true,
+  "evidence": [
+    {
+      "type": "USER_UPLOADED_BROKER_SCREENSHOT",
+      "received_at_beijing": "2026-12-01T13:17:00+08:00",
+      "description": "中国银河证券当日成交截图，显示华胜天成与杭电股份两笔买入成交"
+    }
+  ],
+  "fee_facts": [],
+  "warnings": [
+    "截图未显示手续费，费用保持待确认。",
+    "本次仅同步截图明确显示的两笔个股成交，不据此推断完整账户余额、持仓市值或其他委托。",
+    "两笔成交属于打新底仓个股，不进入ETF机会池、Trial或资本竞争池。"
+  ],
+  "task_id": "ETF账户事实维护",
+  "task_name": "ETF账户事实维护",
+  "report_type": "BROKER_ACCOUNT_SNAPSHOT"
+}
