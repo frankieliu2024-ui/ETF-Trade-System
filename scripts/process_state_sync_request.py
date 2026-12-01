@@ -3698,6 +3698,14 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
         date_time_tokens.add(trade_date)
     marker = f"TRADE_EVENT:{event_id}" if event_id else ""
     old_case_ids = []
+    # Search the full formal document for an exact immutable event marker.
+    # The managed transaction table may be split from CASE headings by the
+    # document writer, so the caller-provided table slice is not authoritative
+    # for locating an explicitly marked transaction row.
+    if marker:
+        for line in text.splitlines():
+            if marker in line:
+                old_case_ids.extend(_explicit_case_ids_from_text(line))
     table_text = text[table_start:table_end]
     for line in table_text.splitlines():
         if (marker and marker in line) or (
