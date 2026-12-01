@@ -5563,10 +5563,12 @@ def main() -> int:
         # Keep the three human-readable fact documents synchronized before the
         # final Dashboard render.  sync_formal_files owns factual account projection
         # but must not overwrite the lifecycle projection rendered below.
+        request_type = str(request.get("request_type") or "").strip().upper()
+        account_fact_refresh_only = request_type == "ACCOUNT_FACT_REFRESH"
         account_membership_changed = account_sync_status == "ACCOUNT_FACT_UPDATED" or bool(trade_event_recorded)
         observation_projection_status = "NOT_REQUESTED"
         observation_universe_changed = False
-        if formal_decision_current or account_membership_changed:
+        if (formal_decision_current or account_membership_changed) and not account_fact_refresh_only:
             try:
                 observation_universe_changed = persist_monitor_universe(
                     ROOT, account, (request.get("formal_decision") or {}) if formal_decision_current else {}
@@ -5581,6 +5583,11 @@ def main() -> int:
                     "warning": "observation_universe_projection_deferred",
                     "reason": str(exc),
                 }, ensure_ascii=False), flush=True)
+        elif account_fact_refresh_only:
+            # A broker screenshot is an account-fact maintenance input, not an
+            # observation-universe mutation. Defer that non-core projection so
+            # the canonical account write remains fast and bounded.
+            observation_projection_status = "DEFERRED_ACCOUNT_FACT_ONLY"
         formal_files_sync = sync_formal_files(ROOT, account)
         # sync_formal_files.py is the sole Dashboard projection owner.
         # Do not invoke a second renderer in the account-sync transaction.
