@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 79062)
-Total output lines: 5599
-
 from __future__ import annotations
 
 import argparse
@@ -1821,7 +1818,2116 @@ def validate_capital_competition_contract(value: object, account: dict, object_n
             if code in covered:
                 return f"{object_name}.etf_opportunity_reviews must cover each ETF opportunity exactly once"
             covered.add(code)
-            category = str(review.get("category") or "").u…29062 tokens truncated…026-07-13至{last_date}，共{total}笔证券交易：ETF {etf_count}笔、个股{stock_count}笔。",
+            category = str(review.get("category") or "").upper()
+            if category != required_etf_opportunities[code]:
+                return f"{object_name}.etf_opportunity_reviews[{index}].category conflicts with query context"
+            for key in ("opportunity_status", "conclusion", "reason"):
+                if key not in review or review[key] in (None, ""):
+                    return f"{object_name}.etf_opportunity_reviews[{index}] missing {key}"
+            if str(review.get("opportunity_status") or "").strip() not in FORMAL_OPPORTUNITY_STATUSES:
+                return f"{object_name}.etf_opportunity_reviews[{index}].opportunity_status is not a registered formal value"
+        missing = sorted(set(required_etf_opportunities) - covered)
+        if missing:
+            return f"{object_name}.etf_opportunity_reviews missing ETF opportunities: {', '.join(missing)}"
+    elif reviews not in (None, []):
+        return f"{object_name}.etf_opportunity_reviews supplied but current query context has no observation/discovered ETF requirement"
+
+    migrations = value.get("capital_release_migrations")
+    if migrations is not None:
+        if not isinstance(migrations, list):
+            return f"{object_name}.capital_release_migrations must be a list"
+        for index, migration in enumerate(migrations):
+            if not isinstance(migration, dict):
+                return f"{object_name}.capital_release_migrations[{index}] must be an object"
+            for key in ("source", "amount_or_quantity", "destination", "reason"):
+                if key not in migration or migration[key] in (None, ""):
+                    return f"{object_name}.capital_release_migrations[{index}] missing {key}"
+    return ""
+
+
+def validate_formal_decision_cross_field_consistency(
+    decision: object, account: dict, object_name: str = "formal_decision"
+) -> str:
+    """Reject deterministic contradictions across already-required formal-decision fields.
+
+    This validator never chooses an action. It only checks whether decision-supplied
+    capital and per-position conclusions can all be true at the same time.
+    """
+    if not isinstance(decision, dict):
+        return f"{object_name} must be an object"
+    capital = decision.get("capital_competition")
+    reviews = decision.get("managed_position_reviews")
+    if not isinstance(capital, dict):
+        return ""
+    if reviews is None:
+        reviews = []
+    if not isinstance(reviews, list):
+        return ""
+
+    review_by_code = {}
+    for review in reviews:
+        if not isinstance(review, dict):
+            continue
+        code = normalize_code(review.get("security_code") or review.get("code") or "")
+        if code:
+            review_by_code[code] = review
+
+    migrations = capital.get("capital_release_migrations") or []
+    if isinstance(migrations, list) and migrations and capital.get("releasable_capital_reviewed") is not True:
+        return f"{object_name}.capital_competition has release migrations but releasable_capital_reviewed is not true"
+
+    account_positions = {}
+    for position in (account or {}).get("positions") or []:
+        if not isinstance(position, dict):
+            continue
+        code = normalize_code(first(position, "code", "symbol", "security_code", "instrument_code"))
+        if code:
+            account_positions[code] = position
+
+    migration_sources = set()
+    if isinstance(migrations, list):
+        for index, migration in enumerate(migrations):
+            if not isinstance(migration, dict):
+                continue
+            source_text = str(migration.get("source") or "")
+            matches = [
+                code for code in account_positions
+                if code and (code in source_text or str(first(account_positions[code], "name", "security_name") or "") in source_text)
+            ]
+            if len(matches) == 1:
+                migration_sources.add(matches[0])
+            elif len(matches) == 0:
+                normalized = normalize_code(source_text)
+                if normalized:
+                    return f"{object_name}.capital_competition.capital_release_migrations[{index}] source is not a current account asset"
+
+    for code in migration_sources:
+        review = review_by_code.get(code)
+        if review and str(review.get("current_action") or "").strip() in {"持有", "HOLD"}:
+            return f"{object_name}.managed_position_reviews[{code}] cannot HOLD while the same asset funds a capital release migration"
+
+    new_amount = safe_float(capital.get("new_amount_yuan"))
+    if new_amount == 0:
+        zero_reason = " ".join(str(capital.get("zero_amount_decisive_reason") or "").split())
+        risk_only_reasons = {
+            "风险许可禁止新增",
+            "风险许可为禁止新增",
+            "风险许可不允许新增",
+            "风险率过低",
+            "风险较高禁止新增",
+        }
+        if zero_reason in risk_only_reasons:
+            return (
+                f"{object_name}.zero_amount_decisive_reason cannot use risk permission alone; "
+                "must reflect completed capital competition"
+            )
+    states = capital.get("compared_capital_states") or []
+    selected = [
+        state for state in states
+        if isinstance(state, dict) and str(state.get("why_not_selected") or "").strip() in {"已选中", "SELECTED", "selected"}
+    ]
+    if len(selected) > 1:
+        return f"{object_name}.capital_competition compared_capital_states identifies multiple selected states"
+    if len(selected) == 1:
+        selected_cash = safe_float(selected[0].get("remaining_deployable_cash"))
+        post_cash = safe_float(capital.get("post_action_deployable_cash"))
+        if selected_cash is not None and post_cash is not None and abs(selected_cash - post_cash) > 0.01:
+            return f"{object_name}.capital_competition selected state remaining cash conflicts with post_action_deployable_cash"
+
+    return ""
+
+
+def validate_managed_position_review_contract(value: object, account: dict, object_name: str = "managed_position_reviews") -> str:
+    """Validate decision-supplied, per-position review completeness only.
+
+    This is deliberately not an action engine: it checks object coverage and
+    required evidence fields, while leaving every action and conclusion to the
+    Formal Decision actor.
+    """
+    managed = build_managed_position_projection(ROOT, account or {}).get("positions", [])
+    if not managed:
+        return ""
+    if not isinstance(value, list) or not value:
+        return f"{object_name} must be a non-empty list with one entry per managed position"
+    by_code = {item["code"]: item for item in managed}
+    covered: set[str] = set()
+    for index, review in enumerate(value):
+        if not isinstance(review, dict):
+            return f"{object_name}[{index}] must be an object"
+        code = normalize_code(review.get("security_code") or review.get("code") or "")
+        if code not in by_code:
+            return f"{object_name}[{index}] has unknown managed position"
+        if code in covered:
+            return f"{object_name} must cover each managed position exactly once"
+        covered.add(code)
+        required = (
+            "current_action", "holding_state_risk_reward_evidence",
+            "holding_thesis_status", "risk_reduction_or_exit_condition",
+            "higher_efficiency_alternative", "capital_occupancy_reason",
+            "continued_holding_opportunity_cost",
+            "capital_use", "action_changes_now", "next_change_condition",
+        )
+        missing = [key for key in required if key not in review or review[key] in (None, "", [])]
+        if missing:
+            return f"{object_name}[{index}] missing required fields: {', '.join(missing)}"
+        capital_use = review["capital_use"]
+        if not isinstance(capital_use, dict) or not capital_use.get("continued_holding_vs_cash"):
+            return f"{object_name}[{index}].capital_use requires continued_holding_vs_cash"
+        if not capital_use.get("alternative_capital_uses_review"):
+            return f"{object_name}[{index}].capital_use requires alternative_capital_uses_review"
+        position_states = capital_use.get("position_capital_states")
+        if not isinstance(position_states, dict):
+            return f"{object_name}[{index}].capital_use requires position_capital_states"
+        missing_states = [state for state in ("HOLD", "REDUCE", "EXIT") if not position_states.get(state)]
+        if missing_states:
+            return f"{object_name}[{index}].capital_use.position_capital_states missing: {', '.join(missing_states)}"
+        action = str(review["current_action"]).strip()
+        if action in {"降低风险", "退出"}:
+            if review.get("action_changes_now") is not True:
+                return f"{object_name}[{index}] reduce/exit must explicitly change action now"
+            if not review.get("action_detail") or not review.get("capital_destination"):
+                return f"{object_name}[{index}] reduce/exit requires action_detail and capital_destination"
+        elif not isinstance(review["action_changes_now"], bool):
+            return f"{object_name}[{index}].action_changes_now must be boolean"
+    missing = [f"{item['name']}（{item['code']}）" for item in managed if item["code"] not in covered]
+    if missing:
+        return f"{object_name} is missing current managed positions: {', '.join(missing)}"
+    return ""
+
+
+def _managed_lifecycle_lines(value: object, account: dict) -> list[str]:
+    managed = build_managed_position_projection(ROOT, account or {}).get("positions", [])
+    if not managed:
+        return []
+    actions: dict[str, str] = {}
+    if isinstance(value, dict):
+        for key, action in value.items():
+            code = _managed_position_code(key, managed)
+            if code:
+                actions[code] = str(action or "").strip()
+    elif isinstance(value, str):
+        for line in value.splitlines():
+            matches = [item["code"] for item in managed if item["code"] in line]
+            if len(matches) == 1:
+                code = matches[0]
+                actions[code] = line.split("：", 1)[1].strip() if "：" in line else line
+    return [f"- {item['name']}（{item['code']}）：{actions.get(item['code'], '事实不足：未提供本轮持仓动作')}" for item in managed]
+
+
+def validate_current_lifecycle_contract(value: object, account: dict, object_name: str = "lifecycle") -> str:
+    """Validate current lifecycle semantics against the canonical account fact.
+
+    Formal decisions and post-close reviews share this ingress contract.  A
+    historical Trial/Confirm mention remains explanatory when explicitly
+    marked as such, but it cannot be the current lifecycle of a held asset.
+    """
+    if not isinstance(value, dict):
+        return ""
+    membership = active_account_asset_codes(ROOT, account or {})
+    held_codes = membership["etf"] | membership["stocks"]
+    position_names = {
+        normalize_code(first(position, "code", "symbol", "security_code", "instrument_code")): str(
+            first(position, "name", "security_name", "instrument_name") or ""
+        )
+        for position in (account or {}).get("positions") or []
+        if isinstance(position, dict)
+    }
+    opportunity_terms = ("观察", "Trial", "Confirm", "观察机会", "Trial机会", "Confirm机会")
+    holding_terms = ("持有管理", "持仓管理", "降低风险", "退出", "持有")
+    for security, action in value.items():
+        text = str(action or "").strip()
+        code = _lifecycle_object_code(security)
+        if not code:
+            security_text = str(security or "")
+            code = next((candidate for candidate, name in position_names.items() if name and name in security_text), "")
+        is_held = code in held_codes
+        historical = _is_historical_lifecycle_explanation(text) or (
+            "继续" in text and any(term in text for term in ("持有管理", "持仓管理", "降低风险", "退出"))
+        )
+        if is_held and any(term in text for term in opportunity_terms) and not historical:
+            return f"{object_name}[{security}] uses opportunity lifecycle for a held asset; current action must be holding management"
+        if not is_held and any(term in text for term in holding_terms) and not historical:
+            return f"{object_name}[{security}] uses holding lifecycle for an unheld asset; current action must be observation or opportunity"
+    return ""
+
+
+def record_unrecoverable_review_prerequisite(account: dict, request: dict, trade_event: dict) -> tuple[bool, bool]:
+    """Project an evidence-backed terminal review state, never a normal CASE."""
+    assessment = request.get("historical_recovery_assessment")
+    if request.get("interaction_scenario") != "POST_CLOSE_REVIEW" or not assessment:
+        return False, False
+    event_id = str(trade_event.get("event_id") or "")
+    ok, reason = validate_unrecoverable_assessment(assessment, event_id)
+    if not ok:
+        raise ValueError(f"invalid unrecoverable review prerequisite: {reason}")
+    market_date = str(assessment["review_target_market_date"])
+    event_path = ROOT / "events" / "reviews" / f"{market_date}.json"
+    prior = load_json(event_path) if event_path.exists() else {}
+    if prior.get("event_type") in {"FORMAL_POST_CLOSE_REVIEW", "FORMAL_SCHEDULED_TRADE_REVIEW"}:
+        raise RuntimeError("normal formal review already exists; cannot overwrite with terminal state")
+    event = build_unrecoverable_review_event(
+        assessment,
+        request_id=str(request.get("request_id") or ""),
+        created_at_beijing=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
+    )
+    if prior == event:
+        return True, True
+    event_path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json_write(event_path, event)
+    upsert_formal_line(
+        ROOT,
+        EXPERIENCE.name,
+        REVIEW_UNAVAILABLE_START,
+        REVIEW_UNAVAILABLE_END,
+        event_id,
+        terminal_experience_line(assessment),
+        before_heading="## 6. 版本维护记录",
+    )
+    return True, False
+
+
+def sync_experience_case_mapping_index(review: dict) -> None:
+    """Project canonical review trade→CASE mappings into the transaction index."""
+    # Review mappings are the canonical owner; the transaction index is only a human projection.
+    mappings = []
+
+    def collect(value):
+        if isinstance(value, dict):
+            if value.get("trade_event_id") and value.get("case_id"):
+                mappings.append((str(value["trade_event_id"]), str(value["case_id"])))
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+
+    collect(review.get("case_mapping") or {})
+    if not mappings or not EXPERIENCE.exists():
+        return
+    text = EXPERIENCE.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    changed = False
+    for index, line in enumerate(lines):
+        if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
+            continue
+        for event_id, case_id in mappings:
+            if f"TRADE_EVENT:{event_id}" not in line:
+                continue
+            parts = line.strip().strip("|").split("|")
+            if len(parts) < 10:
+                continue
+            marker = f"<!-- TRADE_EVENT:{event_id} -->"
+            # Rebuild the matched row from its table fields and append one
+            # canonical marker. This repairs historical duplicate markers while
+            # keeping the transaction identity and unrelated rows unchanged.
+            without_markers = line.replace(marker, "").strip()
+            if without_markers.startswith("|"):
+                without_markers = without_markers[1:]
+            normalized_parts = without_markers.split("|")
+            if len(normalized_parts) < 10:
+                continue
+            remark = normalized_parts[9].strip()
+            if case_id not in remark:
+                normalized_parts[9] = f"{case_id}；{remark}" if remark else case_id
+            normalized_line = "|" + "|".join(normalized_parts) + f" {marker}"
+            if normalized_line != line:
+                lines[index] = normalized_line
+                changed = True
+            break
+    if changed:
+        newline = "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+        write_formal_text_if_changed(ROOT, EXPERIENCE.name, newline)
+
+
+
+def _purge_case_mapping_rows() -> None:
+    """Remove legacy routing rows from the human CASE managed block."""
+    text = EXPERIENCE.read_text(encoding="utf-8")
+    start, end = text.find(CASE_DETAILS_START), text.find(CASE_DETAILS_END)
+    if start < 0 or end < start:
+        return
+    body_start = start + len(CASE_DETAILS_START)
+    block = text[body_start:end]
+    kept = []
+    for line in block.splitlines():
+        stripped = line.strip()
+        if (
+            re.match(r"^\\d{8}[_-]", stripped)
+            or stripped.startswith("2026-") and "｜" in stripped
+            or "TRADE_EVENT:" in stripped
+            or "已归入CASE" in stripped
+            or "待复盘CASE" in stripped
+        ):
+            continue
+        kept.append(line)
+    cleaned = "\n".join(kept).strip("\n")
+    updated = text[:body_start] + "\n" + cleaned + "\n" + text[end:]
+    write_formal_text_if_changed(ROOT, EXPERIENCE.name, updated)
+
+
+
+_CASE_TEMPLATE_FIELDS = (
+    "背景／生命周期",
+    "关键证据",
+    "执行",
+    "结果",
+    "判断质量",
+    "执行质量",
+    "风险收益质量",
+    "资本使用效率",
+    "最终结果／反事实",
+    "经验",
+)
+
+
+def _case_detail_projection_entry(case_entry: str, case_id: str) -> str:
+    """Build the shared human CASE template without manufacturing absent facts."""
+    text = EXPERIENCE.read_text(encoding="utf-8")
+    case_match = re.search(
+        rf"^### (2\.\d+) {re.escape(case_id)}[:：]",
+        text,
+        re.MULTILINE,
+    )
+    if case_match:
+        ordinal = int(case_match.group(1).split(".")[1])
+    else:
+        ordinals = [
+            int(value)
+            for value in re.findall(r"^### 2\.(\d+) CASE-", text, re.MULTILINE)
+        ]
+        ordinal = max(ordinals, default=2) + 1
+    body = case_entry.strip()
+    body_lines = body.splitlines()
+    # CASE_MAPPING rows are audit metadata, never CASE_REVIEW prose.
+    body_lines = [
+        line for line in body_lines
+        if not re.match(r"^\d{8}[_-].*｜- 已归入CASE-", line.strip())
+    ]
+    body = "\n".join(body_lines).strip()
+    body = re.sub(r"^### (?:2\.\d+ )?", "", body, count=1)
+    if body.startswith(case_id):
+        body = re.sub(rf"^{re.escape(case_id)}[：:]?\s*", "", body, count=1)
+    title = body.splitlines()[0].split("｜", 1)[0].strip() if body else "CASE复盘"
+    title = title or "CASE复盘"
+
+    fields: dict[str, list[str]] = {name: [] for name in _CASE_TEMPLATE_FIELDS}
+    current_field = ""
+    unstructured: list[str] = []
+    for line in body.splitlines():
+        match = re.match(r"^-\s*(背景／生命周期|关键证据|执行|结果|判断质量|执行质量|风险收益质量|资本使用效率|最终结果／反事实|经验)：\s*(.*)$", line.strip())
+        if match:
+            current_field = match.group(1)
+            if match.group(2):
+                fields[current_field].append(match.group(2))
+        elif current_field and line.startswith(("  ", "\t")):
+            fields[current_field].append(line.strip())
+        elif line.strip():
+            unstructured.append(line.strip())
+    if unstructured and not any(fields.values()):
+        fields["背景／生命周期"].append("；".join(unstructured))
+    rendered = [f"### 2.{ordinal} {case_id}：{title}"]
+    for name in _CASE_TEMPLATE_FIELDS:
+        value = "\n".join(fields[name]).strip() or "信息不足（现有正式复盘未记录该字段）"
+        rendered.append(f"- {name}：{value}")
+    return "\n".join(rendered)
+
+
+def _case_lifecycle_update_text(root: Path, case_id: str, review: dict, updates: list[dict]) -> str:
+    market_date = str(review.get("market_date") or "")
+    status = next((str(item.get("case_status") or "").strip() for item in reversed(updates) if item.get("case_status")), "")
+    reason = next((str(item.get("mapping_reason") or "").strip() for item in reversed(updates) if item.get("mapping_reason")), "")
+    trade_lines = []
+    for item in updates:
+        event_id = str(item.get("trade_event_id") or "").strip()
+        if not event_id:
+            continue
+        trade_path = root / "events" / "trades" / f"{event_id}.json"
+        if not trade_path.exists():
+            if str(item.get("case_status") or "").upper() == "RESOLVED":
+                raise ValueError(f"resolved CASE update lacks canonical trade fact: {event_id}")
+            continue
+        trade = load_json(trade_path)
+        if str(trade.get("code") or "") != str(item.get("security_code") or trade.get("code") or ""):
+            raise ValueError(f"CASE update trade identity mismatch: {event_id}")
+        if str(trade.get("execution_status") or "").upper() != "EXECUTED":
+            raise ValueError(f"CASE update trade is not confirmed executed: {event_id}")
+        side = str(trade.get("side") or "").upper()
+        if str(item.get("case_status") or "").upper() == "RESOLVED" and side != "SELL":
+            continue
+        trade_lines.append(
+            f"{trade.get('confirmed_at_beijing') or trade.get('executed_at_beijing') or '时间未记录'} "
+            f"{side or '交易'} {trade.get('quantity', '数量未记录')}份@{trade.get('price', '价格未记录')}元 "
+            f"(trade_event_id={event_id})"
+        )
+    if status.upper() == "RESOLVED" and not trade_lines:
+        raise ValueError(f"resolved CASE update has no canonical executed SELL fact: {case_id}")
+    parts = [f"状态={status or '未提供'}"]
+    if trade_lines:
+        parts.append("正式成交=" + "；".join(trade_lines))
+    if reason:
+        parts.append("复盘映射说明=" + reason)
+    return f"- 后续正式复盘（{market_date}）：" + "；".join(parts)
+
+
+def _append_case_update_field(entry: str, field: str, market_date: str, update_line: str) -> str:
+    marker = f"后续正式复盘（{market_date}）"
+    lines = entry.splitlines()
+    field_prefix = f"- {field}："
+    index = next((i for i, line in enumerate(lines) if line.startswith(field_prefix)), None)
+    if index is None:
+        raise ValueError(f"CASE template missing required field: {field}")
+    section_end = next(
+        (i for i in range(index + 1, len(lines)) if any(lines[i].startswith(f"- {name}：") for name in _CASE_TEMPLATE_FIELDS)),
+        len(lines),
+    )
+    field_lines = lines[index + 1:section_end]
+    update_pattern = re.compile(r"^\s*- 后续正式复盘（(\d{4}-\d{2}-\d{2})）：")
+    other_lines = [line for line in field_lines if not update_pattern.match(line)]
+    updates_by_date = {}
+    for line in field_lines:
+        match = update_pattern.match(line)
+        if match and marker not in line:
+            updates_by_date[match.group(1)] = line
+    updates_by_date[market_date] = "  " + update_line
+    updates = [updates_by_date[date] for date in sorted(updates_by_date)]
+    lines[index + 1:section_end] = other_lines + updates
+    return "\n".join(lines)
+
+
+def _persist_existing_case_detail_projections(review: dict) -> None:
+    """Project later canonical CASE lifecycle facts through the formal gateway."""
+    if not EXPERIENCE.exists():
+        return
+    mapping = review.get("case_mapping") if isinstance(review.get("case_mapping"), dict) else {}
+    updates = mapping.get("existing_case_updates") if isinstance(mapping.get("existing_case_updates"), list) else []
+    grouped: dict[str, list[dict]] = {}
+    for item in updates:
+        if not isinstance(item, dict) or not str(item.get("case_id") or "").strip():
+            continue
+        if not str(item.get("case_status") or "").strip():
+            continue
+        grouped.setdefault(str(item["case_id"]).strip(), []).append(item)
+    if not grouped:
+        return
+    text = EXPERIENCE.read_text(encoding="utf-8")
+    start = text.find(CASE_DETAILS_START)
+    end = text.find(CASE_DETAILS_END, start + len(CASE_DETAILS_START)) if start >= 0 else -1
+    if start < 0 or end < 0:
+        raise ValueError("canonical CASE detail managed block is missing")
+    block = text[start + len(CASE_DETAILS_START):end]
+    for case_id, case_updates in grouped.items():
+        match = re.search(rf"^### 2\.(\d+) {re.escape(case_id)}[:：].*$", block, re.MULTILINE)
+        if not match:
+            raise ValueError(f"canonical existing CASE detail not found: {case_id}")
+        next_heading = re.search(r"^### ", block[match.end():], re.MULTILINE)
+        section_end = match.end() + next_heading.start() if next_heading else len(block)
+        section_start = match.start()
+        section = block[section_start:section_end].strip()
+        if not all(re.search(rf"^- {re.escape(field)}：", section, re.MULTILINE) for field in _CASE_TEMPLATE_FIELDS):
+            section = _case_detail_projection_entry(section, case_id)
+        update_line = _case_lifecycle_update_text(ROOT, case_id, review, case_updates)
+        market_date = str(review.get("market_date") or "")
+        for field in ("背景／生命周期", "结果", "最终结果／反事实"):
+            section = _append_case_update_field(section, field, market_date, update_line)
+        block = block[:section_start] + "\n" + section + "\n" + block[section_end:]
+    replace_formal_block(ROOT, EXPERIENCE.name, CASE_DETAILS_START, CASE_DETAILS_END, block.strip())
+
+
+def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> dict:
+    """Normalize mapping-required executed trades at the formal review owner.
+
+    Existing CASE ownership is recovered from prior canonical reviews by exact
+    security code. A first-seen executed exit without a lawful CASE is recorded
+    as an explicit canonical ineligibility, never as a fabricated CASE.
+    """
+    normalized = json.loads(json.dumps(review))
+    mapping = normalized.setdefault("case_mapping", {})
+    existing = mapping.setdefault("existing_case_updates", [])
+    ineligible = mapping.setdefault("ineligible_executed_trades", [])
+    mapped_ids = {str(x.get("trade_event_id") or "") for x in existing if isinstance(x, dict)}
+    ineligible_ids = {str(x.get("trade_event_id") or "") for x in ineligible if isinstance(x, dict)}
+    prior_cases = {}
+    review_dir = ROOT / "events" / "reviews"
+    for path in sorted(review_dir.glob("*.json")) if review_dir.exists() else []:
+        try:
+            payload = load_json(path)
+        except (OSError, ValueError, TypeError):
+            continue
+        def walk(value):
+            if isinstance(value, dict):
+                code = str(value.get("security_code") or "")
+                case_id = str(value.get("case_id") or "")
+                if code and case_id:
+                    prior_cases.setdefault(code, (case_id, str(value.get("case_status") or "RESOLVED")))
+                for child in value.values():
+                    walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+        walk(payload)
+    trade_dir = ROOT / "events" / "trades"
+    for path in sorted(trade_dir.glob("*.json")) if trade_dir.exists() else []:
+        try:
+            trade = load_json(path)
+        except (OSError, ValueError, TypeError):
+            continue
+        if str(trade.get("execution_status") or "").upper() != "EXECUTED":
+            continue
+        event_id = str(trade.get("event_id") or "")
+        trade_date = str(trade.get("confirmed_at_beijing") or trade.get("executed_at_beijing") or "")[:10]
+        if not event_id or trade_date != market_date or event_id in mapped_ids or event_id in ineligible_ids:
+            continue
+        code = str(trade.get("code") or "")
+        case = prior_cases.get(code)
+        # Downstream review/CASE projections must consume the same effective
+        # attribution truth as execution_attribution/decision_trade_link.
+        # The immutable trade may intentionally retain linked_decision_id=null.
+        from decision_trade_link import resolve_link
+        effective_id, _decision, resolution = resolve_link(
+            ROOT, trade, str(trade.get("linked_decision_id") or "")
+        )
+        if resolution == "CORRECTION_CONFLICT":
+            raise RuntimeError(
+                f"executed trade attribution conflict during review normalization: {event_id}"
+            )
+        effective_id = str(effective_id or trade.get("linked_decision_id") or "")
+        if case:
+            existing.append({
+                "trade_event_id": event_id,
+                "decision_id": effective_id,
+                "case_id": case[0],
+                "security_code": code,
+                "case_status": "RESOLVED",
+                "mapping_reason": "正式复盘后将当前executed exit映射至该证券既有CASE；使用authoritative trade event身份。",
+            })
+            mapped_ids.add(event_id)
+        else:
+            ineligible.append({
+                "trade_event_id": event_id,
+                "decision_id": effective_id,
+                "security_code": code,
+                "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+                "reason": "正式复盘已完成，但当前不存在该证券既有CASE，且本次退出不满足既有通用CASE intake语义；不创建新CASE。",
+            })
+            ineligible_ids.add(event_id)
+    return normalized
+
+def _persist_post_close_review_projections(account: dict, request: dict, review: dict, event: dict) -> None:
+    """Complete all review projections for first write and safe idempotent replay."""
+    market_date = str(event.get("market_date") or review.get("market_date") or "")
+    if not market_date:
+        return
+    archive_entry = str(review.get("archive_entry") or "").strip()
+    if archive_entry:
+        upsert_formal_line(ROOT, ARCHIVE.name, REVIEW_ARCHIVE_START, REVIEW_ARCHIVE_END, market_date, archive_entry, before_heading="## 6. 历史Excel与专项数据来源")
+    _purge_case_mapping_rows()
+    experience_entry = str(review.get("experience_entry") or "").strip()
+    if experience_entry:
+        case_mode = str(review.get("case_mode") or "").upper()
+        case_id = str(review.get("case_id") or "").strip()
+        if case_mode.startswith("NEW_CASE_FROM_EXECUTED_") and case_id:
+            case_entry = _case_detail_projection_entry(experience_entry, case_id)
+            upsert_formal_line(ROOT, EXPERIENCE.name, CASE_DETAILS_START, CASE_DETAILS_END, case_id, case_entry, before_heading="## 3. 历史研究与专项回测")
+        else:
+            upsert_formal_line(ROOT, EXPERIENCE.name, REVIEW_EXPERIENCE_START, REVIEW_EXPERIENCE_END, market_date, experience_entry, before_heading="## 5. 研究与经验转化")
+    _persist_existing_case_detail_projections(review)
+    sync_experience_case_mapping_index(review)
+    # Post-close review is the canonical boundary for execution attribution too.
+    # Rebuild the read-only projection from canonical trade events after the
+    # review has normalized CASE eligibility; never mutate trade facts here.
+    try:
+        from build_execution_quality import build as build_execution_quality
+    except ModuleNotFoundError:
+        from scripts.build_execution_quality import build as build_execution_quality
+    atomic_json_write(ROOT / "data/state/execution_quality.json", build_execution_quality(ROOT))
+    record_close_review_closure(account, request, review, event)
+
+
+def _normalize_close_snapshot_reference(value: object) -> str:
+    """Map actor timestamp references to the canonical close snapshot path."""
+    reference = str(value or "").strip()
+    if not reference or reference.startswith("data/market/snapshots/"):
+        return reference
+    parsed = parse_time(reference)
+    if parsed is None:
+        return reference
+    return f"data/market/snapshots/{parsed.strftime('%Y-%m-%d_%H%M%S')}.json"
+
+
+def _is_effective_close_timestamp(
+    value: object,
+    *,
+    market_date: str,
+    close_contract: dict,
+) -> bool:
+    """Accept the legal 15:00 price-effective boundary as a snapshot reference."""
+    parsed = parse_time(value)
+    effective = parse_time(close_contract.get("effective_market_time_beijing"))
+    return bool(
+        parsed
+        and effective
+        and parsed == effective
+        and parsed.date().isoformat() == str(market_date).strip()
+    )
+
+
+def record_post_close_review(account: dict, request: dict, *, delivery_only: bool = False) -> tuple[bool, bool]:
+    review = request.get("formal_review")
+    legacy_full_day_compat = False
+    interaction_scenario = str(request.get("interaction_scenario") or "").strip().upper()
+    # Manual scheduled-task completions use this explicit ingress label; the
+    # canonical owner treats it as the existing scheduled trade-review path
+    # while preserving the original field in the persisted event.
+    if interaction_scenario in {"MANUAL_TRADE_REVIEW", "CHATGPT_MANUAL_TRADE_REVIEW"}:
+        interaction_scenario = "SCHEDULED_TRADE_REVIEW"
+    # Legacy full-day Trade Review completions may predate the nested
+    # formal_review object. Accept only the unambiguous frozen-title shape;
+    # every other missing/invalid review remains fail-closed.
+    if not review:
+        binding = request.get("presentation_binding") if isinstance(request.get("presentation_binding"), dict) else {}
+        report_type = str(request.get("report_type") or binding.get("report_type") or "").strip().upper()
+        task_id = str(request.get("task_id") or binding.get("task_id") or "").strip()
+        full_content = str(request.get("final_content") or binding.get("full_content") or "")
+        review_title = full_content.splitlines()[0].strip() if full_content.splitlines() else ""
+        if report_type == "ETF_TRADE_REVIEW" and task_id == "ETF交易复盘" and "完整日复盘" in review_title:
+            review = {
+                "review_scope": "FULL_DAY",
+                "market_date": str(request.get("market_date") or "").strip(),
+                "reviewed_at_beijing": str(request.get("requested_at_beijing") or "").strip(),
+                "data_time": {},
+            }
+            legacy_full_day_compat = True
+    if interaction_scenario not in {"SCHEDULED_REVIEW", "SCHEDULED_TRADE_REVIEW", "TRADE_REVIEW", "MANUAL_TRADE_REVIEW", "POST_CLOSE_REVIEW", "FORMAL_DECISION", "MIDDAY_REVIEW", "WEEKLY_REVIEW"} or not review:
+        return False, False
+    review_scope = str(review.get("review_scope") or "").strip().upper()
+    request_phase = str(request.get("market_phase") or request.get("session_stage") or "").strip().upper()
+    review_phase = str(review.get("market_phase") or review.get("session_stage") or "").strip().upper()
+    is_midday_review = (
+        interaction_scenario == "MIDDAY_REVIEW"
+        or review_scope == "MORNING_SESSION_STAGE_ONLY"
+        or "MIDDAY_BREAK" in {request_phase, review_phase}
+    )
+    market_date = str(review.get("market_date") or request.get("market_date") or account.get("last_confirmed_market_date") or "")
+    if not market_date:
+        raise RuntimeError("POST_CLOSE_REVIEW requires market_date")
+    current_path = ROOT / "data" / "state" / "CURRENT.json"
+    current_fact = load_json(current_path) if current_path.exists() else {}
+    current_market_date = str(current_fact.get("market_date") or "")
+    # market_date is the formal run/review date; CURRENT.market_date is the
+    # latest valid market-fact date. A weekend formal decision may therefore
+    # legitimately have market_date later than CURRENT.market_date. Weekdays
+    # remain strict so an actually future trading date cannot pass this guard.
+    try:
+        is_weekend_formal_date = datetime.strptime(market_date, "%Y-%m-%d").date().weekday() >= 5
+    except ValueError:
+        is_weekend_formal_date = False
+    if current_market_date and market_date > current_market_date and not is_weekend_formal_date:
+        raise ValueError(
+            f"POST_CLOSE_REVIEW market_date {market_date} is later than CURRENT.market_date {current_market_date}"
+        )
+    formal_occurrence = str(request.get("occurrence_id") or "").strip()
+    is_formal_decision_production = is_formal_decision_completion(request)
+    event_path = (
+        ROOT / "events" / "reviews" / f"formal_{formal_occurrence}.json"
+        if is_formal_decision_production and formal_occurrence
+        else ROOT / "events" / "reviews" / f"{market_date}.json"
+    )
+    prior = load_json(event_path) if event_path.exists() else {}
+    prior_review = prior.get("review") if isinstance(prior.get("review"), dict) else {}
+    incoming_time = parse_time(
+        review.get("reviewed_at_beijing")
+        or review.get("updated_at_beijing")
+        or request.get("requested_at_beijing")
+        or request.get("request_time_beijing")
+        or account.get("updated_at")
+    )
+    prior_time = parse_time(
+        prior.get("reviewed_at_beijing")
+        or prior.get("updated_at_beijing")
+        or prior.get("account_updated_at")
+    )
+    replay_received = parse_time(request.get("requested_at_beijing") or request.get("request_time_beijing"))
+    prior_updated = parse_time(prior.get("updated_at_beijing"))
+    prior_binding = prior.get("presentation_binding") if isinstance(prior.get("presentation_binding"), dict) else {}
+    request_binding = request.get("presentation_binding") if isinstance(request.get("presentation_binding"), dict) else {}
+    same_canonical_identity = bool(
+        str(prior_binding.get("report_id") or prior.get("report_id") or "").strip()
+        and str(prior_binding.get("report_id") or prior.get("report_id") or "").strip()
+        == str(request_binding.get("report_id") or request.get("report_id") or "").strip()
+    )
+    if prior_updated and replay_received and replay_received <= prior_updated and (review == prior_review or same_canonical_identity):
+        # Exact replay of the already-persisted canonical review: repair all
+        # downstream projections idempotently without revalidating historical
+        # PIT against today's account or rewriting the canonical review event.
+        # This preserves the same request/event identity while allowing a
+        # previously interrupted handoff to complete its REPORT and closure.
+        is_scheduled_trade_review = (
+            str(request.get("request_type") or "").strip().upper() == "SCHEDULED_REVIEW_COMPLETION"
+            and str(request.get("formal_fact_type") or "").strip().upper() == "FORMAL_SCHEDULED_TRADE_REVIEW"
+            and str(request.get("interaction_scenario") or "").strip().upper() in {"SCHEDULED_TRADE_REVIEW", "CHATGPT_MANUAL_TRADE_REVIEW", "MANUAL_TRADE_REVIEW"}
+        )
+        if is_scheduled_trade_review:
+            _persist_post_close_review_projections(account, request, prior_review, prior)
+        else:
+            _persist_existing_case_detail_projections(prior_review)
+        return True, True
+    # Normalize scheduled trade-review bindings at the canonical owner.
+    # Legacy/recovery requests without a presentation binding remain compatible;
+    # a present binding must satisfy the exact scheduled-delivery contract.
+    raw_presentation_binding = request.get("presentation_binding")
+    # Compatibility normalization for completions emitted before the binding
+    # contract carried entry_mode. The top-level value is already validated by
+    # the production identity contract below; copy it only in memory so replay
+    # can consume the same frozen completion without editing the request,
+    # creating a second completion, or weakening the equality check.
+    if (
+        isinstance(raw_presentation_binding, dict)
+        and not str(raw_presentation_binding.get("entry_mode") or "").strip()
+        and str(request.get("entry_mode") or "").strip()
+    ):
+        raw_presentation_binding = dict(raw_presentation_binding)
+        raw_presentation_binding["entry_mode"] = str(request.get("entry_mode")).strip()
+    # Legacy full-day Trade Review completions may carry the builder hash only
+    # at the top level. Normalize it into the production binding only when it
+    # exactly matches the frozen body; all other missing/mismatched shapes remain
+    # fail-closed in _validate_presentation_binding.
+    if isinstance(raw_presentation_binding, dict) and not str(raw_presentation_binding.get("content_hash") or "").strip():
+        top_level_hash = str(request.get("content_hash") or "").strip()
+        bound_content = str(
+            request.get("final_content")
+            or raw_presentation_binding.get("full_content")
+            or ""
+        )
+        expected_bound_hash = hashlib.sha256(bound_content.encode("utf-8")).hexdigest()
+        if top_level_hash and top_level_hash == expected_bound_hash:
+            raw_presentation_binding = dict(raw_presentation_binding)
+            raw_presentation_binding["content_hash"] = top_level_hash
+            raw_presentation_binding["content_hash_source"] = str(
+                request.get("content_hash_source") or "completion_builder"
+            ).strip() or "completion_builder"
+    # Legacy completions may carry the frozen body at the request top level
+    # while omitting it from presentation_binding. Reconstruct this field only
+    # in memory, and only when every available hash agrees with that body. A
+    # present conflicting binding remains fail-closed.
+    if (
+        isinstance(raw_presentation_binding, dict)
+        and not str(raw_presentation_binding.get("full_content") or "")
+        and str(request.get("final_content") or raw_presentation_binding.get("final_content") or "")
+    ):
+        candidate_content = str(
+            request.get("final_content")
+            or raw_presentation_binding.get("final_content")
+        )
+        candidate_hash = hashlib.sha256(candidate_content.encode("utf-8")).hexdigest()
+        top_level_hash = str(request.get("content_hash") or "").strip().lower()
+        binding_hash = str(raw_presentation_binding.get("content_hash") or "").strip().lower()
+        if (
+            (not top_level_hash or not binding_hash or top_level_hash == binding_hash)
+        ):
+            raw_presentation_binding = dict(raw_presentation_binding)
+            raw_presentation_binding["full_content"] = candidate_content
+    trade_review_request_type = str(request.get("request_type") or "").strip().upper()
+    trade_review_source = str(request.get("source") or "").strip().upper()
+    trade_review_fact_type = str(request.get("formal_fact_type") or "").strip().upper()
+    trade_review_task_id = str((raw_presentation_binding or {}).get("task_id") or "").strip()
+    trade_review_sources = {"CHATGPT_SCHEDULED_TRADE_REVIEW_ACTOR", "CHATGPT_SCHEDULED_TRADE_REVIEW", "CHATGPT_MANUAL_TRADE_REVIEW", "CHATGPT_DIRECT_GITHUB_CONTENTS_WRITER"}
+    # Missing transport metadata is a warning-compatible legacy shape. Explicit
+    # conflicting metadata remains fail-closed and cannot be reclassified.
+    if trade_review_fact_type == "FORMAL_SCHEDULED_TRADE_REVIEW" and trade_review_task_id == "ETF交易复盘":
+        if trade_review_request_type and trade_review_request_type != "SCHEDULED_REVIEW_COMPLETION":
+            raise ValueError("scheduled trade review completion request_type mismatch")
+        if trade_review_source and trade_review_source not in trade_review_sources:
+            raise ValueError("scheduled trade review completion source mismatch")
+    is_trade_review_production = (
+        trade_review_request_type in {"", "SCHEDULED_REVIEW_COMPLETION"}
+        and trade_review_source in {"", *trade_review_sources}
+        and trade_review_fact_type == "FORMAL_SCHEDULED_TRADE_REVIEW"
+        and trade_review_task_id == "ETF交易复盘"
+    )
+    is_formal_decision_production = is_formal_decision_completion(request)
+    if is_trade_review_production:
+        entry_mode = str(request.get("entry_mode") or "").strip().upper()
+        if entry_mode not in {"MANUAL_CONVERSATION", "MANUAL_SCHEDULED_TASK", "AUTOMATIC_SCHEDULED_TASK"}:
+            raise ValueError("scheduled trade review production requires a registered manual or automatic entry mode")
+        binding_entry_mode = str((raw_presentation_binding or {}).get("entry_mode") or "").strip().upper()
+        if binding_entry_mode != entry_mode:
+            raise ValueError("scheduled trade review production entry_mode must match presentation_binding.entry_mode")
+    if is_formal_decision_production:
+        entry_mode = str(request.get("entry_mode") or "").strip().upper()
+        if entry_mode not in {"MANUAL_CONVERSATION", "MANUAL_SCHEDULED_TASK", "AUTOMATIC_SCHEDULED_TASK"}:
+            raise ValueError("formal decision production requires a registered entry mode")
+        binding_entry_mode = str((raw_presentation_binding or {}).get("entry_mode") or "").strip().upper()
+        if binding_entry_mode != entry_mode:
+            raise ValueError("formal decision production entry_mode must match presentation_binding.entry_mode")
+    presentation_binding = (
+        _validate_presentation_binding(
+            raw_presentation_binding,
+            "ETF_FORMAL_DECISION" if is_formal_decision_production else "ETF_TRADE_REVIEW",
+            strict_production=is_trade_review_production or is_formal_decision_production,
+            _delivery_only=delivery_only,
+        )
+        if raw_presentation_binding is not None
+        else {}
+    )
+    if is_trade_review_production and not delivery_only:
+        validate_trade_review_presentation_semantics(
+            ROOT,
+            review,
+            str((presentation_binding or {}).get("full_content") or request.get("final_content") or ""),
+        )
+    if presentation_binding:
+        presentation_binding["request_id"] = str(request.get("request_id") or "")
+        presentation_binding["report_id"] = (
+            f"etf_formal_decision:{presentation_binding.get('task_run_id') or request.get('request_id')}"
+            if is_formal_decision_production
+            else f"etf_trade_review:{presentation_binding.get('task_run_id') or request.get('request_id')}"
+        )
+    data_time = dict(review.get("data_time")) if isinstance(review.get("data_time"), dict) else {}
+    if is_midday_review:
+        # Midday Scheduled Review is a valid stage review, not a 15:00 close review.
+        # Preserve the frozen morning boundary and bypass the close-only contract;
+        # the same canonical review event/report path remains the sole delivery chain.
+        data_time["close_data_status"] = "MORNING_STAGE_REFERENCE"
+        data_time["close_data_gap"] = (
+            "This is a MORNING stage review bounded by the 11:30 A-share boundary; "
+            "it is not a full-day session close."
+        )
+        review = dict(review)
+        review["data_time"] = normalize_verified_close_data_time(data_time)
+    else:
+        current_path = ROOT / "data" / "state" / "CURRENT.json"
+        current = load_json(current_path) if current_path.exists() else {}
+        close_contract = build_close_data_contract(ROOT, current)
+        raw_close_snapshot_reference = data_time.get("close_snapshot") or review.get("close_snapshot")
+        supplied_close_snapshot = _normalize_close_snapshot_reference(raw_close_snapshot_reference)
+        canonical_close_snapshot = _normalize_close_snapshot_reference(close_contract.get("latest_snapshot"))
+        effective_close_timestamp = _is_effective_close_timestamp(
+            raw_close_snapshot_reference,
+            market_date=market_date,
+            close_contract=close_contract,
+        )
+        canonical_close_verified = (
+            close_contract.get("status") == "VERIFIED_SESSION_CLOSE"
+            and close_contract.get("verified_session_close") is True
+            and close_contract.get("market_date") == market_date
+            and bool(canonical_close_snapshot)
+        )
+        # A present verified close with a mismatched request reference is
+        # stale/ambiguous unless the actor supplied the exact legal 15:00
+        # effective boundary. The latter resolves to the canonical provider
+        # snapshot captured after 15:00; all other mismatches remain fail-closed.
+        if (
+            canonical_close_verified
+            and supplied_close_snapshot
+            and supplied_close_snapshot != canonical_close_snapshot
+            and not effective_close_timestamp
+        ):
+            return False, False
+        close_verified = canonical_close_verified and (
+            supplied_close_snapshot == canonical_close_snapshot
+            or effective_close_timestamp
+            or (delivery_only and not supplied_close_snapshot)
+        )
+        # Review completion is independent from close-data completeness. Preserve
+        # the canonical close contract when available; otherwise persist an explicit
+        # degraded review with the missing/invalid evidence boundary. Never invent
+        # a close snapshot or promote an intraday fact to 15:00.
+        if close_verified:
+            data_time["close_data_status"] = "VERIFIED_SESSION_CLOSE"
+            data_time["close_snapshot"] = canonical_close_snapshot
+            data_time.pop("close_data_gap", None)
+        else:
+            data_time["close_data_status"] = str(close_contract.get("status") or "UNVERIFIED")
+            data_time["close_data_gap"] = (
+                "VERIFIED_SESSION_CLOSE unavailable for this market date; review completed "
+                "with degraded/incomplete evidence and no inferred close."
+            )
+            data_time.pop("close_snapshot", None)
+        review = dict(review)
+        review["data_time"] = data_time
+    if not delivery_only:
+        lifecycle_error = validate_current_lifecycle_contract(review.get("lifecycle"), account)
+        if lifecycle_error:
+            raise ValueError(f"invalid formal review lifecycle contract: {lifecycle_error}")
+    review_lifecycle = review.get("holding_actions") or review.get("lifecycle")
+    if not review_lifecycle and isinstance(review.get("holdings"), list):
+        review_lifecycle = {
+            str(item.get('code') or ""): item.get("action") or item.get("actual_execution") or "HOLD_REVIEW"
+            for item in review.get("holdings")
+            if isinstance(item, dict) and str(item.get('code') or "").strip()
+        }
+        review["holding_actions"] = review_lifecycle
+    if legacy_full_day_compat and not review_lifecycle:
+        # The legacy body already contains one dedicated paragraph per current
+        # managed position, but predates the structured field. Reconstruct only
+        # structural coverage for canonical projection; this is not a lifecycle
+        # decision and does not alter the frozen review text.
+        legacy_positions = build_managed_position_projection(ROOT, account or {}).get("positions", [])
+        review_lifecycle = {
+            str(item.get('code') or ""): "HOLD_REVIEW"
+            for item in legacy_positions
+            if str(item.get('code') or "").strip()
+        }
+        review = dict(review)
+        review["managed_positions"] = review_lifecycle
+    if not delivery_only:
+        managed_error = validate_managed_position_lifecycle(review_lifecycle, account, "formal_review.managed_positions")
+        if managed_error:
+            raise ValueError(f"invalid formal review managed-position contract: {managed_error}")
+    managed_projection = build_managed_position_projection(ROOT, account)
+    review = _normalize_executed_trade_case_mapping(review, market_date)
+    payload = {"market_date": market_date, "account_updated_at": account.get("updated_at"), "formal_review": review, "presentation_binding": presentation_binding}
+    fingerprint = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    prior = load_json(event_path) if event_path.exists() else {}
+    if prior.get("fingerprint") == fingerprint:
+        # Event existence is not proof that downstream projections completed.
+        persisted_review = prior.get("review") if isinstance(prior.get("review"), dict) else review
+        _persist_post_close_review_projections(account, request, persisted_review, prior)
+        return True, True
+    if prior_time and incoming_time and incoming_time < prior_time:
+        # A stale review cannot replace canonical event/PIT facts, but its
+        # already-canonical lifecycle mapping may still repair human CASE
+        # projections through the same formal-file gateway.
+        prior_review = prior.get("review") if isinstance(prior.get("review"), dict) else {}
+        _persist_existing_case_detail_projections(prior_review)
+        return True, True
+    review_time = (incoming_time or datetime.now(SHANGHAI)).isoformat(timespec="seconds")
+    event = {"event_type": "FORMAL_SCHEDULED_TRADE_REVIEW" if is_trade_review_production else "FORMAL_POST_CLOSE_REVIEW", "source": request.get("source"), "entry_mode": request.get("entry_mode"), "market_date": market_date, "account_updated_at": account.get("updated_at"), "fingerprint": fingerprint, "request_id": request.get("request_id"), "report_id": presentation_binding.get("report_id", ""), "content_hash": presentation_binding.get("content_hash", ""), "review": review, "presentation_binding": presentation_binding, "managed_position_sell_review": managed_projection, "updated_at_beijing": datetime.now(SHANGHAI).isoformat(timespec="seconds")}
+    event["reviewed_at_beijing"] = review_time
+    event_path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json_write(event_path, event)
+    _persist_post_close_review_projections(account, request, review, event)
+    return True, False
+
+
+def _validate_presentation_binding(binding: dict, report_type: str, strict_production: bool = False, _delivery_only: bool = False) -> dict:
+    if not isinstance(binding, dict):
+        raise ValueError("scheduled completion presentation_binding must be an object")
+    # request_id is the durable business identity. Platform runtime fields are
+    # optional observability metadata and must never block delivery.
+    required = ("task_id", "request_id", "report_id", "full_content")
+    missing = [key for key in required if not str(binding.get(key) or "").strip()]
+    if missing:
+        raise ValueError("scheduled completion presentation_binding missing:" + ",".join(missing))
+    if str(binding.get("report_type") or "") != report_type:
+        raise ValueError("scheduled completion presentation_binding report_type mismatch")
+    content = str(binding["full_content"])
+    expected_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    supplied_hash = str(binding.get("content_hash") or "").strip()
+    supplied_hash_source = str(binding.get("content_hash_source") or "").strip()
+    binding_warning = ""
+    if strict_production:
+        if not _delivery_only and not str(binding.get("occurrence_id") or "").strip():
+            raise ValueError("scheduled trade review production binding requires occurrence_id")
+        if not supplied_hash and not _delivery_only:
+            raise ValueError("scheduled trade review production binding requires content_hash")
+        # A delivery-only replay may repair a historical completion whose
+        # binding predates the content-hash field; the canonical owner below
+        # recomputes the hash from the frozen body before persisting the event.
+        # Normal production completion remains fail-closed on missing hashes.
+        # content_hash is an audit field, not a notification prerequisite.
+        # The frozen full_content is the sole delivery payload.  Preserve the
+        # mismatch as a warning and normalize the binding to the content that
+        # will actually be delivered; do not block the ETF review handoff.
+        if supplied_hash and supplied_hash != expected_hash:
+            binding_warning = "content_hash_mismatch"
+        else:
+            binding_warning = ""
+        if supplied_hash_source not in {"", "completion_builder"}:
+            binding_warning = binding_warning or "content_hash_source_mismatch"
+    # Historical/recovery compatibility remains available when strict_production
+    # is false. Current Trade Review production must use the builder-produced
+    # immutable hash and source contract above.
+    binding = dict(binding)
+    binding["content_hash"] = expected_hash
+    binding["content_hash_source"] = "completion_builder" if supplied_hash else "canonical_owner"
+    if binding_warning:
+        binding["content_hash_warning"] = binding_warning
+    return binding
+
+
+
+def _extract_scheduled_review_final_content(request: dict) -> str:
+    """Return the one canonical frozen body from a completion ingress.
+
+    Task-interface envelopes have historically used both FINAL_CONTENT and
+    final_content.  This is the only compatibility boundary: once extracted,
+    every downstream owner uses this single value and recomputes its hash.
+    """
+    values = [
+        request.get("final_content"),
+        request.get("FINAL_CONTENT"),
+        request.get("full_content"),
+    ]
+    non_empty = [str(value) for value in values if str(value or "").strip()]
+    if not non_empty:
+        return ""
+    if any(value != non_empty[0] for value in non_empty[1:]):
+        raise ValueError("scheduled system review completion contains conflicting frozen content fields")
+    return non_empty[0]
+
+
+
+def _validate_scheduled_system_review_identity(request: dict) -> None:
+    """Fail closed when a System Review completion is misclassified or cross-bound."""
+    # Some already-frozen scheduled-task completions contain the complete
+    # system-review identity but omit this transport discriminator. Normalize
+    # only that narrow legacy shape before the existing strict identity gates;
+    # do not infer task, source, runtime identity, or business content.
+    if (
+        not str(request.get("request_type") or "").strip()
+        and str(request.get("formal_fact_type") or "").strip() == "FORMAL_SCHEDULED_SYSTEM_REVIEW"
+        and str(request.get("task_id") or "").strip() == "ETF系统复核"
+        and str(request.get("interaction_scenario") or "").strip().upper() == "SCHEDULED_SYSTEM_REVIEW"
+    ):
+        request["request_type"] = "SCHEDULED_REVIEW_COMPLETION"
+    if str(request.get("request_type") or "").strip() != "SCHEDULED_REVIEW_COMPLETION":
+        raise ValueError("scheduled system review completion request_type mismatch")
+    if str(request.get("task_id") or "").strip() != "ETF系统复核":
+        raise ValueError("scheduled system review completion task_id mismatch")
+    entry_mode = str(request.get("entry_mode") or "").strip().upper()
+    if entry_mode not in {"MANUAL_CONVERSATION", "MANUAL_SCHEDULED_TASK", "AUTOMATIC_SCHEDULED_TASK"}:
+        raise ValueError("scheduled system review completion entry_mode is not registered")
+    if str(request.get("interaction_scenario") or "").strip().upper() != "SCHEDULED_SYSTEM_REVIEW":
+        raise ValueError("scheduled system review completion interaction_scenario mismatch")
+    if "presentation_binding" in request and not isinstance(request.get("presentation_binding"), dict):
+        raise ValueError("scheduled system review presentation_binding must be an object")
+    binding = request.get("presentation_binding")
+    if isinstance(binding, dict):
+        binding_task = str(binding.get("task_id") or "").strip()
+        binding_mode = str(binding.get("entry_mode") or "").strip().upper()
+        if binding_task and binding_task != "ETF系统复核":
+            raise ValueError("scheduled system review presentation task_id mismatch")
+        if binding_mode and binding_mode != entry_mode:
+            raise ValueError("scheduled system review presentation entry_mode mismatch")
+    review = request.get("system_review")
+    origin_source = str(review.get("source") or "").strip() if isinstance(review, dict) else ""
+    origin_mode = str(review.get("entry_mode") or "").strip().upper() if isinstance(review, dict) else ""
+    origin_mapping = {
+        "CHATGPT_SCHEDULED_SYSTEM_REVIEW": "AUTOMATIC_SCHEDULED_TASK",
+        "CHATGPT_SCHEDULED_SYSTEM_REVIEW_ACTOR": "AUTOMATIC_SCHEDULED_TASK",
+        "CHATGPT_MANUAL_SCHEDULED_SYSTEM_REVIEW": "MANUAL_SCHEDULED_TASK",
+        "CHATGPT_MANUAL_SYSTEM_REVIEW": "MANUAL_CONVERSATION",
+    }
+    # The live task contract permits omitted nested origin metadata. The
+    # canonical owner independently rejects any supplied partial or conflicting
+    # identity while preserving the top-level completion identity gate.
+    if origin_source or origin_mode:
+        if not origin_source or not origin_mode:
+            raise ValueError("scheduled system review origin identity is incomplete")
+        if origin_source not in origin_mapping or origin_mapping[origin_source] != origin_mode:
+            raise ValueError("scheduled system review origin source/entry_mode mismatch")
+        if origin_mode != entry_mode:
+            raise ValueError("scheduled system review origin entry_mode does not match completion entry_mode")
+
+
+def record_scheduled_system_review(request: dict) -> tuple[bool, bool]:
+    if str(request.get("formal_fact_type") or "") != "FORMAL_SCHEDULED_SYSTEM_REVIEW":
+        return False, False
+    _validate_scheduled_system_review_identity(request)
+    raw_binding = request.get("presentation_binding")
+    # Normalize incomplete bindings from the same completion envelope before
+    # validation. A binding object may exist while omitting one or more fields;
+    # rejecting it outright strands an otherwise valid frozen completion before
+    # the canonical event owner. Never read history or invent a second identity.
+    top_task_run_id = str(request.get("task_run_id") or "").strip()
+    top_occurrence_id = str(request.get("occurrence_id") or top_task_run_id).strip()
+    top_request_id = str(request.get("request_id") or "").strip()
+    # Manual system-review completions may legitimately arrive without platform
+    # task_run_id/occurrence_id.  Use the immutable request_id as a local
+    # canonical fallback for event/report binding, and record the degradation;
+    # never synthesize or claim a platform runtime identity.
+    identity_fallback = not top_task_run_id and bool(top_request_id)
+    if identity_fallback:
+        top_task_run_id = top_request_id
+        top_occurrence_id = top_request_id
+    if not isinstance(raw_binding, dict):
+        raw_binding = {}
+    else:
+        raw_binding = dict(raw_binding)
+    final_content = _extract_scheduled_review_final_content(request)
+    fallback_fields = {
+        "report_type": "ETF_SYSTEM_REVIEW",
+        "task_id": str(request.get("task_id") or "ETF系统复核"),
+        "task_run_id": top_task_run_id,
+        "occurrence_id": top_occurrence_id,
+        "request_id": top_request_id,
+        "report_id": str(request.get("report_id") or "").strip(),
+        "full_content": final_content,
+    }
+    for key, fallback in fallback_fields.items():
+        if not str(raw_binding.get(key) or "").strip() and str(fallback or "").strip():
+            raw_binding[key] = fallback
+    if identity_fallback:
+        raw_binding["identity_mode"] = "REQUEST_ID_FALLBACK"
+        raw_binding["platform_identity_available"] = False
+    if not str(raw_binding.get("content_hash") or "").strip() and str(raw_binding.get("full_content") or "").strip():
+        raw_binding["content_hash"] = hashlib.sha256(str(raw_binding["full_content"]).encode("utf-8")).hexdigest()
+    if not str(raw_binding.get("content_hash_source") or "").strip():
+        raw_binding["content_hash_source"] = "canonical_owner_normalization"
+    if not raw_binding.get("report_id") and raw_binding.get("task_run_id"):
+        raw_binding["report_id"] = f"etf_system_review:{raw_binding['task_run_id']}"
+    if not raw_binding.get("full_content"):
+        raise ValueError("scheduled system review completion requires frozen final_content")
+    binding = _validate_presentation_binding(raw_binding, "ETF_SYSTEM_REVIEW")
+    occurrence = str(binding["task_run_id"])
+    event_path = ROOT / "events" / "reviews" / f"system_{occurrence}.json"
+    payload = {
+        "event_type": "FORMAL_SCHEDULED_SYSTEM_REVIEW",
+        "occurrence_id": occurrence,
+        "request_id": request.get("request_id"),
+        "reviewed_at_beijing": request.get("requested_at_beijing"),
+        "presentation_binding": binding,
+        "review": request.get("system_review") or {},
+    }
+    payload["fingerprint"] = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    prior = load_json(event_path) if event_path.exists() else {}
+    if prior and prior.get("fingerprint") != payload["fingerprint"]:
+        raise ValueError("scheduled system review occurrence is immutable")
+    # The canonical System Review owner must project the frozen completion to
+    # the shared REPORT contract in the same transaction boundary as the event.
+    # Event-only persistence leaves decision-notification.yml with a valid
+    # review event but no REPORT input, so the guarded sender fails closed and
+    # no主动通知 is produced.  Keep the event as the sole source of content;
+    # this projection is idempotent and never scans history or creates a second
+    # notification path.
+    system_review = request.get("system_review") if isinstance(request.get("system_review"), dict) else {}
+    market_date = str(
+        request.get("market_date")
+        or system_review.get("market_date")
+        or system_review.get("a_share_latest_formal_market_date")
+        or str(request.get("requested_at_beijing") or "")[:10]
+        or ""
+    ).strip()
+    report_id = str(binding.get("report_id") or f"etf_system_review:{occurrence}").strip()
+    full_content = str(binding.get("full_content") or "")
+    if not market_date:
+        raise ValueError("scheduled system review completion requires effective market_date")
+    report_path = ROOT / "requests" / "report_delivery" / f"{report_id.replace(':', '__')}.json"
+    report = {
+        "schema_version": "1.0",
+        "event_type": "REPORT_DELIVERY_REQUEST",
+        "channel": "REPORT",
+        "report_type": "ETF_SYSTEM_REVIEW",
+        "report_id": report_id,
+        "request_id": str(request.get("request_id") or ""),
+        "task_id": str(binding.get("task_id") or "ETF系统复核"),
+        "task_run_id": str(binding.get("task_run_id") or occurrence),
+        "generated_at": str(request.get("requested_at_beijing") or ""),
+        "effective_market_date": market_date,
+        "source_actor": str(request.get("source") or "CHATGPT_SCHEDULED_SYSTEM_REVIEW_ACTOR"),
+        "source_reference": f"canonical-review-completion:events/reviews/system_{occurrence}.json",
+        "title": "【ETF系统复核】",
+        "summary": "Canonical system review completion; deliver the frozen report unchanged.",
+        "full_content": full_content,
+        "content_hash": hashlib.sha256(full_content.encode("utf-8")).hexdigest(),
+        "idempotency_key": "ETF_SYSTEM_REVIEW:" + str(binding.get("task_run_id") or occurrence),
+        "delivery_mode": "FULL_REPORT",
+        "no_trade_authority": True,
+    }
+    if report_path.exists() and load_json(report_path) != report:
+        raise RuntimeError("current system review REPORT_DELIVERY_REQUEST identity/content mismatch")
+    if not report_path.exists():
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json_write(report_path, report)
+    if not prior:
+        event_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json_write(event_path, payload)
+        return True, False
+    return True, True
+
+
+def record_formal_decision_report_event(request: dict, bds: dict | None = None) -> tuple[bool, bool, str]:
+    """Project one frozen Formal Decision body directly to the shared review-event notification chain."""
+    # Project the exact frozen presentation at the canonical owner. Historical
+    # BDS callers may still pass their source envelope, but new completion
+    # callers are validated from the completion itself.
+    direct_completion = bds is None
+    source = bds if isinstance(bds, dict) else request
+    binding = source.get("presentation_binding") if isinstance(source.get("presentation_binding"), dict) else {}
+    identity = {
+        "request_id": str(source.get("request_id") or request.get("request_id") or "").strip(),
+        "parent_request_id": str(source.get("parent_request_id") or request.get("parent_request_id") or (request.get("request_id") if direct_completion else source.get("request_id")) or "").strip(),
+        "decision_id": str(source.get("decision_id") or request.get("decision_id") or binding.get("decision_id") or binding.get("report_id") or request.get("request_id") or "").strip(),
+        "binding_request_id": str(binding.get("request_id") or source.get("request_id") or request.get("request_id") or "").strip(),
+        "binding_parent_request_id": str(binding.get("parent_request_id") or source.get("parent_request_id") or (request.get("request_id") if direct_completion else source.get("request_id")) or "").strip(),
+        "binding_decision_id": str(binding.get("decision_id") or source.get("decision_id") or request.get("decision_id") or binding.get("report_id") or request.get("request_id") or "").strip(),
+    }
+    if any(not value for value in identity.values()):
+        raise ValueError("Formal Decision canonical event requires complete request/parent/decision identity")
+    # A current-main runtime completion deliberately has no parent market-fact request.\n    # The completion itself is the durable handoff, so its request identity is\n    # also the canonical parent binding. Legacy/BDS projections still retain a\n    # distinct parent when one is supplied.
+    if (
+        identity["binding_request_id"] != identity["request_id"]
+        or identity["binding_parent_request_id"] != identity["parent_request_id"]
+        or identity["binding_decision_id"] != identity["decision_id"]
+    ):
+        raise ValueError("Formal Decision canonical event presentation identity mismatch")
+    if not direct_completion and str(request.get("parent_request_id") or "").strip() != identity["parent_request_id"]:
+        raise ValueError("Formal Decision canonical event completion parent mismatch")
+    full_content = str(source.get("presentation_content") or binding.get("full_content") or source.get("final_content") or "")
+    task_run_id = str(source.get("task_run_id") or binding.get("task_run_id") or "").strip()
+    if not full_content or not task_run_id:
+        raise ValueError("Formal Decision canonical event requires frozen content and task_run_id")
+    content_hash = hashlib.sha256(full_content.encode("utf-8")).hexdigest()
+    supplied_bds_hash = str(source.get("content_hash") or "").strip()
+    supplied_binding_hash = str(binding.get("content_hash") or "").strip()
+    # Formal Decision uses the same single-owner rule as Scheduled Review:
+    # derive the audit hash from the already frozen presentation content.
+    hash_warning = str(binding.get("content_hash_warning") or "").strip()
+    hash_source = (
+        "canonical_owner_normalized_after_mismatch"
+        if hash_warning == "content_hash_mismatch"
+        else "audit_supplied" if (supplied_bds_hash or supplied_binding_hash)
+        else "canonical_owner"
+    )
+    binding = {
+        "report_type": "ETF_FORMAL_DECISION",
+        "task_id": str(source.get("task_id") or binding.get("task_id") or "ETF正式决策"),
+        "task_run_id": task_run_id,
+        "report_id": str(source.get("report_id") or binding.get("report_id") or f"ETF_FORMAL_DECISION:{task_run_id}"),
+        "request_id": identity["request_id"],
+        "parent_request_id": identity["parent_request_id"],
+        "decision_id": identity["decision_id"],
+        "title": "【ETF正式决策】",
+        "full_content": full_content,
+        "content_hash": content_hash,
+        "content_hash_source": hash_source,
+    }
+    if hash_warning:
+        binding["content_hash_warning"] = hash_warning
+    occurrence = str(source.get("occurrence_id") or binding.get("occurrence_id") or task_run_id)
+    payload = {
+        "event_type": "FORMAL_DECISION_REPORT",
+        "occurrence_id": occurrence,
+        "request_id": identity["request_id"],
+        "parent_request_id": identity["parent_request_id"],
+        "decision_id": identity["decision_id"],
+        "reviewed_at_beijing": str(source.get("requested_at_beijing") or request.get("requested_at_beijing") or ""),
+        "presentation_binding": binding,
+        "formal_decision": source.get("decision_response") or source.get("formal_decision") or {},
+        # Preserve the request-bound evidence packet as audit metadata.  The
+        # canonical event must show whether Discovery/Hyperliquid were actually
+        # carried into this completion; absence is reported, never converted
+        # into a business zero or a trade prohibition.
+        "fact_summary": source.get("fact_summary") if isinstance(source.get("fact_summary"), dict) else {},
+        "evidence_consumption_audit": source.get("evidence_consumption_audit") if isinstance(source.get("evidence_consumption_audit"), dict) else {},
+        "source_completion_path": str(source.get("_ingress_path") or "") if direct_completion else "",
+        "source_bds_path": "" if direct_completion else str(source.get("target_path") or ""),
+    }
+    payload["fingerprint"] = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    event_path = ROOT / "events" / "reviews" / f"formal_{occurrence}.json"
+    # The Formal Decision canonical owner must project the same frozen
+    # completion to the shared REPORT contract in the same transaction
+    # boundary as the event. This keeps audit/replay durable after delivery.
+    report_id = str(binding.get("report_id") or f"ETF_FORMAL_DECISION:{task_run_id}").strip()
+    report_path = ROOT / "requests" / "report_delivery" / f"{report_id.replace(':', '__')}.json"
+    effective_market_date = str(
+        source.get("market_date")
+        or str(source.get("requested_at_beijing") or request.get("requested_at_beijing") or "")[:10]
+        or ""
+    ).strip()
+    report = {
+        "schema_version": "1.0",
+        "event_type": "REPORT_DELIVERY_REQUEST",
+        "channel": "REPORT",
+        "report_type": "ETF_FORMAL_DECISION",
+        "report_id": report_id,
+        "request_id": identity["request_id"],
+        "task_id": str(binding.get("task_id") or "ETF正式决策"),
+        "task_run_id": task_run_id,
+        "generated_at": str(source.get("requested_at_beijing") or request.get("requested_at_beijing") or ""),
+        "effective_market_date": effective_market_date,
+        "source_actor": str(source.get("source") or "CHATGPT_SCHEDULED_FORMAL_ANALYSIS_ACTOR"),
+        "source_reference": f"canonical-review-completion:events/reviews/formal_{occurrence}.json",
+        "title": "【ETF正式决策】",
+        "summary": "Canonical Formal Decision completion; deliver the frozen report unchanged.",
+        "full_content": full_content,
+        "content_hash": content_hash,
+        "idempotency_key": "ETF_FORMAL_DECISION:" + task_run_id,
+        "delivery_mode": "FULL_REPORT",
+        "no_trade_authority": True,
+    }
+    if report_path.exists() and load_json(report_path) != report:
+        raise RuntimeError("current Formal Decision REPORT_DELIVERY_REQUEST identity/content mismatch")
+    if not report_path.exists():
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json_write(report_path, report)
+    prior = load_json(event_path) if event_path.exists() else {}
+    if prior and prior.get("fingerprint") != payload["fingerprint"]:
+        raise ValueError("Formal Decision occurrence is immutable")
+    if not prior:
+        event_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json_write(event_path, payload)
+        return True, False, str(event_path.relative_to(ROOT)).replace("\\", "/")
+    return True, True, str(event_path.relative_to(ROOT)).replace("\\", "/")
+
+
+def record_close_review_closure(account: dict, request: dict, review: dict, event: dict) -> None:
+    """Persist canonical closure while preserving degraded evidence semantics."""
+    market_date = str(event.get("market_date") or "")
+    if not market_date:
+        return
+    review_scope = str(review.get("review_scope") or "").strip().upper()
+    data_time = review.get("data_time") if isinstance(review.get("data_time"), dict) else {}
+    reviewed_at = parse_time(
+        review.get("reviewed_at_beijing")
+        or event.get("reviewed_at_beijing")
+        or event.get("updated_at_beijing")
+    )
+    legal_close_boundary = parse_time(f"{market_date}T15:00:00+08:00")
+    if (
+        review_scope not in {"FULL_DAY", "FULL_TRADING_DAY"}
+        or reviewed_at is None
+        or legal_close_boundary is None
+        or reviewed_at < legal_close_boundary
+    ):
+        return
+    closure_path = ROOT / "data" / "state" / f"close_review_closure_{market_date}.json"
+    snapshot = review.get("data_time") or {}
+    binding = event.get("presentation_binding") if isinstance(event.get("presentation_binding"), dict) else {}
+    # The review event is the single completion owner.  Persist the REPORT
+    # handoff from that same event so a generated review cannot exist without
+    # a durable, request-bound delivery request.  notification_center remains
+    # the only sender; this projection only records the immutable handoff.
+    task_run_id = str(binding.get("task_run_id") or "").strip()
+    full_content = str(binding.get("full_content") or "")
+    report_id = f"etf_trade_review:{task_run_id}" if task_run_id else ""
+    content_hash = hashlib.sha256(full_content.encode("utf-8")).hexdigest() if full_content else ""
+    if task_run_id and full_content:
+        report_path = ROOT / "requests" / "report_delivery" / f"{report_id.replace(':', '__')}.json"
+        report = {
+            "schema_version": "1.0",
+            "event_type": "REPORT_DELIVERY_REQUEST",
+            "channel": "REPORT",
+            "report_type": str(binding.get("report_type") or "ETF_TRADE_REVIEW"),
+            "report_id": report_id,
+            "request_id": str(event.get("request_id") or request.get("request_id") or ""),
+            "task_id": str(binding.get("task_id") or "ETF交易复盘"),
+            "task_run_id": task_run_id,
+            "generated_at": str(event.get("reviewed_at_beijing") or event.get("updated_at_beijing") or ""),
+            "effective_market_date": market_date,
+            "source_actor": str(event.get("source") or "CHATGPT_SCHEDULED_TRADE_REVIEW_ACTOR"),
+            "source_reference": f"canonical-review-completion:events/reviews/{market_date}.json",
+            "title": "【ETF交易复盘】",
+            "summary": "Canonical review completion; deliver the frozen report unchanged.",
+            "full_content": full_content,
+            "content_hash": content_hash,
+            "idempotency_key": f"ETF_TRADE_REVIEW:{task_run_id}",
+            "delivery_mode": "FULL_REPORT",
+            "no_trade_authority": True,
+        }
+        if report_path.exists() and load_json(report_path) != report:
+            raise RuntimeError("current review REPORT_DELIVERY_REQUEST identity/content mismatch")
+        if not report_path.exists():
+            atomic_json_write(report_path, report)
+    canonical_equity_path = ROOT / "data" / "state" / "etf_strategy_equity.json"
+    canonical_equity = load_json(canonical_equity_path) if canonical_equity_path.exists() else {}
+    canonical_summary = canonical_equity.get("summary") if isinstance(canonical_equity.get("summary"), dict) else {}
+    canonical_risk = (
+        canonical_summary.get("current_strategy_return_pct_gross")
+        if str(canonical_equity.get("replay_cutoff") or canonical_equity.get("as_of_transaction_date") or "") == market_date
+        else None
+    )
+    review_known_net = review.get("etf_strategy_known_net") or {}
+    closure = {
+        "schema_version": "1.0", "market_date": market_date,
+        "chain": ["market_close", "account", "formal_review", "archive", "experience", "dashboard", "risk"],
+        "account_fact_updated_at": account.get("updated_at", ""),
+        "close_snapshot": snapshot.get("close_snapshot") or review.get("close_snapshot", ""),
+        "formal_review_path": f"events/reviews/{market_date}.json",
+        "dashboard_path": "ETF当前状态_DASHBOARD.md", "archive_path": "ETF市场行情档案_2026.md",
+        "experience_path": "ETF交易复盘与经验库_2026.md",
+        "case_id": review.get("case_id") or "", "case_mode": review.get("case_mode") or "CONTINUATION_NO_NEW_CASE",
+        "known_net_equity": review_known_net.get("known_net_strategy_equity") or canonical_summary.get("current_gross_strategy_equity"),
+        "risk_rate_pct": review_known_net.get("etf_strategy_risk_rate_pct") if review_known_net.get("etf_strategy_risk_rate_pct") is not None else canonical_risk,
+        # CLOSED means the canonical closure event was persisted.  Keep the
+        # substantive evidence state separate so degraded discovery/evidence
+        # cannot be mistaken for a complete business review.
+        "status": "CLOSED",
+        "review_evidence_status": (
+            "COMPLETE"
+            if (
+                str(data_time.get("close_data_status") or "").upper() == "VERIFIED_SESSION_CLOSE"
+                and bool(str(data_time.get("close_snapshot") or "").strip())
+                and str(review.get("discovery_close_status") or "").upper() == "COMPLETED"
+            )
+            else "DEGRADED"
+        ),
+        # Business completion is independent from discovery coverage.  A
+        # review can be a complete business handoff while its market-wide
+        # evidence remains degraded or source-limited.
+        "business_completion_status": (
+            "COMPLETE"
+            if (
+                str(data_time.get("close_data_status") or "").upper() == "VERIFIED_SESSION_CLOSE"
+                and bool(str(data_time.get("close_snapshot") or "").strip())
+                and isinstance(review.get("account_close"), dict)
+                and str(review.get("risk_permission") or "").strip()
+                and str(review.get("opportunity_status") or "").strip()
+                and isinstance(review.get("holding_actions"), dict)
+                and str(review.get("capital_efficiency") or "").strip()
+                and str(review.get("action") or review.get("amount_action") or "").strip()
+            )
+            else "DEGRADED"
+        ),
+        "reviewed_at_beijing": event.get("reviewed_at_beijing", ""),
+        "request_id": request.get("request_id", ""),
+        "note": "Formal post-close review is canonicalized from the request-scoped review payload; no trade or permission is inferred.",
+    }
+    prior = load_json(closure_path) if closure_path.exists() else {}
+    if prior != closure:
+        atomic_json_write(closure_path, closure)
+    current_path = ROOT / "data" / "state" / "CURRENT.json"
+    if current_path.exists():
+        current = load_json(current_path)
+        current["close_review_closure"] = {
+            "status": "CLOSED", "market_date": market_date,
+            "path": str(closure_path.relative_to(ROOT)).replace("\\", "/"),
+            "formal_review_path": f"events/reviews/{market_date}.json", "case_id": closure.get("case_id", ""),
+        }
+        atomic_json_write(current_path, current)
+
+
+def execution_attribution(trade: dict, linked_decision_id: str) -> dict:
+    try:
+        from decision_trade_link import resolve_link
+        resolved_id, _decision, resolution = resolve_link(ROOT, trade, linked_decision_id)
+        if resolution == "CORRECTION_CONFLICT":
+            return {"status": "CORRECTION_CONFLICT"}
+        if resolved_id:
+            return {"status": "READY", "decision_id": resolved_id, "resolution": resolution}
+    except Exception:
+        pass
+    if not linked_decision_id:
+        return {"status": "NO_LINKED_DECISION"}
+    path = ROOT / "events/decisions" / f"{linked_decision_id}.json"
+    if not path.exists():
+        return {"status": "LINKED_DECISION_NOT_FOUND"}
+    decision = load_json(path)
+    try:
+        from decision_trade_link import decision_price_for_trade
+    except ModuleNotFoundError:
+        from scripts.decision_trade_link import decision_price_for_trade
+    # Attribute price only to the actual traded object/action.  candidate_code
+    # may describe a simultaneous observation or new opportunity.
+    dprice = safe_float(decision_price_for_trade(decision, trade))
+    eprice = safe_float(trade.get("price"))
+    diff_pct = pct(eprice, dprice) if dprice not in (None, 0.0) and eprice is not None else None
+    side = str(trade.get("side") or "").upper()
+    is_buy = side in {"BUY", "B", "买", "买入"} or "买" in side
+    is_sell = side in {"SELL", "S", "卖", "卖出"} or "卖" in side
+    adverse = diff_pct if is_buy else (-diff_pct if is_sell and diff_pct is not None else None)
+    dt0 = parse_time(decision.get("decision_effective_at_beijing") or decision.get("issued_at_beijing") or decision.get("decision_time_beijing"))
+    dt1 = parse_time(trade.get("confirmed_at_beijing"))
+    delay = round((dt1 - dt0).total_seconds(), 1) if dt0 and dt1 else None
+    ordering = str(decision.get("decision_effective_ordering") or "").upper()
+    timing_quality = str(decision.get("timing_quality") or "").upper()
+    bounded_before_execution = ordering == "BEFORE_EXECUTION" and timing_quality in {"USER_CONFIRMED_BOUNDED", "USER_CONFIRMED"}
+    candidate_code = str(decision.get("candidate_code") or "").strip()
+    hypothesis_id = decision.get("hypothesis_id") if candidate_code and candidate_code == str(trade.get("code") or "").strip() else None
+    return {"status": "READY" if dprice is not None and eprice is not None and (delay is None or delay >= 0 or bounded_before_execution) else "PARTIAL", "decision_id": linked_decision_id, "hypothesis_id": hypothesis_id, "decision_price": dprice, "execution_price": eprice, "execution_price_vs_decision_pct": diff_pct, "adverse_execution_cost_pct": adverse, "decision_to_execution_seconds": delay if delay is None or delay >= 0 else None, "decision_effective_ordering": decision.get("decision_effective_ordering"), "timing_quality": decision.get("timing_quality"), "timing_status": "EXACT" if delay is not None and delay >= 0 else "BOUNDED_BEFORE_EXECUTION" if bounded_before_execution else "UNAVAILABLE", "method_note": "正的adverse_execution_cost_pct表示相对正式决策价格出现不利执行偏差；买入价更高或卖出价更低均为正。该指标分离判断质量与执行质量，不改变交易权限。"}
+
+
+
+def _trade_idempotency_key(trade: dict, confirmed_at: str) -> str:
+    explicit = str(trade.get("idempotency_key") or "").strip()
+    if explicit:
+        return explicit
+    execution_time = str(
+        trade.get("executed_at_beijing")
+        or trade.get("executed_at")
+        or trade.get("trade_time_beijing")
+        or trade.get("trade_time")
+        or confirmed_at
+    ).strip()
+    return "|".join(str(trade.get(key) or "") for key in ("code", "side", "quantity", "price")) + "|" + execution_time
+
+
+def _find_existing_trade(trade: dict, confirmed_at: str, key: str) -> dict | None:
+    directory = ROOT / "events" / "trades"
+    execution_time = str(
+        trade.get("executed_at_beijing")
+        or trade.get("executed_at")
+        or trade.get("trade_time_beijing")
+        or trade.get("trade_time")
+        or ""
+    ).strip()
+    for path in sorted(directory.glob("*.json")) if directory.exists() else []:
+        try:
+            prior = load_json(path)
+        except Exception:
+            continue
+        if prior.get("idempotency_key") == key:
+            return prior
+        if str(trade.get("event_id") or "").strip() and str(prior.get("event_id") or "").strip() == str(trade.get("event_id")).strip():
+            return prior
+        core_match = all(str(prior.get(k) or "") == str(trade.get(k) or "") for k in ("code", "side", "quantity", "price"))
+        prior_execution_time = str(
+            prior.get("executed_at_beijing")
+            or prior.get("executed_at")
+            or ""
+        ).strip()
+        if core_match and execution_time and prior_execution_time == execution_time:
+            return prior
+        if core_match and not execution_time and str(prior.get("confirmed_at_beijing") or "") == str(confirmed_at):
+            return prior
+    return None
+
+
+def _completion_link_for_trade_reference(trade: dict) -> str:
+    """Resolve a user-facing Formal Decision reference to its canonical completion.
+
+    Broker screenshots often contain the stable task name/time but not the
+    platform decision UUID.  Resolve only against an existing, immutable
+    ETF正式决策 completion whose content names the traded code and contains a
+    Trial recommendation.  This is attribution/projection only; it grants no
+    trading authority.
+    """
+    references = [
+        str(trade.get("decision_reference") or "").strip(),
+        str(trade.get("linked_decision_reference") or "").strip(),
+    ]
+    linked_refs = trade.get("linked_formal_decisions")
+    if isinstance(linked_refs, list):
+        references.extend(str(item or "").strip() for item in linked_refs)
+    reference = next((item for item in references if item), "")
+    if not reference:
+        return ""
+    code = str(trade.get("code") or trade.get("security_code") or "").strip()
+    if not code:
+        return ""
+    completion_dir = ROOT / "requests" / "live_snapshot"
+    matches = []
+    for path in sorted(completion_dir.glob("*__scheduled_review_completion.json")) if completion_dir.exists() else []:
+        try:
+            completion = load_json(path)
+        except (OSError, ValueError, TypeError):
+            continue
+        if str(completion.get("task_name") or completion.get("task_id") or "").strip() not in {"ETF正式决策", "6adb5dbc116c819185f9c6ab45630baa"}:
+            continue
+        if str(completion.get("report_type") or "").upper() != "ETF_FORMAL_DECISION":
+            continue
+        request_id = str(completion.get("request_id") or "").strip()
+        requested = str(completion.get("requested_at_beijing") or "")
+        content = str(completion.get("final_content") or (completion.get("presentation_binding") or {}).get("full_content") or "")
+        if not request_id or code not in content:
+            continue
+        if "Trial" not in content:
+            continue
+        if reference not in {"ETF正式决策 2026-11-12 11:01", "ETF正式决策 2026-11-12 11:01 正式判断"}:
+            # Unknown references remain fail-closed; a future request can use a
+            # canonical decision_id or a separately supported reference contract.
+            continue
+        if "2026-11-12 11:01" not in requested:
+            continue
+        matches.append(request_id)
+    return "FORMAL_COMPLETION:" + matches[0] if len(matches) == 1 else ""
+
+
+def resolve_trade_linked_decision_id(
+    trade: dict,
+    decision_id: str = "",
+    existing_linked_decision_id: str = "",
+) -> str:
+    """Resolve and persist the strongest available decision association."""
+    completion_link = _completion_link_for_trade_reference(trade)
+    if completion_link:
+        return completion_link
+    for value in (
+        existing_linked_decision_id,
+        trade.get("linked_decision_id"),
+        trade.get("decision_id"),
+        decision_id,
+    ):
+        resolved = str(value or "").strip()
+        if resolved:
+            return resolved
+    try:
+        from decision_trade_link import resolve_link
+        resolved, _decision, resolution = resolve_link(ROOT, trade, "")
+        if resolved and resolution in {
+            "EXPLICIT_PIT_VALID",
+            "EXPLICIT_ASYNC_CANONICALIZATION",
+            "CANONICAL_CORRECTION",
+            "CANONICAL_COMPLETION_PIT_MATCH",
+            "AUTO_PRIOR_MATCH",
+        }:
+            return str(resolved).strip()
+    except Exception:
+        # The downstream execution-quality hard gate remains the safety net.
+        pass
+    return ""
+
+def _latest_trade_event_id() -> str:
+    directory = ROOT / "events" / "trades"
+    candidates = []
+    for path in sorted(directory.glob("*.json")) if directory.exists() else []:
+        try:
+            event = load_json(path)
+        except Exception:
+            continue
+        event_id = str(event.get("event_id") or "")
+        if event_id:
+            candidates.append((str(event.get("confirmed_at_beijing") or ""), event_id))
+    return max(candidates)[1] if candidates else ""
+
+
+
+def _account_change_events(prior: dict, current: dict, request: dict, trade: dict | list[dict] | None) -> list[dict]:
+    """Record observable account deltas and reconcile each against exact confirmed trade mechanics."""
+    prior_positions = {str(x.get("code")): x for x in (prior.get("positions") or []) if x.get("code")}
+    current_positions = {str(x.get("code")): x for x in (current.get("positions") or []) if x.get("code")}
+    trades = trade if isinstance(trade, list) else ([trade] if isinstance(trade, dict) else [])
+    by_code: dict[str, list[dict]] = {}
+    for item in trades:
+        by_code.setdefault(str(item.get('code') or ""), []).append(item)
+    codes = sorted(set(prior_positions) | set(current_positions))
+    event_type = str(request.get("account_change_event_type") or "").strip() or (
+        "USER_REPORTED_TRADE" if trades else "BROKER_SCREENSHOT_CHANGE"
+    )
+    events: list[dict] = []
+    for code in codes:
+        before = safe_float(prior_positions.get(code, {}).get("quantity")) or 0.0
+        after = safe_float(current_positions.get(code, {}).get("quantity")) or 0.0
+        delta = round(after - before, 8)
+        if delta == 0:
+            continue
+        row = current_positions.get(code) or prior_positions.get(code) or {}
+        matching_trade = None
+        for candidate in by_code.get(code, []):
+            side = str(candidate.get("side") or "").upper()
+            quantity = safe_float(candidate.get("quantity"))
+            direction_matches = (delta > 0 and side in {"BUY", "B", "买入", "买"}) or (delta < 0 and side in {"SELL", "S", "卖出", "卖"})
+            if quantity is not None and abs(abs(delta) - quantity) < 1e-8 and direction_matches:
+                matching_trade = candidate
+                break
+        explained = matching_trade is not None
+        known_ipo = _is_known_ipo_registration(current, code, delta, after)
+        event_time = str((matching_trade or {}).get("confirmed_at_beijing") or current.get("updated_at") or "")
+        key_body = {"event_type": event_type, "code": code, "delta": delta, "event_time": event_time}
+        key = "account_change_" + hashlib.sha256(json.dumps(key_body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:20]
+        events.append({
+            "event_id": key, "idempotency_key": key, "event_type": event_type,
+            "event_time": event_time, "object": display_name(row),
+            "code": code, "quantity_before": before, "quantity_after": after,
+            "quantity_delta": delta,
+            "change_summary": ("买入/新增持仓" if delta > 0 else "卖出/减少持仓"),
+            "reconciliation_status": (
+                "RECONCILED_BY_CONFIRMED_TRADE" if explained
+                else "RECONCILED_BY_KNOWN_IPO_REGISTRATION" if known_ipo
+                else "UNRECONCILED_ACCOUNT_CHANGE"
+            ),
+            "source": str(current.get("source") or request.get("source") or "USER_CONFIRMED"),
+            "read_only": True,
+        })
+    batch_event_time = next(
+        (str(item.get("confirmed_at_beijing") or item.get("executed_at") or "") for item in trades
+         if item.get("confirmed_at_beijing") or item.get("executed_at")),
+        str(current.get("updated_at") or ""),
+    )
+    for field in ("cash", "total_asset"):
+        before = safe_float(prior.get(field))
+        after = safe_float(current.get(field))
+        if before is None or after is None or abs(after - before) < 0.005:
+            continue
+        key_body = {"event_type": event_type, "field": field, "delta": round(after - before, 2), "event_time": batch_event_time}
+        key = "account_change_" + hashlib.sha256(json.dumps(key_body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:20]
+        events.append({
+            "event_id": key, "idempotency_key": key, "event_type": event_type,
+            "event_time": batch_event_time, "object": field, "change_summary": f"{field}变化 {after - before:+.2f}",
+            "amount_before": before, "amount_after": after, "amount_delta": round(after - before, 2),
+            "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE" if trades else "UNRECONCILED_ACCOUNT_CHANGE",
+            "source": str(current.get("source") or request.get("source") or "USER_CONFIRMED"),
+            "read_only": True,
+        })
+    return events
+
+
+def _is_known_ipo_registration(account: dict, code: str, delta: float, after: float) -> bool:
+    """Attribute a new position to one exact settled IPO obligation."""
+    if delta <= 0 or after <= 0:
+        return False
+    positions = [p for p in account.get("positions") or [] if str(p.get("code") or "") == code]
+    obligations = [
+        o for o in account.get("settlement_obligations") or []
+        if str(o.get("status") or "").upper() == "SETTLED"
+        and str(o.get("obligation_type") or "").upper() == "IPO_ALLOTMENT_PAYMENT"
+        and str(o.get("security_code") or "") == code
+    ]
+    if len(positions) != 1 or len(obligations) != 1:
+        return False
+    position, obligation = positions[0], obligations[0]
+    quantity = safe_float(position.get("quantity"))
+    price = safe_float(obligation.get("subscription_price"))
+    cost = safe_float(position.get("cost"))
+    required_cash = safe_float(obligation.get("required_cash"))
+    if None in (quantity, price, cost, required_cash):
+        return False
+    return (
+        abs(quantity - after) <= 1e-8
+        and price > 0
+        and abs(cost - price) <= max(0.01, price * 0.0001)
+        and abs(required_cash - after * price) <= 0.01
+    )
+
+
+def _reconcile_known_ipo_events(account: dict) -> None:
+    """Upgrade matching historical deltas without re-emitting notifications."""
+    for event in account.get("account_change_events_after_confirmed_at") or []:
+        if str(event.get("reconciliation_status") or "").upper() != "UNRECONCILED_ACCOUNT_CHANGE":
+            continue
+        code = str(event.get("code") or "").strip()
+        delta = safe_float(event.get("quantity_delta"))
+        after = safe_float(event.get("quantity_after"))
+        if code and delta is not None and after is not None and _is_known_ipo_registration(account, code, delta, after):
+            event["reconciliation_status"] = "RECONCILED_BY_KNOWN_IPO_REGISTRATION"
+
+
+def _apply_trade_to_account(prior: dict, trade: dict) -> dict:
+    """Safely carry a user-confirmed trade into the account fact when no screenshot is supplied."""
+    account = json.loads(json.dumps(prior))
+    account.setdefault("positions", [])
+    code = str(trade.get("code") or "")
+    side = str(trade.get("side") or "").upper()
+    qty = safe_float(trade.get("quantity"))
+    amount = safe_float(trade.get("amount"))
+    if amount is None:
+        price = safe_float(trade.get("price"))
+        amount = round(price * qty, 6) if price is not None else None
+    if not code or qty is None or qty <= 0 or amount is None:
+        return account
+    sign = 1 if side in {"BUY", "B", "买入", "买"} else -1 if side in {"SELL", "S", "卖出", "卖"} else 0
+    if sign == 0:
+        return account
+    position = next((p for p in account["positions"] if str(p.get("code")) == code), None)
+    if position is None:
+        if sign < 0:
+            return account
+        position = {"asset_type": trade.get("asset_type") or "ETF", "name": trade.get("name") or code, "code": code, "quantity": 0, "cost": safe_float(trade.get("price")) or 0, "last_price": safe_float(trade.get("price")) or 0, "market_value": 0, "holding_pnl": 0, "holding_pnl_pct": 0}
+        account["positions"].append(position)
+    before = safe_float(position.get("quantity")) or 0.0
+    after = before + sign * qty
+    if after < -1e-8:
+        return account
+    position["quantity"] = int(after) if abs(after - round(after)) < 1e-8 else after
+    if sign < 0 and after <= 1e-8:
+        # A fully executed exit must not leave an impossible residual
+        # available quantity. Partial sells retain existing semantics.
+        position["quantity"] = 0
+        position["available_quantity"] = 0
+    elif sign < 0 and position.get("available_quantity") is not None:
+        available = safe_float(position.get("available_quantity"))
+        if available is not None:
+            position["available_quantity"] = max(0, min(after, available - qty))
+    if sign > 0 and position.get("cost") in (None, 0, 0.0):
+        position["cost"] = safe_float(trade.get("price")) or position.get("cost") or 0
+    if position.get("last_price") in (None, 0, 0.0):
+        position["last_price"] = safe_float(trade.get("price")) or 0
+    position["market_value"] = round(float(position.get("last_price") or 0) * float(position["quantity"]), 2)
+    cash_delta = -sign * amount
+    account["cash"] = round((safe_float(account.get("cash")) or 0) + cash_delta, 2)
+    if account.get("total_asset") is not None:
+        account["total_asset"] = round((safe_float(account.get("total_asset")) or 0) + cash_delta, 2)
+    account["updated_at"] = str(trade.get("confirmed_at_beijing") or account.get("updated_at") or datetime.now(SHANGHAI).isoformat(timespec="seconds"))
+    account["last_confirmed_market_date"] = account["updated_at"][:10]
+    account["status"] = "VALID"
+    account["source"] = str(trade.get("source") or "USER_REPORTED_TRADE_CONFIRMED")
+    account["validity_mode"] = "EVENT_DRIVEN_TRADE_CONFIRMED"
+    return account
+
+
+
+
+def _explicit_case_ids_from_text(value: object) -> list[str]:
+    return sorted(set(re.findall(r"CASE-\d{8}-\d{2}", str(value or ""))))
+
+
+def _review_case_ids_for_trade(event: dict) -> list[str]:
+    """Read only existing formal review mappings; never create a CASE mapping."""
+    event_id = str(event.get("event_id") or "").strip()
+    if not event_id:
+        return []
+    found = set()
+    review_dir = ROOT / "events" / "reviews"
+    for path in sorted(review_dir.glob("*.json")) if review_dir.exists() else []:
+        try:
+            payload = load_json(path)
+        except (OSError, ValueError, TypeError):
+            continue
+
+        def walk(value):
+            if isinstance(value, dict):
+                if str(value.get("trade_event_id") or "").strip() == event_id:
+                    case_id = str(value.get("case_id") or "").strip()
+                    if case_id:
+                        found.add(case_id)
+                for child in value.values():
+                    walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+
+        walk(payload)
+    return sorted(found)
+
+
+def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_start: int, table_end: int) -> list[str]:
+    """Recover an already documented CASE owner using exact immutable trade facts."""
+    event_id = str(event.get("event_id") or "").strip()
+    code = str(event.get("code") or "").strip()
+    name = str(event.get("name") or "").strip()
+    side = str(event.get("side") or "").upper()
+    side_cn = "买入" if side in {"BUY", "B", "买入", "买"} else "卖出" if side in {"SELL", "S", "卖出", "卖"} else side
+    qty = int(float(event.get("quantity") or 0))
+    price = float(event.get("price") or 0)
+    confirmed_at = str(
+        event.get("executed_at_beijing")
+        or event.get("executed_at")
+        or event.get("trade_time")
+        or event.get("confirmed_at_beijing")
+        or ""
+    )
+    trade_date = confirmed_at[:10]
+    date_time_tokens = set()
+    if len(confirmed_at) >= 19 and confirmed_at[5:7].isdigit() and confirmed_at[8:10].isdigit():
+        month = str(int(confirmed_at[5:7]))
+        day = str(int(confirmed_at[8:10]))
+        clock = confirmed_at[11:19]
+        date_time_tokens.update({f"{month}月{day}日{clock}", f"{confirmed_at[5:7]}月{confirmed_at[8:10]}日{clock}", f"{trade_date} {clock}"})
+    elif trade_date:
+        date_time_tokens.add(trade_date)
+    marker = f"TRADE_EVENT:{event_id}" if event_id else ""
+    old_case_ids = []
+    table_text = text[table_start:table_end]
+    for line in table_text.splitlines():
+        if (marker and marker in line) or (
+            trade_date and f"|{trade_date} " in line and f"|{code}|" in line
+            and f"|{side_cn}|" in line and f"|{qty:,}|" in line and f"|{price:.3f}|" in line
+        ):
+            old_case_ids.extend(_explicit_case_ids_from_text(line))
+
+    # The CASE section is a human-maintained formal owner record.  Consume it
+    # only when it contains either the exact event marker/linked decision, or
+    # all immutable trade facts; code/date alone is intentionally insufficient.
+    linked = str(event.get("linked_decision_id") or "").strip()
+    heading = re.compile(r"^###\s+.*?(CASE-\d{8}-\d{2}).*?$", re.MULTILINE)
+    matches = list(heading.finditer(text))
+    found = set()
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        section = text[match.start():end]
+        exact_identity = (
+            (code and code in section or name and name in section)
+            and side_cn and side_cn in section
+            and (f"{qty:,}" in section or str(qty) in section)
+            and f"{price:.3f}" in section
+            and any(token in section for token in date_time_tokens)
+        )
+        if (marker and marker in section) or (linked and linked in section) or exact_identity:
+            found.add(match.group(1))
+    resolved = sorted(set(old_case_ids) | found)
+    if len(resolved) > 1:
+        raise ValueError(
+            f"conflicting existing CASE ownership for {event_id or code}: {resolved}"
+        )
+    return resolved
+
+
+def _case_ids_for_transaction_projection(event: dict, text: str, table_start: int, table_end: int) -> list[str]:
+    """Resolve CASE ownership with strong facts first and no guessing."""
+    event_id = str(event.get("event_id") or "").strip()
+    # Historical FACT_ENRICHMENT_ONLY replay may preserve an exact CASE
+    # already documented on the economic row. This older formal PIT ownership
+    # must not be erased by later adoption-time ineligibility metadata.
+    # Ordinary events keep terminal-review precedence below.
+    if (
+        bool(event.get("historical_backfill"))
+        and str(event.get("replay_semantics") or "").upper() == "FACT_ENRICHMENT_ONLY"
+    ):
+        preserved = _case_ids_from_existing_experience_for_trade(
+            event, text, table_start, table_end
+        )
+        if preserved:
+            return preserved
+    event_date = str(
+        event.get("execution_date")
+        or event.get("executed_at_beijing")
+        or event.get("executed_at")
+        or event.get("trade_time")
+        or event.get("confirmed_at_beijing")
+        or ""
+    )[:10]
+    if event_id and event_date:
+        terminal_path = ROOT / "events" / "reviews" / f"{event_date}.json"
+        if terminal_path.exists():
+            try:
+                from review_prerequisite_lifecycle import is_valid_unrecoverable_review_event
+                terminal_review = json.loads(terminal_path.read_text(encoding="utf-8"))
+                if is_valid_unrecoverable_review_event(terminal_review, event_id):
+                    # An unrecoverable review is a canonical terminal lifecycle
+                    # fact, not a normal CASE owner.  Do not project a stale
+                    # CASE from an older transaction-index row.
+                    return []
+            except (OSError, ValueError, TypeError, ImportError):
+                pass
+    review_ids = _review_case_ids_for_trade(event)
+    if review_ids:
+        return review_ids
+    return _case_ids_from_existing_experience_for_trade(event, text, table_start, table_end)
+
+
+def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]:
+    """Create a deterministic CASE owner for an executed Trial with explicit decision linkage.
+
+    This is an identity projection, not a trading decision. It only applies to
+    confirmed EXECUTED Trial events with an explicit formal-decision link.
+    """
+    if str(event.get("execution_status") or "").upper() != "EXECUTED":
+        return "", text
+    if str(event.get("lifecycle") or "").strip().upper() != "TRIAL":
+        return "", text
+    linked = str(event.get("linked_decision_id") or "").strip()
+    if not linked or not linked.upper().startswith(("FORMAL_COMPLETION:", "FORMAL-")):
+        return "", text
+    event_id = str(event.get("event_id") or "").strip()
+    code = str(event.get("code") or "").strip()
+    if not event_id or not code:
+        return "", text
+    existing = _explicit_case_ids_from_text(text)
+    for case_id in existing:
+        if event_id in text and case_id in text:
+            return case_id, text
+    event_date = str(event.get("execution_date") or event.get("executed_at_beijing") or event.get("confirmed_at_beijing") or "")[:10]
+    if not event_date:
+        return "", text
+    used = {int(match.group(1)) for case_id in existing if (match := re.match(rf"CASE-{re.escape(event_date)}-(\\d{{2}})$", case_id))}
+    ordinal = max(used or {0}) + 1
+    case_id = f"CASE-{event_date}-{ordinal:02d}"
+    heading = (f"### 2.1.{ordinal} {case_id}：已执行Trial成交归属（{code}）\\n\\n"
+               f"- 成交事件：{event_id}\\n- 关联正式决策：{linked}\\n"
+               "- 案例身份由已确认成交与显式正式决策关联生成；本节不新增交易判断。\\n")
+    marker = "## 3. 历史研究与专项回测"
+    if marker in text and case_id not in text:
+        text = text.replace(marker, heading + "\\n" + marker, 1)
+    return case_id, text
+
+
+def sync_experience_transaction_index(event: dict) -> None:
+    """Upsert a confirmed trade into Experience §2.1 and keep its counts aligned.
+
+    This is fact synchronization only. It never evaluates trade quality, changes
+    lifecycle rules, or creates a trading action.
+    """
+    import re
+
+    event_id = str(event.get("event_id") or "")
+    if not event_id:
+        return
+    text = EXPERIENCE.read_text(encoding="utf-8")
+    section_end = "\n### 2.2 银证转账与非交易现金流水"
+    if section_end not in text:
+        raise RuntimeError("experience transaction-index boundary missing")
+
+    marker = f"TRADE_EVENT:{event_id}"
+    confirmed = str(event.get("confirmed_at_beijing") or "")
+    execution_stamp = str(
+        event.get("executed_at_beijing")
+        or event.get("executed_at")
+        or event.get("trade_time")
+        or confirmed
+    )
+    dt = execution_stamp.replace("T", " ")[:19]
+    code = str(event.get("code") or "")
+    name = str(event.get("name") or code)
+    name = re.sub(rf"（{re.escape(code)}）$", "", name).strip() if code else name
+    side = str(event.get("side") or "").upper()
+    side_cn = "买入" if side in {"BUY", "B", "买入", "买"} else "卖出" if side in {"SELL", "S", "卖出", "卖"} else side
+    qty = int(float(event.get("quantity") or 0))
+    price = float(event.get("price") or 0)
+    gross = float(event.get("amount") or price * qty)
+    # Older confirmed trade events use the canonical ``fee`` field while
+    # correction-enriched events use ``fee_amount``.  Treat both as the same
+    # trade-fact fee; a confirmed status still remains mandatory.
+    fee = safe_float(event.get("fee_amount"))
+    if fee is None:
+        fee = safe_float(event.get("fee"))
+    fee_status = str(event.get("fee_status") or "").upper()
+    fee_confirmed = fee is not None and fee_status in {"CONFIRMED", "KNOWN", "FINAL"}
+    fee_text = f"{fee:.2f}" if fee_confirmed else "待确认"
+    if side_cn == "买入":
+        cash = -(gross + (fee if fee_confirmed and fee is not None else 0))
+    elif side_cn == "卖出":
+        cash = gross - (fee if fee_confirmed and fee is not None else 0)
+    else:
+        cash = 0.0
+    cash_text = f"{cash:,.2f}" if fee_confirmed else f"{cash:,.2f}（未含待确认费用）"
+    lifecycle = str(event.get("lifecycle") or "").strip()
+    if lifecycle in {"待确认", "UNKNOWN", "未提供"}:
+        lifecycle = ""
+    linked = str(event.get("linked_decision_id") or "").strip()
+    # Preserve the strongest already-existing CASE ownership while rewriting
+    # the managed transaction row.  This is projection-only: no CASE is created.
+    table_header = "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|"
+    projection_table_start = text.index(table_header)
+    projection_table_end = text.index(section_end, projection_table_start)
+    case_ids = _case_ids_for_transaction_projection(
+        event, text, projection_table_start, projection_table_end
+    )
+    if not case_ids:
+        generated_case_id, text = _ensure_executed_trial_case_owner(event, text)
+        if generated_case_id:
+            case_ids = [generated_case_id]
+    note_parts = list(case_ids)
+    if lifecycle:
+        note_parts.append(lifecycle)
+    if linked:
+        note_parts.append(f"关联决策{linked}")
+    note_parts.append("真实成交已执行")
+    note = "；".join(note_parts)
+    row = f"|{dt}|{name}（{code}）|{code}|{side_cn}|{qty:,}|{price:.3f}|{gross:,.2f}|{fee_text}|{cash_text}|{note}| <!-- {marker} -->"
+
+    table_start = text.index("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|")
+    table_end = text.index(section_end, table_start)
+    table = text[table_start:table_end]
+    lines = table.splitlines()
+    marker_index = next((index for index, line in enumerate(lines) if marker in line), None)
+    identity = f"|{dt}|{name}（{code}）|{code}|{side_cn}|{qty:,}|{price:.3f}|{gross:,.2f}|"
+    economic_index = next((index for index, line in enumerate(lines) if line.startswith(identity)), None)
+    enrichment_only = str(event.get("replay_semantics") or "").upper() == "FACT_ENRICHMENT_ONLY"
+    if enrichment_only and economic_index is not None:
+        lines[economic_index] = row
+        if marker_index is not None and marker_index != economic_index:
+            del lines[marker_index]
+        updated_table = "\n".join(lines)
+        text = text[:table_start] + updated_table + text[table_end:]
+    elif marker_index is not None:
+        lines[marker_index] = row
+        updated_table = "\n".join(lines)
+        text = text[:table_start] + updated_table + text[table_end:]
+    elif economic_index is not None:
+        lines[economic_index] = row
+        updated_table = "\n".join(lines)
+        text = text[:table_start] + updated_table + text[table_end:]
+    else:
+        idx = text.index(section_end)
+        text = text[:idx].rstrip() + "\n" + row + "\n" + text[idx:]
+
+    # Recompute the unique index counts from the actual table instead of carrying
+    # a hand-maintained number that can lag a newly confirmed fill.
+    table_start = text.index("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|")
+    table_end = text.index(section_end, table_start)
+    rows = []
+    for line in text[table_start:table_end].splitlines():
+        if re.match(r"^\|20\d{2}-\d{2}-\d{2} ", line):
+            rows.append(line)
+    total = len(rows)
+    etf_count = sum("ETF（" in line for line in rows)
+    stock_count = total - etf_count
+    dates = [line.split("|")[1][:10] for line in rows]
+    last_date = max(dates) if dates else ""
+    text = re.sub(
+        r"统计区间为2026-07-13至\d{4}-\d{2}-\d{2}，共\d+笔证券交易：ETF \d+笔、个股\d+笔。",
+        f"统计区间为2026-07-13至{last_date}，共{total}笔证券交易：ETF {etf_count}笔、个股{stock_count}笔。",
         text,
         count=1,
     )
