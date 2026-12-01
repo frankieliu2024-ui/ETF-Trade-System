@@ -581,7 +581,29 @@
       "eastmoney_push2"
     ],
     "direct_only": true,
-    "applies_to": "A_SHARE_ETF",
-    "rule": "所有已纳入正式持仓或观察集合、且具备六位代码和.SH/.SZ身份的A股ETF自动解析此链；经验证的特殊对象可由object_fallback_policy显式覆盖。"
+    "applies_to": [
+      "A_SHARE_ETF"
+    ],
+    "rule": "所有具备六位代码和.SH/.SZ身份的A股ETF自动解析此链；账户个股使用asset_type_provider_defaults中的CN:STOCK链；经验证的特殊对象可由object_fallback_policy显式覆盖。"
+  },
+  "asset_type_provider_defaults": {
+    "CN:ETF": {
+      "primary": "tencent_qq",
+      "fallback": [
+        "hithink_finance",
+        "eastmoney_push2"
+      ],
+      "direct_only": true,
+      "applies_to": "A_SHARE_ETF",
+      "rule": "所有已纳入正式持仓或观察集合、且具备六位代码和.SH/.SZ身份的A股ETF自动解析此链；经验证的特殊对象可由object_fallback_policy显式覆盖。"
+    },
+    "CN:STOCK": {
+      "primary": "tencent_qq",
+      "fallback": [
+        "hithink_finance",
+        "eastmoney_push2"
+      ],
+      "direct_only": true
+    }
   }
 }
