@@ -196,7 +196,7 @@ jobs:
 
       - name: Refresh Dashboard after strategy risk rebuild
         id: dashboard_refresh
-        if: steps.projection.outcome == 'success' && steps.request.outputs.request_type != 'ACCOUNT_FACT_REFRESH'
+        if: steps.projection.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
