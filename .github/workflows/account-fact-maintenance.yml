@@ -240,6 +240,7 @@ jobs:
         id: fast_consistency
         shell: bash
         env:
+          REQUEST_PATH: ${{ steps.request.outputs.request_path }}
           ETF_CONSISTENCY_REPORT_PATH: ${{ runner.temp }}/account-fast-consistency.json
         run: |
           set -euo pipefail
