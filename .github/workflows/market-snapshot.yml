@@ -352,6 +352,24 @@ jobs:
           # so CURRENT and account-stock market facts share one capture cycle.
           python scripts/build_stock_context.py
           python scripts/build_account_stock_market.py
+      - name: Validate canonical batch before publish
+        if: ${{ steps.snapshot_result.outputs.snapshot_written == 'true' && github.event_name != 'push' && github.event.inputs.probe_only != 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          current=json.loads(Path('data/state/CURRENT.json').read_text())
+          health=json.loads(Path('data/state/runtime_health.json').read_text())
+          discovery=json.loads(Path('data/state/formal_discovery_current.json').read_text())
+          decision=json.loads(Path('data/state/decision_context.json').read_text())
+          snapshot=current.get('latest_snapshot')
+          if not snapshot or health.get('latest_snapshot') != snapshot or discovery.get('latest_snapshot') != snapshot: raise SystemExit('canonical batch snapshot mismatch')
+          dc=decision.get('current') if isinstance(decision.get('current'),dict) else {}
+          if dc.get('latest_snapshot') != snapshot: raise SystemExit('decision_context snapshot mismatch')
+          print({'status':'PASS','snapshot':snapshot})
+          PY
       - name: Stage verified core snapshot and CURRENT
         if: ${{ (steps.snapshot_result.outputs.snapshot_written == 'true' && github.ref == 'refs/heads/main' && github.event.inputs.probe_only != 'true') }}
         shell: bash
