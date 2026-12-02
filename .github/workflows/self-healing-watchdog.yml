@@ -57,7 +57,11 @@ jobs:
         (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success')
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Keep a bounded safety cap, but leave enough room for the existing
+    # canonical dispatch and guarded status persistence. A-share recovery is
+    # placed immediately after assessment so it cannot be starved by the
+    # optional cross-market/aggregate checks below.
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       WATCHDOG_SCOPE: ${{ github.event.inputs.scope || 'fast' }}
@@ -83,6 +87,24 @@ jobs:
               f.write(f"classification={data.get('classification', 'UNKNOWN')}\n")
           print(f"classification={data.get('classification')} action={data.get('recommended_action')}")
           PY
+
+
+      - name: Dispatch replacement market snapshot
+        if: ${{ steps.assess.outputs.action == 'REFRESH_SNAPSHOT' }}
+        run: |
+          active=$(gh run list --workflow market-snapshot.yml --limit 5 --json status --jq '[.[] | select(.status == "queued" or .status == "in_progress")] | length')
+          if [ "$active" != "0" ]; then
+            echo "Canonical snapshot already queued/in progress; no duplicate dispatch."
+            exit 0
+          fi
+          gh workflow run market-snapshot.yml --ref main -f node=scheduled -f probe_only=false
+          python scripts/runtime_self_heal.py --record-trigger
+
+      - name: Run read-only comprehensive production health aggregate
+        if: ${{ env.WATCHDOG_SCOPE == 'full' }}
+        shell: bash
+        run: |
+          python scripts/production_health_guard.py --watchdog-observer
 
       - name: Assess dedicated cross-market pulse heartbeats
         id: pulse_guard
@@ -218,201 +240,3 @@ jobs:
           fi
           gh workflow run market-snapshot.yml --ref main -f node=scheduled -f probe_only=false
           python scripts/runtime_self_heal.py --record-trigger
-
-      - name: Repair stale A-share derived projections through canonical producers
-        if: ${{ steps.assess.outputs.action == 'REBUILD_DERIVED_CONTEXTS' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # The watchdog is only a recovery trigger. The existing canonical
-          # producers remain the sole writers for A-share derived state; this
-          # does not rebuild overseas/US/account/lifecycle facts and does not
-          # create a second task, completion, event, report, or notification.
-          # Reuse the canonical post-market producer at every valid market
-          # node. review_context is an identity-bound derived projection, not
-          # a close-only artifact; restricting its rebuild to close/1500 leaves
-          # live/1130 CURRENT updates permanently stale and makes the existing
-          # identity gate fail. Context-only mode creates no review event,
-          # report, completion, or notification chain.
-          python scripts/build_post_market_review.py --context-only
-          # Rebuild the existing query projection before decision_context.
-          # This is derived-state recovery only; it creates no request,
-          # completion, event, report, or notification.
-          python scripts/build_query_context.py --run-discovery
-          python scripts/build_state_context.py --decision-ready-only
-          python scripts/build_e2e_status.py
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
-          discovery = json.loads(Path("data/state/formal_discovery_current.json").read_text(encoding="utf-8"))
-          query = json.loads(Path("data/state/query_context.json").read_text(encoding="utf-8"))
-          decision = json.loads(Path("data/state/decision_context.json").read_text(encoding="utf-8"))
-          review = json.loads(Path("data/state/review_context.json").read_text(encoding="utf-8"))
-          if not review:
-              raise SystemExit("review_context.json is empty after derived recovery")
-          if review.get("market_date") != current.get("market_date"):
-              raise SystemExit("review_context market_date mismatch")
-          review_current = review.get("current") or {}
-          if review_current.get("latest_snapshot") != current.get("latest_snapshot"):
-              raise SystemExit("review_context latest_snapshot mismatch")
-          query_current = query.get("current") or {}
-          decision_current = decision.get("current") or {}
-          if query_current.get("latest_snapshot") != current.get("latest_snapshot"):
-              raise SystemExit("query_context latest_snapshot mismatch")
-          if decision_current.get("latest_snapshot") != current.get("latest_snapshot"):
-              raise SystemExit("decision_context latest_snapshot mismatch")
-          batch = decision.get("discovery_opportunity_batch_consistency") or {}
-          for key in ("market_date", "latest_snapshot"):
-              if discovery.get(key) != current.get(key):
-                  raise SystemExit(f"derived Discovery {key} mismatch")
-          if str(discovery.get("latest_valid_node") or "").lower() != str(current.get("latest_valid_node") or "").lower():
-              raise SystemExit("derived Discovery latest_valid_node mismatch")
-          if str(batch.get("status") or "").upper() != "ALIGNED":
-              raise SystemExit(f"derived Discovery batch is not ALIGNED: {batch}")
-          e2e = json.loads(Path("data/state/e2e_status.json").read_text(encoding="utf-8"))
-          if not e2e:
-              raise SystemExit("e2e_status.json is empty after derived recovery")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- \
-            data/state/query_context.json \
-            data/state/decision_context.json \
-            data/state/review_context.json \
-            data/state/dashboard_update_candidate.json \
-            data/state/e2e_status.json \
-            ETF当前状态_DASHBOARD.md
-          if git diff --cached --quiet; then
-            echo "No A-share derived projection change."
-            exit 0
-          fi
-          mkdir -p /tmp/etf-watchdog-derived-publish
-          git diff --cached --name-only -z > /tmp/etf-watchdog-derived-files
-          while IFS= read -r -d '' file; do
-            mkdir -p "/tmp/etf-watchdog-derived-publish/$(dirname "$file")"
-            cp "$file" "/tmp/etf-watchdog-derived-publish/$file"
-          done < /tmp/etf-watchdog-derived-files
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-
-            # The source main may have advanced after the derived files were
-            # prepared. Never copy a derived projection across a newer
-            # CURRENT/Discovery batch. Rebuild from the rebased main instead.
-            rebuild_after_rebase="$(python - <<'PY'
-          import json
-          from pathlib import Path
-
-          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
-          staged = json.loads(Path("/tmp/etf-watchdog-derived-publish/data/state/decision_context.json").read_text(encoding="utf-8"))
-          current_snapshot = str(current.get("latest_snapshot") or "")
-          staged_snapshot = str((staged.get("current") or {}).get("latest_snapshot") or "")
-          print("true" if current_snapshot != staged_snapshot else "false")
-          PY
-            )"
-            if [ "$rebuild_after_rebase" = "true" ]; then
-              echo "main advanced after watchdog derived build; rebuilding from latest main."
-              python scripts/build_post_market_review.py --context-only
-              python scripts/build_query_context.py
-              python scripts/build_state_context.py --decision-ready-only
-              python scripts/build_e2e_status.py
-            else
-              while IFS= read -r -d '' file; do
-                mkdir -p "$(dirname "$file")"
-                cp "/tmp/etf-watchdog-derived-publish/$file" "$file"
-              done < /tmp/etf-watchdog-derived-files
-            fi
-            git add -- \
-              data/state/query_context.json \
-              data/state/decision_context.json \
-              data/state/dashboard_update_candidate.json \
-              data/state/e2e_status.json \
-              ETF当前状态_DASHBOARD.md
-            if git diff --cached --quiet; then
-              echo "Derived projection already current after rebase."
-              exit 0
-            fi
-            git commit -m "ops: repair stale A-share derived projections"
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            if [ "$attempt" = "3" ]; then
-              echo "A-share derived projection recovery exhausted bounded retries."
-              exit 1
-            fi
-          done
-
-      - name: Persist bounded self-healing status
-        # The watchdog owns only its bounded health assessment and its own
-        # rebuildable status receipt. Domain facts, derived contexts, metadata,
-        # notifications, and market snapshots remain with their canonical owners.
-        if: ${{ github.ref == 'refs/heads/main' && always() && steps.assess.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          git restore --worktree --staged .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          max_attempts=3
-          for attempt in $(seq 1 "$max_attempts"); do
-            git fetch origin main
-            git reset --hard origin/main
-            python scripts/runtime_self_heal.py --assess
-
-            status_changed="$(python - <<'PY'
-          import json, subprocess
-          from pathlib import Path
-          def stable(raw):
-              value = json.loads(raw)
-              # checked_at and age counters are observations, not state transitions.
-              for key in ("checked_at", "current_capture_age_seconds"):
-                  value.pop(key, None)
-              return value
-          current = stable(Path("data/state/self_healing_status.json").read_text(encoding="utf-8"))
-          try:
-              previous = stable(subprocess.check_output(
-                  ["git", "show", "origin/main:data/state/self_healing_status.json"],
-                  text=True, stderr=subprocess.DEVNULL,
-              ))
-          except Exception:
-              previous = None
-          print("true" if current != previous else "false")
-          PY
-            )"
-            if [ "$status_changed" = "true" ]; then
-              git add -A -- data/state/self_healing_status.json
-            else
-              git restore --worktree -- data/state/self_healing_status.json
-            fi
-            if git diff --cached --quiet; then
-              exit 0
-            fi
-            git commit -m "ops: record bounded watchdog health status"
-            parent="$(git rev-parse HEAD^)"
-            remote="$(git ls-remote origin refs/heads/main | cut -f1)"
-            if [ "$parent" != "$remote" ]; then
-              echo "main advanced during watchdog status persistence; retrying from latest main (attempt $attempt/$max_attempts)."
-              continue
-            fi
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            echo "main advanced before watchdog status push; retrying from latest main (attempt $attempt/$max_attempts)."
-          done
-          echo "Watchdog status persistence exhausted bounded latest-main retries; fail closed."
-          exit 1
-
-      - name: Record persistent or structural escalation
-        if: ${{ steps.assess.outputs.action == 'ESCALATE' }}
-        run: |
-          echo "Self-healing stopped at the safety boundary. Manual/Codex diagnosis is required."
-          echo "The watchdog completed its observation and escalation duties; the observed runtime health remains non-healthy."
-          cat data/state/self_healing_status.json
-          # Observed health is reported in the payload and persisted state.
-          # The watchdog process fails only when its own assessment, approved
-          # repair, or state persistence fails; escalation itself is a valid
-          # terminal observation and must not create a red-run feedback loop.
-          exit 0
