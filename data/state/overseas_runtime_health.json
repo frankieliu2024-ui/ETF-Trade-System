@@ -1,37 +1,39 @@
 {
-  "status": "PASS",
+  "status": "DEGRADED",
   "pulse_success": true,
   "hard_error_count": 0,
-  "warning_count": 0,
+  "warning_count": 1,
   "hard_errors": [],
-  "warnings": [],
+  "warnings": [
+    "HSTECH: quality=DEGRADED error="
+  ],
   "scheduled_for": "5,15,25,35,45,55 0-7 * * 1-5",
   "scheduled_cron": "5,15,25,35,45,55 0-7 * * 1-5",
   "scheduled_slot_at": null,
   "schedule_delay_seconds": null,
   "schedule_delay_class": "AMBIGUOUS",
-  "natural_pulse_identity": "schedule:46798010547:2026-12-02T10:45:00+08:00",
+  "natural_pulse_identity": "schedule:46799322323:2026-12-02T10:55:00+08:00",
   "natural_pulse_identity_status": "VERIFIED",
-  "latest_candidate_slot_at": "2026-12-02T10:45:00+08:00",
-  "candidate_delay_seconds": 377,
+  "latest_candidate_slot_at": "2026-12-02T10:55:00+08:00",
+  "candidate_delay_seconds": 427,
   "candidate_delay_class": "BOUNDED_DELAY",
   "natural_pulse_eligible": true,
   "trigger": "schedule",
-  "started_at": "2026-12-02T02:51:17Z",
-  "provider_as_of": "2026-12-02T10:51:10+08:00",
+  "started_at": "2026-12-02T03:02:07Z",
+  "provider_as_of": "2026-12-02T11:01:41+08:00",
   "provider_as_of_by_object": {
     "NDX": "2026-12-02T05:00:00+08:00",
     "SOX": "2026-12-02T05:00:00+08:00",
     "N225": "2026-12-02T10:30:00+08:00",
-    "KOSPI": "2026-12-02T10:51:07+08:00",
-    "TWII": "2026-12-02T10:50:00+08:00",
-    "HSTECH": "2026-12-02T10:51:10+08:00"
+    "KOSPI": "2026-12-02T11:01:41+08:00",
+    "TWII": "2026-12-02T11:00:05+08:00",
+    "HSTECH": "2026-12-02T10:47:00+08:00"
   },
-  "finished_at": "2026-12-02T02:51:17Z",
-  "commit_sha": "d373096bdcc4a622f7e127735b744936062430de",
-  "run_id": "46798010547",
+  "finished_at": "2026-12-02T03:02:07Z",
+  "commit_sha": "2ae9eea4afb414f9ee03602670df68f11876294d",
+  "run_id": "46799322323",
   "market_date_beijing": "2026-12-02",
-  "overseas_quality_status": "PASS",
+  "overseas_quality_status": "DEGRADED",
   "us_extended_hours_status": "PASS",
   "objects": {
     "NDX": {
@@ -42,7 +44,7 @@
       "symbol": "^NDX",
       "market_phase": "CLOSED",
       "freshness_status": "SESSION_REFERENCE",
-      "delay_minutes": 351.11,
+      "delay_minutes": 361.67,
       "error": ""
     },
     "SOX": {
@@ -53,7 +55,7 @@
       "symbol": "^SOX",
       "market_phase": "CLOSED",
       "freshness_status": "SESSION_REFERENCE",
-      "delay_minutes": 351.11,
+      "delay_minutes": 361.67,
       "error": ""
     },
     "N225": {
@@ -64,12 +66,12 @@
       "symbol": "100.N225",
       "market_phase": "BREAK",
       "freshness_status": "SESSION_REFERENCE",
-      "delay_minutes": 21.11,
+      "delay_minutes": 31.67,
       "error": ""
     },
     "KOSPI": {
       "quality_status": "PASS",
-      "as_of_beijing": "2026-12-02T10:51:07+08:00",
+      "as_of_beijing": "2026-12-02T11:01:41+08:00",
       "market_date_local": "2026-12-02",
       "provider": "naver_finance",
       "symbol": "KOSPI",
@@ -80,24 +82,24 @@
     },
     "TWII": {
       "quality_status": "PASS",
-      "as_of_beijing": "2026-12-02T10:50:00+08:00",
+      "as_of_beijing": "2026-12-02T11:00:05+08:00",
       "market_date_local": "2026-12-02",
       "provider": "twse_mis",
       "symbol": "tse_t00.tw",
       "market_phase": "OPEN",
       "freshness_status": "FRESH",
-      "delay_minutes": 1.11,
+      "delay_minutes": 1.59,
       "error": ""
     },
     "HSTECH": {
-      "quality_status": "PASS",
-      "as_of_beijing": "2026-12-02T10:51:10+08:00",
+      "quality_status": "DEGRADED",
+      "as_of_beijing": "2026-12-02T10:47:00+08:00",
       "market_date_local": "2026-12-02",
-      "provider": "eastmoney_push2",
-      "symbol": "124.HSTECH",
+      "provider": "yahoo_chart_api",
+      "symbol": "HSTECH.HK",
       "market_phase": "OPEN",
-      "freshness_status": "FRESH",
-      "delay_minutes": 0.0,
+      "freshness_status": "DELAYED",
+      "delay_minutes": 14.67,
       "error": ""
     }
   },
@@ -113,7 +115,7 @@
     "yahoo_chart_api:HSTECH.HK": {
       "status": "ACTIVE",
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-02T02:51:06+00:00",
+      "last_success_at": "2026-12-02T03:01:40+00:00",
       "failure_class": "UNKNOWN",
       "bypass_date": "2026-11-26"
     },
@@ -121,7 +123,7 @@
       "status": "ACTIVE",
       "consecutive_failures": 0,
       "last_success_at": "2026-12-02T02:51:06+00:00",
-      "failure_class": "QUALITY",
+      "failure_class": "TRANSIENT",
       "bypass_date": "2026-12-02"
     }
   },
