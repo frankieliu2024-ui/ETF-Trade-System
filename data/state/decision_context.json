@@ -7,12 +7,12 @@
     "snapshot_commit": "2396c44f0efa3e3f67c0f78eba78207605a81844",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-02T08:51:22Z",
+      "state_builder_started_at": "2026-12-02T09:23:35Z",
       "current_published_at": "2026-12-02T15:20:16+08:00",
-      "market_regime_ready_at": "2026-12-02T08:51:29Z",
-      "market_structure_ready_at": "2026-12-02T08:51:30Z",
-      "full_state_context_observation_at": "2026-12-02T08:51:31Z",
-      "decision_context_written_at": "2026-12-02T08:56:05Z"
+      "market_regime_ready_at": "2026-12-02T09:23:43Z",
+      "market_structure_ready_at": "2026-12-02T09:23:45Z",
+      "full_state_context_observation_at": "2026-12-02T09:23:45Z",
+      "decision_context_written_at": "2026-12-02T09:27:13Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-02"
     }
   },
-  "generated_at": "2026-12-02T08:51:31Z",
+  "generated_at": "2026-12-02T09:23:45Z",
   "rules_version": "V2.2.34",
   "market_date": "2026-12-02",
   "latest_node": "close",
@@ -2711,7 +2711,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 6.709,
-    "age_seconds": 5475
+    "age_seconds": 7409
   },
   "freshness_at_context_build": {
     "status": "STALE",
@@ -2728,7 +2728,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 6.709,
-    "age_seconds": 5475
+    "age_seconds": 7409
   },
   "data_quality_summary": {
     "pass_count": 27,
@@ -2829,7 +2829,7 @@
     "account_fact_time": "2026-12-02T16:24:00+08:00",
     "market_snapshot_time": "2026-12-02T15:20:16+08:00",
     "market_phase": "POST_CLOSE_GRACE",
-    "context_generated_time": "2026-12-02T08:51:31Z",
+    "context_generated_time": "2026-12-02T09:23:45Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -2872,7 +2872,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-02T16:51:31+08:00",
+    "generated_at_beijing": "2026-12-02T17:23:45+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -2881,8 +2881,8 @@
       "captured_at": "2026-12-02T07:20:16+00:00",
       "provider_as_of": "2026-12-02T07:20:12+00:00",
       "effective_as_of": "2026-12-02T07:20:12+00:00",
-      "request_time": "2026-12-02T08:51:31.484024+00:00",
-      "age_seconds": 5479,
+      "request_time": "2026-12-02T09:23:45.593874+00:00",
+      "age_seconds": 7413,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -3599,9 +3599,9 @@
       {
         "market": "US",
         "market_name": "美国",
-        "symbol": "^NDX",
+        "symbol": "NDX",
         "name": "纳斯达克100指数",
-        "latest_price": 27523.767578125,
+        "latest_price": 663.4,
         "open": null,
         "high": null,
         "low": null,
@@ -3609,25 +3609,25 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-02T05:00:00+08:00",
+        "data_time_beijing": "2026-12-02T17:03:20+08:00",
         "data_time_local": "",
-        "market_phase": "OFF_SESSION",
-        "market_status_cn": "美股休市中",
-        "data_nature_cn": "最近正式收盘行情",
+        "market_phase": "PRE_MARKET",
+        "market_status_cn": "美股盘前",
+        "data_nature_cn": "盘前行情（附最近正式收盘基准）",
         "source": "yahoo_chart_api",
-        "freshness": "STALE",
-        "freshness_cn": "时点过旧",
-        "quality_status": "PASS",
-        "quality_status_cn": "数据可用",
-        "direct_quote": true,
-        "route_rule": "返回最近正式收盘行情"
+        "freshness": "DEGRADED",
+        "freshness_cn": "存在延迟",
+        "quality_status": "FRESH",
+        "quality_status_cn": "状态待确认",
+        "direct_quote": false,
+        "route_rule": "返回扩展时段行情，并保留最近正式收盘作为基准"
       },
       {
         "market": "US",
         "market_name": "美国",
-        "symbol": "^SOX",
+        "symbol": "SOX",
         "name": "费城半导体指数",
-        "latest_price": 9883.185546875,
+        "latest_price": 140.4,
         "open": null,
         "high": null,
         "low": null,
@@ -3635,18 +3635,18 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-02T05:00:00+08:00",
+        "data_time_beijing": "2026-12-02T17:03:47+08:00",
         "data_time_local": "",
-        "market_phase": "OFF_SESSION",
-        "market_status_cn": "美股休市中",
-        "data_nature_cn": "最近正式收盘行情",
+        "market_phase": "PRE_MARKET",
+        "market_status_cn": "美股盘前",
+        "data_nature_cn": "盘前行情（附最近正式收盘基准）",
         "source": "yahoo_chart_api",
-        "freshness": "STALE",
-        "freshness_cn": "时点过旧",
-        "quality_status": "PASS",
-        "quality_status_cn": "数据可用",
-        "direct_quote": true,
-        "route_rule": "返回最近正式收盘行情"
+        "freshness": "DEGRADED",
+        "freshness_cn": "存在延迟",
+        "quality_status": "FRESH",
+        "quality_status_cn": "状态待确认",
+        "direct_quote": false,
+        "route_rule": "返回扩展时段行情，并保留最近正式收盘作为基准"
       },
       {
         "market": "JP",
@@ -3767,8 +3767,8 @@
         "market_status_cn": "台股收盘"
       },
       "US": {
-        "phase": "OFF_SESSION",
-        "market_status_cn": "美股休市中"
+        "phase": "PRE_MARKET",
+        "market_status_cn": "美股盘前"
       },
       "JP": {
         "phase": "OFF_SESSION",
@@ -4100,25 +4100,24 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-02T16:51:30+08:00",
-    "status": "TRIGGERED",
-    "trigger_type": "RISK_BOUNDARY_CROSSED",
-    "triggered_at": "2026-12-02T16:51:30+08:00",
+    "generated_at": "2026-12-02T17:23:45+08:00",
+    "status": "NO_NEW_TRIGGER",
+    "trigger_type": "",
+    "triggered_at": "",
     "applicable_object": "",
     "previous_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T142959+0800__scheduled_review_completion",
-    "evidence_change": "RISK_CONTROL→UNKNOWN; review intensity changed only, formal permission must be re-decided by MASTER",
+    "evidence_change": "",
     "evidence_time": "2026-12-02T15:20:16+08:00",
-    "e2e_status": "DEGRADED",
-    "requires_formal_reassessment": true,
-    "pending_trigger": true,
-    "idempotency_key": "RISK_BOUNDARY_CROSSED||2026-12-02T15:20|FORMAL_COMPLETION:scheduled-formal-decision-20261127T142959+0800__scheduled_review_completion|broker-buy-20261202-002585-2200-8.890",
-    "risk_zone": "UNKNOWN",
-    "enhanced_risk_review_required": false,
+    "e2e_status": "READY",
+    "requires_formal_reassessment": false,
+    "pending_trigger": false,
+    "idempotency_key": "",
+    "risk_zone": "RISK_CONTROL",
+    "enhanced_risk_review_required": true,
     "risk_zone_semantics": "REVIEW_CONTEXT_ONLY_NOT_TRADING_PERMISSION",
     "last_trade_event_id": "broker-buy-20261202-002585-2200-8.890",
     "request_id": "",
     "safety_boundary": "确定性识别仅生成重评请求，不生成风险许可、金额、份额或交易动作。",
-    "cooldown_rule": "同一正式请求只触发一次；普通10分钟行情变化不触发。",
     "read_only": true,
     "parent_request_id": "",
     "task_run_id": "",
@@ -4131,13 +4130,16 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-02T16:51:30+08:00",
+    "generated_at": "2026-12-02T17:23:45+08:00",
     "as_of": "2026-12-02T15:20:16+08:00",
-    "e2e_status": "DEGRADED",
-    "risk_zone": "UNKNOWN",
+    "e2e_status": "READY",
+    "risk_zone": "RISK_CONTROL",
     "risk_zone_semantics": "REVIEW_CONTEXT_ONLY_NOT_TRADING_PERMISSION",
-    "enhanced_risk_review_required": false,
-    "risk_review_context": [],
+    "enhanced_risk_review_required": true,
+    "risk_review_context": [
+      "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+      "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+    ],
     "top_candidate": null,
     "candidate_selection_status": "ENUMERATED_FOR_MASTER_COMPARISON",
     "analysis_ready": true,
@@ -4151,7 +4153,10 @@
         "data_availability": "READY",
         "reason": "等待价值与风险缓冲属于合法资本用途；是否优于其他用途由MASTER完整判断决定。",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "不自动成为唯一主候选或0元结论"
       },
       {
@@ -4173,7 +4178,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4195,7 +4203,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4217,7 +4228,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4239,7 +4253,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4261,7 +4278,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4283,7 +4303,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4305,7 +4328,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4327,7 +4353,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4349,7 +4378,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4371,7 +4403,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4393,7 +4428,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4415,7 +4453,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4437,7 +4478,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4459,7 +4503,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4481,7 +4528,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4503,7 +4553,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4525,7 +4578,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4547,7 +4603,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4569,7 +4628,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4591,7 +4653,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4613,7 +4678,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4635,7 +4703,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4657,7 +4728,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4679,7 +4753,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4693,7 +4770,10 @@
         "market_value": 21204,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
       {
@@ -4707,7 +4787,10 @@
         "market_value": 20944,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
       {
@@ -4721,7 +4804,10 @@
         "market_value": 20086,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       }
     ],
@@ -4734,7 +4820,10 @@
         "data_availability": "READY",
         "reason": "等待价值与风险缓冲属于合法资本用途；是否优于其他用途由MASTER完整判断决定。",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "不自动成为唯一主候选或0元结论"
       },
       {
@@ -4756,7 +4845,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4778,7 +4870,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4800,7 +4895,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4822,7 +4920,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4844,7 +4945,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4866,7 +4970,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4888,7 +4995,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4910,7 +5020,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4932,7 +5045,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4954,7 +5070,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4976,7 +5095,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -4998,7 +5120,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5020,7 +5145,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5042,7 +5170,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5064,7 +5195,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5086,7 +5220,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5108,7 +5245,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5130,7 +5270,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5152,7 +5295,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5174,7 +5320,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5196,7 +5345,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5218,7 +5370,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5240,7 +5395,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5262,7 +5420,10 @@
           "资本占用效率"
         ],
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
       {
@@ -5276,7 +5437,10 @@
         "market_value": 21204,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
       {
@@ -5290,7 +5454,10 @@
         "market_value": 20944,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
       {
@@ -5304,7 +5471,10 @@
         "market_value": 20086,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [],
-        "risk_review_context": [],
+        "risk_review_context": [
+          "MASTER_MINUS_8_RISK_REVIEW_BOUNDARY",
+          "MASTER_MINUS_10_ENHANCED_REVIEW_BOUNDARY"
+        ],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       }
     ],
@@ -6468,7 +6638,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-02T08:51:22Z",
+    "generated_at": "2026-12-02T09:23:35Z",
     "market_date": "2026-12-02",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -8994,7 +9164,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-02T08:51:30Z",
+      "generated_at": "2026-12-02T09:23:44Z",
       "market_date": "2026-12-02",
       "as_of_beijing": "2026-12-02T15:20:16+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-02_152016.json",
