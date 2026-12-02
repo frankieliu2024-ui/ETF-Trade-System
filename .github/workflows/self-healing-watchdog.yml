@@ -57,7 +57,10 @@ jobs:
         (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success')
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Keep a bounded safety cap while leaving room for canonical dispatch and
+    # guarded status persistence. A-share recovery is deliberately prioritized
+    # before optional cross-market and aggregate checks.
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       WATCHDOG_SCOPE: ${{ github.event.inputs.scope || 'fast' }}
@@ -83,6 +86,17 @@ jobs:
               f.write(f"classification={data.get('classification', 'UNKNOWN')}\n")
           print(f"classification={data.get('classification')} action={data.get('recommended_action')}")
           PY
+
+      - name: Dispatch replacement market snapshot
+        if: ${{ steps.assess.outputs.action == 'REFRESH_SNAPSHOT' }}
+        run: |
+          active=$(gh run list --workflow market-snapshot.yml --limit 5 --json status --jq '[.[] | select(.status == "queued" or .status == "in_progress")] | length')
+          if [ "$active" != "0" ]; then
+            echo "Canonical snapshot already queued/in progress; no duplicate dispatch."
+            exit 0
+          fi
+          gh workflow run market-snapshot.yml --ref main -f node=scheduled -f probe_only=false
+          python scripts/runtime_self_heal.py --record-trigger
 
       - name: Assess dedicated cross-market pulse heartbeats
         id: pulse_guard
@@ -208,16 +222,6 @@ jobs:
         run: |
           python scripts/production_health_guard.py --watchdog-observer
 
-      - name: Dispatch replacement market snapshot
-        if: ${{ steps.assess.outputs.action == 'REFRESH_SNAPSHOT' }}
-        run: |
-          active=$(gh run list --workflow market-snapshot.yml --limit 5 --json status --jq '[.[] | select(.status == "queued" or .status == "in_progress")] | length')
-          if [ "$active" != "0" ]; then
-            echo "Canonical snapshot already queued/in progress; no duplicate dispatch."
-            exit 0
-          fi
-          gh workflow run market-snapshot.yml --ref main -f node=scheduled -f probe_only=false
-          python scripts/runtime_self_heal.py --record-trigger
 
       - name: Repair stale A-share derived projections through canonical producers
         if: ${{ steps.assess.outputs.action == 'REBUILD_DERIVED_CONTEXTS' }}
