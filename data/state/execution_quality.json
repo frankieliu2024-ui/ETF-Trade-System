@@ -1,11 +1,11 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-01T10:58:37Z",
+  "generated_at": "2026-12-02T08:33:12Z",
   "mode": "DECISION_EXECUTION_ATTRIBUTION",
   "read_only": true,
-  "trade_event_count": 88,
+  "trade_event_count": 89,
   "linked_trade_count": 83,
-  "unlinked_trade_count": 2,
+  "unlinked_trade_count": 3,
   "ineligible_unrecoverable_trade_count": 3,
   "attribution_backlog": {
     "status": "OPEN",
@@ -23,6 +23,13 @@
         "link_status": "NO_PRIOR_MATCHING_DECISION",
         "code": "603618",
         "name": "杭电股份"
+      },
+      {
+        "trade_event_id": "broker-buy-20261202-002585-2200-8.890",
+        "status": "UNLINKED_TRADE",
+        "link_status": "NO_PRIOR_MATCHING_DECISION",
+        "code": "002585",
+        "name": "双星新材"
       }
     ],
     "rule": "未找到PIT有效正式决策时保留UNLINKED_TRADE；不得按时间、标的或持仓结果自动追认decision_id。后续必须补齐正式决策证据，或由正式复盘记录不可恢复归因。"
@@ -31,7 +38,8 @@
     "status": "BLOCKED",
     "unlinked_trade_ids": [
       "broker-buy-20261201-600410-800-24.620",
-      "broker-buy-20261201-603618-900-22.920"
+      "broker-buy-20261201-603618-900-22.920",
+      "broker-buy-20261202-002585-2200-8.890"
     ],
     "rule": "每一笔EXECUTED成交必须存在PIT有效正式决策；无法关联时只能进入硬失败门，不得作为普通警告、不得自动追认、不得进入健康闭环。"
   },
@@ -450,6 +458,13 @@
       "link_status": "NO_PRIOR_MATCHING_DECISION",
       "code": "603618",
       "name": "杭电股份"
+    },
+    {
+      "trade_event_id": "broker-buy-20261202-002585-2200-8.890",
+      "status": "UNLINKED_TRADE",
+      "link_status": "NO_PRIOR_MATCHING_DECISION",
+      "code": "002585",
+      "name": "双星新材"
     },
     {
       "trade_event_id": "broker-close-20261105-1610-chatgpt",
