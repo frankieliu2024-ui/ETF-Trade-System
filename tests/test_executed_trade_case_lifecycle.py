@@ -11,6 +11,19 @@ from scripts import check_system_consistency as consistency
 
 
 class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
+    def test_canonical_no_linked_decision_is_explicitly_non_case(self):
+        event = {
+            "event_id": "trade-no-link",
+            "code": "002585",
+            "execution_status": "EXECUTED",
+            "linked_decision_id": None,
+            "execution_attribution": {"status": "NO_LINKED_DECISION"},
+        }
+        self.assertEqual(
+            consistency._event_level_canonical_ineligibility(event)["eligibility"],
+            "EXPLICIT_CANONICAL_INELIGIBILITY",
+        )
+
     def test_same_day_intraday_pending_case_is_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
             current = {"market_date": "2026-09-01", "latest_valid_node": "live", "data_freshness": {"market_phase": "CONTINUOUS_AFTERNOON"}}
