@@ -917,15 +917,16 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
                 # disposition without fabricating a CASE; all other unmapped
                 # historical rows remain hard failures.
                 explicit_ineligibilities = _canonical_case_ineligibilities()
-                event_ineligibility = any(
-                    _event_level_canonical_ineligibility(event)
-                    for event_id in event_ids
-                    for event in (
-                        [json.loads(path.read_text(encoding="utf-8"))]
-                        if (path := next((p for p in trade_dir.glob("*.json") if str(json.loads(p.read_text(encoding="utf-8")).get("event_id") or "") == event_id), None))
-                        else []
-                    )
-                )
+                event_ineligibility = False
+                for trade_path in trade_dir.glob("*.json"):
+                    try:
+                        trade_event = json.loads(trade_path.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        continue
+                    if str(trade_event.get("event_id") or "") in event_ids:
+                        event_ineligibility = bool(_event_level_canonical_ineligibility(trade_event))
+                        if event_ineligibility:
+                            break
                 if any(event_id in explicit_ineligibilities for event_id in event_ids) or event_ineligibility:
                     pass
                 elif terminal:
