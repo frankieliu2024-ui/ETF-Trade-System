@@ -352,25 +352,6 @@ jobs:
           # so CURRENT and account-stock market facts share one capture cycle.
           python scripts/build_stock_context.py
           python scripts/build_account_stock_market.py
-      - name: Record snapshot publication manifest
-        if: ${{ steps.snapshot_result.outputs.snapshot_written == 'true' && github.event_name != 'push' && github.inputs.probe_only != 'true' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone, timedelta
-          from pathlib import Path
-          current=json.loads(Path('data/state/CURRENT.json').read_text())
-          discovery=json.loads(Path('data/state/formal_discovery_current.json').read_text())
-          decision=json.loads(Path('data/state/decision_context.json').read_text())
-          snapshot=current.get('latest_snapshot')
-          dc=decision.get('current') if isinstance(decision.get('current'),dict) else {}
-          if not snapshot or discovery.get('latest_snapshot') != snapshot or dc.get('latest_snapshot') != snapshot: raise SystemExit('publication manifest requires aligned snapshot identities')
-          shanghai=timezone(timedelta(hours=8),name='Asia/Shanghai')
-          manifest={'schema_version':'1.0','publication_status':'READY_TO_PUBLISH','workflow_run_id':os.environ.get('GITHUB_RUN_ID',''),'input_commit':os.environ.get('GITHUB_SHA',''),'scheduled_slot_at':os.environ.get('SCHEDULED_SLOT_AT',''),'snapshot':snapshot,'market_date':current.get('market_date',''),'captured_at_beijing':current.get('captured_at',''),'prepared_at_beijing':datetime.now(shanghai).isoformat(timespec='seconds')}
-          Path('data/state/snapshot_publish_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-          PY
       - name: Stage verified core snapshot and CURRENT
         if: ${{ (steps.snapshot_result.outputs.snapshot_written == 'true' && github.ref == 'refs/heads/main' && github.event.inputs.probe_only != 'true') }}
         shell: bash
@@ -465,6 +446,25 @@ jobs:
           print({'status':'PASS','snapshot':snapshot})
           PY
 
+      - name: Record snapshot publication manifest
+        if: ${{ steps.derived_projection.outcome == 'success' && github.event_name != 'push' && github.inputs.probe_only != 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          current=json.loads(Path('data/state/CURRENT.json').read_text())
+          discovery=json.loads(Path('data/state/formal_discovery_current.json').read_text())
+          decision=json.loads(Path('data/state/decision_context.json').read_text())
+          snapshot=current.get('latest_snapshot')
+          dc=decision.get('current') if isinstance(decision.get('current'),dict) else {}
+          if not snapshot or discovery.get('latest_snapshot') != snapshot or dc.get('latest_snapshot') != snapshot: raise SystemExit('publication manifest requires aligned snapshot identities')
+          shanghai=timezone(timedelta(hours=8),name='Asia/Shanghai')
+          manifest={'schema_version':'1.0','publication_status':'READY_TO_PUBLISH','workflow_run_id':os.environ.get('GITHUB_RUN_ID',''),'input_commit':os.environ.get('GITHUB_SHA',''),'scheduled_slot_at':os.environ.get('SCHEDULED_SLOT_AT',''),'snapshot':snapshot,'market_date':current.get('market_date',''),'captured_at_beijing':current.get('captured_at',''),'prepared_at_beijing':datetime.now(shanghai).isoformat(timespec='seconds')}
+          Path('data/state/snapshot_publish_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+          PY
       - name: Publish complete A-share snapshot batch
         if: ${{ steps.derived_projection.outcome == 'success' && github.event_name != 'push' && steps.snapshot_result.outputs.snapshot_written == 'true' && github.ref == 'refs/heads/main' && github.event.inputs.probe_only != 'true' }}
         shell: bash
