@@ -703,6 +703,24 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
 
 
 
+def _event_level_canonical_ineligibility(event: dict) -> dict:
+    """Treat the canonical account-ingress no-link result as non-CASE, not missing data."""
+    attribution = event.get("execution_attribution") if isinstance(event, dict) else None
+    if (
+        isinstance(attribution, dict)
+        and str(attribution.get("status") or "").upper() == "NO_LINKED_DECISION"
+        and not str(event.get("linked_decision_id") or "").strip()
+    ):
+        return {
+            "trade_event_id": str(event.get("event_id") or ""),
+            "security_code": str(event.get("code") or ""),
+            "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+            "reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+            "source": "events/trades.execution_attribution",
+        }
+    return {}
+
+
 def _canonical_case_ineligibilities() -> dict[str, dict]:
     """Read explicit canonical review ineligibility, never infer it."""
     result = {}
@@ -769,7 +787,8 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                 terminal = _valid_unrecoverable_review_terminal(event_id, event)
                 mapping_error = _validate_canonical_case_mapping(event, mappings)
                 explicit_ineligibility = _canonical_case_ineligibilities().get(event_id)
-                if mapping_error and explicit_ineligibility and not terminal:
+                event_ineligibility = _event_level_canonical_ineligibility(event)
+                if mapping_error and (explicit_ineligibility or event_ineligibility) and not terminal:
                     continue
                 if mapping_error and not terminal:
                     errors.append(f"{event_id}:{mapping_error}")
@@ -898,7 +917,16 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
                 # disposition without fabricating a CASE; all other unmapped
                 # historical rows remain hard failures.
                 explicit_ineligibilities = _canonical_case_ineligibilities()
-                if any(event_id in explicit_ineligibilities for event_id in event_ids):
+                event_ineligibility = any(
+                    _event_level_canonical_ineligibility(event)
+                    for event_id in event_ids
+                    for event in (
+                        [json.loads(path.read_text(encoding="utf-8"))]
+                        if (path := next((p for p in trade_dir.glob("*.json") if str(json.loads(p.read_text(encoding="utf-8")).get("event_id") or "") == event_id), None))
+                        else []
+                    )
+                )
+                if any(event_id in explicit_ineligibilities for event_id in event_ids) or event_ineligibility:
                     pass
                 elif terminal:
                     pass
