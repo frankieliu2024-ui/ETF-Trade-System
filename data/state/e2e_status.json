@@ -1,12 +1,12 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-03T16:59:44+08:00",
+  "generated_at": "2026-12-03T17:30:37+08:00",
   "projection_identity": {
     "account_updated_at": "2026-12-03T16:33:00+08:00",
-    "risk_as_of_transaction_date": "2026-12-02",
+    "risk_as_of_transaction_date": "2026-12-03",
     "market_snapshot": "data/market/snapshots/2026-12-03_150420.json"
   },
-  "status": "DEGRADED",
+  "status": "READY",
   "purpose": "TOP_LEVEL_SYSTEM_USABILITY_ONLY_NOT_A_TRADING_PERMISSION",
   "decision_rule": "READY=all critical components usable; DEGRADED=analysis possible with explicit caveat; BLOCKED=missing critical fact prevents formal amount/share decision",
   "components": {
@@ -30,15 +30,13 @@
       "settlement_constraint_status": "NONE"
     },
     "risk": {
-      "status": "DEGRADED",
-      "fact_status": "STALE",
-      "reason": "ETF strategy equity reconstruction is stale for the current market date and Dashboard cannot be used as a fallback",
-      "etf_strategy_risk_pct": null,
+      "status": "READY",
+      "reason": "formal ETF strategy risk metric is available from a fresh canonical reconstruction",
+      "etf_strategy_risk_pct": -31.8118,
       "source": "data/state/etf_strategy_equity.json",
-      "stale_reconstruction_risk_pct": -31.7084,
       "source_updated_at": null,
-      "reconstruction_as_of_transaction_date": "2026-12-02",
-      "reconstruction_fresh_for_market_date": false,
+      "reconstruction_as_of_transaction_date": "2026-12-03",
+      "reconstruction_fresh_for_market_date": true,
       "data_quality": null
     },
     "close_review": {
@@ -57,8 +55,8 @@
         "query_context": {
           "status": "READ_OK",
           "path": "data/state/query_context.json",
-          "byte_count": 15044382,
-          "sha256": "b43e9f691957b01f183820aac288289de9be9d197b81470ee7e5df2e056e1df3",
+          "byte_count": 15048095,
+          "sha256": "fafb304c3a78c9e9634e6a9cfc7deed6eda8d0ab90ae53a3f14cb04bdc8e29d9",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -66,8 +64,8 @@
         "decision_context": {
           "status": "READ_OK",
           "path": "data/state/decision_context.json",
-          "byte_count": 967554,
-          "sha256": "30b8fef597b89e7410c7a88c244f10a5e283f083aea01d061e6af070981c7e62",
+          "byte_count": 972069,
+          "sha256": "475337f17f681a6feec3388965e55edd90cd0a6be842d6cb7b17737c10165ad5",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -78,7 +76,7 @@
     "lifecycle": {
       "status": "READY",
       "reason": "canonical lifecycle projection available; mandatory_due=9",
-      "active_trial_count": 10,
+      "active_trial_count": 11,
       "decision_due_count": 9,
       "overdue_count": 8,
       "next_mandatory_node": "2026-11-18",
@@ -91,9 +89,7 @@
     }
   },
   "blockers": [],
-  "degradations": [
-    "risk"
-  ],
+  "degradations": [],
   "task_continuation": {
     "status": "CONTINUE",
     "formal_tasks_blocked": false,
@@ -101,18 +97,16 @@
     "reason": "E2E degradation is diagnostic and object-scoped; it does not gate the three ETF task chains"
   },
   "business_fact_consumption": {
-    "status": "RESTRICTED",
-    "restricted_components": [
-      "risk"
-    ],
-    "reason": "affected facts require explicit caveat or object-level restriction"
+    "status": "AVAILABLE",
+    "restricted_components": [],
+    "reason": "critical business facts are consumable"
   },
   "context_read_contract": {
     "query_context": {
       "status": "READ_OK",
       "path": "data/state/query_context.json",
-      "byte_count": 15044382,
-      "sha256": "b43e9f691957b01f183820aac288289de9be9d197b81470ee7e5df2e056e1df3",
+      "byte_count": 15048095,
+      "sha256": "fafb304c3a78c9e9634e6a9cfc7deed6eda8d0ab90ae53a3f14cb04bdc8e29d9",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
@@ -120,8 +114,8 @@
     "decision_context": {
       "status": "READ_OK",
       "path": "data/state/decision_context.json",
-      "byte_count": 967554,
-      "sha256": "30b8fef597b89e7410c7a88c244f10a5e283f083aea01d061e6af070981c7e62",
+      "byte_count": 972069,
+      "sha256": "475337f17f681a6feec3388965e55edd90cd0a6be842d6cb7b17737c10165ad5",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
