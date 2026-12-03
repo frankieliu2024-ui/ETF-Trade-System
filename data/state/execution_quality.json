@@ -1,53 +1,27 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-02T08:33:12Z",
+  "generated_at": "2026-12-03T08:49:11Z",
   "mode": "DECISION_EXECUTION_ATTRIBUTION",
   "read_only": true,
-  "trade_event_count": 89,
-  "linked_trade_count": 83,
-  "unlinked_trade_count": 3,
-  "ineligible_unrecoverable_trade_count": 3,
+  "trade_event_count": 92,
+  "linked_trade_count": 85,
+  "unlinked_trade_count": 0,
+  "ineligible_unrecoverable_trade_count": 7,
   "attribution_backlog": {
-    "status": "OPEN",
-    "items": [
-      {
-        "trade_event_id": "broker-buy-20261201-600410-800-24.620",
-        "status": "UNLINKED_TRADE",
-        "link_status": "NO_PRIOR_MATCHING_DECISION",
-        "code": "600410",
-        "name": "华胜天成"
-      },
-      {
-        "trade_event_id": "broker-buy-20261201-603618-900-22.920",
-        "status": "UNLINKED_TRADE",
-        "link_status": "NO_PRIOR_MATCHING_DECISION",
-        "code": "603618",
-        "name": "杭电股份"
-      },
-      {
-        "trade_event_id": "broker-buy-20261202-002585-2200-8.890",
-        "status": "UNLINKED_TRADE",
-        "link_status": "NO_PRIOR_MATCHING_DECISION",
-        "code": "002585",
-        "name": "双星新材"
-      }
-    ],
+    "status": "CLEAR",
+    "items": [],
     "rule": "未找到PIT有效正式决策时保留UNLINKED_TRADE；不得按时间、标的或持仓结果自动追认decision_id。后续必须补齐正式决策证据，或由正式复盘记录不可恢复归因。"
   },
   "attribution_gate": {
-    "status": "BLOCKED",
-    "unlinked_trade_ids": [
-      "broker-buy-20261201-600410-800-24.620",
-      "broker-buy-20261201-603618-900-22.920",
-      "broker-buy-20261202-002585-2200-8.890"
-    ],
+    "status": "PASS",
+    "unlinked_trade_ids": [],
     "rule": "每一笔EXECUTED成交必须存在PIT有效正式决策；无法关联时只能进入硬失败门，不得作为普通警告、不得自动追认、不得进入健康闭环。"
   },
   "corrected_future_or_invalid_link_count": 34,
   "execution_cost_sample_count": 9,
   "mean_adverse_execution_cost_pct": 0.1091,
-  "delay_sample_count": 54,
-  "mean_decision_to_execution_seconds": 794703.7,
+  "delay_sample_count": 56,
+  "mean_decision_to_execution_seconds": 866972.2,
   "items": [
     {
       "trade_event_id": "20260825_100518",
@@ -447,24 +421,81 @@
     },
     {
       "trade_event_id": "broker-buy-20261201-600410-800-24.620",
-      "status": "UNLINKED_TRADE",
-      "link_status": "NO_PRIOR_MATCHING_DECISION",
+      "status": "INELIGIBLE_UNRECOVERABLE_TRADE",
+      "link_status": "EXPLICIT_CANONICAL_INELIGIBILITY",
       "code": "600410",
-      "name": "华胜天成"
+      "name": "华胜天成",
+      "ineligibility_reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+      "ineligibility_record": {
+        "trade_event_id": "broker-buy-20261201-600410-800-24.620",
+        "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+        "reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+        "source": "events/trades.execution_attribution"
+      }
     },
     {
       "trade_event_id": "broker-buy-20261201-603618-900-22.920",
-      "status": "UNLINKED_TRADE",
-      "link_status": "NO_PRIOR_MATCHING_DECISION",
+      "status": "INELIGIBLE_UNRECOVERABLE_TRADE",
+      "link_status": "EXPLICIT_CANONICAL_INELIGIBILITY",
       "code": "603618",
-      "name": "杭电股份"
+      "name": "杭电股份",
+      "ineligibility_reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+      "ineligibility_record": {
+        "trade_event_id": "broker-buy-20261201-603618-900-22.920",
+        "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+        "reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+        "source": "events/trades.execution_attribution"
+      }
     },
     {
       "trade_event_id": "broker-buy-20261202-002585-2200-8.890",
-      "status": "UNLINKED_TRADE",
-      "link_status": "NO_PRIOR_MATCHING_DECISION",
+      "status": "INELIGIBLE_UNRECOVERABLE_TRADE",
+      "link_status": "EXPLICIT_CANONICAL_INELIGIBILITY",
       "code": "002585",
-      "name": "双星新材"
+      "name": "双星新材",
+      "ineligibility_reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+      "ineligibility_record": {
+        "trade_event_id": "broker-buy-20261202-002585-2200-8.890",
+        "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+        "reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+        "source": "events/trades.execution_attribution"
+      }
+    },
+    {
+      "trade_event_id": "broker-buy-20261203-002183-5200-3.830",
+      "status": "INELIGIBLE_UNRECOVERABLE_TRADE",
+      "link_status": "EXPLICIT_CANONICAL_INELIGIBILITY",
+      "code": "002183",
+      "name": "怡亚通",
+      "ineligibility_reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+      "ineligibility_record": {
+        "trade_event_id": "broker-buy-20261203-002183-5200-3.830",
+        "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+        "reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+        "source": "events/trades.execution_attribution"
+      }
+    },
+    {
+      "trade_event_id": "broker-buy-20261203-159103-8000-0.624",
+      "decision_id": "FORMAL_COMPLETION:formal-20261203-142909__scheduled_review_completion",
+      "raw_linked_decision_id": "FORMAL_COMPLETION:formal-20261203-142909__scheduled_review_completion",
+      "link_status": "CANONICAL_COMPLETION_PIT_MATCH",
+      "hypothesis_id": null,
+      "code": "159103",
+      "name": "金融科技ETF汇添富",
+      "side": "BUY",
+      "decision_time_beijing": null,
+      "decision_effective_at_beijing": "2026-12-03T14:29:09+08:00",
+      "recorded_at_beijing": "2026-12-03T14:29:09+08:00",
+      "decision_effective_ordering": "BEFORE_EXECUTION",
+      "timing_quality": "USER_CONFIRMED_BOUNDED",
+      "timing_status": "EXACT",
+      "execution_time_beijing": "2026-12-03T14:36:47+08:00",
+      "decision_price": null,
+      "execution_price": 0.624,
+      "decision_to_execution_seconds": 458.0,
+      "adverse_execution_cost_pct": null,
+      "status": "PARTIAL"
     },
     {
       "trade_event_id": "broker-close-20261105-1610-chatgpt",
@@ -662,6 +693,28 @@
       "decision_price": null,
       "execution_price": 274.29,
       "decision_to_execution_seconds": 195546.0,
+      "adverse_execution_cost_pct": null,
+      "status": "PARTIAL"
+    },
+    {
+      "trade_event_id": "broker-sell-20261203-159265-6100-0.787",
+      "decision_id": "FORMAL-20260929-090323__decision_090727",
+      "raw_linked_decision_id": "FORMAL-20260929-090323__decision_090727",
+      "link_status": "EXPLICIT_PIT_VALID",
+      "hypothesis_id": null,
+      "code": "159265",
+      "name": "香港消费ETF鹏华",
+      "side": "SELL",
+      "decision_time_beijing": "2026-09-29T09:04:12+08:00",
+      "decision_effective_at_beijing": null,
+      "recorded_at_beijing": "2026-09-29T09:08:11+08:00",
+      "decision_effective_ordering": "",
+      "timing_quality": "",
+      "timing_status": "EXACT",
+      "execution_time_beijing": "2026-12-03T14:37:22+08:00",
+      "decision_price": null,
+      "execution_price": 0.787,
+      "decision_to_execution_seconds": 5635990.0,
       "adverse_execution_cost_pct": null,
       "status": "PARTIAL"
     },
