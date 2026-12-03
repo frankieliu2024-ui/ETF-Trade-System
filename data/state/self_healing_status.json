@@ -1,28 +1,26 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-03T00:22:08+08:00",
+  "checked_at": "2026-12-03T08:47:40+08:00",
   "mode": "DETERMINISTIC_RUNTIME_SELF_HEALING",
   "enabled": true,
-  "classification": "CONSISTENCY_REGRESSION",
-  "recommended_action": "ESCALATE",
-  "reason": "system consistency has a hard failure that is not proven orthogonal to canonical market recovery",
+  "classification": "HEALTHY",
+  "recommended_action": "NONE",
+  "reason": "runtime state is within self-healing bounds",
   "market_open_date": true,
   "watch_window_active": false,
   "same_day_current_required": false,
   "same_day_current_missing": false,
   "current_capture_at": "2026-12-02T15:20:16+08:00",
-  "current_capture_age_seconds": 32512,
+  "current_capture_age_seconds": 62844,
   "expected_pulse_at": null,
   "expected_pulse_missing": false,
   "runtime_health_status": "PASS",
-  "system_consistency_status": "FAIL",
+  "system_consistency_status": "WARNING",
   "market_recovery_consistency_gate": {
-    "global_status": "FAIL",
-    "blocks_market_recovery": true,
-    "classification": "GLOBAL_FAIL_BLOCKS_MARKET_RECOVERY_FAIL_SAFE",
-    "errors": [
-      "us_extended:live_freshness: phase=PRE_MARKET required=['QQQ', 'SOXX'] failures=['QQQ:NASDAQ100_EXTENDED_HOURS_PROXY:age=None:freshness=None', 'SOXX:SEMICONDUCTOR_EXTENDED_HOURS_PROXY:age=None:freshness=None'] limit=900"
-    ]
+    "global_status": "WARNING",
+    "blocks_market_recovery": false,
+    "classification": "NO_GLOBAL_HARD_FAIL",
+    "errors": []
   },
   "master_rules_version": "V2.2.34",
   "current_rules_version": "V2.2.34",
