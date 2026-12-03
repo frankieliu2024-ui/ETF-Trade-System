@@ -55,6 +55,21 @@ def canonical_ineligibility(root: Path, trade: dict) -> dict:
         ):
             return item
 
+    # The account ingress already records a canonical no-link result. Treat it
+    # as an explicit non-CASE disposition, never as an unresolved CASE gap.
+    attribution = trade.get("execution_attribution")
+    if (
+        isinstance(attribution, dict)
+        and str(attribution.get("status") or "").upper() == "NO_LINKED_DECISION"
+        and not str(trade.get("linked_decision_id") or "").strip()
+    ):
+        return {
+            "trade_event_id": event_id,
+            "eligibility": "EXPLICIT_CANONICAL_INELIGIBILITY",
+            "reason": "canonical account ingress found no linked formal decision; do not fabricate a CASE",
+            "source": "events/trades.execution_attribution",
+        }
+
     # User-confirmed broker facts may classify a same-day stock purchase as
     # an IPO base position. It is outside the ETF Formal Decision domain and
     # must be closed explicitly, without inventing a decision_id.
