@@ -3384,6 +3384,7 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
     trading authority.
     """
     references = [
+        str(trade.get("formal_decision_reference") or "").strip(),
         str(trade.get("decision_reference") or "").strip(),
         str(trade.get("linked_decision_reference") or "").strip(),
     ]
@@ -3412,13 +3413,16 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
         content = str(completion.get("final_content") or (completion.get("presentation_binding") or {}).get("full_content") or "")
         if not request_id or code not in content:
             continue
-        if "Trial" not in content:
+        reference_time = re.search(r"(20\d{2}-\d{2}-\d{2})\s+(\d{2}:\d{2})", reference)
+        if not reference_time or not requested.startswith(f"{reference_time.group(1)}T{reference_time.group(2)}"):
             continue
-        if reference not in {"ETF正式决策 2026-11-12 11:01", "ETF正式决策 2026-11-12 11:01 正式判断"}:
-            # Unknown references remain fail-closed; a future request can use a
-            # canonical decision_id or a separately supported reference contract.
-            continue
-        if "2026-11-12 11:01" not in requested:
+        buy_side = str(trade.get("side") or "").upper() in {"BUY", "B", "买", "买入"}
+        action_tokens = (
+            ("Trial", "Confirm", "新增部署", "买入")
+            if buy_side
+            else ("减持", "退出", "释放", "卖出", "降低风险")
+        )
+        if not any(token in content for token in action_tokens):
             continue
         matches.append(request_id)
     return "FORMAL_COMPLETION:" + matches[0] if len(matches) == 1 else ""
@@ -3430,8 +3434,15 @@ def resolve_trade_linked_decision_id(
     existing_linked_decision_id: str = "",
 ) -> str:
     """Resolve and persist the strongest available decision association."""
+    has_reference = any(
+        str(trade.get(field) or "").strip()
+        for field in ("formal_decision_reference", "decision_reference", "linked_decision_reference")
+    ) or isinstance(trade.get("linked_formal_decisions"), list) and bool(trade.get("linked_formal_decisions"))
     completion_link = _completion_link_for_trade_reference(trade)
-    if completion_link:
+    if has_reference:
+        # A supplied reference is authoritative for attribution intent. If it
+        # cannot be resolved to one immutable current completion, fail closed;
+        # never retain or invent an older decision association.
         return completion_link
     for value in (
         existing_linked_decision_id,
