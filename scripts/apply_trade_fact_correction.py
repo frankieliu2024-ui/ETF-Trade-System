@@ -306,6 +306,21 @@ def _apply_attribution_request(req: dict) -> int:
     event = read_json(ROOT / "events/trades" / f"{event_id}.json", {}) or {}
     decision_path = ROOT / "events/decisions" / f"{decision_id}.json"
     decision = read_json(decision_path, {}) or {}
+    if not decision and decision_id.startswith("FORMAL_COMPLETION:"):
+        completion_request_id = decision_id.split(":", 1)[1].strip()
+        completion_path = ROOT / "requests/live_snapshot" / f"{completion_request_id}__scheduled_review_completion.json"
+        completion = read_json(completion_path, {}) or {}
+        if completion:
+            decision = {
+                "decision_id": decision_id,
+                "task_name": completion.get("task_name"),
+                "task_id": completion.get("task_id"),
+                "report_type": completion.get("report_type"),
+                "decision_effective_at_beijing": completion.get("requested_at_beijing"),
+                "formal_decision": {"final_content": completion.get("final_content") or ""},
+                "final_content": completion.get("final_content") or "",
+            }
+            decision_path = completion_path
     if not decision:
         # Formal Decision is canonically persisted as a formal review event
         # when the direct Scheduled Review completion path is used. Reuse that
