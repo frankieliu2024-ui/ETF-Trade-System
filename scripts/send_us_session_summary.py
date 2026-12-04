@@ -10,9 +10,9 @@ from session_notification_semantics import us_session_structure
 
 CONTEXT = STATE / "us_extended_hours_context.json"
 NEW_YORK = ZoneInfo("America/New_York")
-US_OPEN_ABS_PCT = 1.0
-US_OPEN_DIVERGENCE_PCT = 1.0
-US_INDEX_EXTREME_PCT = 1.5
+US_OPEN_ABS_PCT = 1.5
+US_OPEN_DIVERGENCE_PCT = 3.0
+US_INDEX_EXTREME_PCT = 4.0
 MAX_FUTURE_SKEW_SECONDS = 120
 
 

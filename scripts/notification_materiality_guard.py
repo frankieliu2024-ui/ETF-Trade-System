@@ -8,7 +8,7 @@ from typing import Any
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 STATE = ROOT / "data" / "state"
-APAC_LATE_HK_MIN_DELTA_PCT = 0.8
+APAC_LATE_HK_MIN_DELTA_PCT = 1.5
 DECISION_CRITICAL_COMPONENTS = {"market", "account", "risk", "decision_context", "lifecycle"}
 
 
