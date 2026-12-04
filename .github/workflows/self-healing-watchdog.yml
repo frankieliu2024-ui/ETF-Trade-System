@@ -239,10 +239,11 @@ jobs:
           # identity gate fail. Context-only mode creates no review event,
           # report, completion, or notification chain.
           python scripts/build_post_market_review.py --context-only
-          # Rebuild the existing query projection before decision_context.
-          # This is derived-state recovery only; it creates no request,
-          # completion, event, report, or notification.
+          # Rebuild all derived projections from the same canonical snapshot.
           python scripts/build_query_context.py --run-discovery
+          python scripts/build_stock_context.py
+          python scripts/build_account_stock_market.py
+          python scripts/validate_stock_projection_batch.py
           python scripts/build_state_context.py --decision-ready-only
           python scripts/build_e2e_status.py
           python - <<'PY'
@@ -282,6 +283,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- \
+            data/state/stock_context.json \
+            data/state/stock_market_context.json \
             data/state/query_context.json \
             data/state/decision_context.json \
             data/state/review_context.json \
@@ -320,6 +323,9 @@ jobs:
               echo "main advanced after watchdog derived build; rebuilding from latest main."
               python scripts/build_post_market_review.py --context-only
               python scripts/build_query_context.py
+              python scripts/build_stock_context.py
+              python scripts/build_account_stock_market.py
+              python scripts/validate_stock_projection_batch.py
               python scripts/build_state_context.py --decision-ready-only
               python scripts/build_e2e_status.py
             else
@@ -329,6 +335,8 @@ jobs:
               done < /tmp/etf-watchdog-derived-files
             fi
             git add -- \
+              data/state/stock_context.json \
+              data/state/stock_market_context.json \
               data/state/query_context.json \
               data/state/decision_context.json \
               data/state/dashboard_update_candidate.json \
