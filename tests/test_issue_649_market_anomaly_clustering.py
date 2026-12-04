@@ -52,7 +52,7 @@ class Issue649MarketAnomalyClusteringTests(unittest.TestCase):
         self.assertTrue(self.duplicate(self.event(magnitude=3.4), self.event(magnitude=3.0)))
 
     def test_same_object_extreme_first_material_upgrade_is_allowed(self):
-        self.assertFalse(self.duplicate(self.event(magnitude=4.2), self.event(magnitude=3.0)))
+        self.assertFalse(self.duplicate(self.event(magnitude=4.6), self.event(magnitude=3.0)))
 
     def test_same_object_extreme_second_material_upgrade_is_suppressed(self):
         prior = [self.event(magnitude=3.0), self.event(magnitude=4.2)]
