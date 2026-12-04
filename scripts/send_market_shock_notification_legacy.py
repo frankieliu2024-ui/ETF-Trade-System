@@ -18,13 +18,12 @@ UPGRADE_RELATIVE = 0.50
 SUMMARY_ABSORB_MINUTES = 5
 
 # Attention thresholds only. They do not create MASTER trading rules.
-# This revision deliberately prefers a modest amount of extra attention noise
-# over systematically missing meaningful events; de-duplication and upgrade
-# handling control repeated messages instead of relying on overly high gates.
+# Thresholds are standardized by event type and time horizon to reduce noise
+# while preserving rapid repricing and materially expanded risk events.
 THRESHOLDS = {
     "a-share": {
         "index_extreme": 4.0,
-        etf_extreme": 4.0,
+        "etf_extreme": 4.0,
         "stock_extreme": 4.0,
         "sudden": 1.5,
         "stock_sudden": 1.5,
