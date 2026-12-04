@@ -25,7 +25,7 @@ from notification_center import (
 NOTIFICATION_STATE = STATE / "notification_center.json"
 ROOT = Path(__file__).resolve().parents[1]
 HYPERLIQUID_CONTEXT = STATE / "overseas_context.json"
-APAC_LATE_HK_MIN_DELTA_PCT = 0.8
+APAC_LATE_HK_MIN_DELTA_PCT = 1.5
 
 
 # Internal structure identifiers remain stable audit/dedup facts. These labels
