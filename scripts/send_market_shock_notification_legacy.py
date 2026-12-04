@@ -12,10 +12,10 @@ from notification_center import STATE, now, parse_notification_time, read_json
 
 ROOT = Path(__file__).resolve().parents[1]
 BEIJING = ZoneInfo("Asia/Shanghai")
-COOLDOWN_MINUTES = 30
-UPGRADE_MIN_ABS_PCT = 0.50
-UPGRADE_RELATIVE = 0.35
-SUMMARY_ABSORB_MINUTES = 2
+COOLDOWN_MINUTES = 60
+UPGRADE_MIN_ABS_PCT = 1.00
+UPGRADE_RELATIVE = 0.50
+SUMMARY_ABSORB_MINUTES = 5
 
 # Attention thresholds only. They do not create MASTER trading rules.
 # This revision deliberately prefers a modest amount of extra attention noise
@@ -23,25 +23,25 @@ SUMMARY_ABSORB_MINUTES = 2
 # handling control repeated messages instead of relying on overly high gates.
 THRESHOLDS = {
     "a-share": {
-        "index_extreme": 2.0,
-        "etf_extreme": 3.0,
+        "index_extreme": 4.0,
+        etf_extreme": 4.0,
         "stock_extreme": 4.0,
-        "sudden": 0.8,
+        "sudden": 1.5,
         "stock_sudden": 1.5,
-        "index_reversal_excursion": 1.2,
-        "etf_reversal_excursion": 2.0,
+        "index_reversal_excursion": 3.0,
+        "etf_reversal_excursion": 3.0,
         "stock_reversal_excursion": 3.0,
-        "index_divergence": 1.5,
-        "etf_divergence": 3.0,
+        "index_divergence": 4.0,
+        "etf_divergence": 4.0,
     },
-    "asia": {"index_extreme": 1.5, "sudden": 0.8, "reversal_excursion": 1.2, "divergence": 1.5},
+    "asia": {"index_extreme": 4.0, "sudden": 1.5, "reversal_excursion": 3.0, "divergence": 4.0},
     "us": {
-        "index_extreme": 1.5,
+        "index_extreme": 4.0,
         "stock_extreme": 4.0,
-        "sudden": 0.8,
+        "sudden": 1.5,
         "stock_sudden": 1.5,
-        "reversal_excursion": 1.2,
-        "divergence": 1.0,
+        "reversal_excursion": 3.0,
+        "divergence": 4.0,
     },
 }
 
