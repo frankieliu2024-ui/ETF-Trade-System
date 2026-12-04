@@ -97,10 +97,21 @@ class NotificationMaterialityGuardTests(unittest.TestCase):
             "title": "【收盘总结】亚太香港收盘后区域判断发生实质变化",
             "confirmation_context": {
                 "session_node": "HK_LATE_UPDATE",
-                "hstech_change_since_primary_pct": -0.81,
+                "hstech_change_since_primary_pct": -1.50,
             },
         }
         self.assertEqual(guard.notification_evidence_error(event), "")
+
+    def test_apac_subthreshold_hstech_move_is_rejected(self):
+        event = {
+            "event_type": "APAC_SESSION_SUMMARY",
+            "title": "【收盘总结】亚太香港收盘后区域判断发生实质变化",
+            "confirmation_context": {
+                "session_node": "HK_LATE_UPDATE",
+                "hstech_change_since_primary_pct": -0.81,
+            },
+        }
+        self.assertIn("below", guard.notification_evidence_error(event))
 
     def test_a_share_role_text_is_local_not_overseas(self):
         from scripts.notification_semantics import shock_implication
