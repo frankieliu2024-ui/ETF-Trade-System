@@ -949,16 +949,19 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
         index_case_ids = _explicit_index_case_ids(_remark)
         case_ids = sorted({str(mapping.get("case_id") or "") for event_id in event_ids for mapping in (mappings.get(event_id) or []) if mapping.get("case_id")})
         if not case_ids:
-            fallback_cases = {
-                mapping.get("case_id")
-                for event_id in event_ids
-                for mapping in [_transaction_index_mapping_for_event(
-                    next((json.loads(path.read_text(encoding="utf-8")) for path in trade_dir.glob("*.json")
-                          if json.loads(path.read_text(encoding="utf-8")).get("event_id") == event_id), {}),
-                    experience
-                ) or {}]
-                if mapping.get("case_id")
-            }
+            fallback_cases = set()
+            for event_id in event_ids:
+                for trade_path in sorted(trade_dir.glob("*.json")):
+                    try:
+                        trade_candidate = json.loads(trade_path.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        continue
+                    if str(trade_candidate.get("event_id") or "") != event_id:
+                        continue
+                    fallback = _transaction_index_mapping_for_event(trade_candidate, experience)
+                    if fallback and fallback.get("case_id"):
+                        fallback_cases.add(str(fallback["case_id"]))
+                    break
             case_ids = sorted(fallback_cases)
         terminal = _has_valid_terminal_for_trade_row(dt, code)
         current = _read_json("data/state/CURRENT.json")
