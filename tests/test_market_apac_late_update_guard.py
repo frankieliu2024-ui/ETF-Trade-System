@@ -39,7 +39,10 @@ class ApacLateUpdateGuardTests(unittest.TestCase):
         self.assertIn("below", error)
 
     def test_material_hstech_move_is_allowed(self):
-        self.assertEqual(common._late_apac_update_error(self._event(-0.80)), "")
+        self.assertEqual(common._late_apac_update_error(self._event(-1.50)), "")
+
+    def test_threshold_boundary_is_material(self):
+        self.assertEqual(common._late_apac_update_error(self._event(1.50)), "")
 
     def test_missing_primary_summary_recovery_remains_allowed(self):
         event = self._event(
