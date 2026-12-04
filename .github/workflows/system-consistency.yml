@@ -154,9 +154,10 @@ jobs:
           # dynamic producer outputs. Read the newest persisted context from
           # main before auditing; do not relax freshness or synthesize facts.
           git fetch --no-tags origin main
-          for path in \\
-            data/state/us_extended_hours_context.json \\
-            data/state/us_pulse_runtime_health.json; do
+          for path in \
+            data/state/us_extended_hours_context.json \
+            data/state/us_pulse_runtime_health.json
+          do
             git show "origin/main:$path" > "$path"
           done
 
