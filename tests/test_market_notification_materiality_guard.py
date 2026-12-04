@@ -575,7 +575,7 @@ class NotificationAggregationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             objects = {}
-            for code, change in (("NDX", 0.2), ("SOX", 0.1), ("QQQ", 1.6), ("SOXX", -1.6)):
+            for code, change in (("NDX", 0.2), ("SOX", 0.1), ("QQQ", 2.1), ("SOXX", -2.1)):
                 objects[code] = {
                     "quality_status": "PASS",
                     "current_market_phase": "PRE_MARKET",
