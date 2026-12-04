@@ -1,27 +1,37 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-03T08:49:11Z",
+  "generated_at": "2026-12-04T07:35:25Z",
   "mode": "DECISION_EXECUTION_ATTRIBUTION",
   "read_only": true,
   "trade_event_count": 92,
-  "linked_trade_count": 85,
-  "unlinked_trade_count": 0,
+  "linked_trade_count": 84,
+  "unlinked_trade_count": 1,
   "ineligible_unrecoverable_trade_count": 7,
   "attribution_backlog": {
-    "status": "CLEAR",
-    "items": [],
+    "status": "OPEN",
+    "items": [
+      {
+        "trade_event_id": "broker-sell-20261203-159265-6100-0.787",
+        "status": "UNLINKED_TRADE",
+        "link_status": "CORRECTION_PIT_INVALID",
+        "code": "159265",
+        "name": "香港消费ETF鹏华"
+      }
+    ],
     "rule": "未找到PIT有效正式决策时保留UNLINKED_TRADE；不得按时间、标的或持仓结果自动追认decision_id。后续必须补齐正式决策证据，或由正式复盘记录不可恢复归因。"
   },
   "attribution_gate": {
-    "status": "PASS",
-    "unlinked_trade_ids": [],
+    "status": "BLOCKED",
+    "unlinked_trade_ids": [
+      "broker-sell-20261203-159265-6100-0.787"
+    ],
     "rule": "每一笔EXECUTED成交必须存在PIT有效正式决策；无法关联时只能进入硬失败门，不得作为普通警告、不得自动追认、不得进入健康闭环。"
   },
   "corrected_future_or_invalid_link_count": 34,
   "execution_cost_sample_count": 9,
   "mean_adverse_execution_cost_pct": 0.1091,
-  "delay_sample_count": 56,
-  "mean_decision_to_execution_seconds": 866972.2,
+  "delay_sample_count": 55,
+  "mean_decision_to_execution_seconds": 780262.8,
   "items": [
     {
       "trade_event_id": "20260825_100518",
@@ -698,25 +708,10 @@
     },
     {
       "trade_event_id": "broker-sell-20261203-159265-6100-0.787",
-      "decision_id": "FORMAL-20260929-090323__decision_090727",
-      "raw_linked_decision_id": "FORMAL-20260929-090323__decision_090727",
-      "link_status": "EXPLICIT_PIT_VALID",
-      "hypothesis_id": null,
+      "status": "UNLINKED_TRADE",
+      "link_status": "CORRECTION_PIT_INVALID",
       "code": "159265",
-      "name": "香港消费ETF鹏华",
-      "side": "SELL",
-      "decision_time_beijing": "2026-09-29T09:04:12+08:00",
-      "decision_effective_at_beijing": null,
-      "recorded_at_beijing": "2026-09-29T09:08:11+08:00",
-      "decision_effective_ordering": "",
-      "timing_quality": "",
-      "timing_status": "EXACT",
-      "execution_time_beijing": "2026-12-03T14:37:22+08:00",
-      "decision_price": null,
-      "execution_price": 0.787,
-      "decision_to_execution_seconds": 5635990.0,
-      "adverse_execution_cost_pct": null,
-      "status": "PARTIAL"
+      "name": "香港消费ETF鹏华"
     },
     {
       "trade_event_id": "broker-trade-20261112-112000-chatgpt",
