@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-04T10:00:21+08:00",
+  "generated_at": "2026-12-04T12:28:15+08:00",
   "projection_identity": {
     "account_updated_at": "2026-12-03T16:33:00+08:00",
     "risk_as_of_transaction_date": "2026-12-03",
-    "market_snapshot": "data/market/snapshots/2026-12-04_094148.json"
+    "market_snapshot": "data/market/snapshots/2026-12-04_114543.json"
   },
   "status": "DEGRADED",
   "purpose": "TOP_LEVEL_SYSTEM_USABILITY_ONLY_NOT_A_TRADING_PERMISSION",
@@ -13,9 +13,9 @@
     "market": {
       "status": "READY",
       "reason": "latest market snapshot is valid",
-      "snapshot": "data/market/snapshots/2026-12-04_094148.json",
-      "captured_at": "2026-12-04T09:41:48+08:00",
-      "market_phase": "CONTINUOUS_MORNING"
+      "snapshot": "data/market/snapshots/2026-12-04_114543.json",
+      "captured_at": "2026-12-04T11:45:43+08:00",
+      "market_phase": "MIDDAY_BREAK"
     },
     "account": {
       "status": "READY",
@@ -57,8 +57,8 @@
         "query_context": {
           "status": "READ_OK",
           "path": "data/state/query_context.json",
-          "byte_count": 6938498,
-          "sha256": "460c2fe72c5ac1a17e954952e443d87251a273a7e4c6c7b50024843099302abb",
+          "byte_count": 8268233,
+          "sha256": "224bc68733a0031d86de66353cbd079c5b38c692fcd8a5617978a53c9e105c92",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -66,8 +66,8 @@
         "decision_context": {
           "status": "READ_OK",
           "path": "data/state/decision_context.json",
-          "byte_count": 1073014,
-          "sha256": "8901b28a865add745f066e4912513d39133ca6b8ee562a98af1a12aba4f30c34",
+          "byte_count": 1030356,
+          "sha256": "70581bd3569c1d607d3dc55139ddf1625554b806ddbd1fa56a1363556683935f",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -85,14 +85,15 @@
       "source": "formal decision + executed trade facts"
     },
     "maintenance": {
-      "status": "READY",
-      "reason": "maintenance guard passed",
-      "checked_at": "2026-12-04T09:23:11+08:00"
+      "status": "DEGRADED",
+      "reason": "maintenance-only block; formal analysis capability remains separately evaluated",
+      "checked_at": "2026-12-04T11:08:42+08:00"
     }
   },
   "blockers": [],
   "degradations": [
-    "risk"
+    "risk",
+    "maintenance"
   ],
   "task_continuation": {
     "status": "CONTINUE",
@@ -111,8 +112,8 @@
     "query_context": {
       "status": "READ_OK",
       "path": "data/state/query_context.json",
-      "byte_count": 6938498,
-      "sha256": "460c2fe72c5ac1a17e954952e443d87251a273a7e4c6c7b50024843099302abb",
+      "byte_count": 8268233,
+      "sha256": "224bc68733a0031d86de66353cbd079c5b38c692fcd8a5617978a53c9e105c92",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
@@ -120,8 +121,8 @@
     "decision_context": {
       "status": "READ_OK",
       "path": "data/state/decision_context.json",
-      "byte_count": 1073014,
-      "sha256": "8901b28a865add745f066e4912513d39133ca6b8ee562a98af1a12aba4f30c34",
+      "byte_count": 1030356,
+      "sha256": "70581bd3569c1d607d3dc55139ddf1625554b806ddbd1fa56a1363556683935f",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
