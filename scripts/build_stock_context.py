@@ -212,8 +212,13 @@ def build() -> dict:
             monitored_account_stocks.append(item)
             seen_codes.add(item["code"])
 
+    current = read_json(ROOT / "data" / "state" / "CURRENT.json", {})
+    health = read_json(ROOT / "data" / "state" / "runtime_health.json", {})
     return {
         "generated_at": now_utc(),
+        "source_market_snapshot": current.get("latest_snapshot", ""),
+        "source_market_snapshot_captured_at_beijing": current.get("captured_at", "") or health.get("captured_at_beijing", ""),
+        "source_workflow_run_id": str(health.get("workflow_run_id", "") or ""),
         "account_fact_status": account.get("status", "MISSING"),
         "account_updated_at": account.get("updated_at", ""),
         "default_stock_layer": {
