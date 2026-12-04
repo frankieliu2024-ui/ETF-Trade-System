@@ -47,6 +47,18 @@ def build() -> dict:
             quote_only_codes.append(str(code))
         else:
             fallback_codes.append(str(code))
+    # Bind this derived projection to the exact canonical snapshot batch.
+    try:
+        current = _legacy.read_json(_legacy.ROOT / "data/state/CURRENT.json", {})
+        health = _legacy.read_json(_legacy.ROOT / "data/state/runtime_health.json", {})
+        base["source_market_snapshot"] = current.get("latest_snapshot", "")
+        base["source_market_snapshot_captured_at_beijing"] = current.get("captured_at", "") or health.get("captured_at_beijing", "")
+        base["source_workflow_run_id"] = str(health.get("workflow_run_id", "") or "")
+    except Exception:
+        base["source_market_snapshot"] = ""
+        base["source_market_snapshot_captured_at_beijing"] = ""
+        base["source_workflow_run_id"] = ""
+
     base["minute_path_integration"] = {
         "status": "READY" if (ready_codes or quote_only_codes) and not fallback_codes else ("EMPTY" if not base.get("objects") else "DEGRADED_WITH_OBJECT_FALLBACK"),
         "target_count": len(base.get("objects") or {}),
