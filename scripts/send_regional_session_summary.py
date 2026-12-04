@@ -18,11 +18,11 @@ NOTIFICATION_STATE = STATE / "notification_center.json"
 
 # Open-event thresholds remain somewhat higher than generic intraday-event
 # thresholds because opening prints are noisier. They are attention gates only.
-A_SHARE_OPEN_INDEX_ABS_PCT = 0.8
+A_SHARE_OPEN_INDEX_ABS_PCT = 1.5
 A_SHARE_OPEN_ETF_ABS_PCT = 1.5
-A_SHARE_OPEN_ETF_SPREAD_PCT = 2.0
-APAC_OPEN_SIGNAL_ABS_PCT = 0.8
-APAC_LATE_HK_CHANGE_PCT = 0.8
+A_SHARE_OPEN_ETF_SPREAD_PCT = 3.0
+APAC_OPEN_SIGNAL_ABS_PCT = 1.5
+APAC_LATE_HK_CHANGE_PCT = 1.5
 
 APAC_SPECS = [
     ("N225", "日经225指数（N225）"),
