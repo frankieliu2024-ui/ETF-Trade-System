@@ -740,6 +740,43 @@ def _canonical_case_ineligibilities() -> dict[str, dict]:
                 result[event_id] = item
     return result
 
+def _transaction_index_mapping_for_event(event: dict, experience: str | None = None) -> dict | None:
+    """Resolve one immutable trade-to-CASE row from the canonical transaction index.
+
+    The transaction index is the authoritative row-level bridge when the
+    structured review event is published asynchronously. Match the immutable
+    TRADE_EVENT marker, security code, and exactly one CASE token; never infer
+    a CASE from code, time, or decision text alone.
+    """
+    event_id = str(event.get("event_id") or "").strip()
+    code = str(event.get("code") or "").strip()
+    if not event_id or not code:
+        return None
+    if experience is None:
+        path = ROOT / "ETF交易复盘与经验库_2026.md"
+        try:
+            experience = path.read_text(encoding="utf-8")
+        except OSError:
+            experience = ""
+    for line in str(experience).splitlines():
+        marker = re.search(r"<!--\s*TRADE_EVENT:\s*([^\s>]+)\s*-->", line)
+        if not marker or marker.group(1) != event_id:
+            continue
+        code_match = re.search(r"\|\s*(\d{6})\s*\|", line)
+        cases = CASE_ID_PATTERN.findall(line)
+        if not code_match or code_match.group(1) != code or len(cases) != 1:
+            return None
+        return {
+            "trade_event_id": event_id,
+            "decision_id": str(event.get("linked_decision_id") or ""),
+            "case_id": cases[0],
+            "security_code": code,
+            "case_status": "PROJECTED_FORMAL_CASE",
+            "mapping_reason": "immutable TRADE_EVENT transaction index fallback",
+        }
+    return None
+
+
 def _validate_canonical_case_mapping(event: dict, mappings: dict[str, list[dict]]) -> str | None:
     event_id = str(event.get("event_id") or "")
     candidates = mappings.get(event_id) or []
@@ -785,6 +822,12 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                 errors.append(f"{event_id}:experience_transaction_index")
             if _case_mapping_required(_read_json("data/state/CURRENT.json"), event):
                 terminal = _valid_unrecoverable_review_terminal(event_id, event)
+                # Use the same immutable transaction-index fallback as the
+                # canonical mapping builder. This closes the asynchronous gap
+                # between account ingress, review JSON, and the markdown index.
+                fallback_mapping = _transaction_index_mapping_for_event(event, experience)
+                if fallback_mapping and not mappings.get(event_id):
+                    mappings[event_id] = [fallback_mapping]
                 mapping_error = _validate_canonical_case_mapping(event, mappings)
                 explicit_ineligibility = _canonical_case_ineligibilities().get(event_id)
                 event_ineligibility = _event_level_canonical_ineligibility(event)
@@ -905,6 +948,21 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
                     event_ids.append(str(event.get("event_id") or path.stem))
         index_case_ids = _explicit_index_case_ids(_remark)
         case_ids = sorted({str(mapping.get("case_id") or "") for event_id in event_ids for mapping in (mappings.get(event_id) or []) if mapping.get("case_id")})
+        if not case_ids:
+            fallback_cases = set()
+            for event_id in event_ids:
+                for trade_path in sorted(trade_dir.glob("*.json")):
+                    try:
+                        trade_candidate = json.loads(trade_path.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        continue
+                    if str(trade_candidate.get("event_id") or "") != event_id:
+                        continue
+                    fallback = _transaction_index_mapping_for_event(trade_candidate, experience)
+                    if fallback and fallback.get("case_id"):
+                        fallback_cases.add(str(fallback["case_id"]))
+                    break
+            case_ids = sorted(fallback_cases)
         terminal = _has_valid_terminal_for_trade_row(dt, code)
         current = _read_json("data/state/CURRENT.json")
         if event_ids:
