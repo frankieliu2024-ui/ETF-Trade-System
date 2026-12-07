@@ -1,37 +1,39 @@
 {
-  "status": "PASS",
+  "status": "DEGRADED",
   "pulse_success": true,
   "hard_error_count": 0,
-  "warning_count": 0,
+  "warning_count": 1,
   "hard_errors": [],
-  "warnings": [],
-  "scheduled_for": "workflow_dispatch",
-  "scheduled_cron": "",
+  "warnings": [
+    "HSTECH: quality=DEGRADED error="
+  ],
+  "scheduled_for": "5,15,25,35,45,55 0-7 * * 1-5",
+  "scheduled_cron": "5,15,25,35,45,55 0-7 * * 1-5",
   "scheduled_slot_at": null,
   "schedule_delay_seconds": null,
-  "schedule_delay_class": "NOT_SCHEDULED",
-  "natural_pulse_identity": null,
-  "natural_pulse_identity_status": "NOT_SCHEDULED",
-  "latest_candidate_slot_at": null,
-  "candidate_delay_seconds": null,
-  "candidate_delay_class": null,
-  "natural_pulse_eligible": false,
-  "trigger": "workflow_dispatch",
-  "started_at": "2026-12-07T06:34:28Z",
-  "provider_as_of": "2026-12-07T14:34:20+08:00",
+  "schedule_delay_class": "AMBIGUOUS",
+  "natural_pulse_identity": "schedule:47764826659:2026-12-07T14:35:00+08:00",
+  "natural_pulse_identity_status": "VERIFIED",
+  "latest_candidate_slot_at": "2026-12-07T14:35:00+08:00",
+  "candidate_delay_seconds": 91,
+  "candidate_delay_class": "BOUNDED_DELAY",
+  "natural_pulse_eligible": true,
+  "trigger": "schedule",
+  "started_at": "2026-12-07T06:36:31Z",
+  "provider_as_of": "2026-12-07T14:36:00+08:00",
   "provider_as_of_by_object": {
     "NDX": "2026-12-05T05:00:00+08:00",
     "SOX": "2026-12-05T05:00:00+08:00",
     "N225": "2026-12-07T14:30:00+08:00",
-    "KOSPI": "2026-12-07T14:34:00+08:00",
+    "KOSPI": "2026-12-07T14:36:00+08:00",
     "TWII": "2026-12-07T13:33:00+08:00",
-    "HSTECH": "2026-12-07T14:34:20+08:00"
+    "HSTECH": "2026-12-07T14:21:24+08:00"
   },
-  "finished_at": "2026-12-07T06:34:28Z",
-  "commit_sha": "2008e04ba46ef4ace40fc73f087be02b0e0db641",
-  "run_id": "47764679321",
+  "finished_at": "2026-12-07T06:36:31Z",
+  "commit_sha": "d7751b89039cb77efc11d23502e1895c3c7352c9",
+  "run_id": "47764826659",
   "market_date_beijing": "2026-12-07",
-  "overseas_quality_status": "PASS",
+  "overseas_quality_status": "DEGRADED",
   "us_extended_hours_status": "PASS",
   "objects": {
     "NDX": {
@@ -42,7 +44,7 @@
       "symbol": "^NDX",
       "market_phase": "PRE_OPEN",
       "freshness_status": "PREVIOUS_SESSION_REFERENCE",
-      "delay_minutes": 3454.28,
+      "delay_minutes": 3455.67,
       "error": ""
     },
     "SOX": {
@@ -53,7 +55,7 @@
       "symbol": "^SOX",
       "market_phase": "PRE_OPEN",
       "freshness_status": "PREVIOUS_SESSION_REFERENCE",
-      "delay_minutes": 3454.28,
+      "delay_minutes": 3455.67,
       "error": ""
     },
     "N225": {
@@ -64,18 +66,18 @@
       "symbol": "100.N225",
       "market_phase": "CLOSED",
       "freshness_status": "SESSION_REFERENCE",
-      "delay_minutes": 4.28,
+      "delay_minutes": 5.67,
       "error": ""
     },
     "KOSPI": {
       "quality_status": "PASS",
-      "as_of_beijing": "2026-12-07T14:34:00+08:00",
+      "as_of_beijing": "2026-12-07T14:36:00+08:00",
       "market_date_local": "2026-12-07",
       "provider": "naver_finance",
       "symbol": "KOSPI",
       "market_phase": "CLOSED",
       "freshness_status": "SESSION_REFERENCE",
-      "delay_minutes": 0.28,
+      "delay_minutes": 0.0,
       "error": ""
     },
     "TWII": {
@@ -86,18 +88,18 @@
       "symbol": "tse_t00.tw",
       "market_phase": "CLOSED",
       "freshness_status": "SESSION_REFERENCE",
-      "delay_minutes": 61.28,
+      "delay_minutes": 62.67,
       "error": ""
     },
     "HSTECH": {
-      "quality_status": "PASS",
-      "as_of_beijing": "2026-12-07T14:34:20+08:00",
+      "quality_status": "DEGRADED",
+      "as_of_beijing": "2026-12-07T14:21:24+08:00",
       "market_date_local": "2026-12-07",
-      "provider": "eastmoney_push2",
-      "symbol": "124.HSTECH",
+      "provider": "yahoo_chart_api",
+      "symbol": "HSTECH.HK",
       "market_phase": "OPEN",
-      "freshness_status": "FRESH",
-      "delay_minutes": 0.0,
+      "freshness_status": "DELAYED",
+      "delay_minutes": 14.27,
       "error": ""
     }
   },
@@ -113,7 +115,7 @@
     "yahoo_chart_api:HSTECH.HK": {
       "status": "ACTIVE",
       "consecutive_failures": 0,
-      "last_success_at": "2026-12-07T06:34:16+00:00",
+      "last_success_at": "2026-12-07T06:35:40+00:00",
       "failure_class": "UNKNOWN",
       "bypass_date": "2026-11-26"
     },
@@ -121,7 +123,7 @@
       "status": "ACTIVE",
       "consecutive_failures": 0,
       "last_success_at": "2026-12-07T06:34:16+00:00",
-      "failure_class": "UNKNOWN",
+      "failure_class": "TRANSIENT",
       "bypass_date": "2026-12-07"
     }
   },
