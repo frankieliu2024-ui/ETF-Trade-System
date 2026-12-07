@@ -7,12 +7,12 @@
     "snapshot_commit": "3c0713890e32dbaa6dae579c639c85b6aba56b93",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-07T14:18:44Z",
+      "state_builder_started_at": "2026-12-07T14:41:31Z",
       "current_published_at": "2026-12-07T15:03:12+08:00",
-      "market_regime_ready_at": "2026-12-07T14:18:50Z",
-      "market_structure_ready_at": "2026-12-07T14:18:51Z",
-      "full_state_context_observation_at": "2026-12-07T14:18:52Z",
-      "decision_context_written_at": "2026-12-07T14:23:47Z"
+      "market_regime_ready_at": "2026-12-07T14:41:40Z",
+      "market_structure_ready_at": "2026-12-07T14:41:41Z",
+      "full_state_context_observation_at": "2026-12-07T14:41:42Z",
+      "decision_context_written_at": "2026-12-07T14:46:02Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-07"
     }
   },
-  "generated_at": "2026-12-07T14:18:52Z",
+  "generated_at": "2026-12-07T14:41:42Z",
   "rules_version": "V2.2.34",
   "market_date": "2026-12-07",
   "latest_node": "close",
@@ -2824,7 +2824,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 10.304,
-    "age_seconds": 26140
+    "age_seconds": 27510
   },
   "freshness_at_context_build": {
     "status": "STALE",
@@ -2841,7 +2841,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 10.304,
-    "age_seconds": 26140
+    "age_seconds": 27510
   },
   "data_quality_summary": {
     "pass_count": 28,
@@ -2942,7 +2942,7 @@
     "account_fact_time": "2026-12-07T16:00:00+08:00",
     "market_snapshot_time": "2026-12-07T15:03:12+08:00",
     "market_phase": "POST_CLOSE_GRACE",
-    "context_generated_time": "2026-12-07T14:18:52Z",
+    "context_generated_time": "2026-12-07T14:41:42Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -2985,7 +2985,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-07T22:18:52+08:00",
+    "generated_at_beijing": "2026-12-07T22:41:42+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -2994,8 +2994,8 @@
       "captured_at": "2026-12-07T07:03:12+00:00",
       "provider_as_of": "2026-12-07T07:03:02+00:00",
       "effective_as_of": "2026-12-07T07:03:02+00:00",
-      "request_time": "2026-12-07T14:18:52.529700+00:00",
-      "age_seconds": 26150,
+      "request_time": "2026-12-07T14:41:42.325687+00:00",
+      "age_seconds": 27520,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -3738,9 +3738,9 @@
       {
         "market": "US",
         "market_name": "美国",
-        "symbol": "NDX",
+        "symbol": "^NDX",
         "name": "纳斯达克100指数",
-        "latest_price": 646.61,
+        "latest_price": 26895.38671875,
         "open": null,
         "high": null,
         "low": null,
@@ -3748,25 +3748,25 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-07T21:58:55+08:00",
+        "data_time_beijing": "2026-12-05T05:00:00+08:00",
         "data_time_local": "",
-        "market_phase": "PRE_MARKET",
-        "market_status_cn": "美股盘前",
-        "data_nature_cn": "盘前行情（附最近正式收盘基准）",
+        "market_phase": "REGULAR",
+        "market_status_cn": "美股交易中",
+        "data_nature_cn": "实时交易行情",
         "source": "yahoo_chart_api",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
-        "quality_status": "FRESH",
-        "quality_status_cn": "状态待确认",
-        "direct_quote": false,
-        "route_rule": "返回扩展时段行情，并保留最近正式收盘作为基准"
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
+        "quality_status": "PASS",
+        "quality_status_cn": "数据可用",
+        "direct_quote": true,
+        "route_rule": "返回正式现金盘最新实时行情"
       },
       {
         "market": "US",
         "market_name": "美国",
-        "symbol": "SOX",
+        "symbol": "^SOX",
         "name": "费城半导体指数",
-        "latest_price": 132.15,
+        "latest_price": 9362.482421875,
         "open": null,
         "high": null,
         "low": null,
@@ -3774,18 +3774,18 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-07T21:58:51+08:00",
+        "data_time_beijing": "2026-12-05T05:00:00+08:00",
         "data_time_local": "",
-        "market_phase": "PRE_MARKET",
-        "market_status_cn": "美股盘前",
-        "data_nature_cn": "盘前行情（附最近正式收盘基准）",
+        "market_phase": "REGULAR",
+        "market_status_cn": "美股交易中",
+        "data_nature_cn": "实时交易行情",
         "source": "yahoo_chart_api",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
-        "quality_status": "FRESH",
-        "quality_status_cn": "状态待确认",
-        "direct_quote": false,
-        "route_rule": "返回扩展时段行情，并保留最近正式收盘作为基准"
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
+        "quality_status": "PASS",
+        "quality_status_cn": "数据可用",
+        "direct_quote": true,
+        "route_rule": "返回正式现金盘最新实时行情"
       },
       {
         "market": "JP",
@@ -3906,8 +3906,8 @@
         "market_status_cn": "台股收盘"
       },
       "US": {
-        "phase": "PRE_MARKET",
-        "market_status_cn": "美股盘前"
+        "phase": "REGULAR",
+        "market_status_cn": "美股交易中"
       },
       "JP": {
         "phase": "OFF_SESSION",
@@ -4239,7 +4239,7 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-07T22:18:51+08:00",
+    "generated_at": "2026-12-07T22:41:41+08:00",
     "status": "NO_NEW_TRIGGER",
     "trigger_type": "",
     "triggered_at": "",
@@ -4269,7 +4269,7 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-07T22:18:51+08:00",
+    "generated_at": "2026-12-07T22:41:41+08:00",
     "as_of": "2026-12-07T15:03:12+08:00",
     "e2e_status": "READY",
     "risk_zone": "RISK_CONTROL",
@@ -5883,7 +5883,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-07T14:18:44Z",
+    "generated_at": "2026-12-07T14:41:31Z",
     "market_date": "2026-12-07",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -8372,7 +8372,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-07T14:18:51Z",
+      "generated_at": "2026-12-07T14:41:41Z",
       "market_date": "2026-12-07",
       "as_of_beijing": "2026-12-07T15:03:12+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-07_150312.json",
