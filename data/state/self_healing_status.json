@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-08T09:57:03+08:00",
+  "checked_at": "2026-12-08T10:35:01+08:00",
   "mode": "DETERMINISTIC_RUNTIME_SELF_HEALING",
   "enabled": true,
   "classification": "DERIVED_CONTEXT_IDENTITY_DRIFT",
@@ -10,17 +10,20 @@
   "watch_window_active": true,
   "same_day_current_required": true,
   "same_day_current_missing": false,
-  "current_capture_at": "2026-12-08T09:48:16+08:00",
-  "current_capture_age_seconds": 527,
+  "current_capture_at": "2026-12-08T10:23:15+08:00",
+  "current_capture_age_seconds": 706,
   "expected_pulse_at": null,
   "expected_pulse_missing": false,
   "runtime_health_status": "PASS",
-  "system_consistency_status": "PASS",
+  "system_consistency_status": "FAIL",
   "market_recovery_consistency_gate": {
-    "global_status": "PASS",
-    "blocks_market_recovery": false,
-    "classification": "NO_GLOBAL_HARD_FAIL",
-    "errors": []
+    "global_status": "FAIL",
+    "blocks_market_recovery": true,
+    "classification": "GLOBAL_FAIL_BLOCKS_MARKET_RECOVERY_FAIL_SAFE",
+    "errors": [
+      "dynamic_freshness:query_decision_aligned: query=STALE decision=FRESH",
+      "decision:query_decision_current_aligned: query=data/market/snapshots/2026-12-07_150312.json decision=data/market/snapshots/2026-12-08_095501.json"
+    ]
   },
   "master_rules_version": "V2.2.34",
   "current_rules_version": "V2.2.34",
