@@ -1,19 +1,19 @@
 {
   "schema_version": "1.0",
   "layer": "CURRENT_PULSE_DISCOVERY",
-  "status": "READY",
+  "status": "DEGRADED",
   "market_date": "2026-12-08",
   "latest_valid_node": "live",
-  "latest_snapshot": "data/market/snapshots/2026-12-08_100907.json",
-  "generated_at_beijing": "2026-12-08T10:09:27+08:00",
+  "latest_snapshot": "data/market/snapshots/2026-12-08_102315.json",
+  "generated_at_beijing": "2026-12-08T10:23:46+08:00",
   "formation_rule": "EVERY_VERIFIED_A_SHARE_PULSE",
-  "generation_identity": "DISCOVERY:2026-12-08:live:cc8fd50b678a7e307b4f9b610c4aa15337cf37011b87c6a9706bc36fdfc48785:2026-12-08T10:09:27+08:00",
-  "source_snapshot_identity": "cc8fd50b678a7e307b4f9b610c4aa15337cf37011b87c6a9706bc36fdfc48785",
-  "source_snapshot_as_of_beijing": "2026-12-08T10:09:07+08:00",
+  "generation_identity": "DISCOVERY:2026-12-08:live:dce8dae81179acee5e35149802c326188040067b5122b3a95de405e05b2ae0df:2026-12-08T10:23:46+08:00",
+  "source_snapshot_identity": "dce8dae81179acee5e35149802c326188040067b5122b3a95de405e05b2ae0df",
+  "source_snapshot_as_of_beijing": "2026-12-08T10:23:15+08:00",
   "node_evidence_binding": {
-    "binding_id": "2026-12-08:live:cc8fd50b678a7e307b4f9b610c4aa15337cf37011b87c6a9706bc36fdfc48785",
-    "a_share_snapshot_identity": "cc8fd50b678a7e307b4f9b610c4aa15337cf37011b87c6a9706bc36fdfc48785",
-    "a_share_snapshot_as_of_beijing": "2026-12-08T10:09:07+08:00",
+    "binding_id": "2026-12-08:live:dce8dae81179acee5e35149802c326188040067b5122b3a95de405e05b2ae0df",
+    "a_share_snapshot_identity": "dce8dae81179acee5e35149802c326188040067b5122b3a95de405e05b2ae0df",
+    "a_share_snapshot_as_of_beijing": "2026-12-08T10:23:15+08:00",
     "hyperliquid_collection_time_beijing": "2026-12-08T10:02:53+08:00",
     "hyperliquid_context_id": "hl-4af934d184f97a6d",
     "hyperliquid_quality_status": "PASS",
@@ -21,966 +21,76 @@
   },
   "regeneration_required": true,
   "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
-  "coverage_status": "COMPLETE",
-  "candidate_count": 8,
+  "coverage_status": "PARTIAL",
+  "candidate_count": 3,
   "required_history_end_date": "2026-12-07",
   "empty_reason": "",
   "universe_identity": null,
   "discovery_delta_identity": null,
   "discovery": {
     "schema_version": "1.0",
-    "status": "READY",
-    "generated_at_beijing": "2026-12-08T10:09:11+08:00",
+    "status": "DEGRADED",
+    "generated_at_beijing": "2026-12-08T10:23:21+08:00",
     "market_date": "2026-12-08",
     "required_history_end_date": "2026-12-07",
     "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
     "broad_source_reconciliation": {
-      "universe_mode": "EASTMONEY_PRIMARY",
+      "requested_identity_count": 1817,
+      "tencent_quote_count": 1817,
+      "tencent_failed_batch_count": 0,
+      "tencent_failures": [],
+      "tencent_hydration_batch_count": 31,
+      "tencent_hydration_workers": 6,
+      "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
       "primary_source": "EASTMONEY_PUSH2_ETF_CROSS_SECTION",
-      "eastmoney_count": 1693,
-      "hithink_identity_count": 0,
-      "eastmoney_error": null,
+      "eastmoney_count": 0,
+      "hithink_identity_count": 1817,
+      "eastmoney_error": "HTTP Error 502: Bad Gateway",
       "hithink_error": null,
-      "fallback_used": false,
-      "fallback_source": null,
-      "reconciled_count": 1693,
+      "fallback_used": true,
+      "fallback_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
+      "reconciled_count": 1817,
       "source_elapsed_seconds": {
-        "eastmoney": 5.485
+        "eastmoney": 0.856,
+        "hithink": 5.034
       },
-      "source_join_elapsed_seconds": 5.485,
-      "supplemental_hydration_elapsed_seconds": 0.0,
-      "verified_spot_overlay_count": 24
+      "source_join_elapsed_seconds": 5.89,
+      "supplemental_hydration_elapsed_seconds": 5.862,
+      "verified_spot_overlay_count": 25
     },
     "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
     "probe_held_only": false,
-    "broad_universe_count": 1693,
-    "managed_identity_count": 24,
-    "held_identity_count": 11,
+    "broad_universe_count": 1817,
+    "managed_identity_count": 25,
+    "held_identity_count": 12,
     "managed_excluded_count": 0,
-    "history_prefilter_count": 206,
-    "candidate_count": 8,
-    "holding_history_success_budget": 11,
+    "history_prefilter_count": 194,
+    "candidate_count": 3,
+    "holding_history_success_budget": 12,
     "opportunity_history_success_budget": 10,
-    "history_success_budget": 21,
-    "history_attempt_cap": 63,
+    "history_success_budget": 22,
+    "history_attempt_cap": 66,
     "history_fetch_workers": 2,
-    "history_attempted_count": 21,
-    "history_succeeded_count": 21,
+    "history_attempted_count": 22,
+    "history_succeeded_count": 22,
     "history_reused_count": 0,
-    "history_repair_attempted_count": 21,
+    "history_repair_attempted_count": 22,
     "history_failure_count": 0,
-    "history_elapsed_seconds": 10.183,
+    "history_elapsed_seconds": 12.897,
     "empty_reason": "",
     "latency_observability": {
-      "broad_acquisition_elapsed_seconds": 5.485,
-      "prefilter_elapsed_seconds": 0.004,
-      "history_validation_elapsed_seconds": 10.183,
+      "broad_acquisition_elapsed_seconds": 11.753,
+      "prefilter_elapsed_seconds": 0.005,
+      "history_validation_elapsed_seconds": 12.897,
       "measurement_role": "OBSERVABILITY_ONLY_NOT_DECISION_GATE"
     },
-    "coverage_status": "COMPLETE",
+    "coverage_status": "PARTIAL",
     "history_failures": [],
     "candidates": [
       {
-        "code": "159207",
-        "name": "高股息ETF广发",
-        "display_name": "高股息ETF广发（159207）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": null,
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
-        "entered_states": [],
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.02862,
-                "20": 0.009917,
-                "40": 0.041773,
-                "60": 0.054357
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.04143
-            }
-          }
-        ],
-        "information_classes": [
-          "PERSISTENT_STRUCTURE"
-        ],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [
-            "PERSISTENT_STRUCTURE"
-          ],
-          "state_confirmation": [
-            "PERSISTENT_TREND"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 141211319.6,
-              "baseline_20_avg": 124993382.6,
-              "recent_vs_20d_ratio": 1.12975,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 169314896.6,
-              "baseline_20_avg": 149933972.15,
-              "recent_vs_20d_ratio": 1.129263,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 1.221,
-          "change_pct": -0.08,
-          "amount": 64589031.6,
-          "amplitude_pct": 0.9,
-          "turnover_pct": 2.18,
-          "volume_ratio": 2.24,
-          "high": 1.231,
-          "low": 1.22,
-          "open": 1.223,
-          "prev_close": 1.222,
-          "return_60d_pct": 5.62,
-          "return_ytd_pct": 11.92,
-          "provider_timestamp": 1796695752
-        },
-        "historical_context": {
-          "status": "READY",
-          "as_of": "2026-12-07",
-          "sample_count": 90,
-          "avg_amount_20": 149933972.15,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 141211319.6,
-              "baseline_20_avg": 124993382.6,
-              "recent_vs_20d_ratio": 1.12975,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 169314896.6,
-              "baseline_20_avg": 149933972.15,
-              "recent_vs_20d_ratio": 1.129263,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          }
-        },
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "NEW_DISCOVERY",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "RETAIN_DISCOVERY",
-            "REJECT_NEW_DEPLOYMENT",
-            "TRIAL_ELIGIBILITY_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "159253",
-        "name": "银行ETF博时",
-        "display_name": "银行ETF博时（159253）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
-        "entered_states": [],
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.005576,
-                "20": 0.020755,
-                "40": 0.042389,
-                "60": 0.068115
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.035907
-            }
-          }
-        ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "PERSISTENT_TREND"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 10829094.6,
-              "baseline_20_avg": 9378977.85,
-              "recent_vs_20d_ratio": 1.154614,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 11648726.8,
-              "baseline_20_avg": 10149776.605,
-              "recent_vs_20d_ratio": 1.147683,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 1.081,
-          "change_pct": -0.09242144177450395,
-          "amount": 2940000.0,
-          "amplitude_pct": 0.83,
-          "turnover_pct": 0.69,
-          "volume_ratio": 1.5,
-          "high": 1.089,
-          "low": 1.08,
-          "open": 1.081,
-          "prev_close": 1.082,
-          "return_60d_pct": 8.0,
-          "return_ytd_pct": 10.09,
-          "provider_timestamp": 1796695749
-        },
-        "historical_context": {
-          "status": "READY",
-          "as_of": "2026-12-07",
-          "sample_count": 90,
-          "avg_amount_20": 10149776.6,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 10829094.6,
-              "baseline_20_avg": 9378977.85,
-              "recent_vs_20d_ratio": 1.154614,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 11648726.8,
-              "baseline_20_avg": 10149776.605,
-              "recent_vs_20d_ratio": 1.147683,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          }
-        },
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "HOLDING",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "CONTINUE_HOLDING",
-            "REDUCE_REVIEW",
-            "EXIT_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "159981",
-        "name": "能源化工ETF建信",
-        "display_name": "能源化工ETF建信（159981）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
-        "entered_states": [],
-        "surfaced_states": [
-          {
-            "state": "TREND_CHANGE",
-            "evidence": {
-              "direction": "STRENGTHENING",
-              "return_10": 0.067019,
-              "return_40": -0.031483,
-              "short_vs_long_normalized_gap": 0.07489
-            }
-          }
-        ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "TREND_CHANGE"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 370351136.0,
-              "baseline_20_avg": 362489136.0,
-              "recent_vs_20d_ratio": 1.021689,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 675096184.0,
-              "baseline_20_avg": 642225056.0,
-              "recent_vs_20d_ratio": 1.051183,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 1.798,
-          "change_pct": -0.9366391184572942,
-          "amount": 168830000.0,
-          "amplitude_pct": 0.72,
-          "turnover_pct": 6.44,
-          "volume_ratio": 1.52,
-          "high": 1.801,
-          "low": 1.788,
-          "open": 1.8,
-          "prev_close": 1.815,
-          "return_60d_pct": 7.09,
-          "return_ytd_pct": 41.57,
-          "provider_timestamp": 1796695752
-        },
-        "historical_context": {
-          "status": "READY",
-          "as_of": "2026-12-07",
-          "sample_count": 90,
-          "avg_amount_20": 642225056.0,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 370351136.0,
-              "baseline_20_avg": 362489136.0,
-              "recent_vs_20d_ratio": 1.021689,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 675096184.0,
-              "baseline_20_avg": 642225056.0,
-              "recent_vs_20d_ratio": 1.051183,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          }
-        },
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "HOLDING",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "CONTINUE_HOLDING",
-            "REDUCE_REVIEW",
-            "EXIT_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "510230",
-        "name": "金融ETF国泰",
-        "display_name": "金融ETF国泰（510230）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
-        "entered_states": [],
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": -0.008621,
-                "20": 0.010989,
-                "40": 0.022222,
-                "60": 0.00951
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.040234
-            }
-          }
-        ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "PERSISTENT_TREND"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 67358660.0,
-              "baseline_20_avg": 70027185.0,
-              "recent_vs_20d_ratio": 0.961893,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 93056054.0,
-              "baseline_20_avg": 96638237.95,
-              "recent_vs_20d_ratio": 0.962932,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 1.379,
-          "change_pct": -0.07246376811593791,
-          "amount": 22340000.0,
-          "amplitude_pct": 0.87,
-          "turnover_pct": 2.8,
-          "volume_ratio": 1.44,
-          "high": 1.388,
-          "low": 1.376,
-          "open": 1.384,
-          "prev_close": 1.38,
-          "return_60d_pct": 2.83,
-          "return_ytd_pct": -2.68,
-          "provider_timestamp": 1796695753
-        },
-        "historical_context": {
-          "status": "READY",
-          "as_of": "2026-12-07",
-          "sample_count": 90,
-          "avg_amount_20": 96638237.95,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 67358660.0,
-              "baseline_20_avg": 70027185.0,
-              "recent_vs_20d_ratio": 0.961893,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 93056054.0,
-              "baseline_20_avg": 96638237.95,
-              "recent_vs_20d_ratio": 0.962932,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          }
-        },
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "HOLDING",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "CONTINUE_HOLDING",
-            "REDUCE_REVIEW",
-            "EXIT_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "512690",
-        "name": "酒ETF鹏华",
-        "display_name": "酒ETF鹏华（512690）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
-        "entered_states": [
-          "SHORT_TERM_CHANGE",
-          "TREND_CHANGE"
-        ],
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.09633,
-                "20": 0.071749,
-                "40": 0.140811,
-                "60": 0.101382
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.069124
-            }
-          },
-          {
-            "state": "TREND_CHANGE",
-            "evidence": {
-              "direction": "STRENGTHENING",
-              "return_10": 0.106481,
-              "return_40": 0.140811,
-              "short_vs_long_normalized_gap": 0.071279
-            }
-          },
-          {
-            "state": "SHORT_TERM_CHANGE",
-            "evidence": {
-              "direction": "SHORT_TERM_STRENGTHENING",
-              "return_5": 0.09633,
-              "return_20": 0.071749,
-              "short_vs_medium_normalized_gap": 0.078393
-            }
-          },
-          {
-            "state": "RECOVERY_BREAKOUT",
-            "evidence": {
-              "prior_drawdown": 0.119826,
-              "recovery_fraction": 1.345455,
-              "distance_to_prior_high": 0.041394
-            }
-          }
-        ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "PERSISTENT_TREND",
-            "RECOVERY_BREAKOUT",
-            "SHORT_TERM_CHANGE",
-            "TREND_CHANGE"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 1747402850.0,
-              "baseline_20_avg": 1211483703.5,
-              "recent_vs_20d_ratio": 1.442366,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 793900396.0,
-              "baseline_20_avg": 536419247.5,
-              "recent_vs_20d_ratio": 1.48,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 0.47,
-          "change_pct": -1.673640167364021,
-          "amount": 415670000.0,
-          "amplitude_pct": 2.3,
-          "turnover_pct": 2.96,
-          "volume_ratio": 3.02,
-          "high": 0.48,
-          "low": 0.469,
-          "open": 0.478,
-          "prev_close": 0.478,
-          "return_60d_pct": 8.31,
-          "return_ytd_pct": -12.5,
-          "provider_timestamp": 1796695753
-        },
-        "historical_context": {
-          "status": "READY",
-          "as_of": "2026-12-07",
-          "sample_count": 90,
-          "avg_amount_20": 536419247.5,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 1747402850.0,
-              "baseline_20_avg": 1211483703.5,
-              "recent_vs_20d_ratio": 1.442366,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 793900396.0,
-              "baseline_20_avg": 536419247.5,
-              "recent_vs_20d_ratio": 1.48,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
-          }
-        },
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "HOLDING",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "CONTINUE_HOLDING",
-            "REDUCE_REVIEW",
-            "EXIT_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "517180",
-        "name": "中国国企ETF南方",
-        "display_name": "中国国企ETF南方（517180）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": null,
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
-        "entered_states": [],
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.011598,
-                "20": -0.00507,
-                "40": 0.018158,
-                "60": 0.03562
-              },
-              "positive_windows": [
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.054635
-            }
-          }
-        ],
-        "information_classes": [
-          "STRUCTURAL_CHANGE",
-          "PERSISTENT_STRUCTURE"
-        ],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [
-            "STRUCTURAL_CHANGE",
-            "PERSISTENT_STRUCTURE"
-          ],
-          "state_confirmation": [
-            "PERSISTENT_TREND"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 13110980.0,
-              "baseline_20_avg": 14104865.0,
-              "recent_vs_20d_ratio": 0.929536,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 20394840.6,
-              "baseline_20_avg": 21967177.75,
-              "recent_vs_20d_ratio": 0.928423,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 1.571,
-          "change_pct": 0.06,
-          "amount": 12752314.0,
-          "amplitude_pct": 0.76,
-          "turnover_pct": 6.03,
-          "volume_ratio": 3.81,
-          "high": 1.574,
-          "low": 1.562,
-          "open": 1.562,
-          "prev_close": 1.57,
-          "return_60d_pct": 4.73,
-          "return_ytd_pct": 4.32,
-          "provider_timestamp": 1796695753
-        },
-        "historical_context": {
-          "status": "READY",
-          "as_of": "2026-12-07",
-          "sample_count": 90,
-          "avg_amount_20": 21967177.75,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 13110980.0,
-              "baseline_20_avg": 14104865.0,
-              "recent_vs_20d_ratio": 0.929536,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 20394840.6,
-              "baseline_20_avg": 21967177.75,
-              "recent_vs_20d_ratio": 0.928423,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          }
-        },
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "NEW_DISCOVERY",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "RETAIN_DISCOVERY",
-            "REJECT_NEW_DEPLOYMENT",
-            "TRIAL_ELIGIBILITY_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "588030",
-        "name": "科创100ETF博时",
-        "display_name": "科创100ETF博时（588030）",
+        "code": "561330",
+        "name": "矿业ETF国泰",
+        "display_name": "矿业ETF国泰（561330）",
         "category": "OBSERVATION_EVALUATION_INPUT",
         "eligibility": "OBSERVATION_FULL_EVALUATION",
         "management_identity": null,
@@ -998,15 +108,16 @@
             "state": "TREND_CHANGE",
             "evidence": {
               "direction": "STRENGTHENING",
-              "return_10": 0.061881,
-              "return_40": -0.162109,
-              "short_vs_long_normalized_gap": 0.102409
+              "return_10": 0.013333,
+              "return_40": -0.185714,
+              "short_vs_long_normalized_gap": 0.059762
             }
           }
         ],
         "information_classes": [
           "NEW_RELATIVE_DIVERGENCE",
-          "STRUCTURAL_CHANGE"
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
         ],
         "admission_basis": {
           "status": "ADMITTED",
@@ -1014,7 +125,8 @@
           "required_history": 65,
           "information_classes": [
             "NEW_RELATIVE_DIVERGENCE",
-            "STRUCTURAL_CHANGE"
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
           ],
           "state_confirmation": [
             "TREND_CHANGE"
@@ -1026,9 +138,9 @@
               "sample_count": 90,
               "valid_count": 90,
               "coverage": 1.0,
-              "recent_5_avg": 221580408.0,
-              "baseline_20_avg": 185253864.05,
-              "recent_vs_20d_ratio": 1.196091,
+              "recent_5_avg": 60080287.8,
+              "baseline_20_avg": 67423158.95,
+              "recent_vs_20d_ratio": 0.891093,
               "trend": "STABLE",
               "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
             },
@@ -1038,10 +150,10 @@
               "sample_count": 90,
               "valid_count": 90,
               "coverage": 1.0,
-              "recent_5_avg": 302748916.0,
-              "baseline_20_avg": 241538858.5,
-              "recent_vs_20d_ratio": 1.253417,
-              "trend": "EXPANDING",
+              "recent_5_avg": 42068509.2,
+              "baseline_20_avg": 46583723.6,
+              "recent_vs_20d_ratio": 0.903073,
+              "trend": "STABLE",
               "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
             },
             "combined_signal": "MIXED_OR_STABLE"
@@ -1050,25 +162,25 @@
         },
         "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 1.315,
-          "change_pct": 2.18,
-          "amount": 60697508.0,
-          "amplitude_pct": 3.73,
-          "turnover_pct": 1.96,
-          "volume_ratio": 1.28,
-          "high": 1.318,
-          "low": 1.27,
-          "open": 1.283,
-          "prev_close": 1.287,
-          "return_60d_pct": -24.9,
-          "return_ytd_pct": -5.33,
-          "provider_timestamp": 1796695752
+          "price": 0.703,
+          "change_pct": 2.777777777777768,
+          "amount": 29850000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.709,
+          "low": 0.681,
+          "open": 0.682,
+          "prev_close": 0.684,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696606000
         },
         "historical_context": {
           "status": "READY",
           "as_of": "2026-12-07",
           "sample_count": 90,
-          "avg_amount_20": 241538858.5,
+          "avg_amount_20": 46583723.6,
           "volume_amount_trend": {
             "volume": {
               "status": "CONFIRMED",
@@ -1076,9 +188,9 @@
               "sample_count": 90,
               "valid_count": 90,
               "coverage": 1.0,
-              "recent_5_avg": 221580408.0,
-              "baseline_20_avg": 185253864.05,
-              "recent_vs_20d_ratio": 1.196091,
+              "recent_5_avg": 60080287.8,
+              "baseline_20_avg": 67423158.95,
+              "recent_vs_20d_ratio": 0.891093,
               "trend": "STABLE",
               "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
             },
@@ -1088,13 +200,157 @@
               "sample_count": 90,
               "valid_count": 90,
               "coverage": 1.0,
-              "recent_5_avg": 302748916.0,
-              "baseline_20_avg": 241538858.5,
-              "recent_vs_20d_ratio": 1.253417,
-              "trend": "EXPANDING",
+              "recent_5_avg": 42068509.2,
+              "baseline_20_avg": 46583723.6,
+              "recent_vs_20d_ratio": 0.903073,
+              "trend": "STABLE",
               "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
             },
             "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "management_review": {
+          "object_role": "NEW_DISCOVERY",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "RETAIN_DISCOVERY",
+            "REJECT_NEW_DEPLOYMENT",
+            "TRIAL_ELIGIBILITY_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
+      },
+      {
+        "code": "588010",
+        "name": "科创新材料ETF博时",
+        "display_name": "科创新材料ETF博时（588010）",
+        "category": "OBSERVATION_EVALUATION_INPUT",
+        "eligibility": "OBSERVATION_FULL_EVALUATION",
+        "management_identity": null,
+        "auto_promote_to_observation": false,
+        "default_recommendation": "BUY",
+        "recommendation_status": "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "trial_confirm_permission": false,
+        "trade_signal": null,
+        "decision_output_generated": false,
+        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.059392,
+              "return_40": -0.14683,
+              "short_vs_long_normalized_gap": 0.0961
+            }
+          }
+        ],
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
+        "admission_basis": {
+          "status": "ADMITTED",
+          "route": "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE",
+          "required_history": 65,
+          "information_classes": [
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
+          ],
+          "state_confirmation": [
+            "TREND_CHANGE"
+          ],
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 132436521.2,
+              "baseline_20_avg": 109311404.95,
+              "recent_vs_20d_ratio": 1.211553,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 109921824.2,
+              "baseline_20_avg": 85558083.9,
+              "recent_vs_20d_ratio": 1.284763,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          },
+          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
+        },
+        "external_driver_evidence": [],
+        "discovery_spot": {
+          "price": 0.788,
+          "change_pct": 2.7379400260756137,
+          "amount": 50460000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.799,
+          "low": 0.763,
+          "open": 0.764,
+          "prev_close": 0.767,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696609000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-07",
+          "sample_count": 90,
+          "avg_amount_20": 85558083.9,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 132436521.2,
+              "baseline_20_avg": 109311404.95,
+              "recent_vs_20d_ratio": 1.211553,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 109921824.2,
+              "baseline_20_avg": 85558083.9,
+              "recent_vs_20d_ratio": 1.284763,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
           }
         },
         "comparison_basis": [
@@ -1148,7 +404,8 @@
         ],
         "information_classes": [
           "NEW_RELATIVE_DIVERGENCE",
-          "STRUCTURAL_CHANGE"
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
         ],
         "admission_basis": {
           "status": "ADMITTED",
@@ -1156,7 +413,8 @@
           "required_history": 65,
           "information_classes": [
             "NEW_RELATIVE_DIVERGENCE",
-            "STRUCTURAL_CHANGE"
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
           ],
           "state_confirmation": [
             "TREND_CHANGE"
@@ -1192,19 +450,19 @@
         },
         "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 1.357,
-          "change_pct": 3.04,
-          "amount": 72754744.0,
-          "amplitude_pct": 4.18,
-          "turnover_pct": 4.81,
-          "volume_ratio": 1.96,
-          "high": 1.359,
+          "price": 1.345,
+          "change_pct": 2.1260440394836877,
+          "amount": 101480000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.364,
           "low": 1.304,
           "open": 1.318,
           "prev_close": 1.317,
-          "return_60d_pct": -23.42,
-          "return_ytd_pct": -10.78,
-          "provider_timestamp": 1796695753
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696611000
         },
         "historical_context": {
           "status": "READY",
@@ -1277,19 +535,19 @@
         "entered_states": [],
         "surfaced_states": [],
         "discovery_spot": {
-          "price": 0.595,
-          "change_pct": 1.5358361774744145,
-          "amount": 28820000.0,
-          "amplitude_pct": 2.22,
-          "turnover_pct": 1.72,
-          "volume_ratio": 1.51,
-          "high": 0.595,
+          "price": 0.592,
+          "change_pct": 1.0238907849829282,
+          "amount": 43900000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.596,
           "low": 0.582,
           "open": 0.588,
           "prev_close": 0.586,
-          "return_60d_pct": -18.16,
-          "return_ytd_pct": -35.75,
-          "provider_timestamp": 1796695752
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696604000
         },
         "historical_context": {
           "status": "READY",
@@ -1379,17 +637,17 @@
         "discovery_spot": {
           "price": 0.608,
           "change_pct": -0.6535947712418277,
-          "amount": 3800000.0,
-          "amplitude_pct": 2.61,
-          "turnover_pct": 2.01,
-          "volume_ratio": 1.98,
-          "high": 0.608,
+          "amount": 4470000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.611,
           "low": 0.592,
           "open": 0.605,
           "prev_close": 0.612,
-          "return_60d_pct": -10.46,
-          "return_ytd_pct": -32.74,
-          "provider_timestamp": 1796695752
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696601000
         },
         "historical_context": {
           "status": "READY",
@@ -1477,19 +735,19 @@
           }
         ],
         "discovery_spot": {
-          "price": 1.078,
-          "change_pct": 2.8625954198473247,
-          "amount": 137670000.0,
-          "amplitude_pct": 4.29,
-          "turnover_pct": 1.48,
-          "volume_ratio": 1.76,
-          "high": 1.08,
+          "price": 1.072,
+          "change_pct": 2.2900763358778553,
+          "amount": 189510000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.085,
           "low": 1.035,
           "open": 1.044,
           "prev_close": 1.048,
-          "return_60d_pct": -20.38,
-          "return_ytd_pct": -36.25,
-          "provider_timestamp": 1796695752
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696604000
         },
         "historical_context": {
           "status": "READY",
@@ -1557,17 +815,13 @@
         "code": "159253",
         "name": "银行ETF博时",
         "display_name": "银行ETF博时（159253）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
         "entered_states": [],
         "surfaced_states": [
           {
@@ -1588,59 +842,20 @@
             }
           }
         ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "PERSISTENT_TREND"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 10829094.6,
-              "baseline_20_avg": 9378977.85,
-              "recent_vs_20d_ratio": 1.154614,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 11648726.8,
-              "baseline_20_avg": 10149776.605,
-              "recent_vs_20d_ratio": 1.147683,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 1.081,
-          "change_pct": -0.09242144177450395,
-          "amount": 2940000.0,
-          "amplitude_pct": 0.83,
-          "turnover_pct": 0.69,
-          "volume_ratio": 1.5,
+          "price": 1.079,
+          "change_pct": -0.27726432532348966,
+          "amount": 3220000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 1.089,
-          "low": 1.08,
+          "low": 1.079,
           "open": 1.081,
           "prev_close": 1.082,
-          "return_60d_pct": 8.0,
-          "return_ytd_pct": 10.09,
-          "provider_timestamp": 1796695749
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696601000
         },
         "historical_context": {
           "status": "READY",
@@ -1675,6 +890,10 @@
             "combined_signal": "MIXED_OR_STABLE"
           }
         },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
         "comparison_basis": [
           "历史趋势/状态变化",
           "当前相对结构",
@@ -1682,7 +901,6 @@
           "风险收益",
           "资本效率"
         ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
         "management_review": {
           "object_role": "HOLDING",
           "direct_conclusion_required": true,
@@ -1695,11 +913,11 @@
           "decision_owner": "MASTER_FORMAL_DECISION",
           "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
         },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
         "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
-        "object_role": "HOLDING",
-        "evaluation_status": "DISCOVERY_ADMITTED",
-        "sell_conclusion": "NO_SELL_CONCLUSION",
-        "holding_review_rule": "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
       },
       {
         "code": "159307",
@@ -1733,19 +951,19 @@
           }
         ],
         "discovery_spot": {
-          "price": 1.076,
-          "change_pct": 0.0930232558139732,
-          "amount": 62720000.0,
-          "amplitude_pct": 0.93,
-          "turnover_pct": 1.0,
-          "volume_ratio": 4.95,
+          "price": 1.077,
+          "change_pct": 0.18604651162790198,
+          "amount": 71220000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 1.085,
           "low": 1.075,
           "open": 1.075,
           "prev_close": 1.075,
-          "return_60d_pct": 5.49,
-          "return_ytd_pct": 5.08,
-          "provider_timestamp": 1796695752
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696604000
         },
         "historical_context": {
           "status": "READY",
@@ -1833,19 +1051,19 @@
           }
         ],
         "discovery_spot": {
-          "price": 0.916,
-          "change_pct": 1.8909899888765347,
-          "amount": 63010000.0,
-          "amplitude_pct": 4.67,
-          "turnover_pct": 3.43,
-          "volume_ratio": 1.96,
+          "price": 0.902,
+          "change_pct": 0.33370411568409697,
+          "amount": 76390000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 0.917,
           "low": 0.875,
           "open": 0.9,
           "prev_close": 0.899,
-          "return_60d_pct": -16.54,
-          "return_ytd_pct": 49.18,
-          "provider_timestamp": 1796695752
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696604000
         },
         "historical_context": {
           "status": "READY",
@@ -1913,17 +1131,13 @@
         "code": "159981",
         "name": "能源化工ETF建信",
         "display_name": "能源化工ETF建信（159981）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
         "entered_states": [],
         "surfaced_states": [
           {
@@ -1936,59 +1150,20 @@
             }
           }
         ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "TREND_CHANGE"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 370351136.0,
-              "baseline_20_avg": 362489136.0,
-              "recent_vs_20d_ratio": 1.021689,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 675096184.0,
-              "baseline_20_avg": 642225056.0,
-              "recent_vs_20d_ratio": 1.051183,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 1.798,
-          "change_pct": -0.9366391184572942,
-          "amount": 168830000.0,
-          "amplitude_pct": 0.72,
-          "turnover_pct": 6.44,
-          "volume_ratio": 1.52,
+          "price": 1.797,
+          "change_pct": -0.991735537190086,
+          "amount": 184930000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 1.801,
           "low": 1.788,
           "open": 1.8,
           "prev_close": 1.815,
-          "return_60d_pct": 7.09,
-          "return_ytd_pct": 41.57,
-          "provider_timestamp": 1796695752
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696607000
         },
         "historical_context": {
           "status": "READY",
@@ -2023,6 +1198,10 @@
             "combined_signal": "MIXED_OR_STABLE"
           }
         },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
         "comparison_basis": [
           "历史趋势/状态变化",
           "当前相对结构",
@@ -2030,7 +1209,6 @@
           "风险收益",
           "资本效率"
         ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
         "management_review": {
           "object_role": "HOLDING",
           "direct_conclusion_required": true,
@@ -2043,27 +1221,23 @@
           "decision_owner": "MASTER_FORMAL_DECISION",
           "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
         },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
         "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
-        "object_role": "HOLDING",
-        "evaluation_status": "DISCOVERY_ADMITTED",
-        "sell_conclusion": "NO_SELL_CONCLUSION",
-        "holding_review_rule": "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
       },
       {
         "code": "510230",
         "name": "金融ETF国泰",
         "display_name": "金融ETF国泰（510230）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
         "entered_states": [],
         "surfaced_states": [
           {
@@ -2084,59 +1258,20 @@
             }
           }
         ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "PERSISTENT_TREND"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 67358660.0,
-              "baseline_20_avg": 70027185.0,
-              "recent_vs_20d_ratio": 0.961893,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 93056054.0,
-              "baseline_20_avg": 96638237.95,
-              "recent_vs_20d_ratio": 0.962932,
-              "trend": "STABLE",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "MIXED_OR_STABLE"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
         "discovery_spot": {
           "price": 1.379,
           "change_pct": -0.07246376811593791,
-          "amount": 22340000.0,
-          "amplitude_pct": 0.87,
-          "turnover_pct": 2.8,
-          "volume_ratio": 1.44,
+          "amount": 31710000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 1.388,
           "low": 1.376,
           "open": 1.384,
           "prev_close": 1.38,
-          "return_60d_pct": 2.83,
-          "return_ytd_pct": -2.68,
-          "provider_timestamp": 1796695753
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696608000
         },
         "historical_context": {
           "status": "READY",
@@ -2171,6 +1306,10 @@
             "combined_signal": "MIXED_OR_STABLE"
           }
         },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
         "comparison_basis": [
           "历史趋势/状态变化",
           "当前相对结构",
@@ -2178,7 +1317,6 @@
           "风险收益",
           "资本效率"
         ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
         "management_review": {
           "object_role": "HOLDING",
           "direct_conclusion_required": true,
@@ -2191,11 +1329,11 @@
           "decision_owner": "MASTER_FORMAL_DECISION",
           "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
         },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
         "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
-        "object_role": "HOLDING",
-        "evaluation_status": "DISCOVERY_ADMITTED",
-        "sell_conclusion": "NO_SELL_CONCLUSION",
-        "holding_review_rule": "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
       },
       {
         "code": "510900",
@@ -2211,19 +1349,19 @@
         "entered_states": [],
         "surfaced_states": [],
         "discovery_spot": {
-          "price": 0.932,
-          "change_pct": 0.8658008658008587,
-          "amount": 29590000.0,
-          "amplitude_pct": 1.41,
-          "turnover_pct": 1.08,
-          "volume_ratio": 2.53,
+          "price": 0.928,
+          "change_pct": 0.43290043290042934,
+          "amount": 36900000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 0.932,
           "low": 0.919,
           "open": 0.924,
           "prev_close": 0.924,
-          "return_60d_pct": -10.3,
-          "return_ytd_pct": -18.17,
-          "provider_timestamp": 1796695753
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696605000
         },
         "historical_context": {
           "status": "READY",
@@ -2289,12 +1427,76 @@
       },
       {
         "code": "511380",
-        "name": "511380",
+        "name": "可转债ETF博时",
+        "display_name": "可转债ETF博时（511380）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
         "object_role": "HOLDING",
-        "evaluation_status": "NOT_ADMITTED_BY_DISCOVERY",
-        "data_availability": "NOT_CONFIRMED",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
         "sell_conclusion": "NO_SELL_CONCLUSION",
-        "reason": "当前持仓未进入本批次Discovery正式候选；这不等同于结构失效或卖出资格。",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [],
+        "discovery_spot": {
+          "price": 11.985,
+          "change_pct": 0.31807148238052196,
+          "amount": 1711950000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 12.035,
+          "low": 11.915,
+          "open": 11.965,
+          "prev_close": 11.947,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696605000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-07",
+          "sample_count": 90,
+          "avg_amount_20": 8897278065.0,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 576454978.0,
+              "baseline_20_avg": 734535351.0,
+              "recent_vs_20d_ratio": 0.784789,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 6996316440.0,
+              "baseline_20_avg": 8897278065.0,
+              "recent_vs_20d_ratio": 0.786343,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_CONTRACTING"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
         "management_review": {
           "object_role": "HOLDING",
           "direct_conclusion_required": true,
@@ -2307,27 +1509,24 @@
           "decision_owner": "MASTER_FORMAL_DECISION",
           "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
         },
-        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成最终继续持有、减仓或退出判断。"
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
       },
       {
         "code": "512690",
         "name": "酒ETF鹏华",
         "display_name": "酒ETF鹏华（512690）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": "MANAGED",
-        "auto_promote_to_observation": false,
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF",
-        "entered_states": [
-          "SHORT_TERM_CHANGE",
-          "TREND_CHANGE"
-        ],
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
         "surfaced_states": [
           {
             "state": "PERSISTENT_TREND",
@@ -2373,62 +1572,20 @@
             }
           }
         ],
-        "information_classes": [],
-        "admission_basis": {
-          "status": "ADMITTED",
-          "route": "TREND_CONTINUATION",
-          "required_history": 65,
-          "information_classes": [],
-          "state_confirmation": [
-            "PERSISTENT_TREND",
-            "RECOVERY_BREAKOUT",
-            "SHORT_TERM_CHANGE",
-            "TREND_CHANGE"
-          ],
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 1747402850.0,
-              "baseline_20_avg": 1211483703.5,
-              "recent_vs_20d_ratio": 1.442366,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 90,
-              "valid_count": 90,
-              "coverage": 1.0,
-              "recent_5_avg": 793900396.0,
-              "baseline_20_avg": 536419247.5,
-              "recent_vs_20d_ratio": 1.48,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
-          },
-          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
-        },
-        "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 0.47,
-          "change_pct": -1.673640167364021,
-          "amount": 415670000.0,
-          "amplitude_pct": 2.3,
-          "turnover_pct": 2.96,
-          "volume_ratio": 3.02,
+          "price": 0.474,
+          "change_pct": -0.8368200836820106,
+          "amount": 529280000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 0.48,
           "low": 0.469,
           "open": 0.478,
           "prev_close": 0.478,
-          "return_60d_pct": 8.31,
-          "return_ytd_pct": -12.5,
-          "provider_timestamp": 1796695753
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696605000
         },
         "historical_context": {
           "status": "READY",
@@ -2463,6 +1620,10 @@
             "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
           }
         },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
         "comparison_basis": [
           "历史趋势/状态变化",
           "当前相对结构",
@@ -2470,7 +1631,6 @@
           "风险收益",
           "资本效率"
         ],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
         "management_review": {
           "object_role": "HOLDING",
           "direct_conclusion_required": true,
@@ -2483,11 +1643,11 @@
           "decision_owner": "MASTER_FORMAL_DECISION",
           "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
         },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
         "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
-        "object_role": "HOLDING",
-        "evaluation_status": "DISCOVERY_ADMITTED",
-        "sell_conclusion": "NO_SELL_CONCLUSION",
-        "holding_review_rule": "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
       },
       {
         "code": "588790",
@@ -2513,19 +1673,19 @@
           }
         ],
         "discovery_spot": {
-          "price": 0.665,
-          "change_pct": 2.1505376344086002,
-          "amount": 75050000.0,
-          "amplitude_pct": 3.84,
-          "turnover_pct": 3.28,
-          "volume_ratio": 2.2,
-          "high": 0.667,
+          "price": 0.662,
+          "change_pct": 1.6897081413210557,
+          "amount": 90940000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.669,
           "low": 0.642,
           "open": 0.651,
           "prev_close": 0.651,
-          "return_60d_pct": -14.54,
-          "return_ytd_pct": -15.41,
-          "provider_timestamp": 1796695753
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796696608000
         },
         "historical_context": {
           "status": "READY",
@@ -2724,7 +1884,9 @@
             "515880",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -2913,7 +2075,9 @@
             "515880",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -3011,7 +2175,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -3765,7 +2931,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -4143,7 +3311,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -4241,7 +3411,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -4339,7 +3511,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -4437,7 +3611,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:51+08:00",
@@ -4720,7 +3896,9 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:53+08:00",
@@ -5004,7 +4182,9 @@
             "515880",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "588030",
+            "588230"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-08T10:02:53+08:00",
@@ -5090,7 +4270,7 @@
           "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
         }
       ],
-      "etf_contribution_count": 22,
+      "etf_contribution_count": 24,
       "etf_contributions": [
         {
           "ashare_code": "159941",
@@ -5220,6 +4400,34 @@
         },
         {
           "ashare_code": "159327",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-4af934d184f97a6d",
+          "source_observation_as_of": "2026-12-08T10:02:51+08:00"
+        },
+        {
+          "ashare_code": "588030",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-4af934d184f97a6d",
+          "source_observation_as_of": "2026-12-08T10:02:51+08:00"
+        },
+        {
+          "ashare_code": "588230",
           "hyperliquid_object_ids": [
             "xyz:NVDA"
           ],
@@ -5432,7 +4640,7 @@
       "validation": {
         "status": "PASS",
         "object_count": 26,
-        "etf_row_count": 22
+        "etf_row_count": 24
       }
     }
   },
