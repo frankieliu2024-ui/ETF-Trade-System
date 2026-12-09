@@ -33,7 +33,33 @@
   "idempotency_key": "system-review-20261209T083157|ETF_SYSTEM_REVIEW|requests/live_snapshot/system-review-20261209T083157__scheduled_review_completion.json",
   "audit_degradations": [
     "Missing platform task_run_id and occurrence_id; request/report/path fallback identity",
-    "Presentation binding and canonical event/report are independent audit projections"
+    "Presentation binding and canonical event/report are independent audit projections",
+    "Observed provider claim local_only; sender did not use requested request/report/path fallback key",
+    "Canonical event/REPORT projection rejected actual platform task_id; no identity substitution performed"
   ],
-  "no_trade_authority": true
+  "no_trade_authority": true,
+  "content_hash": "4e2c4cedd067264d573f23465f14c578a4d61cf9e953980cd1efa0e94c271299",
+  "handoff_audit": {
+    "completion_written": true,
+    "completion_readback_exact": true,
+    "notification_workflow_run_id": 48198718316,
+    "notification_job_id": 147946182553,
+    "notification_id": "notification_8214f9b5da0069600e73",
+    "provider_response": {
+      "http_status": 200,
+      "pushplus_code": 200,
+      "pushplus_message": "执行成功"
+    },
+    "provider_claim": {
+      "claim": "local_only"
+    },
+    "actual_sender_idempotency_key": "ETF_SYSTEM_REVIEW:system-review-20261209T083157",
+    "expected_fallback_idempotency_key": "system-review-20261209T083157|ETF_SYSTEM_REVIEW|requests/live_snapshot/system-review-20261209T083157__scheduled_review_completion.json",
+    "notification_content_exact": true,
+    "notification_attempts": 1,
+    "user_received_confirmed": false,
+    "canonical_event_status": "AUDIT_DEGRADED_TASK_ID_MISMATCH",
+    "report_projection_status": "AUDIT_DEGRADED_TASK_ID_MISMATCH",
+    "missing_identity_fields_preserved": true
+  }
 }
