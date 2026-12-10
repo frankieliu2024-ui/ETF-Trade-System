@@ -357,28 +357,13 @@ jobs:
               # the latest main version on rebase conflict; canonical account
               # facts and account-owned projections remain this run's.
               conflicted="$(git diff --name-only --diff-filter=U)"
-              unexpected_conflicts="$(printf '%s\n' "$conflicted" | grep -Ev '^(data/state/maintenance_health\.json|ETF当前状态_DASHBOARD\.md|data/state/CURRENT\.json|data/state/stock_context\.json|data/state/stock_market_context\.json)              if [ -z "$unexpected_conflicts" ] && [ -n "$conflicted" ]; then
-                git checkout --theirs -- $conflicted
-                git add $conflicted
-                GIT_EDITOR=true git -c core.editor=true rebase --continue
-                if git push origin HEAD:main; then
-                  exit 0
-                fi
-              fi
-            fi
-            git rebase --abort || true
-          done
-          exit 1
-
-      - name: Fail maintenance when account consistency guard failed
-        if: steps.fast_consistency.outcome != 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "account fact and account-derived projections were published, but fast account consistency acceptance failed; strategy risk reconstruction remains a non-blocking warning and is recorded in maintenance_health.json" >&2
-          exit 1
-
- || true)"
+              unexpected_conflicts=""
+              while IFS= read -r path; do
+                case "$path" in
+                  data/state/maintenance_health.json|ETF当前状态_DASHBOARD.md|data/state/CURRENT.json|data/state/stock_context.json|data/state/stock_market_context.json) ;;
+                  *) unexpected_conflicts="${unexpected_conflicts}${path}" ;;
+                esac
+              done <<< "$conflicted"
               if [ -z "$unexpected_conflicts" ] && [ -n "$conflicted" ]; then
                 git checkout --theirs -- $conflicted
                 git add $conflicted
