@@ -3408,8 +3408,16 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
             continue
         if str(completion.get("report_type") or "").upper() != "ETF_FORMAL_DECISION":
             continue
-        request_id = str(completion.get("request_id") or "").strip()
+        # Older valid completions may omit request_id/requested_at; the
+        # immutable completion filename still carries both identities.
+        request_id = str(completion.get("request_id") or path.name.removesuffix("__scheduled_review_completion.json")).strip()
         requested = str(completion.get("requested_at_beijing") or "")
+        if not requested:
+            stamp = re.search(r"(20\d{2}-?\d{2}-?\d{2})[-T](\d{6})", path.name)
+            if stamp:
+                raw = stamp.group(2)
+                day = stamp.group(1).replace("-", "")
+                requested = f"{day[:4]}-{day[4:6]}-{day[6:]}T{raw[:2]}:{raw[2:4]}:{raw[4:]}+08:00"
         content = str(completion.get("final_content") or (completion.get("presentation_binding") or {}).get("full_content") or "")
         if not request_id or code not in content:
             continue
