@@ -352,12 +352,12 @@ jobs:
                 exit 0
               fi
             else
-              # maintenance_health.json is a deterministic projection produced
-              # from this same account fact. If another maintenance lane updated
-              # only this derived file while we were running, keep this run's
-              # freshly rebuilt health projection and continue the publish.
+              # These files are deterministic derived projections and may be
+              # refreshed concurrently by market-maintenance lanes. Preserve
+              # the latest main version on rebase conflict; canonical account
+              # facts and account-owned projections remain this run's.
               conflicted="$(git diff --name-only --diff-filter=U)"
-              unexpected_conflicts="$(printf '%s\\n' "$conflicted" | grep -Ev '^(data/state/maintenance_health\\.json|ETF当前状态_DASHBOARD\\.md|data/state/CURRENT\\.json)$' || true)"
+              unexpected_conflicts="$(printf '%s\\n' "$conflicted" | grep -Ev '^(data/state/maintenance_health\\.json|ETF当前状态_DASHBOARD\\.md|data/state/CURRENT\\.json|data/state/stock_context\\.json|data/state/stock_market_context\\.json)$' || true)"
               if [ -z "$unexpected_conflicts" ] && [ -n "$conflicted" ]; then
                 git checkout --theirs -- $conflicted
                 git add $conflicted
