@@ -1,12 +1,12 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-10T16:35:28+08:00",
+  "generated_at": "2026-12-10T16:57:51+08:00",
   "projection_identity": {
     "account_updated_at": "2026-12-10T15:50:00+08:00",
     "risk_as_of_transaction_date": "2026-12-09",
     "market_snapshot": "data/market/snapshots/2026-12-10_150202.json"
   },
-  "status": "DEGRADED",
+  "status": "BLOCKED",
   "purpose": "TOP_LEVEL_SYSTEM_USABILITY_ONLY_NOT_A_TRADING_PERMISSION",
   "decision_rule": "READY=all critical components usable; DEGRADED=analysis possible with explicit caveat; BLOCKED=missing critical fact prevents formal amount/share decision",
   "components": {
@@ -57,8 +57,8 @@
         "query_context": {
           "status": "READ_OK",
           "path": "data/state/query_context.json",
-          "byte_count": 8342316,
-          "sha256": "89e94f428dbe2e59a5c0d982290de4248aa2f525d1ba7cb41f04c7f2b7390ec3",
+          "byte_count": 13722281,
+          "sha256": "891d6e3b980c2ef66c40602f2a51c4ef3eb3af2a6ebdfb6394c9361c339c32c5",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -66,8 +66,8 @@
         "decision_context": {
           "status": "READ_OK",
           "path": "data/state/decision_context.json",
-          "byte_count": 944387,
-          "sha256": "f4938d78b2acc6a7756b6e75e9b05e2e2af2d1f3a72418b358121e932ec3cfd8",
+          "byte_count": 944384,
+          "sha256": "38d634fa16bca504d5de82f54e89c1d33a3d3b20a5fa8ed3664f54de10dbc672",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -85,12 +85,14 @@
       "source": "formal decision + executed trade facts"
     },
     "maintenance": {
-      "status": "READY",
-      "reason": "maintenance guard passed",
-      "checked_at": "2026-12-10T14:38:18+08:00"
+      "status": "BLOCKED",
+      "reason": "maintenance blocker reflects a canonical consistency or reconciliation failure",
+      "checked_at": "2026-12-10T16:31:06+08:00"
     }
   },
-  "blockers": [],
+  "blockers": [
+    "maintenance"
+  ],
   "degradations": [
     "risk"
   ],
@@ -111,8 +113,8 @@
     "query_context": {
       "status": "READ_OK",
       "path": "data/state/query_context.json",
-      "byte_count": 8342316,
-      "sha256": "89e94f428dbe2e59a5c0d982290de4248aa2f525d1ba7cb41f04c7f2b7390ec3",
+      "byte_count": 13722281,
+      "sha256": "891d6e3b980c2ef66c40602f2a51c4ef3eb3af2a6ebdfb6394c9361c339c32c5",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
@@ -120,8 +122,8 @@
     "decision_context": {
       "status": "READ_OK",
       "path": "data/state/decision_context.json",
-      "byte_count": 944387,
-      "sha256": "f4938d78b2acc6a7756b6e75e9b05e2e2af2d1f3a72418b358121e932ec3cfd8",
+      "byte_count": 944384,
+      "sha256": "38d634fa16bca504d5de82f54e89c1d33a3d3b20a5fa8ed3664f54de10dbc672",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
