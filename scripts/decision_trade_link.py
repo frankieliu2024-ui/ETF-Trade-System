@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import re
 
 
 def _load(path: Path) -> dict:
@@ -25,6 +26,19 @@ def _time(value: object) -> datetime | None:
         return parsed
     except ValueError:
         return None
+
+
+def _completion_identity_and_time(path: Path, completion: dict) -> tuple[str, datetime | None]:
+    """Read identity/time from complete or legacy completion envelopes."""
+    identity = str(completion.get("request_id") or path.name.removesuffix("__scheduled_review_completion.json")).strip()
+    stamp = completion.get("requested_at_beijing")
+    if not stamp:
+        match = re.search(r"(20\d{2}-?\d{2}-?\d{2})[-T](\d{6})", path.name)
+        if match:
+            raw = match.group(2)
+            day = match.group(1).replace("-", "")
+            stamp = f"{day[:4]}-{day[4:6]}-{day[6:]}T{raw[:2]}:{raw[2:4]}:{raw[4:]}+08:00"
+    return identity, _time(stamp)
 
 
 def _decision_mentions_trade(event: dict, trade: dict) -> bool:
@@ -98,7 +112,7 @@ def _completion_candidates(root: Path, trade: dict, trade_time: datetime) -> lis
             or (completion.get("report_type") and str(completion.get("report_type") or "").upper() != "ETF_FORMAL_DECISION")
         ):
             continue
-        decision_time = _time(completion.get("requested_at_beijing"))
+        completion_id, decision_time = _completion_identity_and_time(path, completion)
         if decision_time is None or decision_time > trade_time:
             continue
         content = str(completion.get("final_content") or "")
@@ -110,17 +124,17 @@ def _completion_candidates(root: Path, trade: dict, trade_time: datetime) -> lis
         elif side in {"SELL", "S", "卖", "卖出"} or "卖" in side:
             if not any(token in content for token in ("减持", "退出", "释放", "卖出", "降低风险")):
                 continue
-        proxy_id = f"FORMAL_COMPLETION:{completion.get('request_id') or path.stem}"
+        proxy_id = f"FORMAL_COMPLETION:{completion_id}"
         proxy = {
             "event_type": "FORMAL_DECISION_COMPLETION_EVIDENCE",
             "decision_id": proxy_id,
-            "request_id": completion.get("request_id"),
+            "request_id": completion_id,
             "parent_request_id": completion.get("parent_request_id"),
             "task_id": completion.get("task_id"),
             "report_type": completion.get("report_type"),
-            "decision_effective_at_beijing": completion.get("requested_at_beijing"),
-            "issued_at_beijing": completion.get("requested_at_beijing"),
-            "recorded_at_beijing": completion.get("requested_at_beijing"),
+            "decision_effective_at_beijing": decision_time.isoformat(),
+            "issued_at_beijing": decision_time.isoformat(),
+            "recorded_at_beijing": decision_time.isoformat(),
             "decision_effective_ordering": "BEFORE_EXECUTION",
             "timing_quality": "USER_CONFIRMED_BOUNDED",
             "candidate_code": code,
@@ -174,7 +188,7 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
         completion_request_id = requested_id.split(":", 1)[1].strip()
         completion_path = root / "requests" / "live_snapshot" / f"{completion_request_id}__scheduled_review_completion.json"
         completion = _load(completion_path) if completion_request_id else {}
-        completion_time = _time(completion.get("requested_at_beijing"))
+        completion_id, completion_time = _completion_identity_and_time(completion_path, completion)
         execution_time = _time(trade.get("executed_at_beijing") or trade.get("confirmed_at_beijing"))
         content = str(completion.get("final_content") or "")
         is_formal = (
@@ -190,11 +204,11 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
             proxy = {
                 "event_type": "FORMAL_DECISION_COMPLETION_EVIDENCE",
                 "decision_id": requested_id,
-                "request_id": completion_request_id,
+                "request_id": completion_id,
                 "report_type": completion.get("report_type"),
-                "decision_effective_at_beijing": completion.get("requested_at_beijing"),
-                "issued_at_beijing": completion.get("requested_at_beijing"),
-                "recorded_at_beijing": completion.get("requested_at_beijing"),
+                "decision_effective_at_beijing": completion_time.isoformat(),
+                "issued_at_beijing": completion_time.isoformat(),
+                "recorded_at_beijing": completion_time.isoformat(),
                 "decision_effective_ordering": "BEFORE_EXECUTION",
                 "timing_quality": "USER_CONFIRMED_BOUNDED",
                 "candidate_code": code,
