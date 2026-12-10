@@ -7,12 +7,12 @@
     "snapshot_commit": "15f2fabb3cb99a3e9a639e883c029635b5312643",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-10T08:49:15Z",
+      "state_builder_started_at": "2026-12-10T09:22:01Z",
       "current_published_at": "2026-12-10T15:02:02+08:00",
-      "market_regime_ready_at": "2026-12-10T08:49:24Z",
-      "market_structure_ready_at": "2026-12-10T08:49:26Z",
-      "full_state_context_observation_at": "2026-12-10T08:49:27Z",
-      "decision_context_written_at": "2026-12-10T08:56:08Z"
+      "market_regime_ready_at": "2026-12-10T09:22:10Z",
+      "market_structure_ready_at": "2026-12-10T09:22:12Z",
+      "full_state_context_observation_at": "2026-12-10T09:22:12Z",
+      "decision_context_written_at": "2026-12-10T09:27:26Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-10"
     }
   },
-  "generated_at": "2026-12-10T08:49:27Z",
+  "generated_at": "2026-12-10T09:22:12Z",
   "rules_version": "V2.2.34",
   "market_date": "2026-12-10",
   "latest_node": "close",
@@ -2894,7 +2894,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 8.979,
-    "age_seconds": 6445
+    "age_seconds": 8410
   },
   "freshness_at_context_build": {
     "status": "STALE",
@@ -2911,7 +2911,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 8.979,
-    "age_seconds": 6445
+    "age_seconds": 8410
   },
   "data_quality_summary": {
     "pass_count": 28,
@@ -3016,7 +3016,7 @@
     "account_fact_time": "2026-12-10T15:50:00+08:00",
     "market_snapshot_time": "2026-12-10T15:02:02+08:00",
     "market_phase": "POST_CLOSE_GRACE",
-    "context_generated_time": "2026-12-10T08:49:27Z",
+    "context_generated_time": "2026-12-10T09:22:12Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -3059,7 +3059,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-10T16:49:27+08:00",
+    "generated_at_beijing": "2026-12-10T17:22:12+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -3068,8 +3068,8 @@
       "captured_at": "2026-12-10T07:02:02+00:00",
       "provider_as_of": "2026-12-10T07:02:00+00:00",
       "effective_as_of": "2026-12-10T07:02:00+00:00",
-      "request_time": "2026-12-10T08:49:27.454275+00:00",
-      "age_seconds": 6447,
+      "request_time": "2026-12-10T09:22:12.810972+00:00",
+      "age_seconds": 8412,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -3812,9 +3812,9 @@
       {
         "market": "US",
         "market_name": "美国",
-        "symbol": "^NDX",
+        "symbol": "NDX",
         "name": "纳斯达克100指数",
-        "latest_price": 26852.439453125,
+        "latest_price": 646.39,
         "open": null,
         "high": null,
         "low": null,
@@ -3822,25 +3822,25 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-10T05:00:00+08:00",
+        "data_time_beijing": "2026-12-10T17:06:20+08:00",
         "data_time_local": "",
-        "market_phase": "OFF_SESSION",
-        "market_status_cn": "美股休市中",
-        "data_nature_cn": "最近正式收盘行情",
+        "market_phase": "PRE_MARKET",
+        "market_status_cn": "美股盘前",
+        "data_nature_cn": "盘前行情（附最近正式收盘基准）",
         "source": "yahoo_chart_api",
-        "freshness": "STALE",
-        "freshness_cn": "时点过旧",
-        "quality_status": "PASS",
-        "quality_status_cn": "数据可用",
-        "direct_quote": true,
-        "route_rule": "返回最近正式收盘行情"
+        "freshness": "DEGRADED",
+        "freshness_cn": "存在延迟",
+        "quality_status": "FRESH",
+        "quality_status_cn": "状态待确认",
+        "direct_quote": false,
+        "route_rule": "返回扩展时段行情，并保留最近正式收盘作为基准"
       },
       {
         "market": "US",
         "market_name": "美国",
-        "symbol": "^SOX",
+        "symbol": "SOX",
         "name": "费城半导体指数",
-        "latest_price": 9228.14453125,
+        "latest_price": 132.7,
         "open": null,
         "high": null,
         "low": null,
@@ -3848,18 +3848,18 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-10T05:00:00+08:00",
+        "data_time_beijing": "2026-12-10T17:06:50+08:00",
         "data_time_local": "",
-        "market_phase": "OFF_SESSION",
-        "market_status_cn": "美股休市中",
-        "data_nature_cn": "最近正式收盘行情",
+        "market_phase": "PRE_MARKET",
+        "market_status_cn": "美股盘前",
+        "data_nature_cn": "盘前行情（附最近正式收盘基准）",
         "source": "yahoo_chart_api",
-        "freshness": "STALE",
-        "freshness_cn": "时点过旧",
-        "quality_status": "PASS",
-        "quality_status_cn": "数据可用",
-        "direct_quote": true,
-        "route_rule": "返回最近正式收盘行情"
+        "freshness": "DEGRADED",
+        "freshness_cn": "存在延迟",
+        "quality_status": "FRESH",
+        "quality_status_cn": "状态待确认",
+        "direct_quote": false,
+        "route_rule": "返回扩展时段行情，并保留最近正式收盘作为基准"
       },
       {
         "market": "JP",
@@ -3980,8 +3980,8 @@
         "market_status_cn": "台股收盘"
       },
       "US": {
-        "phase": "OFF_SESSION",
-        "market_status_cn": "美股休市中"
+        "phase": "PRE_MARKET",
+        "market_status_cn": "美股盘前"
       },
       "JP": {
         "phase": "OFF_SESSION",
@@ -4060,82 +4060,12 @@
         "execution_status": "EXECUTED"
       },
       {
-        "source_decision_id": "fd-20261109-212423",
-        "source_trade_event_id": "broker-trade-20261118-144003-159307-chatgpt",
-        "hypothesis_id": null,
-        "hypothesis_link_status": "UNRESOLVED",
-        "security_code": "159307",
-        "security_name": "红利低波100ETF博时",
-        "lifecycle": "Trial",
-        "lifecycle_status": "ACTIVE_TRIAL",
-        "hypothesis_status": "OPEN",
-        "start_market_date": "2026-11-18",
-        "current_market_date": "2026-12-10",
-        "current_t_plus": 16,
-        "mandatory_decision_market_date": "2026-11-23",
-        "decision_due": true,
-        "overdue": true,
-        "next_lifecycle_node": "TRADE_MANDATORY_LIFECYCLE_NODE:T+3",
-        "resolution": null,
-        "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
-        "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
-        "execution_status": "EXECUTED"
-      },
-      {
-        "source_decision_id": "ETF_FORMAL_DECISION:manual-formal:scheduled-formal-decision-20261111T142806+0800-r8p3v6",
-        "source_trade_event_id": "broker-buy-20261201-159327-5400-0.923",
-        "hypothesis_id": null,
-        "hypothesis_link_status": "UNRESOLVED",
-        "security_code": "159327",
-        "security_name": "半导体设备ETF万家",
-        "lifecycle": "Trial",
-        "lifecycle_status": "ACTIVE_TRIAL",
-        "hypothesis_status": "OPEN",
-        "start_market_date": "2026-12-01",
-        "current_market_date": "2026-12-10",
-        "current_t_plus": 7,
-        "mandatory_decision_market_date": "2026-12-04",
-        "decision_due": true,
-        "overdue": true,
-        "next_lifecycle_node": "TRADE_MANDATORY_LIFECYCLE_NODE:T+3",
-        "resolution": null,
-        "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
-        "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
-        "execution_status": "EXECUTED"
-      },
-      {
-        "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261126T100149+0800__scheduled_review_completion",
+        "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261126T100149+0800",
         "source_trade_event_id": "broker-buy-20261126-159101-8700-0.573",
         "hypothesis_id": null,
         "hypothesis_link_status": "UNRESOLVED",
         "security_code": "159101",
         "security_name": "港股通科技ETF华夏",
-        "lifecycle": "Trial",
-        "lifecycle_status": "RESOLVED",
-        "hypothesis_status": "RESOLVED",
-        "start_market_date": "2026-11-26",
-        "current_market_date": "2026-12-10",
-        "current_t_plus": 10,
-        "mandatory_decision_market_date": "2026-12-01",
-        "decision_due": false,
-        "overdue": false,
-        "next_lifecycle_node": "RESOLVED",
-        "resolution": {
-          "status": "RESOLVED",
-          "resolution_reason": "CURRENT_POSITION_ZERO",
-          "resolution_event_ids": []
-        },
-        "decision_coverage_status": "RESOLVED_BY_EXECUTION",
-        "lifecycle_status_explanation": "已由可归属的完整卖出事实结案；不自动生成交易动作。",
-        "execution_status": "EXECUTED"
-      },
-      {
-        "source_decision_id": "FORMAL-20260929-090323__decision_090727",
-        "source_trade_event_id": "broker-buy-20261126-510900-5400-0.924",
-        "hypothesis_id": null,
-        "hypothesis_link_status": "UNRESOLVED",
-        "security_code": "510900",
-        "security_name": "恒生中国企业ETF易方达",
         "lifecycle": "Trial",
         "lifecycle_status": "RESOLVED",
         "hypothesis_status": "RESOLVED",
@@ -4182,7 +4112,29 @@
         "execution_status": "EXECUTED"
       },
       {
-        "source_decision_id": "FORMAL_COMPLETION:formal-20261203-142909__scheduled_review_completion",
+        "source_decision_id": "FORMAL_COMPLETION:formal-20261201-142542",
+        "source_trade_event_id": "broker-buy-20261201-159327-5400-0.923",
+        "hypothesis_id": null,
+        "hypothesis_link_status": "UNRESOLVED",
+        "security_code": "159327",
+        "security_name": "半导体设备ETF万家",
+        "lifecycle": "Trial",
+        "lifecycle_status": "ACTIVE_TRIAL",
+        "hypothesis_status": "OPEN",
+        "start_market_date": "2026-12-01",
+        "current_market_date": "2026-12-10",
+        "current_t_plus": 7,
+        "mandatory_decision_market_date": "2026-12-04",
+        "decision_due": true,
+        "overdue": true,
+        "next_lifecycle_node": "TRADE_MANDATORY_LIFECYCLE_NODE:T+3",
+        "resolution": null,
+        "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
+        "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
+        "execution_status": "EXECUTED"
+      },
+      {
+        "source_decision_id": "FORMAL_COMPLETION:formal-20261203-142909",
         "source_trade_event_id": "broker-buy-20261203-159103-8000-0.624",
         "hypothesis_id": null,
         "hypothesis_link_status": "UNRESOLVED",
@@ -4226,28 +4178,6 @@
         "execution_status": "EXECUTED"
       },
       {
-        "source_decision_id": "20260928_104100_chatgpt_formal_decision_decision",
-        "source_trade_event_id": "broker-trade-20261113-111948-512690-chatgpt",
-        "hypothesis_id": null,
-        "hypothesis_link_status": "UNRESOLVED",
-        "security_code": "512690",
-        "security_name": "酒ETF鹏华",
-        "lifecycle": "Trial",
-        "lifecycle_status": "ACTIVE_TRIAL",
-        "hypothesis_status": "OPEN",
-        "start_market_date": "2026-11-13",
-        "current_market_date": "2026-12-10",
-        "current_t_plus": 19,
-        "mandatory_decision_market_date": "2026-11-18",
-        "decision_due": true,
-        "overdue": true,
-        "next_lifecycle_node": "TRADE_MANDATORY_LIFECYCLE_NODE:T+3",
-        "resolution": null,
-        "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
-        "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
-        "execution_status": "EXECUTED"
-      },
-      {
         "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261113T143322+0800-r4n8s6",
         "source_trade_event_id": "broker-trade-20261113-144506-159253-chatgpt",
         "hypothesis_id": null,
@@ -4270,7 +4200,51 @@
         "execution_status": "EXECUTED"
       },
       {
-        "source_decision_id": "20260928_120100_chatgpt_formal_decision_decision",
+        "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261118T143239+0800",
+        "source_trade_event_id": "broker-trade-20261118-144003-159307-chatgpt",
+        "hypothesis_id": null,
+        "hypothesis_link_status": "UNRESOLVED",
+        "security_code": "159307",
+        "security_name": "红利低波100ETF博时",
+        "lifecycle": "Trial",
+        "lifecycle_status": "ACTIVE_TRIAL",
+        "hypothesis_status": "OPEN",
+        "start_market_date": "2026-11-18",
+        "current_market_date": "2026-12-10",
+        "current_t_plus": 16,
+        "mandatory_decision_market_date": "2026-11-23",
+        "decision_due": true,
+        "overdue": true,
+        "next_lifecycle_node": "TRADE_MANDATORY_LIFECYCLE_NODE:T+3",
+        "resolution": null,
+        "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
+        "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
+        "execution_status": "EXECUTED"
+      },
+      {
+        "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261113T105738+0800-c91d42",
+        "source_trade_event_id": "broker-trade-20261113-111948-512690-chatgpt",
+        "hypothesis_id": null,
+        "hypothesis_link_status": "UNRESOLVED",
+        "security_code": "512690",
+        "security_name": "酒ETF鹏华",
+        "lifecycle": "Trial",
+        "lifecycle_status": "ACTIVE_TRIAL",
+        "hypothesis_status": "OPEN",
+        "start_market_date": "2026-11-13",
+        "current_market_date": "2026-12-10",
+        "current_t_plus": 19,
+        "mandatory_decision_market_date": "2026-11-18",
+        "decision_due": true,
+        "overdue": true,
+        "next_lifecycle_node": "TRADE_MANDATORY_LIFECYCLE_NODE:T+3",
+        "resolution": null,
+        "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
+        "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
+        "execution_status": "EXECUTED"
+      },
+      {
+        "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261123T132738+0800",
         "source_trade_event_id": "broker-trade-20261123-511380-BUY-400-11.919",
         "hypothesis_id": null,
         "hypothesis_link_status": "UNRESOLVED",
@@ -4290,6 +4264,32 @@
         "decision_coverage_status": "NO_LATER_FORMAL_COVERAGE",
         "lifecycle_status_explanation": "尚未找到该Trial在强制节点后的可归属正式决议或完整卖出事实；状态保持开放，逾期只表示应补做正式决议。",
         "execution_status": "EXECUTED"
+      },
+      {
+        "source_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261126T100149+0800",
+        "source_trade_event_id": "broker-buy-20261126-510900-5400-0.924",
+        "hypothesis_id": null,
+        "hypothesis_link_status": "UNRESOLVED",
+        "security_code": "510900",
+        "security_name": "恒生中国企业ETF易方达",
+        "lifecycle": "Trial",
+        "lifecycle_status": "RESOLVED",
+        "hypothesis_status": "RESOLVED",
+        "start_market_date": "2026-11-26",
+        "current_market_date": "2026-12-10",
+        "current_t_plus": 10,
+        "mandatory_decision_market_date": "2026-12-01",
+        "decision_due": false,
+        "overdue": false,
+        "next_lifecycle_node": "RESOLVED",
+        "resolution": {
+          "status": "RESOLVED",
+          "resolution_reason": "CURRENT_POSITION_ZERO",
+          "resolution_event_ids": []
+        },
+        "decision_coverage_status": "RESOLVED_BY_EXECUTION",
+        "lifecycle_status_explanation": "已由可归属的完整卖出事实结案；不自动生成交易动作。",
+        "execution_status": "EXECUTED"
       }
     ],
     "active_trial_count": 7,
@@ -4303,15 +4303,15 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-10T16:49:26+08:00",
-    "status": "TRIGGERED",
+    "generated_at": "2026-12-10T17:22:12+08:00",
+    "status": "PENDING",
     "trigger_type": "RISK_BOUNDARY_CROSSED",
-    "triggered_at": "2026-12-10T16:49:26+08:00",
+    "triggered_at": "2026-12-10T17:22:12+08:00",
     "applicable_object": "",
     "previous_decision_id": "FORMAL_COMPLETION:formal-20261210-143004",
     "evidence_change": "RISK_CONTROL→UNKNOWN; review intensity changed only, formal permission must be re-decided by MASTER",
     "evidence_time": "2026-12-10T15:02:02+08:00",
-    "e2e_status": "DEGRADED",
+    "e2e_status": "BLOCKED",
     "requires_formal_reassessment": true,
     "pending_trigger": true,
     "idempotency_key": "RISK_BOUNDARY_CROSSED||2026-12-10T15:02|FORMAL_COMPLETION:formal-20261210-143004|broker-buy-20261209-002255-1500-6.400",
@@ -4334,9 +4334,9 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-10T16:49:26+08:00",
+    "generated_at": "2026-12-10T17:22:12+08:00",
     "as_of": "2026-12-10T15:02:02+08:00",
-    "e2e_status": "DEGRADED",
+    "e2e_status": "BLOCKED",
     "risk_zone": "UNKNOWN",
     "risk_zone_semantics": "REVIEW_CONTEXT_ONLY_NOT_TRADING_PERMISSION",
     "enhanced_risk_review_required": false,
@@ -4353,7 +4353,9 @@
         "eligibility": "COMPARISON_AVAILABLE",
         "data_availability": "READY",
         "reason": "等待价值与风险缓冲属于合法资本用途；是否优于其他用途由MASTER完整判断决定。",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "不自动成为唯一主候选或0元结论"
       },
@@ -4375,7 +4377,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4397,7 +4401,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4419,7 +4425,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4441,7 +4449,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4463,7 +4473,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4485,7 +4497,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4507,7 +4521,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4529,7 +4545,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4551,7 +4569,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4573,7 +4593,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4595,7 +4617,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4617,7 +4641,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4639,7 +4665,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4661,7 +4689,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4683,7 +4713,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4705,7 +4737,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4727,7 +4761,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4749,7 +4785,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4771,7 +4809,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4793,7 +4833,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4815,7 +4857,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4837,7 +4881,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4859,7 +4905,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4881,7 +4929,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4903,7 +4953,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -4919,6 +4971,7 @@
         "market_value": 4997.3,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT",
           "CURRENT_MARKET_EVIDENCE_UNAVAILABLE"
         ],
         "risk_review_context": [],
@@ -4934,7 +4987,9 @@
         "quantity": 900,
         "market_value": 19638,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
@@ -4948,7 +5003,9 @@
         "quantity": 1900,
         "market_value": 19608,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
@@ -4962,7 +5019,9 @@
         "quantity": 2200,
         "market_value": 17380,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
@@ -4976,7 +5035,9 @@
         "quantity": 1500,
         "market_value": 9675,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       }
@@ -4989,7 +5050,9 @@
         "eligibility": "COMPARISON_AVAILABLE",
         "data_availability": "READY",
         "reason": "等待价值与风险缓冲属于合法资本用途；是否优于其他用途由MASTER完整判断决定。",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "不自动成为唯一主候选或0元结论"
       },
@@ -5011,7 +5074,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5033,7 +5098,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5055,7 +5122,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5077,7 +5146,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5099,7 +5170,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5121,7 +5194,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5143,7 +5218,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5165,7 +5242,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5187,7 +5266,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5209,7 +5290,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5231,7 +5314,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5253,7 +5338,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5275,7 +5362,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5297,7 +5386,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5319,7 +5410,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5341,7 +5434,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5363,7 +5458,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5385,7 +5482,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5407,7 +5506,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5429,7 +5530,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5451,7 +5554,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5473,7 +5578,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5495,7 +5602,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5517,7 +5626,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5539,7 +5650,9 @@
           "风险收益",
           "资本占用效率"
         ],
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "数据不可用只限制基于该证据形成动作，不允许对象从正式扫描框架静默消失。"
       },
@@ -5555,6 +5668,7 @@
         "market_value": 4997.3,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
         "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT",
           "CURRENT_MARKET_EVIDENCE_UNAVAILABLE"
         ],
         "risk_review_context": [],
@@ -5570,7 +5684,9 @@
         "quantity": 900,
         "market_value": 19638,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
@@ -5584,7 +5700,9 @@
         "quantity": 1900,
         "market_value": 19608,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
@@ -5598,7 +5716,9 @@
         "quantity": 2200,
         "market_value": 17380,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       },
@@ -5612,13 +5732,17 @@
         "quantity": 1500,
         "market_value": 9675,
         "releasable_capital_role": "CURRENT_CAPITAL_CAN_BE_EVALUATED_FOR_RELEASE",
-        "execution_constraints": [],
+        "execution_constraints": [
+          "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+        ],
         "risk_review_context": [],
         "action_boundary": "旧仓卖出与新机会买入必须分别通过各自MASTER完整决策链。"
       }
     ],
     "excluded_candidates": [],
-    "execution_constraints": [],
+    "execution_constraints": [
+      "E2E_BLOCKED_FORMAL_AMOUNT_OR_SHARE_DECISION_REQUIRES_MISSING_CRITICAL_FACT"
+    ],
     "key_reason": "机器层已枚举完整资本比较全集；候选选择、风险许可、金额和份额仍由MASTER正式判断。数据或执行限制只标记可用范围，不把分析状态改写为未准备好。",
     "previous_top_candidate": null,
     "order_semantics": "LEGAL_CAPITAL_UNIVERSE_ONLY_NOT_RANKING",
@@ -6122,7 +6246,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-10T08:49:15Z",
+    "generated_at": "2026-12-10T09:22:01Z",
     "market_date": "2026-12-10",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -8718,7 +8842,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-10T08:49:25Z",
+      "generated_at": "2026-12-10T09:22:11Z",
       "market_date": "2026-12-10",
       "as_of_beijing": "2026-12-10T15:02:02+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-10_150202.json",
