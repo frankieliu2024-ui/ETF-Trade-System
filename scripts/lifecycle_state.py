@@ -14,6 +14,19 @@ from typing import Any
 SHANGHAI = timezone(timedelta(hours=8), name="Asia/Shanghai")
 
 
+def _completion_identity_and_time(path: Path, completion: dict[str, Any]) -> tuple[str, datetime | None]:
+    """Support complete and legacy completion envelopes uniformly."""
+    identity = str(completion.get("request_id") or path.name.removesuffix("__scheduled_review_completion.json")).strip()
+    stamp = completion.get("requested_at_beijing")
+    if not stamp:
+        match = re.search(r"(20\d{2}-?\d{2}-?\d{2})[-T](\d{6})", path.name)
+        if match:
+            raw = match.group(2)
+            day = match.group(1).replace("-", "")
+            stamp = f"{day[:4]}-{day[4:6]}-{day[6:]}T{raw[:2]}:{raw[2:4]}:{raw[4:]}+08:00"
+    return identity, parse_time(stamp)
+
+
 def _load(path: Path, fallback: Any) -> Any:
     if not path.exists():
         return fallback
@@ -167,19 +180,19 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
         request_id = linked[len(prefix):]
         if not request_id or "/" in request_id or "\\\\" in request_id:
             continue
-        completion = _load(
-            root / "requests" / "live_snapshot" / (request_id + "__scheduled_review_completion.json"), {}
-        )
-        if completion.get("request_id") != request_id or completion.get("report_type") != "ETF_FORMAL_DECISION":
+        completion_path = root / "requests" / "live_snapshot" / (request_id + "__scheduled_review_completion.json")
+        completion = _load(completion_path, {})
+        completion_identity, decision_time = _completion_identity_and_time(completion_path, completion)
+        if completion_identity != request_id or completion.get("report_type") != "ETF_FORMAL_DECISION":
             continue
         binding = completion.get("presentation_binding") or {}
         content = str(completion.get("final_content") or binding.get("full_content") or "")
         code = str(execution.get("code") or "")
-        if "【机会ETF逐只评估】" not in content:
-            continue
-        opportunity_section = content.split("【机会ETF逐只评估】", 1)[1].split("【", 1)[0]
+        opportunity_section = content
+        if "【机会ETF逐只评估】" in content:
+            opportunity_section = content.split("【机会ETF逐只评估】", 1)[1].split("【", 1)[0]
         if code not in opportunity_section or not any(
-            phrase in opportunity_section for phrase in ("Trial评估成立", "达到Trial评估标准")
+            phrase in opportunity_section for phrase in ("Trial评估成立", "达到Trial评估标准", "建议Trial", "Trial金额")
         ):
             continue
         result.append({
@@ -187,7 +200,7 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
             "candidate_code": code,
             "candidate_name": execution.get("name"),
             "hypothesis_id": None,
-            "decision_time_beijing": completion.get("requested_at_beijing"),
+            "decision_time_beijing": decision_time.isoformat() if decision_time else completion.get("requested_at_beijing"),
             "_linked_execution_id": execution.get("event_id"),
             "_completion_trial": True,
         })
@@ -203,8 +216,7 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
         completion = _load(path, {})
         if str(completion.get("task_name") or completion.get("task_id") or "").strip() != "ETF正式决策" or (completion.get("report_type") and completion.get("report_type") != "ETF_FORMAL_DECISION"):
             continue
-        decision_id = str(completion.get("decision_id") or "").strip()
-        decision_time = parse_time(completion.get("requested_at_beijing"))
+        decision_id, decision_time = _completion_identity_and_time(path, completion)
         binding = completion.get("presentation_binding") or {}
         content = str(completion.get("final_content") or binding.get("full_content") or "")
         if not decision_id or not decision_time or not content:
@@ -233,18 +245,24 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
                     "达到Trial评估标准",
                     "建议人工确认",
                     "优先Trial",
+                    "建议Trial",
+                    "Trial金额",
                 )
             ):
                 continue
-            existing = [x for x in completions if x["decision_id"] == decision_id and x["candidate_code"] == code]
+            canonical_decision_id = f"FORMAL_COMPLETION:{decision_id}"
+            existing = [
+                x for x in result + completions
+                if x["decision_id"] == canonical_decision_id and x["candidate_code"] == code
+            ]
             if existing:
                 continue
             completions.append({
-                "decision_id": decision_id,
+                "decision_id": canonical_decision_id,
                 "candidate_code": code,
                 "candidate_name": execution.get("name"),
                 "hypothesis_id": None,
-                "decision_time_beijing": completion.get("requested_at_beijing"),
+                "decision_time_beijing": decision_time.isoformat(),
                 "_linked_execution_id": execution.get("event_id"),
                 "_completion_trial": True,
                 "_attribution_recovery": "FROZEN_FORMAL_COMPLETION_SECURITY_MATCH",
