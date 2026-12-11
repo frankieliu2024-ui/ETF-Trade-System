@@ -26,6 +26,12 @@ class AccountFastGuardContractTests(unittest.TestCase):
         self.assertIn("chore: publish canonical account fact immediately", workflow)
         self.assertIn("Skipping global acceptance for canonical account intermediate publish", workflow)
 
+    def test_lifecycle_resolution_reuses_single_execution_projection(self):
+        source = Path("scripts/lifecycle_state.py").read_text(encoding="utf-8")
+        self.assertIn("executions: list[dict[str, Any]] | None = None", source)
+        self.assertIn("executions = executions if executions is not None else _executions(root)", source)
+        self.assertIn("_resolution(root, decision_with_due, as_of, executions)", source)
+
 
 if __name__ == "__main__":
     unittest.main()
