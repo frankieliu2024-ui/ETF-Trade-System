@@ -3,7 +3,7 @@
   "read_only_research": true,
   "trade_accounting": "FIFO",
   "replay_start": "2026-07-13",
-  "replay_cutoff": "2026-12-10",
+  "replay_cutoff": "2026-12-11",
   "input_source_identity": {
     "trade_owner": "confirmed_trade_facts.canonical_etf_trade_facts",
     "price_owner": "events/research/daily_features",
@@ -1791,26 +1791,53 @@
         "decision_id": "FORMAL_COMPLETION:formal-20261210-143004",
         "resolution": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID"
       }
+    },
+    {
+      "event_id": "broker-sell-20261211-510230-3600-1.373",
+      "idempotency_key": "510230|SELL|3600|1.373|2026-12-11T11:11:24+08:00",
+      "confirmed_at_beijing": "2026-12-11T15:00:00+08:00",
+      "executed_at_beijing": "2026-12-11T11:11:24+08:00",
+      "account_confirmed_at_beijing": "2026-12-11T15:00:00+08:00",
+      "execution_date": "2026-12-11",
+      "confirmation_date": "2026-12-11",
+      "notification_id": null,
+      "name": "金融ETF国泰",
+      "code": "510230",
+      "side": "SELL",
+      "quantity": 3600,
+      "price": 1.373,
+      "amount": 4942.8,
+      "lifecycle": null,
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "source_confidence": null,
+      "linked_decision_id": "FORMAL_COMPLETION:formal-20261211-105856",
+      "hypothesis_id": null,
+      "execution_status": "EXECUTED",
+      "execution_attribution": {
+        "status": "READY",
+        "decision_id": "FORMAL_COMPLETION:formal-20261211-105856",
+        "resolution": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID"
+      }
     }
   ],
   "summary": {
     "starting_etf_strategy_capital": 200000.0,
-    "current_gross_strategy_equity": 137017.4,
-    "current_strategy_return_pct_gross": -31.4913,
-    "current_cumulative_pnl_gross": -62982.6,
-    "max_drawdown_amount": -62982.6,
-    "max_drawdown_pct": -31.4913,
+    "current_gross_strategy_equity": 136540.2,
+    "current_strategy_return_pct_gross": -31.7299,
+    "current_cumulative_pnl_gross": -63459.8,
+    "max_drawdown_amount": -63459.8,
+    "max_drawdown_pct": -31.7299,
     "gross_realized_pnl": -26458.5,
     "confirmed_fees_separate": 237.23,
     "known_fees": 237.23,
-    "pending_fee_count": 31,
-    "fee_status": "31 RECORDED TRADE FEE(S) PENDING_OR_NOT_YET_DISPLAYED",
+    "pending_fee_count": 32,
+    "fee_status": "32 RECORDED TRADE FEE(S) PENDING_OR_NOT_YET_DISPLAYED",
     "pending_fees_do_not_block_gross": true,
-    "trade_fact_count": 76,
+    "trade_fact_count": 77,
     "price_date_count": 692,
     "coverage_status": "CURRENT_ACCOUNT_SNAPSHOT_WITH_HISTORICAL_REPLAY_WARNING",
     "pending_latest_valuation": false,
-    "current_valuation_market_date": "2026-12-10",
+    "current_valuation_market_date": "2026-12-11",
     "current_valuation_source": "account_fact + current_valid_market_snapshot",
     "historical_replay_status": "WARNING_HISTORICAL_DATE_ALIGNED_GAP",
     "historical_replay_cutoff": "2026-11-12",
@@ -11764,60 +11791,53 @@
       "quality_status": "COMPLETE"
     },
     {
-      "date": "2026-12-10",
-      "cash": 90889.8,
-      "market_value": 46127.6,
-      "strategy_equity_gross": 137017.4,
+      "date": "2026-12-11",
+      "cash": 95832.6,
+      "market_value": 40707.6,
+      "strategy_equity_gross": 136540.2,
       "realized_pnl_gross": -26458.5,
-      "drawdown_amount": -62982.6,
-      "drawdown_pct": -31.4913,
+      "drawdown_amount": -63459.8,
+      "drawdown_pct": -31.7299,
       "positions": {
         "159981": {
           "quantity": 8500.0,
-          "close": 1.857,
-          "market_value": 15784.5,
+          "close": 1.828,
+          "market_value": 15538.0,
           "cost_basis": 14824.0,
           "quote_source": "current_valid_market_snapshot"
         },
         "512690": {
           "quantity": 11300.0,
-          "close": 0.485,
-          "market_value": 5480.5,
+          "close": 0.482,
+          "market_value": 5446.6,
           "cost_basis": 4972.0,
           "quote_source": "current_valid_market_snapshot"
         },
         "159327": {
           "quantity": 5400.0,
-          "close": 0.958,
-          "market_value": 5173.2,
+          "close": 0.924,
+          "market_value": 4989.6,
           "cost_basis": 4989.6,
-          "quote_source": "current_valid_market_snapshot"
-        },
-        "159253": {
-          "quantity": 4600.0,
-          "close": 1.077,
-          "market_value": 4954.2,
-          "cost_basis": 4931.2,
-          "quote_source": "current_valid_market_snapshot"
-        },
-        "510230": {
-          "quantity": 3600.0,
-          "close": 1.376,
-          "market_value": 4953.6,
-          "cost_basis": 4874.4,
           "quote_source": "current_valid_market_snapshot"
         },
         "159307": {
           "quantity": 4600.0,
-          "close": 1.076,
-          "market_value": 4949.6,
+          "close": 1.082,
+          "market_value": 4977.2,
           "cost_basis": 4954.2,
+          "quote_source": "current_valid_market_snapshot"
+        },
+        "159253": {
+          "quantity": 4600.0,
+          "close": 1.075,
+          "market_value": 4945.0,
+          "cost_basis": 4931.2,
           "quote_source": "current_valid_market_snapshot"
         },
         "511380": {
           "quantity": 400.0,
-          "close": 12.08,
-          "market_value": 4832.0,
+          "close": 12.028,
+          "market_value": 4811.2,
           "cost_basis": 4768.0,
           "quote_source": "current_valid_market_snapshot"
         }
@@ -11826,8 +11846,8 @@
       "valuation_source": "account_fact + current_valid_market_snapshot"
     }
   ],
-  "as_of_transaction_date": "2026-12-10",
+  "as_of_transaction_date": "2026-12-11",
   "current_valuation_status": "PASS",
-  "current_valuation_market_date": "2026-12-10",
-  "current_valuation_snapshot": "data/market/snapshots/2026-12-10_150202.json"
+  "current_valuation_market_date": "2026-12-11",
+  "current_valuation_snapshot": "data/market/snapshots/2026-12-11_150111.json"
 }
