@@ -450,10 +450,10 @@ jobs:
               row = by_code.get(code)
               if row is None:
                   raise SystemExit(f"missing expected account position: {code}")
-              match = re.search(rf"\|[^|]*（{code}）\|\s*([0-9]+(?:\.[0-9]+)?)\|", dashboard)
+              match = re.search(rf"\|[^|]*（{code}）\|\s*([0-9][0-9,]*(?:\.[0-9]+)?)\|", dashboard)
               if not match:
                   raise SystemExit(f"final main Dashboard missing position: {code}")
-              actual = float(match.group(1))
+              actual = float(match.group(1).replace(",", ""))
               if actual != float(row.get("quantity", 0)):
                   raise SystemExit(f"final main Dashboard quantity mismatch: {code}")
 
