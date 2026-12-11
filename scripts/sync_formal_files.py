@@ -1156,9 +1156,17 @@ def sync_current_account_reference(root: Path, account: dict) -> bool:
     return changed
 
 
-def sync_formal_files(root: Path = ROOT, account: dict | None = None) -> dict:
+def sync_formal_files(
+    root: Path = ROOT,
+    account: dict | None = None,
+    defer_dashboard: bool = False,
+) -> dict:
     account = account or load_json(root / "data/state/account_fact.json")
-    dashboard_result = sync_dashboard_projection(root, account)
+    dashboard_result = (
+        {"dashboard_changed": False, "dashboard_deferred": True}
+        if defer_dashboard
+        else sync_dashboard_projection(root, account)
+    )
     dash_changed = dashboard_result["dashboard_changed"]
     equity_path = root / "data/state/etf_strategy_equity.json"
     equity = load_json(equity_path) if equity_path.exists() else {"summary": {}}
@@ -1182,6 +1190,7 @@ def sync_formal_files(root: Path = ROOT, account: dict | None = None) -> dict:
     research_archive_changed = archive_completed_research(root)
     return {
         "dashboard_changed": dash_changed,
+        "dashboard_deferred": bool(defer_dashboard),
         "archive_changed": archive_changed,
         "experience_changed": experience_changed,
         "experience_fee_rows_updated": experience_updates,

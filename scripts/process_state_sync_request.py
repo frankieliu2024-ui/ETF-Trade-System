@@ -5612,9 +5612,13 @@ def main() -> int:
         # experience projections are not silently deferred to an unregistered
         # downstream writer. PR #2789 already removes the duplicate workflow-
         # level Dashboard refresh and the non-core observation-universe rebuild.
-        formal_files_sync = sync_formal_files(ROOT, account)
-        # sync_formal_files.py is the sole Dashboard projection owner.
-        # Do not invoke a second renderer in the account-sync transaction.
+        formal_files_sync = sync_formal_files(
+            ROOT,
+            account,
+            defer_dashboard=request_type == "ACCOUNT_FACT_REFRESH",
+        )
+        # The account workflow renders Dashboard once after strategy equity
+        # rebuild; defer only the account-refresh render to avoid duplication.
         dashboard_sync = formal_files_sync
 
 

@@ -32,6 +32,12 @@ class AccountFastGuardContractTests(unittest.TestCase):
         self.assertIn("executions = executions if executions is not None else _executions(root)", source)
         self.assertIn("_resolution(root, decision_with_due, as_of, executions)", source)
 
+    def test_account_fact_refresh_defers_dashboard_until_final_projection(self):
+        source = Path("scripts/process_state_sync_request.py").read_text(encoding="utf-8")
+        formal = Path("scripts/sync_formal_files.py").read_text(encoding="utf-8")
+        self.assertIn("defer_dashboard=request_type == \\"ACCOUNT_FACT_REFRESH\\"", source)
+        self.assertIn("dashboard_deferred", formal)
+
 
 if __name__ == "__main__":
     unittest.main()
