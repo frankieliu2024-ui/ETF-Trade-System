@@ -18,6 +18,13 @@ class AccountFastGuardContractTests(unittest.TestCase):
         workflow = Path(".github/workflows/account-fact-maintenance.yml").read_text(encoding="utf-8")
         self.assertIn('events/trades/{event_id}.json', workflow)
         self.assertIn("steps.maintenance_guard.outcome != 'success'", workflow)
+        self.assertNotIn("id: commit_derived\n        continue-on-error: true", workflow)
+        self.assertIn("if: always() && (steps.commit_derived.outcome == 'success' || steps.commit_derived.outcome == 'failure')", workflow)
+
+    def test_global_consistency_skips_account_intermediate_publish(self):
+        workflow = Path(".github/workflows/system-consistency.yml").read_text(encoding="utf-8")
+        self.assertIn("chore: publish canonical account fact immediately", workflow)
+        self.assertIn("Skipping global acceptance for canonical account intermediate publish", workflow)
 
 
 if __name__ == "__main__":

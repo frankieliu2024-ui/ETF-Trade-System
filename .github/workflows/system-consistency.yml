@@ -113,6 +113,16 @@ jobs:
             exit 0
           fi
           full_required=false
+          # The account owner first publishes the canonical fact, then
+          # publishes all derived projections in a later commit. Do not run
+          # global acceptance against that deliberate intermediate commit;
+          # the derived publication is the acceptance boundary.
+          commit_subject="$(git log -1 --format=%s "$GITHUB_SHA")"
+          if [ "$commit_subject" = "chore: publish canonical account fact immediately" ]; then
+            echo "full_required=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping global acceptance for canonical account intermediate publish."
+            exit 0
+          fi
           # Compare against the push event's previous main tip. Using
           # git diff-tree on a merge commit without an explicit parent can
           # yield no paths, incorrectly skipping the full acceptance job.
