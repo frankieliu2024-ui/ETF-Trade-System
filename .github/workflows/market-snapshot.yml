@@ -529,6 +529,16 @@ jobs:
           current["account_snapshot_version"] = account.get("account_snapshot_version", "")
           current_path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
+          # Rebuild the Dashboard only after rebasing onto the latest main.
+          # The market batch must never publish a Dashboard generated from an
+          # older account_fact.json captured before the rebase.
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.sync_formal_files import sync_dashboard_projection
+          result = sync_dashboard_projection(Path.cwd())
+          print(json.dumps(result, ensure_ascii=False))
+          PY
           git add -- \
             data/market/snapshots \
             data/state/CURRENT.json \

@@ -315,6 +315,7 @@ jobs:
           python scripts/maintenance_guard.py --scope account-fast
 
       - name: Commit derived account projections
+        id: commit_derived
         continue-on-error: true
         env:
           REQUEST_PATH: ${{ steps.request.outputs.request_path }}
@@ -376,6 +377,52 @@ jobs:
             git rebase --abort || true
           done
           exit 1
+
+      - name: Verify final main account projection readback
+        if: steps.commit_derived.outcome == 'success'
+        env:
+          REQUEST_PATH: ${{ steps.request.outputs.request_path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          python - "$REQUEST_PATH" <<'PY'
+          import json
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          expected = json.loads(Path("data/state/account_fact.json").read_text(encoding="utf-8"))
+
+          def show(path):
+              return subprocess.check_output(["git", "show", f"origin/main:{path}"], text=True)
+
+          published = json.loads(show("data/state/account_fact.json"))
+          for key in ("updated_at", "total_assets", "cash", "market_value"):
+              if published.get(key) != expected.get(key):
+                  raise SystemExit(f"final main account_fact mismatch: {key}")
+
+          dashboard = show("ETF当前状态_DASHBOARD.md")
+          expected_time = expected.get("updated_at", "")
+          if f"账户事实更新时间：{expected_time}" not in dashboard:
+              raise SystemExit("final main Dashboard account timestamp mismatch")
+
+          by_code = {str(row.get("code")): row for row in expected.get("positions", [])}
+          for code in ("601086", "510230", "002300", "603618", "002585"):
+              row = by_code.get(code)
+              if row is None:
+                  raise SystemExit(f"missing expected account position: {code}")
+              match = re.search(rf"\|[^|]*（{code}）\|\s*([0-9]+(?:\.[0-9]+)?)\|", dashboard)
+              if not match:
+                  raise SystemExit(f"final main Dashboard missing position: {code}")
+              actual = float(match.group(1))
+              if actual != float(row.get("quantity", 0)):
+                  raise SystemExit(f"final main Dashboard quantity mismatch: {code}")
+
+          print("Final main account fact and Dashboard projection readback passed.")
+          PY
 
       - name: Fail maintenance when account consistency guard failed
         if: steps.fast_consistency.outcome != 'success'
