@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-11T15:27:45+08:00",
+  "checked_at": "2026-12-11T17:20:13+08:00",
   "mode": "DETERMINISTIC_RUNTIME_SELF_HEALING",
   "enabled": true,
   "classification": "DERIVED_CONTEXT_IDENTITY_DRIFT",
@@ -11,16 +11,19 @@
   "same_day_current_required": false,
   "same_day_current_missing": false,
   "current_capture_at": "2026-12-11T15:01:11+08:00",
-  "current_capture_age_seconds": 1594,
+  "current_capture_age_seconds": 8342,
   "expected_pulse_at": null,
   "expected_pulse_missing": false,
   "runtime_health_status": "PASS",
-  "system_consistency_status": "WARNING",
+  "system_consistency_status": "FAIL",
   "market_recovery_consistency_gate": {
-    "global_status": "WARNING",
-    "blocks_market_recovery": false,
-    "classification": "NO_GLOBAL_HARD_FAIL",
-    "errors": []
+    "global_status": "FAIL",
+    "blocks_market_recovery": true,
+    "classification": "GLOBAL_FAIL_BLOCKS_MARKET_RECOVERY_FAIL_SAFE",
+    "errors": [
+      "state_coherence:current_account_mirror: current={'status': 'VALID', 'updated_at': '2026-12-11T11:38:00+08:00', 'source': 'CHATGPT_USER_BROKER_SCREENSHOT', 'cash': 27810.66, 'reserved_cash_for_settlement': 0, 'deployable_cash': 27810.66, 'settlement_constraint_status': 'NONE', 'account_snapshot_id': 'acctsnap-cb0d7358d25f78873040', 'account_snapshot_version': 'acctsnap-cb0d7358d25f78873040'} canonical={k: account.get(k) for k in mirror_keys}",
+      "current_account:snapshot_batch_mismatch:account=acctsnap-80932679b40f73259cfd:current=acctsnap-cb0d7358d25f78873040"
+    ]
   },
   "master_rules_version": "V2.2.34",
   "current_rules_version": "V2.2.34",
