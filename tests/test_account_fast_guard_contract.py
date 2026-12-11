@@ -14,6 +14,11 @@ class AccountFastGuardContractTests(unittest.TestCase):
         self.assertIn('overall_ok = rec["status"] == "PASS"', source)
         self.assertIn('"global_health_status": "NOT_EVALUATED" if account_fast_scope', source)
 
+    def test_account_workflow_requires_published_trade_events_and_guard_success(self):
+        workflow = Path(".github/workflows/account-fact-maintenance.yml").read_text(encoding="utf-8")
+        self.assertIn('events/trades/{event_id}.json', workflow)
+        self.assertIn("steps.maintenance_guard.outcome != 'success'", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

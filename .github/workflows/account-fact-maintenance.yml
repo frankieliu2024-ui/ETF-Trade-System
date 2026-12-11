@@ -421,11 +421,24 @@ jobs:
               if actual != float(row.get("quantity", 0)):
                   raise SystemExit(f"final main Dashboard quantity mismatch: {code}")
 
+          # Every confirmed trade is a canonical event, not merely a row in
+          # account_fact.  Verify the event files from the published main
+          # tree, so a successful account projection cannot hide a missing
+          # replay input.
+          for trade in expected.get("confirmed_trades") or []:
+              event_id = str(trade.get("event_id") or "").strip()
+              if not event_id:
+                  raise SystemExit("confirmed trade is missing event_id")
+              try:
+                  json.loads(show(f"events/trades/{event_id}.json"))
+              except Exception as exc:
+                  raise SystemExit(f"final main missing confirmed trade event: {event_id}") from exc
+
           print("Final main account fact and Dashboard projection readback passed.")
           PY
 
       - name: Fail maintenance when account consistency guard failed
-        if: steps.fast_consistency.outcome != 'success'
+        if: steps.fast_consistency.outcome != 'success' || steps.maintenance_guard.outcome != 'success'
         shell: bash
         run: |
           set -euo pipefail
