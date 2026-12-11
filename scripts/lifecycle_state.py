@@ -331,7 +331,12 @@ def _executions(root: Path) -> list[dict[str, Any]]:
     return result
 
 
-def _resolution(root: Path, trial: dict[str, Any], as_of: date) -> dict[str, Any] | None:
+def _resolution(
+    root: Path,
+    trial: dict[str, Any],
+    as_of: date,
+    executions: list[dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
     """Resolve a Trial from a later decision or uniquely attributable exit.
 
     Historical/overdue Trials may be covered by the latest formal decision for
@@ -422,7 +427,10 @@ def _resolution(root: Path, trial: dict[str, Any], as_of: date) -> dict[str, Any
                 "decision_time_beijing": event.get("decision_time_beijing", ""),
             }
 
-    executions = _executions(root)
+    # The lifecycle projection already loaded the canonical execution facts
+    # once. Reusing that immutable-in-this-run list avoids rescanning every
+    # trade event for each Trial, while preserving the same resolution rules.
+    executions = executions if executions is not None else _executions(root)
     buys = [
         x for x in executions
         if str(x.get("code") or "").strip() == code
@@ -611,8 +619,8 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
                        # A completion trial can be closed by a later,
                        # separately linked sell when it is the only opening
                        # lot. Reuse the canonical attribution guard.
-                       or _resolution(root, decision_with_due, as_of))
-                      if decision.get("_completion_trial") else _resolution(root, decision_with_due, as_of))
+                      or _resolution(root, decision_with_due, as_of, executions))
+                      if decision.get("_completion_trial") else _resolution(root, decision_with_due, as_of, executions))
         # An absent account position snapshot is not proof that the position is zero.
         # Only an explicitly present production position row with quantity <= 0
         # may resolve a lifecycle through CURRENT_POSITION_ZERO.
