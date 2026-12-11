@@ -303,7 +303,6 @@ jobs:
             --run-id "$RUN_ID"
       - name: Finalize maintenance health after account readback
         id: maintenance_guard
-        continue-on-error: true
         shell: bash
         env:
           ETF_CONSISTENCY_REPORT_PATH: ${{ runner.temp }}/account-fast-consistency.json
@@ -316,7 +315,6 @@ jobs:
 
       - name: Commit derived account projections
         id: commit_derived
-        continue-on-error: true
         env:
           REQUEST_PATH: ${{ steps.request.outputs.request_path }}
         shell: bash
@@ -353,10 +351,9 @@ jobs:
                 exit 0
               fi
             else
-              # These files are deterministic derived projections and may be
-              # refreshed concurrently by market-maintenance lanes. Preserve
-              # the latest main version on rebase conflict; canonical account
-              # facts and account-owned projections remain this run's.
+              # Do not accept the competing derived projections on conflict.
+              # The canonical account fact is already on main; rebuild this
+              # run's projections from that latest main and retry once.
               conflicted="$(git diff --name-only --diff-filter=U)"
               unexpected_conflicts=""
               while IFS= read -r path; do
@@ -366,9 +363,26 @@ jobs:
                 esac
               done <<< "$conflicted"
               if [ -z "$unexpected_conflicts" ] && [ -n "$conflicted" ]; then
-                git checkout --theirs -- $conflicted
-                git add $conflicted
-                GIT_EDITOR=true git -c core.editor=true rebase --continue
+                git rebase --abort || true
+                git fetch origin main
+                git reset --hard origin/main
+                restore_derived
+                if [ "${{ steps.request.outputs.trade_only }}" != "true" ]; then
+                  python scripts/build_execution_quality.py
+                  python scripts/build_stock_context.py
+                  python scripts/build_account_stock_market.py
+                  python scripts/rebuild_etf_strategy_equity.py --output data/state/etf_strategy_equity.json
+                  python - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from sync_formal_files import sync_dashboard_projection
+          print(sync_dashboard_projection(Path.cwd()))
+          PY
+                fi
+                git add data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
+                git diff --cached --quiet && exit 0
+                git commit -m "chore: publish account facts through direct maintenance lane"
                 if git push origin HEAD:main; then
                   exit 0
                 fi
@@ -379,7 +393,7 @@ jobs:
           exit 1
 
       - name: Verify final main account projection readback
-        if: steps.commit_derived.outcome == 'success'
+        if: always() && (steps.commit_derived.outcome == 'success' || steps.commit_derived.outcome == 'failure')
         env:
           REQUEST_PATH: ${{ steps.request.outputs.request_path }}
         shell: bash
@@ -438,7 +452,7 @@ jobs:
           PY
 
       - name: Fail maintenance when account consistency guard failed
-        if: steps.fast_consistency.outcome != 'success' || steps.maintenance_guard.outcome != 'success'
+        if: always() && (steps.fast_consistency.outcome != 'success' || steps.maintenance_guard.outcome != 'success' || steps.commit_derived.outcome != 'success')
         shell: bash
         run: |
           set -euo pipefail
