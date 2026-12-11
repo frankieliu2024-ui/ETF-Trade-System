@@ -368,6 +368,20 @@ jobs:
                 git reset --hard origin/main
                 restore_derived
                 if [ "${{ steps.request.outputs.trade_only }}" != "true" ]; then
+                  # Rebuild the account mirror after resetting to latest main.
+                  # Projection builders do not refresh CURRENT.json, so a
+                  # conflict retry must explicitly restore the same canonical
+                  # account batch before publishing derived files.
+                  python - <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from sync_formal_files import sync_current_account_reference
+          root = Path.cwd()
+          account = json.loads((root / "data/state/account_fact.json").read_text(encoding="utf-8"))
+          print({"current_account_reference_changed": sync_current_account_reference(root, account)})
+          PY
                   python scripts/build_execution_quality.py
                   python scripts/build_stock_context.py
                   python scripts/build_account_stock_market.py
@@ -422,6 +436,14 @@ jobs:
           expected_time = expected.get("updated_at", "")
           if f"账户事实更新时间：{expected_time}" not in dashboard:
               raise SystemExit("final main Dashboard account timestamp mismatch")
+
+          current = json.loads(show("data/state/CURRENT.json"))
+          current_account = current.get("account_fact") if isinstance(current.get("account_fact"), dict) else {}
+          for key in ("updated_at", "status", "source", "cash", "account_snapshot_id", "account_snapshot_version"):
+              if current_account.get(key) != expected.get(key):
+                  raise SystemExit(f"final main CURRENT account mirror mismatch: {key}")
+          if current.get("account_fact_path") != "data/state/account_fact.json":
+              raise SystemExit("final main CURRENT account fact path mismatch")
 
           by_code = {str(row.get("code")): row for row in expected.get("positions", [])}
           for code in ("601086", "510230", "002300", "603618", "002585"):
