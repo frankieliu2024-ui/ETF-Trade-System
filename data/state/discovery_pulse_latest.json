@@ -7,23 +7,23 @@
     "kind": "DISCOVERY",
     "identity": "DISCOVERY:2026-12-11:live:data/state/formal_discovery_current.json",
     "context_id": "",
-    "formed_at_beijing": "2026-12-11T13:45:16+08:00",
+    "formed_at_beijing": "2026-12-11T13:54:52+08:00",
     "fact_time_beijing": "live",
     "source_path": "data/state/formal_discovery_current.json",
-    "status": "READY",
-    "quality_status": "READY",
-    "coverage_status": "COMPLETE",
-    "candidate_count": 9,
+    "status": "DEGRADED",
+    "quality_status": "DEGRADED",
+    "coverage_status": "PARTIAL",
+    "candidate_count": 6,
     "observation_count": null,
-    "latest_snapshot": "data/market/snapshots/2026-12-11_134511.json",
-    "source_snapshot_identity": "063bc93b924ae15b53a59afa63a00b115209ceaa89a575a9295c4eb3b86acdcf",
-    "source_snapshot_as_of_beijing": "2026-12-11T13:45:11+08:00",
+    "latest_snapshot": "data/market/snapshots/2026-12-11_135446.json",
+    "source_snapshot_identity": "a1f440b3f7ef17a3b8b942dbbf84c9e53b6e0c897d2163b46fed36e04ae54e7d",
+    "source_snapshot_as_of_beijing": "2026-12-11T13:54:46+08:00",
     "node_evidence_binding": {
-      "binding_id": "2026-12-11:live:063bc93b924ae15b53a59afa63a00b115209ceaa89a575a9295c4eb3b86acdcf",
-      "a_share_snapshot_identity": "063bc93b924ae15b53a59afa63a00b115209ceaa89a575a9295c4eb3b86acdcf",
-      "a_share_snapshot_as_of_beijing": "2026-12-11T13:45:11+08:00",
-      "hyperliquid_collection_time_beijing": "2026-12-11T13:31:30+08:00",
-      "hyperliquid_context_id": "hl-ace0a9ba0e7a0a7a",
+      "binding_id": "2026-12-11:live:a1f440b3f7ef17a3b8b942dbbf84c9e53b6e0c897d2163b46fed36e04ae54e7d",
+      "a_share_snapshot_identity": "a1f440b3f7ef17a3b8b942dbbf84c9e53b6e0c897d2163b46fed36e04ae54e7d",
+      "a_share_snapshot_as_of_beijing": "2026-12-11T13:54:46+08:00",
+      "hyperliquid_collection_time_beijing": "2026-12-11T13:45:01+08:00",
+      "hyperliquid_context_id": "hl-296833b916370ea2",
       "hyperliquid_quality_status": "PASS",
       "hyperliquid_observation_count": 26
     },
@@ -32,38 +32,92 @@
     "etf_bindings": null,
     "binding_candidates": null,
     "binding_status": "BOUND_TO_SAME_A_SHARE_SNAPSHOT",
-    "binding_generated_at_beijing": "2026-12-11T13:45:16+08:00",
-    "binding_source_discovery_generated_at_beijing": "2026-12-11T13:45:16+08:00",
+    "binding_generated_at_beijing": "2026-12-11T13:54:52+08:00",
+    "binding_source_discovery_generated_at_beijing": "2026-12-11T13:54:52+08:00",
     "candidates": [
       {
-        "candidate_signature": "159025::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159025",
-        "name": "家电ETF华安",
-        "display_name": "家电ETF华安（159025）",
-        "surfaced_states": [],
+        "candidate_signature": "159030::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
+        "code": "159030",
+        "name": "粮食ETF华夏",
+        "display_name": "粮食ETF华夏（159030）",
+        "surfaced_states": [
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.054017,
+              "return_40": -0.061652,
+              "short_vs_long_normalized_gap": 0.06943
+            }
+          }
+        ],
         "discovery_spot": {
-          "price": 1.017,
-          "change_pct": 1.09,
-          "amount": 15265055.22,
-          "amplitude_pct": 2.49,
-          "turnover_pct": 41.97,
-          "volume_ratio": 1.69,
-          "high": 1.021,
-          "low": 0.996,
-          "open": 0.996,
-          "prev_close": 1.006,
-          "return_60d_pct": 1.6,
-          "return_ytd_pct": 1.6,
-          "provider_timestamp": 1796967912
+          "price": 0.769,
+          "change_pct": 1.0512483574244502,
+          "amount": 36070000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.769,
+          "low": 0.757,
+          "open": 0.757,
+          "prev_close": 0.761,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796968512000
         },
         "information_classes": [
           "NEW_RELATIVE_DIVERGENCE",
           "STRUCTURAL_CHANGE",
-          "PERSISTENT_STRUCTURE"
+          "SHORT_HISTORY_CURRENT_CHANGE"
         ],
         "comparison_basis": [
+          "历史趋势/状态变化",
           "当前相对结构",
-          "有限历史",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ]
+      },
+      {
+        "candidate_signature": "159056::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
+        "code": "159056",
+        "name": "医疗器械ETF富国",
+        "display_name": "医疗器械ETF富国（159056）",
+        "surfaced_states": [
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.076262,
+              "return_40": 0.019329,
+              "short_vs_long_normalized_gap": 0.07143
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 1.012,
+          "change_pct": 0.9980039920159722,
+          "amount": 11030000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.012,
+          "low": 0.997,
+          "open": 1.004,
+          "prev_close": 1.002,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796968506000
+        },
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
           "成交与可执行性",
           "风险收益",
           "资本效率"
@@ -94,24 +148,24 @@
           }
         ],
         "discovery_spot": {
-          "price": 1.238,
-          "change_pct": 1.06,
-          "amount": 216662717.2,
-          "amplitude_pct": 1.47,
-          "turnover_pct": 6.47,
-          "volume_ratio": 1.56,
-          "high": 1.239,
+          "price": 1.239,
+          "change_pct": 1.1428571428571344,
+          "amount": 222570000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.24,
           "low": 1.221,
           "open": 1.222,
           "prev_close": 1.225,
-          "return_60d_pct": 7.28,
-          "return_ytd_pct": 13.47,
-          "provider_timestamp": 1796967915
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796968512000
         },
         "information_classes": [
           "NEW_RELATIVE_DIVERGENCE",
           "STRUCTURAL_CHANGE",
-          "PERSISTENT_STRUCTURE"
+          "SHORT_HISTORY_CURRENT_CHANGE"
         ],
         "comparison_basis": [
           "历史趋势/状态变化",
@@ -122,252 +176,56 @@
         ]
       },
       {
-        "candidate_signature": "159253::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159253",
-        "name": "银行ETF博时",
-        "display_name": "银行ETF博时（159253）",
+        "candidate_signature": "159798::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
+        "code": "159798",
+        "name": "消费ETF易方达",
+        "display_name": "消费ETF易方达（159798）",
         "surfaced_states": [
           {
             "state": "PERSISTENT_TREND",
             "evidence": {
               "window_returns": {
-                "5": 0.002793,
-                "20": 0.018921,
-                "40": 0.045631,
-                "60": 0.070577
+                "5": 0.047568,
+                "20": 0.077864,
+                "40": 0.135991,
+                "60": 0.117647
               },
               "positive_windows": [
                 20,
                 40,
                 60
               ],
-              "max_drawdown_60": 0.036804
-            }
-          }
-        ],
-        "discovery_spot": {
-          "price": 1.08,
-          "change_pct": 0.2785515320334442,
-          "amount": 4300000.0,
-          "amplitude_pct": 0.93,
-          "turnover_pct": 1.01,
-          "volume_ratio": 0.71,
-          "high": 1.082,
-          "low": 1.072,
-          "open": 1.078,
-          "prev_close": 1.077,
-          "return_60d_pct": 5.88,
-          "return_ytd_pct": 10.09,
-          "provider_timestamp": 1796967915
-        },
-        "information_classes": [],
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ]
-      },
-      {
-        "candidate_signature": "159307::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159307",
-        "name": "红利低波100ETF博时",
-        "display_name": "红利低波100ETF博时（159307）",
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.017975,
-                "20": 0.029665,
-                "40": 0.040619,
-                "60": 0.053869
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.027698
-            }
-          }
-        ],
-        "discovery_spot": {
-          "price": 1.084,
-          "change_pct": 0.743494423791824,
-          "amount": 62030000.0,
-          "amplitude_pct": 1.12,
-          "turnover_pct": 1.0,
-          "volume_ratio": 1.11,
-          "high": 1.085,
-          "low": 1.073,
-          "open": 1.074,
-          "prev_close": 1.076,
-          "return_60d_pct": 5.97,
-          "return_ytd_pct": 5.76,
-          "provider_timestamp": 1796967915
-        },
-        "information_classes": [],
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ]
-      },
-      {
-        "candidate_signature": "159525::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159525",
-        "name": "红利低波ETF富国",
-        "display_name": "红利低波ETF富国（159525）",
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.005204,
-                "20": 0.010462,
-                "40": 0.020246,
-                "60": 0.027482
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.034572
-            }
-          }
-        ],
-        "discovery_spot": {
-          "price": 1.161,
-          "change_pct": 0.17,
-          "amount": 17813768.7,
-          "amplitude_pct": 1.04,
-          "turnover_pct": 3.53,
-          "volume_ratio": 0.93,
-          "high": 1.166,
-          "low": 1.154,
-          "open": 1.159,
-          "prev_close": 1.159,
-          "return_60d_pct": 2.65,
-          "return_ytd_pct": 6.12,
-          "provider_timestamp": 1796967915
-        },
-        "information_classes": [
-          "STRUCTURAL_CHANGE",
-          "PERSISTENT_STRUCTURE"
-        ],
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ]
-      },
-      {
-        "candidate_signature": "159736::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159736",
-        "name": "食品饮料ETF天弘",
-        "display_name": "食品饮料ETF天弘（159736）",
-        "surfaced_states": [
-          {
-            "state": "PERSISTENT_TREND",
-            "evidence": {
-              "window_returns": {
-                "5": 0.067434,
-                "20": 0.094435,
-                "40": 0.118966,
-                "60": 0.088926
-              },
-              "positive_windows": [
-                20,
-                40,
-                60
-              ],
-              "max_drawdown_60": 0.052013
-            }
-          },
-          {
-            "state": "TREND_CHANGE",
-            "evidence": {
-              "direction": "STRENGTHENING",
-              "return_10": 0.105622,
-              "return_40": 0.118966,
-              "short_vs_long_normalized_gap": 0.07588
+              "max_drawdown_60": 0.038062
             }
           },
           {
             "state": "RECOVERY_BREAKOUT",
             "evidence": {
-              "prior_drawdown": 0.111635,
-              "recovery_fraction": 1.183099,
-              "distance_to_prior_high": 0.02044
+              "prior_drawdown": 0.124352,
+              "recovery_fraction": 1.033333,
+              "distance_to_prior_high": 0.004145
             }
           }
         ],
         "discovery_spot": {
-          "price": 0.648,
-          "change_pct": -0.15408320493066618,
-          "amount": 47510000.0,
-          "amplitude_pct": 1.54,
-          "turnover_pct": 1.02,
-          "volume_ratio": 1.36,
-          "high": 0.65,
-          "low": 0.64,
-          "open": 0.65,
-          "prev_close": 0.649,
-          "return_60d_pct": 10.39,
-          "return_ytd_pct": -5.54,
-          "provider_timestamp": 1796967915
-        },
-        "information_classes": [],
-        "comparison_basis": [
-          "历史趋势/状态变化",
-          "当前相对结构",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ]
-      },
-      {
-        "candidate_signature": "159883::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159883",
-        "name": "医疗器械ETF永赢",
-        "display_name": "医疗器械ETF永赢（159883）",
-        "surfaced_states": [
-          {
-            "state": "TREND_CHANGE",
-            "evidence": {
-              "direction": "STRENGTHENING",
-              "return_10": 0.07196,
-              "return_40": 0.016471,
-              "short_vs_long_normalized_gap": 0.067843
-            }
-          }
-        ],
-        "discovery_spot": {
-          "price": 0.436,
-          "change_pct": 0.93,
-          "amount": 109821161.1,
-          "amplitude_pct": 1.62,
-          "turnover_pct": 2.8,
-          "volume_ratio": 2.2,
-          "high": 0.437,
-          "low": 0.43,
-          "open": 0.43,
-          "prev_close": 0.432,
-          "return_60d_pct": 1.16,
-          "return_ytd_pct": -10.47,
-          "provider_timestamp": 1796967912
+          "price": 0.978,
+          "change_pct": 0.9287925696594534,
+          "amount": 12510000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.979,
+          "low": 0.963,
+          "open": 0.973,
+          "prev_close": 0.969,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796968512000
         },
         "information_classes": [
           "NEW_RELATIVE_DIVERGENCE",
           "STRUCTURAL_CHANGE",
-          "PERSISTENT_STRUCTURE"
+          "SHORT_HISTORY_CURRENT_CHANGE"
         ],
         "comparison_basis": [
           "历史趋势/状态变化",
@@ -378,71 +236,57 @@
         ]
       },
       {
-        "candidate_signature": "512690::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "512690",
-        "name": "酒ETF鹏华",
-        "display_name": "酒ETF鹏华（512690）",
+        "candidate_signature": "515650::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
+        "code": "515650",
+        "name": "消费50ETF富国",
+        "display_name": "消费50ETF富国（515650）",
         "surfaced_states": [
           {
             "state": "PERSISTENT_TREND",
             "evidence": {
               "window_returns": {
-                "5": 0.082589,
-                "20": 0.117512,
-                "40": 0.16307,
-                "60": 0.138498
+                "5": 0.047909,
+                "20": 0.078924,
+                "40": 0.134906,
+                "60": 0.116992
               },
               "positive_windows": [
                 20,
                 40,
                 60
               ],
-              "max_drawdown_60": 0.052863
-            }
-          },
-          {
-            "state": "TREND_CHANGE",
-            "evidence": {
-              "direction": "STRENGTHENING",
-              "return_10": 0.127907,
-              "return_40": 0.16307,
-              "short_vs_long_normalized_gap": 0.08714
-            }
-          },
-          {
-            "state": "SHORT_TERM_CHANGE",
-            "evidence": {
-              "direction": "SHORT_TERM_STRENGTHENING",
-              "return_5": 0.082589,
-              "return_20": 0.117512,
-              "short_vs_medium_normalized_gap": 0.053211
+              "max_drawdown_60": 0.038069
             }
           },
           {
             "state": "RECOVERY_BREAKOUT",
             "evidence": {
-              "prior_drawdown": 0.154812,
-              "recovery_fraction": 1.094595,
-              "distance_to_prior_high": 0.014644
+              "prior_drawdown": 0.129059,
+              "recovery_fraction": 1.012903,
+              "distance_to_prior_high": 0.001665
             }
           }
         ],
         "discovery_spot": {
-          "price": 0.485,
-          "change_pct": 0.0,
-          "amount": 714190000.0,
-          "amplitude_pct": 2.06,
-          "turnover_pct": 5.04,
-          "volume_ratio": 1.01,
-          "high": 0.485,
-          "low": 0.476,
-          "open": 0.485,
-          "prev_close": 0.485,
-          "return_60d_pct": 16.03,
-          "return_ytd_pct": -9.51,
-          "provider_timestamp": 1796967916
+          "price": 1.215,
+          "change_pct": 0.9975062344139696,
+          "amount": 149580000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.216,
+          "low": 1.196,
+          "open": 1.201,
+          "prev_close": 1.203,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796968516000
         },
-        "information_classes": [],
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
         "comparison_basis": [
           "历史趋势/状态变化",
           "当前相对结构",
@@ -485,23 +329,23 @@
         ],
         "discovery_spot": {
           "price": 0.756,
-          "change_pct": 1.34,
-          "amount": 13959531.0,
-          "amplitude_pct": 1.74,
-          "turnover_pct": 1.26,
-          "volume_ratio": 1.66,
+          "change_pct": 1.3404825737265424,
+          "amount": 14880000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
           "high": 0.756,
           "low": 0.743,
           "open": 0.748,
           "prev_close": 0.746,
-          "return_60d_pct": 11.34,
-          "return_ytd_pct": -3.32,
-          "provider_timestamp": 1796967917
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1796968514000
         },
         "information_classes": [
           "NEW_RELATIVE_DIVERGENCE",
           "STRUCTURAL_CHANGE",
-          "PERSISTENT_STRUCTURE"
+          "SHORT_HISTORY_CURRENT_CHANGE"
         ],
         "comparison_basis": [
           "历史趋势/状态变化",
@@ -516,9 +360,9 @@
   "continuity": {
     "status": "READY",
     "latest_identity": "DISCOVERY:2026-12-11:live:data/state/formal_discovery_current.json",
-    "latest_formed_at_beijing": "2026-12-11T13:45:16+08:00",
+    "latest_formed_at_beijing": "2026-12-11T13:54:52+08:00",
     "latest_observation_count": 0,
-    "latest_candidate_count": 9,
+    "latest_candidate_count": 6,
     "rule": "正式判断只消费具有identity且含实际对象证据的最新合法脉冲；历史摘要只用于审计，不作为事实补齐来源。"
   },
   "record_count": 3,
