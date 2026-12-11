@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-11T10:02:12+08:00",
+  "checked_at": "2026-12-11T10:39:49+08:00",
   "mode": "DETERMINISTIC_RUNTIME_SELF_HEALING",
   "enabled": true,
   "classification": "DERIVED_CONTEXT_IDENTITY_DRIFT",
@@ -10,17 +10,24 @@
   "watch_window_active": true,
   "same_day_current_required": true,
   "same_day_current_missing": false,
-  "current_capture_at": "2026-12-11T09:52:53+08:00",
-  "current_capture_age_seconds": 559,
+  "current_capture_at": "2026-12-11T10:28:44+08:00",
+  "current_capture_age_seconds": 665,
   "expected_pulse_at": null,
   "expected_pulse_missing": false,
   "runtime_health_status": "PASS",
-  "system_consistency_status": "WARNING",
+  "system_consistency_status": "FAIL",
   "market_recovery_consistency_gate": {
-    "global_status": "WARNING",
-    "blocks_market_recovery": false,
-    "classification": "NO_GLOBAL_HARD_FAIL",
-    "errors": []
+    "global_status": "FAIL",
+    "blocks_market_recovery": true,
+    "classification": "GLOBAL_FAIL_BLOCKS_MARKET_RECOVERY_FAIL_SAFE",
+    "errors": [
+      "dynamic_freshness:query_decision_aligned: query=STALE decision=FRESH",
+      "decision:query_decision_current_aligned: query=data/market/snapshots/2026-12-10_182423.json decision=data/market/snapshots/2026-12-11_095253.json",
+      "formal_trade_sync:broker-buy-20261210-159736-7700-0.642:formal_case_mapping_count=0",
+      "formal_trade_sync:broker-sell-20261210-159101-8700-0.594:formal_case_mapping_count=0",
+      "historical_trade_case_mapping:2026-12-10 10:02:51:159736:case_count=0",
+      "historical_trade_case_mapping:2026-12-10 14:44:08:159101:case_count=0"
+    ]
   },
   "master_rules_version": "V2.2.34",
   "current_rules_version": "V2.2.34",
