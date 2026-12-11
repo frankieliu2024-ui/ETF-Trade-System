@@ -529,6 +529,11 @@ jobs:
           current["account_snapshot_version"] = account.get("account_snapshot_version", "")
           current_path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
+          # Rebuild account-owned stock projections after rebasing onto the
+          # latest main. The cached market batch may have been generated from
+          # an older account fact and must not restore stale stock membership.
+          python scripts/build_stock_context.py
+          python scripts/build_account_stock_market.py
           # Rebuild the Dashboard only after rebasing onto the latest main.
           # The market batch must never publish a Dashboard generated from an
           # older account_fact.json captured before the rebase.
