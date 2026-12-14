@@ -1036,12 +1036,22 @@ def main() -> int:
             # eligible market capture to close it; never waive a missing object
             # when the account fact predates the snapshot.
             captured_at = str(snapshot.get("captured_at_beijing") or snapshot.get("captured_at") or "")
-            account_updated_at = str(account_for_runtime.get("updated_at_beijing") or account_for_runtime.get("updated_at") or "")
+            # updated_at is the broker's market-observation time, not the time
+            # the account fact reached canonical main. Use the immutable
+            # account-snapshot receipt/publication boundary for cross-writer
+            # ordering; otherwise a snapshot captured after 15:00 but before
+            # the account-sync commit is incorrectly treated as postdated.
+            account_received_at = str(
+                account_for_runtime.get("account_snapshot_received_at")
+                or account_for_runtime.get("account_fact_published_at_beijing")
+                or account_for_runtime.get("received_at_beijing")
+                or ""
+            )
             account_postdated_snapshot = False
-            if captured_at and account_updated_at:
+            if captured_at and account_received_at:
                 try:
                     captured_dt = datetime.fromisoformat(captured_at.replace("Z", "+00:00"))
-                    account_dt = datetime.fromisoformat(account_updated_at.replace("Z", "+00:00"))
+                    account_dt = datetime.fromisoformat(account_received_at.replace("Z", "+00:00"))
                     if captured_dt.tzinfo is None:
                         captured_dt = captured_dt.replace(tzinfo=SHANGHAI)
                     if account_dt.tzinfo is None:
@@ -1056,7 +1066,7 @@ def main() -> int:
                 "a_share_runtime:snapshot_count",
                 snapshot_count_ok or deferred_coverage,
                 f"snapshot_count={snapshot.get('count')} rows={len(rows)} expected={expected_snapshot_count}"
-                + (f" deferred_missing={missing_runtime_etfs} account_updated_after_capture=true" if deferred_coverage else ""),
+                + (f" deferred_missing={missing_runtime_etfs} account_received_after_capture=true" if deferred_coverage else ""),
                 warning=deferred_coverage,
             )
             query_only_runtime = str(runtime_health.get("status", "")).upper() == "SKIPPED" and str(runtime_health.get("trigger_mode", "")).upper() == "QUERY_TIME_PUSH"
