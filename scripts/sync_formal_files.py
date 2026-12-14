@@ -915,6 +915,8 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         "|标的|数量|成本|现价|市值|浮动盈亏|当前收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
     ]
     for p in positions:
+        if int(p.get("quantity") or 0) <= 0:
+            continue
         code = str(p.get("code") or "").strip()
         current_return, highest_return, drawdown, snapshot_time = fixed_ratio_metrics(
             p, fixed_ratio_records.get(code)
