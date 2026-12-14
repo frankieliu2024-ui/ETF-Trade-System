@@ -4,38 +4,4363 @@
   "status": "DEGRADED",
   "market_date": "2026-12-14",
   "latest_valid_node": "live",
-  "latest_snapshot": "data/market/snapshots/2026-12-14_131931.json",
-  "generated_at_beijing": "2026-12-14T13:20:00+08:00",
+  "latest_snapshot": "data/market/snapshots/2026-12-14_133443.json",
+  "generated_at_beijing": "2026-12-14T13:35:18+08:00",
   "formation_rule": "EVERY_VERIFIED_A_SHARE_PULSE",
-  "generation_identity": "DISCOVERY:2026-12-14:live:cdbc95e9751120b224c1002d8a75d15d4bcd0d3b91260a9653c8dff57020b6f0:2026-12-14T13:20:00+08:00",
-  "source_snapshot_identity": "cdbc95e9751120b224c1002d8a75d15d4bcd0d3b91260a9653c8dff57020b6f0",
-  "source_snapshot_as_of_beijing": "2026-12-14T13:19:31+08:00",
+  "generation_identity": "DISCOVERY:2026-12-14:live:5aea683c97aa7c4fe135d9942f979d15670730a449b4ba4c25f8ada93c8e5701:2026-12-14T13:35:18+08:00",
+  "source_snapshot_identity": "5aea683c97aa7c4fe135d9942f979d15670730a449b4ba4c25f8ada93c8e5701",
+  "source_snapshot_as_of_beijing": "2026-12-14T13:34:43+08:00",
   "node_evidence_binding": {
-    "binding_id": "2026-12-14:live:cdbc95e9751120b224c1002d8a75d15d4bcd0d3b91260a9653c8dff57020b6f0",
-    "a_share_snapshot_identity": "cdbc95e9751120b224c1002d8a75d15d4bcd0d3b91260a9653c8dff57020b6f0",
-    "a_share_snapshot_as_of_beijing": "2026-12-14T13:19:31+08:00",
+    "binding_id": "2026-12-14:live:5aea683c97aa7c4fe135d9942f979d15670730a449b4ba4c25f8ada93c8e5701",
+    "a_share_snapshot_identity": "5aea683c97aa7c4fe135d9942f979d15670730a449b4ba4c25f8ada93c8e5701",
+    "a_share_snapshot_as_of_beijing": "2026-12-14T13:34:43+08:00",
     "hyperliquid_collection_time_beijing": "2026-12-14T13:16:52+08:00",
     "hyperliquid_context_id": "hl-8e92f22b7c1d971d",
     "hyperliquid_quality_status": "PASS",
     "hyperliquid_observation_count": 26
   },
   "regeneration_required": true,
-  "source": "EASTMONEY_PRIMARY_WITH_HITHINK_SECONDARY_FALLBACK",
-  "coverage_status": null,
-  "candidate_count": 0,
+  "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
+  "coverage_status": "PARTIAL",
+  "candidate_count": 4,
   "required_history_end_date": "2026-12-11",
   "empty_reason": "",
   "universe_identity": null,
   "discovery_delta_identity": null,
   "discovery": {
+    "schema_version": "1.0",
     "status": "DEGRADED",
-    "generated_at_beijing": "2026-12-14T13:19:37+08:00",
-    "source": "EASTMONEY_PRIMARY_WITH_HITHINK_SECONDARY_FALLBACK",
-    "broad_universe_count": 0,
-    "candidates": [],
-    "error": "primary and secondary ETF universe sources unavailable; eastmoney=HTTP Error 502: Bad Gateway; hithink=<urlopen error _ssl.c:1001: The handshake operation timed out>",
-    "broad_acquisition_elapsed_seconds": 23.957,
-    "decision_boundary": "广域发现失败不删除持仓/观察ETF，也不阻塞其现有正式MASTER链。"
+    "generated_at_beijing": "2026-12-14T13:34:50+08:00",
+    "market_date": "2026-12-14",
+    "required_history_end_date": "2026-12-11",
+    "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
+    "broad_source_reconciliation": {
+      "requested_identity_count": 1822,
+      "tencent_quote_count": 1822,
+      "tencent_failed_batch_count": 0,
+      "tencent_failures": [],
+      "tencent_hydration_batch_count": 31,
+      "tencent_hydration_workers": 6,
+      "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
+      "primary_source": "EASTMONEY_PUSH2_ETF_CROSS_SECTION",
+      "eastmoney_count": 0,
+      "hithink_identity_count": 1822,
+      "eastmoney_error": "HTTP Error 502: Bad Gateway",
+      "hithink_error": null,
+      "fallback_used": true,
+      "fallback_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
+      "reconciled_count": 1822,
+      "source_elapsed_seconds": {
+        "eastmoney": 1.03,
+        "hithink": 4.65
+      },
+      "source_join_elapsed_seconds": 5.680000000000001,
+      "supplemental_hydration_elapsed_seconds": 6.335,
+      "verified_spot_overlay_count": 26
+    },
+    "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
+    "probe_held_only": false,
+    "broad_universe_count": 1822,
+    "managed_identity_count": 26,
+    "held_identity_count": 8,
+    "managed_excluded_count": 0,
+    "history_prefilter_count": 200,
+    "candidate_count": 4,
+    "holding_history_success_budget": 8,
+    "opportunity_history_success_budget": 10,
+    "history_success_budget": 18,
+    "history_attempt_cap": 54,
+    "history_fetch_workers": 2,
+    "history_attempted_count": 19,
+    "history_succeeded_count": 18,
+    "history_reused_count": 0,
+    "history_repair_attempted_count": 18,
+    "history_failure_count": 1,
+    "history_elapsed_seconds": 15.3,
+    "empty_reason": "",
+    "latency_observability": {
+      "broad_acquisition_elapsed_seconds": 12.015,
+      "prefilter_elapsed_seconds": 0.005,
+      "history_validation_elapsed_seconds": 15.3,
+      "measurement_role": "OBSERVABILITY_ONLY_NOT_DECISION_GATE"
+    },
+    "coverage_status": "PARTIAL",
+    "history_failures": [
+      {
+        "code": "526020",
+        "error": "historical provider chain exhausted; hithink_finance_history:empty | tencent_qq_history:RuntimeError:Tencent history business failure: code=1 | eastmoney_push2his:RemoteDisconnected:Remote end closed connection without response"
+      }
+    ],
+    "candidates": [
+      {
+        "code": "159121",
+        "name": "港股通汽车ETF易方达",
+        "display_name": "港股通汽车ETF易方达（159121）",
+        "category": "OBSERVATION_EVALUATION_INPUT",
+        "eligibility": "OBSERVATION_FULL_EVALUATION",
+        "management_identity": null,
+        "auto_promote_to_observation": false,
+        "default_recommendation": "BUY",
+        "recommendation_status": "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "trial_confirm_permission": false,
+        "trade_signal": null,
+        "decision_output_generated": false,
+        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
+        "entered_states": [
+          "SHORT_TERM_CHANGE"
+        ],
+        "surfaced_states": [
+          {
+            "state": "SHORT_TERM_CHANGE",
+            "evidence": {
+              "direction": "SHORT_TERM_STRENGTHENING",
+              "return_5": 0.044487,
+              "return_20": -0.076923,
+              "short_vs_medium_normalized_gap": 0.063718
+            }
+          }
+        ],
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
+        "admission_basis": {
+          "status": "ADMITTED",
+          "route": "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE",
+          "required_history": 65,
+          "information_classes": [
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
+          ],
+          "state_confirmation": [
+            "SHORT_TERM_CHANGE"
+          ],
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 71471745.6,
+              "baseline_20_avg": 38597358.6,
+              "recent_vs_20d_ratio": 1.851726,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 37932460.8,
+              "baseline_20_avg": 20886075.58,
+              "recent_vs_20d_ratio": 1.81616,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          },
+          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
+        },
+        "external_driver_evidence": [],
+        "discovery_spot": {
+          "price": 0.564,
+          "change_pct": 4.444444444444429,
+          "amount": 120920000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.571,
+          "low": 0.543,
+          "open": 0.548,
+          "prev_close": 0.54,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226494000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 20886075.58,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 71471745.6,
+              "baseline_20_avg": 38597358.6,
+              "recent_vs_20d_ratio": 1.851726,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 37932460.8,
+              "baseline_20_avg": 20886075.58,
+              "recent_vs_20d_ratio": 1.81616,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          }
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "management_review": {
+          "object_role": "NEW_DISCOVERY",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "RETAIN_DISCOVERY",
+            "REJECT_NEW_DEPLOYMENT",
+            "TRIAL_ELIGIBILITY_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
+      },
+      {
+        "code": "159605",
+        "name": "中概互联ETF广发",
+        "display_name": "中概互联ETF广发（159605）",
+        "category": "OBSERVATION_EVALUATION_INPUT",
+        "eligibility": "OBSERVATION_FULL_EVALUATION",
+        "management_identity": null,
+        "auto_promote_to_observation": false,
+        "default_recommendation": "BUY",
+        "recommendation_status": "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "trial_confirm_permission": false,
+        "trade_signal": null,
+        "decision_output_generated": false,
+        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
+        "entered_states": [
+          "SHORT_TERM_CHANGE"
+        ],
+        "surfaced_states": [
+          {
+            "state": "SHORT_TERM_CHANGE",
+            "evidence": {
+              "direction": "SHORT_TERM_STRENGTHENING",
+              "return_5": 0.044479,
+              "return_20": -0.043539,
+              "short_vs_medium_normalized_gap": 0.055363
+            }
+          }
+        ],
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
+        "admission_basis": {
+          "status": "ADMITTED",
+          "route": "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE",
+          "required_history": 65,
+          "information_classes": [
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
+          ],
+          "state_confirmation": [
+            "SHORT_TERM_CHANGE"
+          ],
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 324682390.0,
+              "baseline_20_avg": 362727056.5,
+              "recent_vs_20d_ratio": 0.895115,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 217760504.0,
+              "baseline_20_avg": 245260248.5,
+              "recent_vs_20d_ratio": 0.887875,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          },
+          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
+        },
+        "external_driver_evidence": [],
+        "discovery_spot": {
+          "price": 0.694,
+          "change_pct": 1.9089574155653377,
+          "amount": 241780000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.7,
+          "low": 0.691,
+          "open": 0.694,
+          "prev_close": 0.681,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226491000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 245260248.5,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 324682390.0,
+              "baseline_20_avg": 362727056.5,
+              "recent_vs_20d_ratio": 0.895115,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 217760504.0,
+              "baseline_20_avg": 245260248.5,
+              "recent_vs_20d_ratio": 0.887875,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "management_review": {
+          "object_role": "NEW_DISCOVERY",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "RETAIN_DISCOVERY",
+            "REJECT_NEW_DEPLOYMENT",
+            "TRIAL_ELIGIBILITY_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
+      },
+      {
+        "code": "159647",
+        "name": "中药ETF鹏华",
+        "display_name": "中药ETF鹏华（159647）",
+        "category": "OBSERVATION_EVALUATION_INPUT",
+        "eligibility": "OBSERVATION_FULL_EVALUATION",
+        "management_identity": null,
+        "auto_promote_to_observation": false,
+        "default_recommendation": "BUY",
+        "recommendation_status": "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "trial_confirm_permission": false,
+        "trade_signal": null,
+        "decision_output_generated": false,
+        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "PERSISTENT_TREND",
+            "evidence": {
+              "window_returns": {
+                "5": 0.033143,
+                "20": 0.01573,
+                "40": 0.016873,
+                "60": 0.037887
+              },
+              "positive_windows": [
+                20,
+                40,
+                60
+              ],
+              "max_drawdown_60": 0.056769
+            }
+          }
+        ],
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
+        "admission_basis": {
+          "status": "ADMITTED",
+          "route": "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE",
+          "required_history": 65,
+          "information_classes": [
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
+          ],
+          "state_confirmation": [
+            "PERSISTENT_TREND"
+          ],
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 17654700.6,
+              "baseline_20_avg": 13700655.45,
+              "recent_vs_20d_ratio": 1.288603,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 15823662.0,
+              "baseline_20_avg": 12110846.61,
+              "recent_vs_20d_ratio": 1.306569,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          },
+          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
+        },
+        "external_driver_evidence": [],
+        "discovery_spot": {
+          "price": 0.925,
+          "change_pct": 2.3230088495575174,
+          "amount": 18500000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.93,
+          "low": 0.903,
+          "open": 0.905,
+          "prev_close": 0.904,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226494000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 12110846.61,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 17654700.6,
+              "baseline_20_avg": 13700655.45,
+              "recent_vs_20d_ratio": 1.288603,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 15823662.0,
+              "baseline_20_avg": 12110846.61,
+              "recent_vs_20d_ratio": 1.306569,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          }
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "management_review": {
+          "object_role": "NEW_DISCOVERY",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "RETAIN_DISCOVERY",
+            "REJECT_NEW_DEPLOYMENT",
+            "TRIAL_ELIGIBILITY_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
+      },
+      {
+        "code": "513770",
+        "name": "港股互联网ETF华宝",
+        "display_name": "港股互联网ETF华宝（513770）",
+        "category": "OBSERVATION_EVALUATION_INPUT",
+        "eligibility": "OBSERVATION_FULL_EVALUATION",
+        "management_identity": null,
+        "auto_promote_to_observation": false,
+        "default_recommendation": "BUY",
+        "recommendation_status": "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "trial_confirm_permission": false,
+        "trade_signal": null,
+        "decision_output_generated": false,
+        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
+        "entered_states": [
+          "SHORT_TERM_CHANGE"
+        ],
+        "surfaced_states": [
+          {
+            "state": "SHORT_TERM_CHANGE",
+            "evidence": {
+              "direction": "SHORT_TERM_STRENGTHENING",
+              "return_5": 0.0369,
+              "return_20": -0.096463,
+              "short_vs_medium_normalized_gap": 0.061016
+            }
+          }
+        ],
+        "information_classes": [
+          "NEW_RELATIVE_DIVERGENCE",
+          "STRUCTURAL_CHANGE",
+          "SHORT_HISTORY_CURRENT_CHANGE"
+        ],
+        "admission_basis": {
+          "status": "ADMITTED",
+          "route": "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE",
+          "required_history": 65,
+          "information_classes": [
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE"
+          ],
+          "state_confirmation": [
+            "SHORT_TERM_CHANGE"
+          ],
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 1770689960.0,
+              "baseline_20_avg": 1744459880.0,
+              "recent_vs_20d_ratio": 1.015036,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 491456898.0,
+              "baseline_20_avg": 493186277.5,
+              "recent_vs_20d_ratio": 0.996493,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          },
+          "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。"
+        },
+        "external_driver_evidence": [],
+        "discovery_spot": {
+          "price": 0.287,
+          "change_pct": 2.1352313167259496,
+          "amount": 339430000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.29,
+          "low": 0.285,
+          "open": 0.286,
+          "prev_close": 0.281,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226499000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 493186277.5,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 1770689960.0,
+              "baseline_20_avg": 1744459880.0,
+              "recent_vs_20d_ratio": 1.015036,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 491456898.0,
+              "baseline_20_avg": 493186277.5,
+              "recent_vs_20d_ratio": 0.996493,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "management_review": {
+          "object_role": "NEW_DISCOVERY",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "RETAIN_DISCOVERY",
+            "REJECT_NEW_DEPLOYMENT",
+            "TRIAL_ELIGIBILITY_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
+      }
+    ],
+    "holding_reviews": [
+      {
+        "code": "159103",
+        "name": "金融科技ETF汇添富",
+        "display_name": "金融科技ETF汇添富（159103）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.078397,
+              "return_40": 0.00487,
+              "short_vs_long_normalized_gap": 0.07718
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 0.609,
+          "change_pct": -1.6155088852988664,
+          "amount": 3530000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.63,
+          "low": 0.608,
+          "open": 0.621,
+          "prev_close": 0.619,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226494000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 8285209.53,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 11603487.6,
+              "baseline_20_avg": 14080575.65,
+              "recent_vs_20d_ratio": 0.824078,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 7149317.72,
+              "baseline_20_avg": 8285209.53,
+              "recent_vs_20d_ratio": 0.862901,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "159253",
+        "name": "银行ETF博时",
+        "display_name": "银行ETF博时（159253）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "PERSISTENT_TREND",
+            "evidence": {
+              "window_returns": {
+                "5": -0.008303,
+                "20": 0.002799,
+                "40": 0.043689,
+                "60": 0.053922
+              },
+              "positive_windows": [
+                20,
+                40,
+                60
+              ],
+              "max_drawdown_60": 0.036804
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 1.076,
+          "change_pct": 0.0930232558139732,
+          "amount": 3270000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.076,
+          "low": 1.06,
+          "open": 1.072,
+          "prev_close": 1.075,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226491000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 10163246.36,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 7151848.0,
+              "baseline_20_avg": 9372871.55,
+              "recent_vs_20d_ratio": 0.763037,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 7693018.1,
+              "baseline_20_avg": 10163246.355,
+              "recent_vs_20d_ratio": 0.756945,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_CONTRACTING"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "159307",
+        "name": "红利低波100ETF博时",
+        "display_name": "红利低波100ETF博时（159307）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "PERSISTENT_TREND",
+            "evidence": {
+              "window_returns": {
+                "5": 0.021719,
+                "20": 0.029496,
+                "40": 0.041386,
+                "60": 0.058708
+              },
+              "positive_windows": [
+                20,
+                40,
+                60
+              ],
+              "max_drawdown_60": 0.027698
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 1.1,
+          "change_pct": 1.6635859519408491,
+          "amount": 64770000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.101,
+          "low": 1.091,
+          "open": 1.095,
+          "prev_close": 1.082,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226491000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 90537929.8,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 76094384.0,
+              "baseline_20_avg": 85100033.3,
+              "recent_vs_20d_ratio": 0.894176,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 81798788.4,
+              "baseline_20_avg": 90537929.8,
+              "recent_vs_20d_ratio": 0.903475,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "159327",
+        "name": "半导体设备ETF万家",
+        "display_name": "半导体设备ETF万家（159327）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.142151,
+              "return_40": -0.032461,
+              "short_vs_long_normalized_gap": 0.150266
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 0.903,
+          "change_pct": -2.2727272727272707,
+          "amount": 124640000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.93,
+          "low": 0.902,
+          "open": 0.929,
+          "prev_close": 0.924,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226494000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 238778246.0,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 250458832.0,
+              "baseline_20_avg": 276858421.5,
+              "recent_vs_20d_ratio": 0.904646,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 234657070.0,
+              "baseline_20_avg": 238778246.0,
+              "recent_vs_20d_ratio": 0.982741,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "159736",
+        "name": "食品饮料ETF天弘",
+        "display_name": "食品饮料ETF天弘（159736）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "PERSISTENT_TREND",
+            "evidence": {
+              "window_returns": {
+                "5": 0.058728,
+                "20": 0.087102,
+                "40": 0.111301,
+                "60": 0.105622
+              },
+              "positive_windows": [
+                20,
+                40,
+                60
+              ],
+              "max_drawdown_60": 0.04085
+            }
+          },
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.090756,
+              "return_40": 0.111301,
+              "short_vs_long_normalized_gap": 0.062931
+            }
+          },
+          {
+            "state": "RECOVERY_BREAKOUT",
+            "evidence": {
+              "prior_drawdown": 0.12943,
+              "recovery_fraction": 1.0,
+              "distance_to_prior_high": 0.0
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 0.653,
+          "change_pct": 0.6163328197226425,
+          "amount": 31310000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.658,
+          "low": 0.644,
+          "open": 0.647,
+          "prev_close": 0.649,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226494000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 29550696.52,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 83511658.0,
+              "baseline_20_avg": 47947524.5,
+              "recent_vs_20d_ratio": 1.74173,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 53243898.0,
+              "baseline_20_avg": 29550696.52,
+              "recent_vs_20d_ratio": 1.801781,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "159981",
+        "name": "能源化工ETF建信",
+        "display_name": "能源化工ETF建信（159981）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [],
+        "discovery_spot": {
+          "price": 1.769,
+          "change_pct": -3.2275711159737486,
+          "amount": 241390000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 1.786,
+          "low": 1.766,
+          "open": 1.786,
+          "prev_close": 1.828,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226494000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 603568538.0,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 295053098.0,
+              "baseline_20_avg": 338620002.0,
+              "recent_vs_20d_ratio": 0.87134,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 537714890.0,
+              "baseline_20_avg": 603568538.0,
+              "recent_vs_20d_ratio": 0.890893,
+              "trend": "STABLE",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "MIXED_OR_STABLE"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "511380",
+        "name": "可转债ETF博时",
+        "display_name": "可转债ETF博时（511380）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [],
+        "discovery_spot": {
+          "price": 11.977,
+          "change_pct": -0.4240106418357148,
+          "amount": 3450620000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 12.099,
+          "low": 11.973,
+          "open": 12.068,
+          "prev_close": 12.028,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226497000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 8343771805.0,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 521426894.0,
+              "baseline_20_avg": 696288928.0,
+              "recent_vs_20d_ratio": 0.748866,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 6277364720.0,
+              "baseline_20_avg": 8343771805.0,
+              "recent_vs_20d_ratio": 0.752341,
+              "trend": "CONTRACTING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_CONTRACTING"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      },
+      {
+        "code": "512690",
+        "name": "酒ETF鹏华",
+        "display_name": "酒ETF鹏华（512690）",
+        "category": "HOLDING_EVIDENCE_REVIEW",
+        "eligibility": "HOLDING_REVIEW_ONLY",
+        "object_role": "HOLDING",
+        "evaluation_status": "HOLDING_EVIDENCE_ONLY",
+        "data_availability": "CONFIRMED",
+        "sell_conclusion": "NO_SELL_CONCLUSION",
+        "information_classes": [],
+        "entered_states": [],
+        "surfaced_states": [
+          {
+            "state": "PERSISTENT_TREND",
+            "evidence": {
+              "window_returns": {
+                "5": 0.050109,
+                "20": 0.095455,
+                "40": 0.144893,
+                "60": 0.15311
+              },
+              "positive_windows": [
+                20,
+                40,
+                60
+              ],
+              "max_drawdown_60": 0.052863
+            }
+          },
+          {
+            "state": "TREND_CHANGE",
+            "evidence": {
+              "direction": "STRENGTHENING",
+              "return_10": 0.102975,
+              "return_40": 0.144893,
+              "short_vs_long_normalized_gap": 0.066752
+            }
+          },
+          {
+            "state": "RECOVERY_BREAKOUT",
+            "evidence": {
+              "prior_drawdown": 0.16701,
+              "recovery_fraction": 0.962963,
+              "distance_to_prior_high": -0.006186
+            }
+          }
+        ],
+        "discovery_spot": {
+          "price": 0.486,
+          "change_pct": 0.8298755186721962,
+          "amount": 618240000.0,
+          "amplitude_pct": null,
+          "turnover_pct": null,
+          "volume_ratio": null,
+          "high": 0.491,
+          "low": 0.478,
+          "open": 0.479,
+          "prev_close": 0.482,
+          "return_60d_pct": null,
+          "return_ytd_pct": null,
+          "provider_timestamp": 1797226497000
+        },
+        "historical_context": {
+          "status": "READY",
+          "as_of": "2026-12-11",
+          "sample_count": 90,
+          "avg_amount_20": 621928223.0,
+          "volume_amount_trend": {
+            "volume": {
+              "status": "CONFIRMED",
+              "field": "volume",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 2147561492.0,
+              "baseline_20_avg": 1369814181.5,
+              "recent_vs_20d_ratio": 1.567776,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "amount": {
+              "status": "CONFIRMED",
+              "field": "amount",
+              "sample_count": 90,
+              "valid_count": 90,
+              "coverage": 1.0,
+              "recent_5_avg": 1022304568.0,
+              "baseline_20_avg": 621928223.0,
+              "recent_vs_20d_ratio": 1.643766,
+              "trend": "EXPANDING",
+              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
+            },
+            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
+          }
+        },
+        "admission_basis": {
+          "status": "NOT_ADMITTED",
+          "reason": "未满足全市场Discovery正式准入条件；不影响持仓证据供MASTER复核。"
+        },
+        "comparison_basis": [
+          "历史趋势/状态变化",
+          "当前相对结构",
+          "成交与可执行性",
+          "风险收益",
+          "资本效率"
+        ],
+        "management_review": {
+          "object_role": "HOLDING",
+          "direct_conclusion_required": true,
+          "conclusion_status": "PENDING_MASTER_DECISION",
+          "allowed_conclusions": [
+            "CONTINUE_HOLDING",
+            "REDUCE_REVIEW",
+            "EXIT_REVIEW"
+          ],
+          "decision_owner": "MASTER_FORMAL_DECISION",
+          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
+        },
+        "holding_review_rule": "仅MASTER Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成继续持有、减仓或退出判断。",
+        "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
+        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
+        "management_identity": "MANAGED",
+        "discovery_semantic": "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
+      }
+    ],
+    "observation_capacity": {
+      "target_typical": "5-10",
+      "allowed_min": 0,
+      "resource_protection_max": 12
+    },
+    "selection_contract": {
+      "all_market_boundary": true,
+      "no_gain_ranking": true,
+      "no_hidden_score": true,
+      "prefilter": "single broad cross-section; minimum executability; explicit information-acquisition classes for relative divergence, structural change, short-history current change and persistent structure; exact cheap-label clone control; no return ranking; date hash is tie-break only within equivalent information class/exposure",
+      "final_ingress": "history budget counts successful evidence acquisition, with a bounded attempt cap; provider failure is explicit, does not consume a successful-evidence seat, and does not convert successful peers into legal capital competitors"
+    },
+    "decision_boundary": "发现对象是本节点临时正式评估输入，不是第三种ETF身份；不得自动写观察池、生成Trial/Confirm或交易动作。只有在广域获取、预筛选和所需历史验证均完成时，candidate_count=0才表示合法空集合；empty_reason存在或coverage_status不是COMPLETE时，必须按发现未完成/降级处理。",
+    "hyperliquid_contribution": {
+      "schema_version": "2.1",
+      "status": "READY",
+      "quality_status": "PASS",
+      "task": "DISCOVERY",
+      "node": "",
+      "phase": "A_SHARE_ACTIVE_WINDOW",
+      "as_of_beijing": "2026-12-14T13:16:52+08:00",
+      "pulse_sequence": [],
+      "pulse_sequence_summary": {},
+      "mapped_object_count": 26,
+      "mapped_objects": [
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:XYZ100",
+          "object_name": "xyz:XYZ100",
+          "asset": "xyz:XYZ100",
+          "family": "GLOBAL_RISK_APPETITE",
+          "mapped_assets": [
+            "159941",
+            "588000",
+            "159781",
+            "513180",
+            "159561",
+            "515080"
+          ],
+          "mapping_reason": "CONFIGURED_DIRECT_OR_ECONOMIC_FAMILY_BINDING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.2948%",
+            "funding": "-0.0000141722",
+            "open_interest": "18636.3928",
+            "premium": "-0.0004736284",
+            "crowding": "",
+            "mark_px": "26378.0",
+            "mid_px": "",
+            "prev_day_px": "26456.0",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -2.3355e-06,
+              "open_interest": 51.82800000000134,
+              "premium": 0.00010984059999999998,
+              "mark_px": -19.0
+            },
+            "pulse_delta_pct": {
+              "funding": -0.19731006108121352,
+              "open_interest": 0.002788765868760152,
+              "premium": 0.18825438883642487,
+              "mark_px": -0.0007197787627381899
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.2948%",
+            "funding": "-0.0000141722",
+            "open_interest": "18636.3928",
+            "premium": "-0.0004736284",
+            "crowding": "",
+            "mark_px": "26378.0",
+            "mid_px": "",
+            "prev_day_px": "26456.0",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -2.3355e-06,
+              "open_interest": 51.82800000000134,
+              "premium": 0.00010984059999999998,
+              "mark_px": -19.0
+            },
+            "pulse_delta_pct": {
+              "funding": -0.19731006108121352,
+              "open_interest": 0.002788765868760152,
+              "premium": 0.18825438883642487,
+              "mark_px": -0.0007197787627381899
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:NVDA",
+          "object_name": "xyz:NVDA",
+          "asset": "xyz:NVDA",
+          "family": "AI_COMPUTE",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.9078%",
+            "funding": "0.00000625",
+            "open_interest": "3038809.4980000001",
+            "premium": "0.0005795285",
+            "crowding": "",
+            "mark_px": "127.72",
+            "mid_px": "",
+            "prev_day_px": "128.89",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -844.8299999996088,
+              "premium": 2.388599999999998e-05,
+              "mark_px": -0.12000000000000455
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.00027793620880420353,
+              "premium": 0.04298807236667458,
+              "mark_px": -0.0009386733416771319
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.9078%",
+            "funding": "0.00000625",
+            "open_interest": "3038809.4980000001",
+            "premium": "0.0005795285",
+            "crowding": "",
+            "mark_px": "127.72",
+            "mid_px": "",
+            "prev_day_px": "128.89",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -844.8299999996088,
+              "premium": 2.388599999999998e-05,
+              "mark_px": -0.12000000000000455
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.00027793620880420353,
+              "premium": 0.04298807236667458,
+              "mark_px": -0.0009386733416771319
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:GOLD",
+          "object_name": "xyz:GOLD",
+          "asset": "xyz:GOLD",
+          "family": "GOLD",
+          "mapped_assets": [
+            "518880"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.4530%",
+            "funding": "0.00000625",
+            "open_interest": "54955.9446",
+            "premium": "0.0000780955",
+            "crowding": "",
+            "mark_px": "3713.8",
+            "mid_px": "",
+            "prev_day_px": "3730.7",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": 52.23800000000483,
+              "premium": -7.044480000000001e-05,
+              "mark_px": 10.600000000000364
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": 0.0009514476022645224,
+              "premium": -0.474247056186099,
+              "mark_px": 0.0028623892849428505
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.4530%",
+            "funding": "0.00000625",
+            "open_interest": "54955.9446",
+            "premium": "0.0000780955",
+            "crowding": "",
+            "mark_px": "3713.8",
+            "mid_px": "",
+            "prev_day_px": "3730.7",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": 52.23800000000483,
+              "premium": -7.044480000000001e-05,
+              "mark_px": 10.600000000000364
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": 0.0009514476022645224,
+              "premium": -0.474247056186099,
+              "mark_px": 0.0028623892849428505
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:AMD",
+          "object_name": "xyz:AMD",
+          "asset": "xyz:AMD",
+          "family": "AI_COMPUTE",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.8481%",
+            "funding": "0.00000625",
+            "open_interest": "37675.5",
+            "premium": "0.0003907837",
+            "crowding": "",
+            "mark_px": "418.51",
+            "mid_px": "",
+            "prev_day_px": "426.39",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -69.10199999999895,
+              "premium": 0.0002905737,
+              "mark_px": -0.660000000000025
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.0018307783454704055,
+              "premium": 2.899647739746532,
+              "mark_px": -0.001574540162702543
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.8481%",
+            "funding": "0.00000625",
+            "open_interest": "37675.5",
+            "premium": "0.0003907837",
+            "crowding": "",
+            "mark_px": "418.51",
+            "mid_px": "",
+            "prev_day_px": "426.39",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -69.10199999999895,
+              "premium": 0.0002905737,
+              "mark_px": -0.660000000000025
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.0018307783454704055,
+              "premium": 2.899647739746532,
+              "mark_px": -0.001574540162702543
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:SNDK",
+          "object_name": "xyz:SNDK",
+          "asset": "xyz:SNDK",
+          "family": "MEMORY",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.9085%",
+            "funding": "0.00000625",
+            "open_interest": "434677.66",
+            "premium": "0.0000700198",
+            "crowding": "",
+            "mark_px": "85.68",
+            "mid_px": "",
+            "prev_day_px": "87.347",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -484.79000000015367,
+              "premium": 0.00017478669999999998,
+              "mark_px": -0.2189999999999941
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.0011140437324041943,
+              "premium": 1.6683389505654933,
+              "mark_px": -0.0025495058149686734
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.9085%",
+            "funding": "0.00000625",
+            "open_interest": "434677.66",
+            "premium": "0.0000700198",
+            "crowding": "",
+            "mark_px": "85.68",
+            "mid_px": "",
+            "prev_day_px": "87.347",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -484.79000000015367,
+              "premium": 0.00017478669999999998,
+              "mark_px": -0.2189999999999941
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.0011140437324041943,
+              "premium": 1.6683389505654933,
+              "mark_px": -0.0025495058149686734
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:BABA",
+          "object_name": "xyz:BABA",
+          "asset": "xyz:BABA",
+          "family": "CHINA_TECH_RISK",
+          "mapped_assets": [
+            "513180",
+            "159265",
+            "510900",
+            "159101",
+            "159103"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.1042%",
+            "funding": "0.0000248293",
+            "open_interest": "46177.276",
+            "premium": "0.0006609955",
+            "crowding": "",
+            "mark_px": "87.052",
+            "mid_px": "",
+            "prev_day_px": "88.024",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.85793e-05,
+              "open_interest": -3.4579999999987194,
+              "premium": -5.939500000000006e-06,
+              "mark_px": 0.021000000000000796
+            },
+            "pulse_delta_pct": {
+              "funding": 2.9726879999999998,
+              "open_interest": -7.487971066026624e-05,
+              "premium": -0.008905665469648476,
+              "mark_px": 0.00024129333226092766
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.1042%",
+            "funding": "0.0000248293",
+            "open_interest": "46177.276",
+            "premium": "0.0006609955",
+            "crowding": "",
+            "mark_px": "87.052",
+            "mid_px": "",
+            "prev_day_px": "88.024",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.85793e-05,
+              "open_interest": -3.4579999999987194,
+              "premium": -5.939500000000006e-06,
+              "mark_px": 0.021000000000000796
+            },
+            "pulse_delta_pct": {
+              "funding": 2.9726879999999998,
+              "open_interest": -7.487971066026624e-05,
+              "premium": -0.008905665469648476,
+              "mark_px": 0.00024129333226092766
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:COPPER",
+          "object_name": "xyz:COPPER",
+          "asset": "xyz:COPPER",
+          "family": "INDUSTRIAL_METALS",
+          "mapped_assets": [
+            "159326"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.3993%",
+            "funding": "-0.0000303598",
+            "open_interest": "778298.92",
+            "premium": "-0.0008931038",
+            "crowding": "",
+            "mark_px": "5.4259",
+            "mid_px": "",
+            "prev_day_px": "5.5029",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -5.738000000000012e-07,
+              "open_interest": 283.4000000000233,
+              "premium": -0.00027570609999999995,
+              "mark_px": 0.0039000000000006807
+            },
+            "pulse_delta_pct": {
+              "funding": -0.019264083797757375,
+              "open_interest": 0.0003642600857114306,
+              "premium": -0.4465615923091387,
+              "mark_px": 0.0007192917742531688
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.3993%",
+            "funding": "-0.0000303598",
+            "open_interest": "778298.92",
+            "premium": "-0.0008931038",
+            "crowding": "",
+            "mark_px": "5.4259",
+            "mid_px": "",
+            "prev_day_px": "5.5029",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -5.738000000000012e-07,
+              "open_interest": 283.4000000000233,
+              "premium": -0.00027570609999999995,
+              "mark_px": 0.0039000000000006807
+            },
+            "pulse_delta_pct": {
+              "funding": -0.019264083797757375,
+              "open_interest": 0.0003642600857114306,
+              "premium": -0.4465615923091387,
+              "mark_px": 0.0007192917742531688
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:EWY",
+          "object_name": "xyz:EWY",
+          "asset": "xyz:EWY",
+          "family": "KOREA_EQUITY",
+          "mapped_assets": [
+            "513180",
+            "510900",
+            "159101",
+            "159103"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.6603%",
+            "funding": "-0.0011237614",
+            "open_interest": "880596.1920000007",
+            "premium": "-0.0179269239",
+            "crowding": "",
+            "mark_px": "139.19",
+            "mid_px": "",
+            "prev_day_px": "141.54",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 3.5133400000000045e-05,
+              "open_interest": 9876.408000000869,
+              "premium": 0.0005085941000000024,
+              "mark_px": -0.09999999999999432
+            },
+            "pulse_delta_pct": {
+              "funding": 0.030316297907282047,
+              "open_interest": 0.011342808767511444,
+              "premium": 0.02758773038001983,
+              "mark_px": -0.000717926627898588
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.6603%",
+            "funding": "-0.0011237614",
+            "open_interest": "880596.1920000007",
+            "premium": "-0.0179269239",
+            "crowding": "",
+            "mark_px": "139.19",
+            "mid_px": "",
+            "prev_day_px": "141.54",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 3.5133400000000045e-05,
+              "open_interest": 9876.408000000869,
+              "premium": 0.0005085941000000024,
+              "mark_px": -0.09999999999999432
+            },
+            "pulse_delta_pct": {
+              "funding": 0.030316297907282047,
+              "open_interest": 0.011342808767511444,
+              "premium": 0.02758773038001983,
+              "mark_px": -0.000717926627898588
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:EWJ",
+          "object_name": "xyz:EWJ",
+          "asset": "xyz:EWJ",
+          "family": "JAPAN_EQUITY",
+          "mapped_assets": [
+            "513520"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.3431%",
+            "funding": "-0.0001969655",
+            "open_interest": "42449.438",
+            "premium": "-0.0042647092",
+            "crowding": "",
+            "mark_px": "87.15",
+            "mid_px": "",
+            "prev_day_px": "87.45",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -4.120359999999998e-05,
+              "open_interest": -1364.5279999999984,
+              "premium": 0.0007030659,
+              "mark_px": -0.20399999999999352
+            },
+            "pulse_delta_pct": {
+              "funding": -0.26452938748179095,
+              "open_interest": -0.031143676881476522,
+              "premium": 0.14152530777812383,
+              "mark_px": -0.002335325228380996
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.3431%",
+            "funding": "-0.0001969655",
+            "open_interest": "42449.438",
+            "premium": "-0.0042647092",
+            "crowding": "",
+            "mark_px": "87.15",
+            "mid_px": "",
+            "prev_day_px": "87.45",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -4.120359999999998e-05,
+              "open_interest": -1364.5279999999984,
+              "premium": 0.0007030659,
+              "mark_px": -0.20399999999999352
+            },
+            "pulse_delta_pct": {
+              "funding": -0.26452938748179095,
+              "open_interest": -0.031143676881476522,
+              "premium": 0.14152530777812383,
+              "mark_px": -0.002335325228380996
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:BRENTOIL",
+          "object_name": "xyz:BRENTOIL",
+          "asset": "xyz:BRENTOIL",
+          "family": "ENERGY",
+          "mapped_assets": [
+            "515220",
+            "513350",
+            "159981"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "UP",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "1.1245%",
+            "funding": "0.0000152312",
+            "open_interest": "1702735.5800000001",
+            "premium": "0.0005223347",
+            "crowding": "",
+            "mark_px": "83.995",
+            "mid_px": "",
+            "prev_day_px": "83.061",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.303000000000001e-06,
+              "open_interest": 2482.679999999702,
+              "premium": 2.3019899999999973e-05,
+              "mark_px": 0.03900000000000148
+            },
+            "pulse_delta_pct": {
+              "funding": 0.09355121264772195,
+              "open_interest": 0.0014601827763385678,
+              "premium": 0.04610297952313845,
+              "mark_px": 0.0004645290390204569
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "1.1245%",
+            "funding": "0.0000152312",
+            "open_interest": "1702735.5800000001",
+            "premium": "0.0005223347",
+            "crowding": "",
+            "mark_px": "83.995",
+            "mid_px": "",
+            "prev_day_px": "83.061",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.303000000000001e-06,
+              "open_interest": 2482.679999999702,
+              "premium": 2.3019899999999973e-05,
+              "mark_px": 0.03900000000000148
+            },
+            "pulse_delta_pct": {
+              "funding": 0.09355121264772195,
+              "open_interest": 0.0014601827763385678,
+              "premium": 0.04610297952313845,
+              "mark_px": 0.0004645290390204569
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:SP500",
+          "object_name": "xyz:SP500",
+          "asset": "xyz:SP500",
+          "family": "GLOBAL_RISK_APPETITE",
+          "mapped_assets": [
+            "513350"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.0928%",
+            "funding": "-0.0000064678",
+            "open_interest": "68902.118",
+            "premium": "-0.0003870459",
+            "crowding": "",
+            "mark_px": "7102.2",
+            "mid_px": "",
+            "prev_day_px": "7108.8",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 5.768000000000001e-07,
+              "open_interest": 14.055999999996857,
+              "premium": 4.212660000000001e-05,
+              "mark_px": -1.699999999999818
+            },
+            "pulse_delta_pct": {
+              "funding": 0.08187831814439431,
+              "open_interest": 0.00020404115882947696,
+              "premium": 0.09815773377837585,
+              "mark_px": -0.00023930517039933252
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.0928%",
+            "funding": "-0.0000064678",
+            "open_interest": "68902.118",
+            "premium": "-0.0003870459",
+            "crowding": "",
+            "mark_px": "7102.2",
+            "mid_px": "",
+            "prev_day_px": "7108.8",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 5.768000000000001e-07,
+              "open_interest": 14.055999999996857,
+              "premium": 4.212660000000001e-05,
+              "mark_px": -1.699999999999818
+            },
+            "pulse_delta_pct": {
+              "funding": 0.08187831814439431,
+              "open_interest": 0.00020404115882947696,
+              "premium": 0.09815773377837585,
+              "mark_px": -0.00023930517039933252
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:XLE",
+          "object_name": "xyz:XLE",
+          "asset": "xyz:XLE",
+          "family": "ENERGY",
+          "mapped_assets": [
+            "515220",
+            "513350",
+            "159981"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "UP",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "1.2035%",
+            "funding": "0.0000856887",
+            "open_interest": "16941.76",
+            "premium": "0.0016998986",
+            "crowding": "",
+            "mark_px": "59.286",
+            "mid_px": "",
+            "prev_day_px": "58.581",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.5393400000000007e-05,
+              "open_interest": 0.0,
+              "premium": -2.5347000000000217e-06,
+              "mark_px": 0.009000000000000341
+            },
+            "pulse_delta_pct": {
+              "funding": 0.21898192340028436,
+              "open_interest": 0.0,
+              "premium": -0.0014888689031165108,
+              "mark_px": 0.00015182954602966313
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "1.2035%",
+            "funding": "0.0000856887",
+            "open_interest": "16941.76",
+            "premium": "0.0016998986",
+            "crowding": "",
+            "mark_px": "59.286",
+            "mid_px": "",
+            "prev_day_px": "58.581",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.5393400000000007e-05,
+              "open_interest": 0.0,
+              "premium": -2.5347000000000217e-06,
+              "mark_px": 0.009000000000000341
+            },
+            "pulse_delta_pct": {
+              "funding": 0.21898192340028436,
+              "open_interest": 0.0,
+              "premium": -0.0014888689031165108,
+              "mark_px": 0.00015182954602966313
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:DRAM",
+          "object_name": "xyz:DRAM",
+          "asset": "xyz:DRAM",
+          "family": "MEMORY",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.6622%",
+            "funding": "0.00000625",
+            "open_interest": "1494283.6000000003",
+            "premium": "0.0000293233",
+            "crowding": "",
+            "mark_px": "39.89",
+            "mid_px": "",
+            "prev_day_px": "40.981",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -9498.19999999972,
+              "premium": 6.32809e-05,
+              "mark_px": -0.16100000000000136
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.00631620890743572,
+              "premium": 1.863526868801093,
+              "mark_px": -0.004019874659808778
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.6622%",
+            "funding": "0.00000625",
+            "open_interest": "1494283.6000000003",
+            "premium": "0.0000293233",
+            "crowding": "",
+            "mark_px": "39.89",
+            "mid_px": "",
+            "prev_day_px": "40.981",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -9498.19999999972,
+              "premium": 6.32809e-05,
+              "mark_px": -0.16100000000000136
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.00631620890743572,
+              "premium": 1.863526868801093,
+              "mark_px": -0.004019874659808778
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:EWT",
+          "object_name": "xyz:EWT",
+          "asset": "xyz:EWT",
+          "family": "TAIWAN_EQUITY",
+          "mapped_assets": [
+            "513180",
+            "159101",
+            "159327",
+            "159103"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.7409%",
+            "funding": "-0.0015524313",
+            "open_interest": "60335.72",
+            "premium": "-0.0278950332",
+            "crowding": "",
+            "mark_px": "79.414",
+            "mid_px": "",
+            "prev_day_px": "81.652",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -0.00013060450000000005,
+              "open_interest": -717.6599999999962,
+              "premium": -0.0049794869,
+              "mark_px": -0.4749999999999943
+            },
+            "pulse_delta_pct": {
+              "funding": -0.0918568281312464,
+              "open_interest": -0.011754631766496732,
+              "premium": -0.21729732448054273,
+              "mark_px": -0.005945749727747179
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.7409%",
+            "funding": "-0.0015524313",
+            "open_interest": "60335.72",
+            "premium": "-0.0278950332",
+            "crowding": "",
+            "mark_px": "79.414",
+            "mid_px": "",
+            "prev_day_px": "81.652",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -0.00013060450000000005,
+              "open_interest": -717.6599999999962,
+              "premium": -0.0049794869,
+              "mark_px": -0.4749999999999943
+            },
+            "pulse_delta_pct": {
+              "funding": -0.0918568281312464,
+              "open_interest": -0.011754631766496732,
+              "premium": -0.21729732448054273,
+              "mark_px": -0.005945749727747179
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:AVGO",
+          "object_name": "xyz:AVGO",
+          "asset": "xyz:AVGO",
+          "family": "AI_NETWORKING",
+          "mapped_assets": [
+            "515880",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.0875%",
+            "funding": "0.00000625",
+            "open_interest": "14937.42",
+            "premium": "-0.0001140593",
+            "crowding": "",
+            "mark_px": "351.98",
+            "mid_px": "",
+            "prev_day_px": "355.85",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -20.579999999999927,
+              "premium": -0.00019399229999999998,
+              "mark_px": -0.18999999999999773
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.0013758523866827068,
+              "premium": -2.4269363091589202,
+              "mark_px": -0.0005395121674191377
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.0875%",
+            "funding": "0.00000625",
+            "open_interest": "14937.42",
+            "premium": "-0.0001140593",
+            "crowding": "",
+            "mark_px": "351.98",
+            "mid_px": "",
+            "prev_day_px": "355.85",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -20.579999999999927,
+              "premium": -0.00019399229999999998,
+              "mark_px": -0.18999999999999773
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -0.0013758523866827068,
+              "premium": -2.4269363091589202,
+              "mark_px": -0.0005395121674191377
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:NBIS",
+          "object_name": "xyz:NBIS",
+          "asset": "xyz:NBIS",
+          "family": "AI_COMPUTE",
+          "mapped_assets": [
+            "515880"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.0961%",
+            "funding": "0.00000625",
+            "open_interest": "741065.5600000003",
+            "premium": "0.000578425",
+            "crowding": "",
+            "mark_px": "85.147",
+            "mid_px": "",
+            "prev_day_px": "86.97",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -5.152399999999999e-06,
+              "open_interest": -194.90000000002328,
+              "premium": -6.163129999999992e-05,
+              "mark_px": -0.20399999999999352
+            },
+            "pulse_delta_pct": {
+              "funding": -0.45186978180032267,
+              "open_interest": -0.0002629305224239577,
+              "premium": -0.09629043570073433,
+              "mark_px": -0.0023901301683635053
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.0961%",
+            "funding": "0.00000625",
+            "open_interest": "741065.5600000003",
+            "premium": "0.000578425",
+            "crowding": "",
+            "mark_px": "85.147",
+            "mid_px": "",
+            "prev_day_px": "86.97",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -5.152399999999999e-06,
+              "open_interest": -194.90000000002328,
+              "premium": -6.163129999999992e-05,
+              "mark_px": -0.20399999999999352
+            },
+            "pulse_delta_pct": {
+              "funding": -0.45186978180032267,
+              "open_interest": -0.0002629305224239577,
+              "premium": -0.09629043570073433,
+              "mark_px": -0.0023901301683635053
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:SMH",
+          "object_name": "xyz:SMH",
+          "asset": "xyz:SMH",
+          "family": "SEMICONDUCTOR",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.6038%",
+            "funding": "0.00000625",
+            "open_interest": "5873.482",
+            "premium": "0.0001996289",
+            "crowding": "",
+            "mark_px": "425.79",
+            "mid_px": "",
+            "prev_day_px": "432.73",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -0.28399999999965075,
+              "premium": -0.00023898820000000002,
+              "mark_px": -0.5499999999999545
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -4.835058121138138e-05,
+              "premium": -0.5448674937662029,
+              "mark_px": -0.0012900501946801956
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.6038%",
+            "funding": "0.00000625",
+            "open_interest": "5873.482",
+            "premium": "0.0001996289",
+            "crowding": "",
+            "mark_px": "425.79",
+            "mid_px": "",
+            "prev_day_px": "432.73",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": -0.28399999999965075,
+              "premium": -0.00023898820000000002,
+              "mark_px": -0.5499999999999545
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": -4.835058121138138e-05,
+              "premium": -0.5448674937662029,
+              "mark_px": -0.0012900501946801956
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:GIGADEV",
+          "object_name": "xyz:GIGADEV",
+          "asset": "xyz:GIGADEV",
+          "family": "CHINA_MEMORY_CHAIN",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-3.0669%",
+            "funding": "-0.0003291625",
+            "open_interest": "38041.5",
+            "premium": "-0.0063285292",
+            "crowding": "",
+            "mark_px": "32.27",
+            "mid_px": "",
+            "prev_day_px": "33.291",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -0.000298882,
+              "open_interest": -145.08000000000175,
+              "premium": -0.0018770433000000007,
+              "mark_px": -0.20299999999999585
+            },
+            "pulse_delta_pct": {
+              "funding": -9.870444675616321,
+              "open_interest": -0.0037992404661533383,
+              "premium": -0.42166668437610927,
+              "mark_px": -0.006251347273119079
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-3.0669%",
+            "funding": "-0.0003291625",
+            "open_interest": "38041.5",
+            "premium": "-0.0063285292",
+            "crowding": "",
+            "mark_px": "32.27",
+            "mid_px": "",
+            "prev_day_px": "33.291",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -0.000298882,
+              "open_interest": -145.08000000000175,
+              "premium": -0.0018770433000000007,
+              "mark_px": -0.20299999999999585
+            },
+            "pulse_delta_pct": {
+              "funding": -9.870444675616321,
+              "open_interest": -0.0037992404661533383,
+              "premium": -0.42166668437610927,
+              "mark_px": -0.006251347273119079
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:CXMT",
+          "object_name": "xyz:CXMT",
+          "asset": "xyz:CXMT",
+          "family": "CHINA_MEMORY_CHAIN",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.9118%",
+            "funding": "-0.0003024441",
+            "open_interest": "1246727.8",
+            "premium": "-0.0055829256",
+            "crowding": "",
+            "mark_px": "5.9552",
+            "mid_px": "",
+            "prev_day_px": "6.01",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -0.0002754325,
+              "open_interest": -6255.399999999907,
+              "premium": -0.0055157833,
+              "mark_px": -0.002200000000000202
+            },
+            "pulse_delta_pct": {
+              "funding": -10.19682284648077,
+              "open_interest": -0.004992405325147143,
+              "premium": -82.15064571812405,
+              "mark_px": -0.0003692886158391583
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.9118%",
+            "funding": "-0.0003024441",
+            "open_interest": "1246727.8",
+            "premium": "-0.0055829256",
+            "crowding": "",
+            "mark_px": "5.9552",
+            "mid_px": "",
+            "prev_day_px": "6.01",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -0.0002754325,
+              "open_interest": -6255.399999999907,
+              "premium": -0.0055157833,
+              "mark_px": -0.002200000000000202
+            },
+            "pulse_delta_pct": {
+              "funding": -10.19682284648077,
+              "open_interest": -0.004992405325147143,
+              "premium": -82.15064571812405,
+              "mark_px": -0.0003692886158391583
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:SOXL",
+          "object_name": "xyz:SOXL",
+          "asset": "xyz:SOXL",
+          "family": "SEMICONDUCTOR_HIGH_BETA",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-4.5938%",
+            "funding": "0.00000625",
+            "open_interest": "1128030.8400000003",
+            "premium": "0.0011572833",
+            "crowding": "",
+            "mark_px": "33.583",
+            "mid_px": "",
+            "prev_day_px": "35.2",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -1.9005999999999992e-06,
+              "open_interest": 881.5399999998044,
+              "premium": 0.0006814458,
+              "mark_px": -0.15899999999999892
+            },
+            "pulse_delta_pct": {
+              "funding": -0.23318528697273813,
+              "open_interest": 0.0007820969236283108,
+              "premium": 1.4320977224367561,
+              "mark_px": -0.004712228083693881
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-4.5938%",
+            "funding": "0.00000625",
+            "open_interest": "1128030.8400000003",
+            "premium": "0.0011572833",
+            "crowding": "",
+            "mark_px": "33.583",
+            "mid_px": "",
+            "prev_day_px": "35.2",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -1.9005999999999992e-06,
+              "open_interest": 881.5399999998044,
+              "premium": 0.0006814458,
+              "mark_px": -0.15899999999999892
+            },
+            "pulse_delta_pct": {
+              "funding": -0.23318528697273813,
+              "open_interest": 0.0007820969236283108,
+              "premium": 1.4320977224367561,
+              "mark_px": -0.004712228083693881
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:XBI",
+          "object_name": "xyz:XBI",
+          "asset": "xyz:XBI",
+          "family": "BIOTECH",
+          "mapped_assets": [
+            "159992"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:51+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "UP",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "0.2616%",
+            "funding": "0.0000059854",
+            "open_interest": "1288.02",
+            "premium": "-0.0002308426",
+            "crowding": "",
+            "mark_px": "157.13",
+            "mid_px": "",
+            "prev_day_px": "156.72",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -3.836999999999999e-06,
+              "open_interest": -8.019999999999982,
+              "premium": -0.0006696292,
+              "mark_px": 0.07999999999998408
+            },
+            "pulse_delta_pct": {
+              "funding": -0.3906377260140087,
+              "open_interest": -0.006188080614795826,
+              "premium": -1.5260930940005915,
+              "mark_px": 0.0005093919134032734
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "0.2616%",
+            "funding": "0.0000059854",
+            "open_interest": "1288.02",
+            "premium": "-0.0002308426",
+            "crowding": "",
+            "mark_px": "157.13",
+            "mid_px": "",
+            "prev_day_px": "156.72",
+            "previous_pulse_as_of": "2026-12-14T12:56:30+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -3.836999999999999e-06,
+              "open_interest": -8.019999999999982,
+              "premium": -0.0006696292,
+              "mark_px": 0.07999999999998408
+            },
+            "pulse_delta_pct": {
+              "funding": -0.3906377260140087,
+              "open_interest": -0.006188080614795826,
+              "premium": -1.5260930940005915,
+              "mark_px": 0.0005093919134032734
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "para:COHR",
+          "object_name": "para:COHR",
+          "asset": "para:COHR",
+          "family": "AI_NETWORKING",
+          "mapped_assets": [
+            "515880",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:52+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.3263%",
+            "funding": "0.0000175616",
+            "open_interest": "2102.82",
+            "premium": "0.0001906554",
+            "crowding": "",
+            "mark_px": "257.795",
+            "mid_px": "",
+            "prev_day_px": "261.26",
+            "previous_pulse_as_of": "2026-12-14T12:56:31+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.0061600000000002e-05,
+              "open_interest": 0.0,
+              "premium": -0.001756913,
+              "mark_px": -0.2949999999999591
+            },
+            "pulse_delta_pct": {
+              "funding": 1.3415466666666669,
+              "open_interest": 0.0,
+              "premium": -0.9021059286030724,
+              "mark_px": -0.0011430121275522458
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.3263%",
+            "funding": "0.0000175616",
+            "open_interest": "2102.82",
+            "premium": "0.0001906554",
+            "crowding": "",
+            "mark_px": "257.795",
+            "mid_px": "",
+            "prev_day_px": "261.26",
+            "previous_pulse_as_of": "2026-12-14T12:56:31+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1221,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.0061600000000002e-05,
+              "open_interest": 0.0,
+              "premium": -0.001756913,
+              "mark_px": -0.2949999999999591
+            },
+            "pulse_delta_pct": {
+              "funding": 1.3415466666666669,
+              "open_interest": 0.0,
+              "premium": -0.9021059286030724,
+              "mark_px": -0.0011430121275522458
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "io:SNDK",
+          "object_name": "io:SNDK",
+          "asset": "io:SNDK",
+          "family": "MEMORY",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "159326",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:52+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.9675%",
+            "funding": "0.0000015625",
+            "open_interest": "28946.5188",
+            "premium": "0.0000583431",
+            "crowding": "",
+            "mark_px": "85.7",
+            "mid_px": "",
+            "prev_day_px": "87.42",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": 189.7238000000034,
+              "premium": 0.00011654349999999999,
+              "mark_px": -0.21999999999999886
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": 0.006597529383924857,
+              "premium": 2.002451873183002,
+              "mark_px": -0.0025605214152700055
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.9675%",
+            "funding": "0.0000015625",
+            "open_interest": "28946.5188",
+            "premium": "0.0000583431",
+            "crowding": "",
+            "mark_px": "85.7",
+            "mid_px": "",
+            "prev_day_px": "87.42",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 0.0,
+              "open_interest": 189.7238000000034,
+              "premium": 0.00011654349999999999,
+              "mark_px": -0.21999999999999886
+            },
+            "pulse_delta_pct": {
+              "funding": 0.0,
+              "open_interest": 0.006597529383924857,
+              "premium": 2.002451873183002,
+              "mark_px": -0.0025605214152700055
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "io:NBIS",
+          "object_name": "io:NBIS",
+          "asset": "io:NBIS",
+          "family": "AI_COMPUTE",
+          "mapped_assets": [
+            "515880"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:52+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.0733%",
+            "funding": "0.0000013945",
+            "open_interest": "29872.58",
+            "premium": "-0.0001515632",
+            "crowding": "",
+            "mark_px": "85.113",
+            "mid_px": "",
+            "prev_day_px": "86.915",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -1.6800000000000013e-07,
+              "open_interest": 17.56000000000131,
+              "premium": -0.0001216715,
+              "mark_px": -0.19400000000000261
+            },
+            "pulse_delta_pct": {
+              "funding": -0.10752000000000007,
+              "open_interest": 0.0005881757908720647,
+              "premium": -4.07041084983457,
+              "mark_px": -0.0022741392851700635
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-2.0733%",
+            "funding": "0.0000013945",
+            "open_interest": "29872.58",
+            "premium": "-0.0001515632",
+            "crowding": "",
+            "mark_px": "85.113",
+            "mid_px": "",
+            "prev_day_px": "86.915",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": -1.6800000000000013e-07,
+              "open_interest": 17.56000000000131,
+              "premium": -0.0001216715,
+              "mark_px": -0.19400000000000261
+            },
+            "pulse_delta_pct": {
+              "funding": -0.10752000000000007,
+              "open_interest": 0.0005881757908720647,
+              "premium": -4.07041084983457,
+              "mark_px": -0.0022741392851700635
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "io:EWY",
+          "object_name": "io:EWY",
+          "asset": "io:EWY",
+          "family": "KOREA_EQUITY",
+          "mapped_assets": [
+            "513180",
+            "510900",
+            "159101",
+            "159103"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:52+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.9225%",
+            "funding": "-0.000330321",
+            "open_interest": "38113.52",
+            "premium": "-0.0220686129",
+            "crowding": "",
+            "mark_px": "138.76",
+            "mid_px": "",
+            "prev_day_px": "141.48",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.5488600000000013e-05,
+              "open_interest": -269.1000000000058,
+              "premium": 0.0012668342000000006,
+              "mark_px": 0.13999999999998636
+            },
+            "pulse_delta_pct": {
+              "funding": 0.044789386992148315,
+              "open_interest": -0.007010985701341018,
+              "premium": 0.05428797633793786,
+              "mark_px": 0.001009955273409222
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-1.9225%",
+            "funding": "-0.000330321",
+            "open_interest": "38113.52",
+            "premium": "-0.0220686129",
+            "crowding": "",
+            "mark_px": "138.76",
+            "mid_px": "",
+            "prev_day_px": "141.48",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 1.5488600000000013e-05,
+              "open_interest": -269.1000000000058,
+              "premium": 0.0012668342000000006,
+              "mark_px": 0.13999999999998636
+            },
+            "pulse_delta_pct": {
+              "funding": 0.044789386992148315,
+              "open_interest": -0.007010985701341018,
+              "premium": 0.05428797633793786,
+              "mark_px": 0.001009955273409222
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "io:NVDA",
+          "object_name": "io:NVDA",
+          "asset": "io:NVDA",
+          "family": "AI_COMPUTE",
+          "mapped_assets": [
+            "588000",
+            "159781",
+            "515880",
+            "588200",
+            "588790",
+            "159327"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-14T13:16:52+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "DOWN",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.8613%",
+            "funding": "0.0000042468",
+            "open_interest": "72260.656",
+            "premium": "0.0006264192",
+            "crowding": "",
+            "mark_px": "127.76",
+            "mid_px": "",
+            "prev_day_px": "128.87",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 2.6843e-06,
+              "open_interest": 38.74199999999837,
+              "premium": -0.00016400180000000005,
+              "mark_px": -0.0899999999999892
+            },
+            "pulse_delta_pct": {
+              "funding": 1.717952,
+              "open_interest": 0.0005364299816257759,
+              "premium": -0.20748664319394353,
+              "mark_px": -0.0007039499413374205
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "DOWN",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "-0.8613%",
+            "funding": "0.0000042468",
+            "open_interest": "72260.656",
+            "premium": "0.0006264192",
+            "crowding": "",
+            "mark_px": "127.76",
+            "mid_px": "",
+            "prev_day_px": "128.87",
+            "previous_pulse_as_of": "2026-12-14T12:56:32+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 1220,
+            "comparison_horizon": "INTRADAY_SHORT",
+            "pulse_delta": {
+              "funding": 2.6843e-06,
+              "open_interest": 38.74199999999837,
+              "premium": -0.00016400180000000005,
+              "mark_px": -0.0899999999999892
+            },
+            "pulse_delta_pct": {
+              "funding": 1.717952,
+              "open_interest": 0.0005364299816257759,
+              "premium": -0.20748664319394353,
+              "mark_px": -0.0007039499413374205
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        }
+      ],
+      "etf_contribution_count": 21,
+      "etf_contributions": [
+        {
+          "ashare_code": "159941",
+          "hyperliquid_object_ids": [
+            "xyz:XYZ100"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "588000",
+          "hyperliquid_object_ids": [
+            "xyz:XYZ100"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159781",
+          "hyperliquid_object_ids": [
+            "xyz:XYZ100"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "513180",
+          "hyperliquid_object_ids": [
+            "xyz:XYZ100"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159561",
+          "hyperliquid_object_ids": [
+            "xyz:XYZ100"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "515080",
+          "hyperliquid_object_ids": [
+            "xyz:XYZ100"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "515880",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "588200",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "588790",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159327",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "518880",
+          "hyperliquid_object_ids": [
+            "xyz:GOLD"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159326",
+          "hyperliquid_object_ids": [
+            "xyz:SNDK"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159265",
+          "hyperliquid_object_ids": [
+            "xyz:BABA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "510900",
+          "hyperliquid_object_ids": [
+            "xyz:BABA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159101",
+          "hyperliquid_object_ids": [
+            "xyz:BABA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159103",
+          "hyperliquid_object_ids": [
+            "xyz:BABA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "513520",
+          "hyperliquid_object_ids": [
+            "xyz:EWJ"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "515220",
+          "hyperliquid_object_ids": [
+            "xyz:BRENTOIL"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "513350",
+          "hyperliquid_object_ids": [
+            "xyz:BRENTOIL"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159981",
+          "hyperliquid_object_ids": [
+            "xyz:BRENTOIL"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        },
+        {
+          "ashare_code": "159992",
+          "hyperliquid_object_ids": [
+            "xyz:XBI"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-8e92f22b7c1d971d",
+          "source_observation_as_of": "2026-12-14T13:16:51+08:00"
+        }
+      ],
+      "live_signal_count": 26,
+      "mapping_candidate_count": 0,
+      "mapping_candidates": [],
+      "mapping_coverage_status": "LIVE_SIGNAL_MATCHED",
+      "contribution_summary": "本轮已匹配Hyperliquid实时对象信号，可按对象消费。",
+      "notification_contract": {
+        "shared_with_formal_decision": true,
+        "materiality_gate_required": true,
+        "comparable_before_after_required": true,
+        "no_push_for_catalog_or_provider_only_change": true,
+        "no_push_for_unmapped_asset_without_decision_relevance": true,
+        "allowed_effects": [
+          "SUPPORT",
+          "CONFIRMATORY",
+          "CONTRADICTION",
+          "TIMING_FILTER",
+          "CROWDING_RISK",
+          "NO_INCREMENTAL_VALUE",
+          "NO_DIRECT_MAPPING",
+          "INSUFFICIENT"
+        ]
+      },
+      "node_roles": {
+        "preopen": "隔夜聚合用于次日开盘预期、开盘风险和是否等待确认",
+        "intraday": "盘中用于外部确认、背离、强化、反转和拥挤风险识别",
+        "post_close": "盘后用于信号归因和下一交易日研究输入"
+      },
+      "consumer_contract": "同一只读贡献包供正式决策、交易复盘和Hyperliquid脉冲主动通知消费；不独立生成交易权限、金额或订单",
+      "validation": {
+        "status": "PASS",
+        "object_count": 26,
+        "etf_row_count": 21
+      }
+    }
   },
   "read_only": true,
   "decision_owner": "MASTER_FORMAL_DECISION",
