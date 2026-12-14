@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   # Account facts have an independent canonical write set; the final push
@@ -405,6 +406,22 @@ jobs:
             git rebase --abort || true
           done
           exit 1
+
+      - name: Dispatch market snapshot for newly published account identities
+        id: market_refresh
+        if: steps.commit_derived.outcome == 'success' && steps.request.outputs.trade_only != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          active=$(gh run list --workflow market-snapshot.yml --limit 10 --json status --jq '[.[] | select(.status == "queued" or .status == "in_progress")] | length')
+          if [ "$active" != "0" ]; then
+            echo "Canonical market snapshot already queued or running; no duplicate dispatch."
+            exit 0
+          fi
+          gh workflow run market-snapshot.yml --ref main -f node=scheduled -f probe_only=false
+          echo "Dispatched canonical market snapshot after account publication."
 
       - name: Verify final main account projection readback
         if: always() && (steps.commit_derived.outcome == 'success' || steps.commit_derived.outcome == 'failure')
