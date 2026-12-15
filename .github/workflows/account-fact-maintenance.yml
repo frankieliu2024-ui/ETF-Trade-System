@@ -412,7 +412,7 @@ jobs:
         if: steps.commit_derived.outcome == 'success' && steps.request.outputs.trade_only != 'true'
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           active=$(gh run list --workflow market-snapshot.yml --limit 10 --json status --jq '[.[] | select(.status == "queued" or .status == "in_progress")] | length')
