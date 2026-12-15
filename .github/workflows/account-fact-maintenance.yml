@@ -462,16 +462,17 @@ jobs:
           if current.get("account_fact_path") != "data/state/account_fact.json":
               raise SystemExit("final main CURRENT account fact path mismatch")
 
-          by_code = {str(row.get("code")): row for row in expected.get("positions", [])}
-          for code in ("601086", "510230", "002300", "603618", "002585"):
-              row = by_code.get(code)
-              if row is None:
-                  raise SystemExit(f"missing expected account position: {code}")
+          for row in expected.get("positions", []):
+              code = str(row.get("code") or "").strip()
+              quantity = float(row.get("quantity") or 0)
+              # Dashboard intentionally omits zero-quantity historical rows.
+              if not code or quantity <= 0:
+                  continue
               match = re.search(rf"\|[^|]*（{code}）\|\s*([0-9][0-9,]*(?:\.[0-9]+)?)\|", dashboard)
               if not match:
-                  raise SystemExit(f"final main Dashboard missing position: {code}")
+                  raise SystemExit(f"final main Dashboard missing active position: {code}")
               actual = float(match.group(1).replace(",", ""))
-              if actual != float(row.get("quantity", 0)):
+              if actual != quantity:
                   raise SystemExit(f"final main Dashboard quantity mismatch: {code}")
 
           # Every confirmed trade is a canonical event, not merely a row in
