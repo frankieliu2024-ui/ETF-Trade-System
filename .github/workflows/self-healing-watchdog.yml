@@ -289,6 +289,19 @@ jobs:
           if review.get("market_date") != current.get("market_date"):
               raise SystemExit("review_context market_date mismatch")
           review_current = review.get("current") or {}
+          expected_rules_version = str(current.get("rules_version") or "")
+          if not expected_rules_version:
+              raise SystemExit("CURRENT.rules_version is missing after derived recovery")
+          for label, context in (
+              ("review_context", review),
+              ("query_context", query),
+              ("decision_context", decision),
+          ):
+              if str(context.get("rules_version") or "") != expected_rules_version:
+                  raise SystemExit(
+                      f"{label} rules_version mismatch: "
+                      f"{context.get('rules_version')} != {expected_rules_version}"
+                  )
           if review_current.get("latest_snapshot") != current.get("latest_snapshot"):
               raise SystemExit("review_context latest_snapshot mismatch")
           query_current = query.get("current") or {}
@@ -373,6 +386,7 @@ jobs:
               data/state/stock_market_context.json \
               data/state/query_context.json \
               data/state/decision_context.json \
+              data/state/review_context.json \
               data/state/dashboard_update_candidate.json \
               data/state/e2e_status.json \
               ETF当前状态_DASHBOARD.md
