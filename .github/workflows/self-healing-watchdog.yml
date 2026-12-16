@@ -87,6 +87,35 @@ jobs:
           print(f"classification={data.get('classification')} action={data.get('recommended_action')}")
           PY
 
+      - name: Sync MASTER version metadata through the bounded safe repair
+        id: version_repair
+        if: ${{ steps.assess.outputs.action == 'SYNC_RULES_VERSION_METADATA' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/runtime_self_heal.py --repair-safe
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          status = json.loads(Path("data/state/self_healing_status.json").read_text(encoding="utf-8"))
+          if "CURRENT.rules_version" not in (status.get("safe_repairs_applied") or []):
+              raise SystemExit("safe MASTER version repair did not update CURRENT.rules_version")
+          if status.get("derived_contexts_rebuild_required") is not True:
+              raise SystemExit("safe MASTER version repair did not require canonical context rebuild")
+          PY
+          python scripts/runtime_self_heal.py --assess
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          status = json.loads(Path("data/state/self_healing_status.json").read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"next_action={status.get('recommended_action', 'NONE')}\n")
+              output.write(f"classification={status.get('classification', 'UNKNOWN')}\n")
+          print(f"classification={status.get('classification')} action={status.get('recommended_action')}")
+          PY
+
       - name: Dispatch replacement market snapshot
         if: ${{ steps.assess.outputs.action == 'REFRESH_SNAPSHOT' }}
         run: |
@@ -224,7 +253,7 @@ jobs:
 
 
       - name: Repair stale A-share derived projections through canonical producers
-        if: ${{ steps.assess.outputs.action == 'REBUILD_DERIVED_CONTEXTS' }}
+        if: ${{ steps.assess.outputs.action == 'REBUILD_DERIVED_CONTEXTS' || steps.version_repair.outputs.next_action == 'REBUILD_DERIVED_CONTEXTS' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -283,6 +312,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- \
+            data/state/CURRENT.json \
             data/state/stock_context.json \
             data/state/stock_market_context.json \
             data/state/query_context.json \
@@ -314,13 +344,16 @@ jobs:
 
           current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
           staged = json.loads(Path("/tmp/etf-watchdog-derived-publish/data/state/decision_context.json").read_text(encoding="utf-8"))
+          staged_current = json.loads(Path("/tmp/etf-watchdog-derived-publish/data/state/CURRENT.json").read_text(encoding="utf-8"))
           current_snapshot = str(current.get("latest_snapshot") or "")
           staged_snapshot = str((staged.get("current") or {}).get("latest_snapshot") or "")
-          print("true" if current_snapshot != staged_snapshot else "false")
+          version_changed = str(current.get("rules_version") or "") != str(staged_current.get("rules_version") or "")
+          print("true" if current_snapshot != staged_snapshot or version_changed else "false")
           PY
             )"
             if [ "$rebuild_after_rebase" = "true" ]; then
               echo "main advanced after watchdog derived build; rebuilding from latest main."
+              python scripts/runtime_self_heal.py --repair-safe
               python scripts/build_post_market_review.py --context-only
               python scripts/build_query_context.py
               python scripts/build_stock_context.py
@@ -335,6 +368,7 @@ jobs:
               done < /tmp/etf-watchdog-derived-files
             fi
             git add -- \
+              data/state/CURRENT.json \
               data/state/stock_context.json \
               data/state/stock_market_context.json \
               data/state/query_context.json \

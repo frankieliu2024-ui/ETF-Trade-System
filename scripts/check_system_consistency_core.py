@@ -205,6 +205,37 @@ def expected_a_share_snapshot_count(runtime_etf_codes: set[str]) -> int:
     """Derive expected runtime A-share snapshot size from runtime identities."""
     return len(runtime_etf_codes) + len(CORE_A_SHARE_INDEX_CODES)
 
+def git_json_at_commit(commit_sha: str, relative_path: str) -> dict | None:
+    """Read a JSON fact from the immutable commit that published CURRENT's snapshot."""
+    if not re.fullmatch(r"[0-9a-f]{40}", str(commit_sha or "")):
+        return None
+    result = subprocess.run(
+        ["git", "show", f"{commit_sha}:{relative_path}"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    try:
+        value = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def snapshot_runtime_etf_codes(snapshot_commit: str) -> set[str] | None:
+    """Resolve ETF identities against the universe and account facts at snapshot publication."""
+    universe = git_json_at_commit(snapshot_commit, "config/market/etf_monitor_universe.json")
+    account = git_json_at_commit(snapshot_commit, "data/state/account_fact.json")
+    if universe is None or account is None:
+        return None
+    objects = universe.get("objects")
+    if not isinstance(objects, list):
+        return None
+    return expected_runtime_etf_codes(objects, account)
+
 
 def validate_current_fee_projection() -> dict:
     """Validate current fee projections against canonical ETF facts and event identities."""
@@ -1025,7 +1056,19 @@ def main() -> int:
             etf_rows = [row for row in rows if row.get("asset_class") == "ETF"]
             index_rows = [row for row in rows if row.get("asset_class") == "A_SHARE_INDEX"]
             account_for_runtime = read_json("data/state/account_fact.json")
-            runtime_etf_codes = expected_runtime_etf_codes(objects, account_for_runtime)
+            snapshot_commit = str(current.get("snapshot_commit") or snapshot.get("snapshot_commit") or "")
+            snapshot_basis_etf_codes = snapshot_runtime_etf_codes(snapshot_commit)
+            snapshot_basis_available = snapshot_basis_etf_codes is not None
+            # A saved market snapshot must be checked against the exact universe
+            # and account state used when its producer published it. Current
+            # account facts may include later purchases or exits.
+            runtime_etf_codes = snapshot_basis_etf_codes or expected_runtime_etf_codes(objects, account_for_runtime)
+            identity_basis = "snapshot_commit" if snapshot_basis_available else "current_fallback"
+            check(
+                "a_share_runtime:snapshot_identity_basis",
+                snapshot_basis_available,
+                f"snapshot_commit={snapshot_commit or 'MISSING'} basis={identity_basis}",
+            )
             expected_snapshot_count = expected_a_share_snapshot_count(runtime_etf_codes)
             snapshot_codes = {str(row.get("symbol", "")) for row in etf_rows}
             missing_runtime_etfs = sorted(runtime_etf_codes - snapshot_codes)
@@ -1065,7 +1108,7 @@ def main() -> int:
             check(
                 "a_share_runtime:snapshot_count",
                 snapshot_count_ok or deferred_coverage,
-                f"snapshot_count={snapshot.get('count')} rows={len(rows)} expected={expected_snapshot_count}"
+                f"snapshot_count={snapshot.get('count')} rows={len(rows)} expected={expected_snapshot_count} identity_basis={identity_basis}"
                 + (f" deferred_missing={missing_runtime_etfs} account_received_after_capture=true" if deferred_coverage else ""),
                 warning=deferred_coverage,
             )
@@ -1076,7 +1119,7 @@ def main() -> int:
             check(
                 "a_share_runtime:etf_complete",
                 etf_complete_ok or deferred_coverage,
-                f"count={len(etf_rows)} expected={len(runtime_etf_codes)}"
+                f"count={len(etf_rows)} expected={len(runtime_etf_codes)} identity_basis={identity_basis}"
                 + (f" deferred_missing={missing_runtime_etfs} account_updated_after_capture=true" if deferred_coverage else ""),
                 warning=deferred_coverage,
             )
