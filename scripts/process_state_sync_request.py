@@ -39,6 +39,10 @@ try:
     from trade_event_temporal_semantics import normalize_trade_event_temporal_fields
 except ModuleNotFoundError:
     from scripts.trade_event_temporal_semantics import normalize_trade_event_temporal_fields
+try:
+    from trade_case_lifecycle_contract import classify_trade_case_state
+except ModuleNotFoundError:
+    from scripts.trade_case_lifecycle_contract import classify_trade_case_state
 
 
 def _persist_formal_opportunity_projection(root: Path, source: dict) -> None:
@@ -5533,6 +5537,7 @@ def main() -> int:
                 event_path.parent.mkdir(parents=True, exist_ok=True)
                 atomic_json_write(event_path, event)
                 trade_event_recorded = True
+            classify_trade_case_state(event)
             # Always reconcile event-backed human-readable records, including idempotent replay.
             # This repairs a missing archive/CASE line without creating a second trade event.
             archive_line = f"- {event['confirmed_at_beijing']}：{event.get('name')}（{event.get('code')}）{event.get('side')} {int(event.get('quantity') or 0):,}份/股，成交价{event.get('price')}，成交本金{float(event.get('amount') or 0):,.2f}元；来源：{event.get('source')}。"
