@@ -390,6 +390,18 @@ class OpeningCurrentSelfHealingTests(unittest.TestCase):
         self.assertIn("gh run list --workflow market-snapshot.yml", dispatch)
         self.assertIn('status == "queued" or .status == "in_progress"', dispatch)
 
+    def test_master_version_drift_runs_safe_sync_then_existing_context_rebuild(self):
+        workflow = (ROOT / ".github/workflows/self-healing-watchdog.yml").read_text(encoding="utf-8")
+        repair = workflow.split("- name: Sync MASTER version metadata through the bounded safe repair", 1)[1]
+        rebuild = workflow.split("- name: Repair stale A-share derived projections through canonical producers", 1)[1]
+        self.assertIn("steps.assess.outputs.action == 'SYNC_RULES_VERSION_METADATA'", repair)
+        self.assertIn("python scripts/runtime_self_heal.py --repair-safe", repair)
+        self.assertIn("CURRENT.rules_version", repair)
+        self.assertIn("steps.version_repair.outputs.next_action == 'REBUILD_DERIVED_CONTEXTS'", rebuild)
+        self.assertIn("data/state/CURRENT.json", rebuild)
+        self.assertIn('version_changed =', rebuild)
+        self.assertNotIn("gh workflow run market-snapshot.yml", repair)
+
     def test_successful_healthy_assessment_is_persisted_without_staging_repair_state(self):
         workflow = (ROOT / ".github/workflows/self-healing-watchdog.yml").read_text(encoding="utf-8")
         persist = workflow.split("- name: Persist bounded self-healing status", 1)[1]
