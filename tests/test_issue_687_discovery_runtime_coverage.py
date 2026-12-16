@@ -282,11 +282,13 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             "tencent_failed_batch_count": 0,
             "reconciled_count": 1,
         }
-        with tempfile.TemporaryDirectory() as td, \\
-             patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)), \\
-             patch.object(discovery, "load_discovery_history_snapshot", return_value={}), \\
-             patch.object(discovery, "load_validated_history", return_value=None), \\
-             patch.object(discovery, "fetch_daily_history", return_value=history()):
+        with (
+            tempfile.TemporaryDirectory() as td,
+            patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)),
+            patch.object(discovery, "load_discovery_history_snapshot", return_value={}),
+            patch.object(discovery, "load_validated_history", return_value=None),
+            patch.object(discovery, "fetch_daily_history", return_value=history()),
+        ):
             result = discovery.discover_formal_candidates(
                 discovery.Path(td), market_date="2026-09-18",
                 required_history_end_date="2026-09-18", managed_codes=set(),
@@ -306,11 +308,13 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             "tencent_failed_batch_count": 1,
             "reconciled_count": 1,
         }
-        with tempfile.TemporaryDirectory() as td, \\
-             patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)), \\
-             patch.object(discovery, "load_discovery_history_snapshot", return_value={}), \\
-             patch.object(discovery, "load_validated_history", return_value=None), \\
-             patch.object(discovery, "fetch_daily_history", return_value=history()):
+        with (
+            tempfile.TemporaryDirectory() as td,
+            patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)),
+            patch.object(discovery, "load_discovery_history_snapshot", return_value={}),
+            patch.object(discovery, "load_validated_history", return_value=None),
+            patch.object(discovery, "fetch_daily_history", return_value=history()),
+        ):
             result = discovery.discover_formal_candidates(
                 discovery.Path(td), market_date="2026-09-18",
                 required_history_end_date="2026-09-18", managed_codes=set(),
