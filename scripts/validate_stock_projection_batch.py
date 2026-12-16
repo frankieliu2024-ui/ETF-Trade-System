@@ -112,6 +112,8 @@ def main() -> int:
     account = read("data/state/account_fact.json")
     if str(account.get("status") or "").upper() != "VALID":
         raise SystemExit("canonical account fact is not VALID")
+    if not isinstance(account.get("positions"), list):
+        raise SystemExit("canonical account fact positions are missing or invalid")
     expected_stock_codes = active_account_asset_codes(ROOT, account)["stocks"]
     try:
         result = validate_projection(

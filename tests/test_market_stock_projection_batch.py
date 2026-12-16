@@ -48,6 +48,12 @@ class ValidateStockProjectionBatchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "account fact is not VALID"):
             self.validate(fixtures)
 
+    def test_missing_account_positions_do_not_authorize_empty_projection(self):
+        fixtures = self.fixtures()
+        fixtures[5].pop("positions")
+        with self.assertRaisesRegex(ValueError, "account fact positions"):
+            self.validate(fixtures)
+
     def test_empty_projection_fails_when_account_stock_is_expected(self):
         fixtures = self.fixtures({"603618"}, quality="EMPTY", objects={})
         with self.assertRaisesRegex(ValueError, "coverage mismatch"):
@@ -76,6 +82,18 @@ class ValidateStockProjectionBatchTests(unittest.TestCase):
     def test_stock_context_membership_must_match_account_membership(self):
         fixtures = self.fixtures({"603618"}, quality="PASS", detected=[])
         with self.assertRaisesRegex(ValueError, "stock_context account membership mismatch"):
+            self.validate(fixtures)
+
+    def test_source_snapshot_mismatch_fails(self):
+        fixtures = self.fixtures()
+        fixtures[3]["source_market_snapshot"] = "data/market/snapshots/old.json"
+        with self.assertRaisesRegex(ValueError, "not bound to CURRENT"):
+            self.validate(fixtures)
+
+    def test_workflow_run_mismatch_fails(self):
+        fixtures = self.fixtures()
+        fixtures[3]["source_workflow_run_id"] = "run-old"
+        with self.assertRaisesRegex(ValueError, "workflow_run_id mismatch"):
             self.validate(fixtures)
 
     def test_nonempty_quote_must_match_snapshot_market_date(self):
