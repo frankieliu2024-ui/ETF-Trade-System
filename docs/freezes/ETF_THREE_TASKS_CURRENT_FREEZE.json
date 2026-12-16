@@ -7,7 +7,7 @@
   "captured_main_commit": "1b8031713f1aa0aab29e8d9bc413a083ea7feb2",
   "current_pointer": "docs/freezes/ETF_THREE_TASKS_CURRENT_FREEZE.json",
   "index_path": "ETF_SYSTEM_INDEX.md",
-  "purpose": "ChatGPT定时任务界面中的三类live Prompt是唯一运行指令；current main仅保存审计、测试、生产协议和回退指针，不覆盖live Prompt。",
+  "purpose": "ChatGPT定时任务界面的当前live Prompt是三类定时任务的唯一运行指令；本仓库冻结记录仅是定时回读的审计快照，用于追溯、漂移核对和受控恢复，不得替代或覆盖live Prompt。",
   "non_goals": [
     "不实施三类任务的统一或共享live Prompt修改",
     "不修改三类任务的业务语义、调度、MASTER、账户、行情、权限或通知生产逻辑",
@@ -28,7 +28,13 @@
       "三类任务均保持用户唯一交易负责人边界，不自动下单、不自动调仓、不改变交易权限。"
     ],
     "rule_alignment_note": "本次仅冻结并登记当前live Prompt/Schedule原文，不修改MASTER或任何线上任务指令。正式决策指令中的固定比例止盈止损及其他交易规则与MASTER的映射关系需单独审计，不可由冻结快照自行补写规则。",
-    "merge_and_acceptance_status": "PENDING_PR_MERGE_AND_REAL_RUN_ACCEPTANCE"
+    "merge_and_acceptance_status": "PENDING_PR_MERGE_AND_REAL_RUN_ACCEPTANCE",
+    "authority_notice": {
+      "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
+      "repository_record_role": "This repository freeze is a dated audit snapshot, used to inspect what was read back, detect drift, preserve traceability, and support controlled recovery. It is not a runtime instruction, does not refresh itself, and must not replace or override the current live Prompt.",
+      "on_mismatch": "If the live Prompt and repository snapshot differ, use the live Prompt for that task run; re-read the current UI Prompt and record the discrepancy before refreshing the repository snapshot. Never copy an old repository snapshot into the live task without explicit authorization.",
+      "execution_scope": "The live Prompt governs the scheduled-task instruction text. Its own required current-main rules, facts, and protocols must still be read through ETF_SYSTEM_INDEX.md as directed by that Prompt."
+    }
   },
   "tasks": [
     {
@@ -132,5 +138,11 @@
       "docs/freezes/archive/registries/ETF三类任务冻结注册表.json"
     ],
     "platform_hash_status": "NOT_EXPOSED_BY_UI"
+  },
+  "authority_notice": {
+    "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
+    "repository_record_role": "This repository freeze is a dated audit snapshot, used to inspect what was read back, detect drift, preserve traceability, and support controlled recovery. It is not a runtime instruction, does not refresh itself, and must not replace or override the current live Prompt.",
+    "on_mismatch": "If the live Prompt and repository snapshot differ, use the live Prompt for that task run; re-read the current UI Prompt and record the discrepancy before refreshing the repository snapshot. Never copy an old repository snapshot into the live task without explicit authorization.",
+    "execution_scope": "The live Prompt governs the scheduled-task instruction text. Its own required current-main rules, facts, and protocols must still be read through ETF_SYSTEM_INDEX.md as directed by that Prompt."
   }
 }
