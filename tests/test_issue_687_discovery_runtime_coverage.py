@@ -272,6 +272,53 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(result["history_succeeded_count"], 1)
         self.assertEqual(result["history_failure_count"], 1)
 
+    def test_complete_fallback_scan_is_degraded_but_coverage_complete(self) -> None:
+        rows = [spot("510001")]
+        fallback_meta = {
+            "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
+            "fallback_used": True,
+            "requested_identity_count": 1,
+            "tencent_quote_count": 1,
+            "tencent_failed_batch_count": 0,
+            "reconciled_count": 1,
+        }
+        with tempfile.TemporaryDirectory() as td, \\
+             patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)), \\
+             patch.object(discovery, "load_discovery_history_snapshot", return_value={}), \\
+             patch.object(discovery, "load_validated_history", return_value=None), \\
+             patch.object(discovery, "fetch_daily_history", return_value=history()):
+            result = discovery.discover_formal_candidates(
+                discovery.Path(td), market_date="2026-09-18",
+                required_history_end_date="2026-09-18", managed_codes=set(),
+            )
+        self.assertEqual(result["status"], "DEGRADED")
+        self.assertEqual(result["coverage_status"], "COMPLETE")
+        self.assertTrue(result["broad_source_reconciliation"]["fallback_used"])
+        self.assertEqual(result["history_failure_count"], 0)
+
+    def test_incomplete_fallback_quote_coverage_remains_partial(self) -> None:
+        rows = [spot("510001")]
+        fallback_meta = {
+            "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
+            "fallback_used": True,
+            "requested_identity_count": 2,
+            "tencent_quote_count": 1,
+            "tencent_failed_batch_count": 1,
+            "reconciled_count": 1,
+        }
+        with tempfile.TemporaryDirectory() as td, \\
+             patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)), \\
+             patch.object(discovery, "load_discovery_history_snapshot", return_value={}), \\
+             patch.object(discovery, "load_validated_history", return_value=None), \\
+             patch.object(discovery, "fetch_daily_history", return_value=history()):
+            result = discovery.discover_formal_candidates(
+                discovery.Path(td), market_date="2026-09-18",
+                required_history_end_date="2026-09-18", managed_codes=set(),
+            )
+        self.assertEqual(result["status"], "DEGRADED")
+        self.assertEqual(result["coverage_status"], "PARTIAL")
+        self.assertEqual(result["history_failure_count"], 0)
+
     def test_complete_history_coverage_can_be_ready(self) -> None:
         rows = [spot("510001")]
         with patch.object(discovery, "fetch_daily_history", return_value=history()):
