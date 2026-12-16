@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "checked_at": "2026-12-17T00:40:26+08:00",
+  "checked_at": "2026-12-17T01:10:54+08:00",
   "mode": "DETERMINISTIC_RUNTIME_SELF_HEALING",
   "enabled": true,
   "classification": "RULES_VERSION_METADATA_INVALID",
@@ -11,16 +11,25 @@
   "same_day_current_required": false,
   "same_day_current_missing": false,
   "current_capture_at": "2026-12-16T15:07:06+08:00",
-  "current_capture_age_seconds": 34400,
+  "current_capture_age_seconds": 36228,
   "expected_pulse_at": null,
   "expected_pulse_missing": false,
   "runtime_health_status": "PASS",
-  "system_consistency_status": "PASS",
+  "system_consistency_status": "FAIL",
   "market_recovery_consistency_gate": {
-    "global_status": "PASS",
-    "blocks_market_recovery": false,
-    "classification": "NO_GLOBAL_HARD_FAIL",
-    "errors": []
+    "global_status": "FAIL",
+    "blocks_market_recovery": true,
+    "classification": "GLOBAL_FAIL_BLOCKS_MARKET_RECOVERY_FAIL_SAFE",
+    "errors": [
+      "tests:market_file_test_market_rules_version_contract: environment=NON_PRODUCTION; consumable_by_business_tasks=false; Ran 12 tests in 0.013s FAILED (failures=1) AssertionError: False is not true : ['MASTER heading and current version-table row differ']; duration_seconds=0.201",
+      "rules_release:canonical_parser: MASTER heading and current version-table row differ",
+      "rules_release:current: MASTER=V2.2.37 CURRENT=V2.2.36",
+      "rules_release:decision_context: decision=V2.2.36 MASTER=V2.2.37",
+      "rules_release:query_context: query=V2.2.36 nested=V2.2.36",
+      "rules_release:review_context: review=V2.2.36 MASTER=V2.2.37",
+      "rules_release:self_healing_master: self_healing_master=V2.2.36 MASTER=V2.2.37",
+      "rules_release:self_healing_not_false_healthy: classification=HEALTHY"
+    ]
   },
   "master_rules_version": null,
   "current_rules_version": "V2.2.36",
