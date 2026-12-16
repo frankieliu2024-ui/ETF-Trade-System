@@ -55,6 +55,8 @@ def validate_projection(
 
     if str(account.get("status") or "").upper() != "VALID":
         raise ValueError("canonical account fact is not VALID")
+    if not isinstance(account.get("positions"), list):
+        raise ValueError("canonical account fact positions are missing or invalid")
 
     layer = stock_context.get("default_stock_layer") or {}
     detected = layer.get("detected_non_etf_stocks") or []
