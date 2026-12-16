@@ -4962,6 +4962,7 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
     derived_ids = set((prior.get("trade_derived_state") or {}).get("applied_trade_ids") or []) if isinstance(prior, dict) else set()
     net_cash_delta = 0.0
     applied = []
+    fee_pending = False
     positions = result.setdefault("positions", [])
     by_code = {str(item.get("code") or ""): item for item in positions if isinstance(item, dict)}
     for trade in trades or []:
@@ -4978,7 +4979,9 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         if not code or quantity <= 0 or price < 0 or side not in {"BUY", "SELL"}:
             continue
         fee = trade.get("fee_amount")
-        fee_value = float(fee) if isinstance(fee, (int, float)) else 0.0
+        fee_known = isinstance(fee, (int, float))
+        fee_value = float(fee) if fee_known else 0.0
+        fee_pending = fee_pending or not fee_known
         net_cash_delta += (-(amount + fee_value) if side == "BUY" else amount - fee_value)
         row = by_code.get(code)
         if row is None:
@@ -5003,11 +5006,18 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         if isinstance(cash, (int, float)):
             derived_cash = round(float(cash) + net_cash_delta, 2)
             result["cash"] = derived_cash
-            result["available_cash"] = derived_cash
-            result["deployable_cash_before_settlement"] = derived_cash
-            result["cash_fact_status"] = "DERIVED_FROM_CONFIRMED_TRADE"
-            result["cash_fact_source"] = "confirmed_trades_plus_prior_cash"
-        result["trade_derived_state"] = {"status": "APPLIED", "applied_trade_ids": applied, "fields": ["positions.quantity", "positions.available_quantity", "positions.cost", "cash", "available_cash"], "market_fields_unchanged": True}
+            if fee_pending:
+                result["cash_derived_before_unconfirmed_fees"] = derived_cash
+                result["cash_fact_status"] = "DERIVED_GROSS_PENDING_FEES"
+                result["cash_fact_source"] = "confirmed_trades_plus_prior_cash_before_fees"
+                result["cash_precision"] = "GROSS_BEFORE_UNCONFIRMED_FEES"
+            else:
+                result["available_cash"] = derived_cash
+                result["deployable_cash_before_settlement"] = derived_cash
+                result["cash_fact_status"] = "DERIVED_FROM_CONFIRMED_TRADE"
+                result["cash_fact_source"] = "confirmed_trades_plus_prior_cash"
+                result["cash_precision"] = "NET_AFTER_CONFIRMED_FEES"
+        result["trade_derived_state"] = {"status": "APPLIED", "applied_trade_ids": applied, "fields": ["positions.quantity", "positions.available_quantity", "positions.cost", "cash"], "market_fields_unchanged": True, "fee_status": "PENDING_CONFIRMATION" if fee_pending else "CONFIRMED", "cash_precision": "GROSS_BEFORE_UNCONFIRMED_FEES" if fee_pending else "NET_AFTER_CONFIRMED_FEES"}
     return result
 
 def main() -> int:
