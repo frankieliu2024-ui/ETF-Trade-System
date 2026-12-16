@@ -5,6 +5,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "ETF规则_MASTER.md"
 SELF_HEAL_WORKFLOW = ROOT / ".github" / "workflows" / "self-healing-watchdog.yml"
+RUNTIME_SELF_HEAL = ROOT / "scripts" / "runtime_self_heal.py"
 
 
 class MasterNonmechanicalRiskActiveReturnTests(unittest.TestCase):
@@ -21,7 +22,17 @@ class MasterNonmechanicalRiskActiveReturnTests(unittest.TestCase):
         self.assertIn('- "ETF规则_MASTER.md"', text)
         self.assertIn("Assess deterministic runtime health", text)
         self.assertIn("Persist bounded self-healing status", text)
-        self.assertNotIn("SYNC_RULES_VERSION_METADATA", text)
+        self.assertIn("SYNC_RULES_VERSION_METADATA", text)
+        self.assertIn("python scripts/runtime_self_heal.py --repair-safe", text)
+        self.assertIn("derived_contexts_rebuild_required", text)
+        runtime = RUNTIME_SELF_HEAL.read_text(encoding="utf-8")
+        for invariant in (
+            '"may_modify_master": False',
+            '"may_change_trading_permission": False',
+            '"may_auto_trade": False',
+            '"may_ai_patch_main": False',
+        ):
+            self.assertIn(invariant, runtime)
         self.assertIn("python scripts/build_query_context.py --run-discovery", text)
         self.assertIn("python scripts/build_state_context.py --decision-ready-only", text)
 
