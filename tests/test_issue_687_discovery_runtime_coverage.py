@@ -416,6 +416,62 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(calls[0], 1)
         self.assertEqual(set(calls[1:]), {2, 3})
 
+    def test_eastmoney_request_retries_transient_502_then_succeeds(self):
+        payload = {"data": {"total": 101, "diff": [{"f12": "510001"}]}}
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return json.dumps(payload).encode("utf-8")
+        calls = []
+        def fake_urlopen(req, timeout):
+            calls.append(timeout)
+            if len(calls) == 1:
+                raise discovery.HTTPError(req.full_url, 502, "Bad Gateway", {}, None)
+            return Response()
+        with patch.object(discovery, "urlopen", side_effect=fake_urlopen), \\
+             patch.object(discovery.time, "sleep"):
+            result = discovery._request_json("https://example.test", {"x": 1})
+        self.assertEqual(result, payload)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls, [25, 25])
+
+    def test_eastmoney_request_retry_is_bounded_on_persistent_502(self):
+        calls = []
+        def fake_urlopen(req, timeout):
+            calls.append(timeout)
+            raise discovery.HTTPError(req.full_url, 502, "Bad Gateway", {}, None)
+        with patch.object(discovery, "urlopen", side_effect=fake_urlopen), \\
+             patch.object(discovery.time, "sleep"):
+            with self.assertRaises(discovery.HTTPError):
+                discovery._request_json("https://example.test", {"x": 1})
+        self.assertEqual(calls, [25, 25, 25])
+
+    def test_eastmoney_broad_pages_fetch_concurrently_but_preserve_page_order(self):
+        calls = []
+        lock = threading.Lock()
+        active = 0
+        max_active = 0
+        def fake_request(url, params, timeout=12):
+            nonlocal active, max_active
+            page = int(params["pn"])
+            with lock:
+                calls.append(page)
+                active += 1
+                max_active = max(max_active, active)
+            time.sleep(0.03)
+            with lock:
+                active -= 1
+            return {"data": {"total": 450, "diff": [{"f12": f"5100{page:02d}", "f13": 1, "f14": f"p{page}"}]}}
+        with mock.patch.object(discovery, "_runtime_provider_policy",
+                               return_value={"timeout_seconds": 25, "retry_limit": 2, "max_workers": 3}), \\
+             mock.patch.object(discovery, "_request_json", side_effect=fake_request):
+            rows = discovery.fetch_broad_etf_spot()
+        self.assertEqual([row["code"] for row in rows], ["510001", "510002", "510003", "510004", "510005"])
+        self.assertLessEqual(max_active, 3)
+
     def test_eastmoney_broad_fails_closed_if_pagination_total_changes(self):
         def fake_request(url, params, timeout=12):
             page = int(params["pn"])
