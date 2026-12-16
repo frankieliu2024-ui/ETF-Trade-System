@@ -431,7 +431,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             if len(calls) == 1:
                 raise discovery.HTTPError(req.full_url, 502, "Bad Gateway", {}, None)
             return Response()
-        with patch.object(discovery, "urlopen", side_effect=fake_urlopen), \\
+        with patch.object(discovery, "urlopen", side_effect=fake_urlopen), \
              patch.object(discovery.time, "sleep"):
             result = discovery._request_json("https://example.test", {"x": 1})
         self.assertEqual(result, payload)
@@ -443,7 +443,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         def fake_urlopen(req, timeout):
             calls.append(timeout)
             raise discovery.HTTPError(req.full_url, 502, "Bad Gateway", {}, None)
-        with patch.object(discovery, "urlopen", side_effect=fake_urlopen), \\
+        with patch.object(discovery, "urlopen", side_effect=fake_urlopen), \
              patch.object(discovery.time, "sleep"):
             with self.assertRaises(discovery.HTTPError):
                 discovery._request_json("https://example.test", {"x": 1})
@@ -466,7 +466,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
                 active -= 1
             return {"data": {"total": 450, "diff": [{"f12": f"5100{page:02d}", "f13": 1, "f14": f"p{page}"}]}}
         with mock.patch.object(discovery, "_runtime_provider_policy",
-                               return_value={"timeout_seconds": 25, "retry_limit": 2, "max_workers": 3}), \\
+                               return_value={"timeout_seconds": 25, "retry_limit": 2, "max_workers": 3}), \
              mock.patch.object(discovery, "_request_json", side_effect=fake_request):
             rows = discovery.fetch_broad_etf_spot()
         self.assertEqual([row["code"] for row in rows], ["510001", "510002", "510003", "510004", "510005"])
