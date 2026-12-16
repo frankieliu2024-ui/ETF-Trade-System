@@ -82,6 +82,7 @@ Codex协作交接说明：`docs/Codex协作执行说明.md`。它只负责CODEX_
 - 账户事实：`data/state/account_fact.json`
 - 运行健康：`data/state/runtime_health.json`、`data/state/overseas_runtime_health.json`
 - 当前决策证据：`data/state/decision_context.json`
+- 固定比例持仓生命周期与最高收益率：`data/state/fixed_ratio_position_metrics.json`（唯一状态由既有行情快照维护链更新；Dashboard仅展示投影）
 - 查询上下文：`data/state/query_context.json`
 - 交易复盘上下文按交易复盘任务协议和当前运行请求读取，不再维护独立收盘复核上下文。
 - 实时相邻变化：`data/state/market_delta.json`
