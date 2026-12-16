@@ -111,8 +111,8 @@ jobs:
 
           status = json.loads(Path("data/state/self_healing_status.json").read_text(encoding="utf-8"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"next_action={status.get('recommended_action', 'NONE')}\\n")
-              output.write(f"classification={status.get('classification', 'UNKNOWN')}\\n")
+              output.write(f"next_action={status.get('recommended_action', 'NONE')}\n")
+              output.write(f"classification={status.get('classification', 'UNKNOWN')}\n")
           print(f"classification={status.get('classification')} action={status.get('recommended_action')}")
           PY
 
@@ -344,9 +344,11 @@ jobs:
 
           current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
           staged = json.loads(Path("/tmp/etf-watchdog-derived-publish/data/state/decision_context.json").read_text(encoding="utf-8"))
+          staged_current = json.loads(Path("/tmp/etf-watchdog-derived-publish/data/state/CURRENT.json").read_text(encoding="utf-8"))
           current_snapshot = str(current.get("latest_snapshot") or "")
           staged_snapshot = str((staged.get("current") or {}).get("latest_snapshot") or "")
-          print("true" if current_snapshot != staged_snapshot else "false")
+          version_changed = str(current.get("rules_version") or "") != str(staged_current.get("rules_version") or "")
+          print("true" if current_snapshot != staged_snapshot or version_changed else "false")
           PY
             )"
             if [ "$rebuild_after_rebase" = "true" ]; then
