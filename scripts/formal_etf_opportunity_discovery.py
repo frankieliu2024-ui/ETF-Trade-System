@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 from hyperliquid_contribution import build_contribution
 
 BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
-SPOT_URL = "https://push2delay.eastmoney.com/api/qt/clist/get"
+SPOT_URL = "https://push2.eastmoney.com/api/qt/clist/get"
 HITHINK_ETF_MASTER_URL = "https://fund.10jqka.com.cn/data/Net/info/ETF_rate_desc_0_0_1_9999_0_0_0_jsonp_g.html"
 HISTORY_URL = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
 ETF_FS = "b:MK0021,b:MK0022,b:MK0023,b:MK0024,b:MK0827"
