@@ -402,6 +402,13 @@ class OpeningCurrentSelfHealingTests(unittest.TestCase):
         self.assertIn("steps.version_repair.outputs.next_action == 'REBUILD_DERIVED_CONTEXTS'", rebuild)
         self.assertIn("data/state/CURRENT.json", rebuild)
         self.assertIn('version_changed =', rebuild)
+        self.assertIn("expected_rules_version", rebuild)
+        self.assertIn("rules_version mismatch", rebuild)
+        publish = rebuild.split("- name: Persist bounded self-healing status", 1)[0]
+        add_blocks = publish.split("git add -- \\")[1:]
+        self.assertEqual(len(add_blocks), 2)
+        for block in add_blocks:
+            self.assertIn("data/state/review_context.json", block)
         self.assertNotIn("gh workflow run market-snapshot.yml", repair)
 
     def test_successful_healthy_assessment_is_persisted_without_staging_repair_state(self):
