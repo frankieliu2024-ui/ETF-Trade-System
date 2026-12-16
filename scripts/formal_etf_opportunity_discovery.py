@@ -1377,9 +1377,22 @@ def discover_formal_candidates(
     empty_reason = ""
     if not prefiltered:
         empty_reason = "NO_ELIGIBLE_OBJECTS_FOR_HISTORY_VALIDATION"
+    fallback_quote_coverage_complete = True
+    if broad_source_meta.get("fallback_used"):
+        requested_quotes = int(broad_source_meta.get("requested_identity_count") or 0)
+        returned_quotes = int(broad_source_meta.get("tencent_quote_count") or 0)
+        reconciled_quotes = int(broad_source_meta.get("reconciled_count") or 0)
+        fallback_quote_coverage_complete = (
+            requested_quotes > 0
+            and requested_quotes == returned_quotes == reconciled_quotes == len(broad)
+            and int(broad_source_meta.get("tencent_failed_batch_count") or 0) == 0
+        )
     coverage_status = (
         "INCOMPLETE" if not prefiltered
-        else ("COMPLETE" if not failures and not broad_source_meta.get("fallback_used") else ("UNAVAILABLE" if history_succeeded == 0 else "PARTIAL"))
+        else (
+            "UNAVAILABLE" if history_succeeded == 0
+            else ("PARTIAL" if failures or not fallback_quote_coverage_complete else "COMPLETE")
+        )
     )
     return {
         "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and not broad_source_meta.get("fallback_used") else "DEGRADED",
