@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from hyperliquid_contribution import build_contribution
@@ -32,6 +33,9 @@ MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 10
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
 MAX_TENCENT_HYDRATION_WORKERS = 6
+DEFAULT_PROVIDER_TIMEOUT_SECONDS = 25
+DEFAULT_PROVIDER_RETRY_LIMIT = 2
+DEFAULT_SCHEDULED_PROVIDER_MAX_WORKERS = 3
 MIN_HISTORY = 65
 MIN_BROAD_ETF_UNIVERSE_COUNT = 100
 RELATIVE_DIVERGENCE_PCT = 1.5
@@ -49,13 +53,40 @@ def _num(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def _request_json(url: str, params: dict[str, Any], timeout: int = 12) -> dict[str, Any]:
+def _runtime_provider_policy() -> dict[str, int]:
+    """Read the existing runtime policy; keep safe defaults for isolated callers."""
+    policy_path = Path(__file__).resolve().parents[1] / "config" / "runtime_policy.json"
+    try:
+        payload = json.loads(policy_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        payload = {}
+    return {
+        "timeout_seconds": max(1, int(payload.get("provider_timeout_seconds", DEFAULT_PROVIDER_TIMEOUT_SECONDS))),
+        "retry_limit": max(0, int(payload.get("provider_retry_limit", DEFAULT_PROVIDER_RETRY_LIMIT))),
+        "max_workers": max(1, int(payload.get("scheduled_provider_max_workers", DEFAULT_SCHEDULED_PROVIDER_MAX_WORKERS))),
+    }
+
+
+def _request_json(url: str, params: dict[str, Any], timeout: int | None = None) -> dict[str, Any]:
+    policy = _runtime_provider_policy()
+    request_timeout = timeout if timeout is not None else policy["timeout_seconds"]
     req = Request(
         f"{url}?{urlencode(params)}",
         headers={"User-Agent": "Mozilla/5.0", "Referer": "https://quote.eastmoney.com/"},
     )
-    with urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    retries = policy["retry_limit"]
+    for attempt in range(retries + 1):
+        try:
+            with urlopen(req, timeout=request_timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except HTTPError as exc:
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504} or attempt >= retries:
+                raise
+        except (URLError, TimeoutError, ConnectionError):
+            if attempt >= retries:
+                raise
+        time.sleep(min(0.25 * (attempt + 1), 1.0))
+    raise RuntimeError("provider retry loop exhausted")
 
 
 def _spot_row(raw: dict[str, Any]) -> dict[str, Any]:
@@ -113,7 +144,8 @@ def fetch_broad_etf_spot() -> list[dict[str, Any]]:
     # the remaining pages concurrently, but consume them in page order so
     # provider timing never becomes a hidden ranking signal.
     page_rows: dict[int, list[dict[str, Any]]] = {1: first_rows}
-    with ThreadPoolExecutor(max_workers=min(6, page_count - 1), thread_name_prefix="eastmoney-etf-page") as executor:
+    page_workers = min(_runtime_provider_policy()["max_workers"], page_count - 1)
+    with ThreadPoolExecutor(max_workers=page_workers, thread_name_prefix="eastmoney-etf-page") as executor:
         futures = {executor.submit(fetch_page, page): page for page in range(2, page_count + 1)}
         for future in as_completed(futures):
             page = futures[future]
