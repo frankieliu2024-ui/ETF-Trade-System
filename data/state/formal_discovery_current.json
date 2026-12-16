@@ -4,16 +4,16 @@
   "status": "DEGRADED",
   "market_date": "2026-12-16",
   "latest_valid_node": "live",
-  "latest_snapshot": "data/market/snapshots/2026-12-16_144705.json",
-  "generated_at_beijing": "2026-12-16T14:48:06+08:00",
+  "latest_snapshot": "data/market/snapshots/2026-12-16_145418.json",
+  "generated_at_beijing": "2026-12-16T14:55:46+08:00",
   "formation_rule": "EVERY_VERIFIED_A_SHARE_PULSE",
-  "generation_identity": "DISCOVERY:2026-12-16:live:43f593a553d4035401e646fe605b6aff8b8ba7b27714a89e5ed1632d7109ec1f:2026-12-16T14:48:06+08:00",
-  "source_snapshot_identity": "43f593a553d4035401e646fe605b6aff8b8ba7b27714a89e5ed1632d7109ec1f",
-  "source_snapshot_as_of_beijing": "2026-12-16T14:47:05+08:00",
+  "generation_identity": "DISCOVERY:2026-12-16:live:ae989ae7f2e6c1ad99918be8a0bdb5381c5ec0f9c2f6fea0b452a6079f07661c:2026-12-16T14:55:46+08:00",
+  "source_snapshot_identity": "ae989ae7f2e6c1ad99918be8a0bdb5381c5ec0f9c2f6fea0b452a6079f07661c",
+  "source_snapshot_as_of_beijing": "2026-12-16T14:54:18+08:00",
   "node_evidence_binding": {
-    "binding_id": "2026-12-16:live:43f593a553d4035401e646fe605b6aff8b8ba7b27714a89e5ed1632d7109ec1f",
-    "a_share_snapshot_identity": "43f593a553d4035401e646fe605b6aff8b8ba7b27714a89e5ed1632d7109ec1f",
-    "a_share_snapshot_as_of_beijing": "2026-12-16T14:47:05+08:00",
+    "binding_id": "2026-12-16:live:ae989ae7f2e6c1ad99918be8a0bdb5381c5ec0f9c2f6fea0b452a6079f07661c",
+    "a_share_snapshot_identity": "ae989ae7f2e6c1ad99918be8a0bdb5381c5ec0f9c2f6fea0b452a6079f07661c",
+    "a_share_snapshot_as_of_beijing": "2026-12-16T14:54:18+08:00",
     "hyperliquid_collection_time_beijing": "2026-12-16T14:43:48+08:00",
     "hyperliquid_context_id": "hl-4979f0d0f419c757",
     "hyperliquid_quality_status": "PASS",
@@ -22,7 +22,7 @@
   "regeneration_required": true,
   "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
   "coverage_status": "PARTIAL",
-  "candidate_count": 3,
+  "candidate_count": 2,
   "required_history_end_date": "2026-12-15",
   "empty_reason": "",
   "universe_identity": null,
@@ -30,7 +30,7 @@
   "discovery": {
     "schema_version": "1.0",
     "status": "DEGRADED",
-    "generated_at_beijing": "2026-12-16T14:47:14+08:00",
+    "generated_at_beijing": "2026-12-16T14:54:26+08:00",
     "market_date": "2026-12-16",
     "required_history_end_date": "2026-12-15",
     "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
@@ -51,11 +51,11 @@
       "fallback_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
       "reconciled_count": 1823,
       "source_elapsed_seconds": {
-        "eastmoney": 30.289,
-        "hithink": 5.468
+        "eastmoney": 23.508,
+        "hithink": 5.148
       },
-      "source_join_elapsed_seconds": 35.757000000000005,
-      "supplemental_hydration_elapsed_seconds": 5.237,
+      "source_join_elapsed_seconds": 28.656,
+      "supplemental_hydration_elapsed_seconds": 5.123,
       "verified_spot_overlay_count": 27
     },
     "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
@@ -64,28 +64,33 @@
     "managed_identity_count": 27,
     "held_identity_count": 7,
     "managed_excluded_count": 0,
-    "history_prefilter_count": 143,
-    "candidate_count": 3,
+    "history_prefilter_count": 136,
+    "candidate_count": 2,
     "holding_history_success_budget": 7,
     "opportunity_history_success_budget": 10,
     "history_success_budget": 17,
     "history_attempt_cap": 51,
     "history_fetch_workers": 2,
-    "history_attempted_count": 17,
+    "history_attempted_count": 18,
     "history_succeeded_count": 17,
     "history_reused_count": 0,
     "history_repair_attempted_count": 17,
-    "history_failure_count": 0,
-    "history_elapsed_seconds": 11.104,
+    "history_failure_count": 1,
+    "history_elapsed_seconds": 46.244,
     "empty_reason": "",
     "latency_observability": {
-      "broad_acquisition_elapsed_seconds": 40.995,
-      "prefilter_elapsed_seconds": 0.008,
-      "history_validation_elapsed_seconds": 11.104,
+      "broad_acquisition_elapsed_seconds": 33.779,
+      "prefilter_elapsed_seconds": 0.006,
+      "history_validation_elapsed_seconds": 46.244,
       "measurement_role": "OBSERVABILITY_ONLY_NOT_DECISION_GATE"
     },
     "coverage_status": "PARTIAL",
-    "history_failures": [],
+    "history_failures": [
+      {
+        "code": "158040",
+        "error": "historical provider chain exhausted; hithink_finance_history:URLError:<urlopen error _ssl.c:1001: The handshake operation timed out> | tencent_qq_history:RuntimeError:Tencent history business failure: code=1 | eastmoney_push2his:RemoteDisconnected:Remote end closed connection without response"
+      }
+    ],
     "candidates": [
       {
         "code": "158031",
@@ -108,9 +113,9 @@
         ],
         "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 0.676,
-          "change_pct": 3.3639143730886945,
-          "amount": 12770000.0,
+          "price": 0.675,
+          "change_pct": 3.2110091743119185,
+          "amount": 13690000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -120,7 +125,7 @@
           "prev_close": 0.654,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403665000
+          "provider_timestamp": 1797404085000
         },
         "historical_context": {
           "status": "SHORT_HISTORY_LIMITED",
@@ -181,9 +186,9 @@
         "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
       },
       {
-        "code": "158040",
-        "name": "科创创业人工智能ETF国联安",
-        "display_name": "科创创业人工智能ETF国联安（158040）",
+        "code": "158053",
+        "name": "创业板算力ETF大成",
+        "display_name": "创业板算力ETF大成（158053）",
         "category": "OBSERVATION_EVALUATION_INPUT",
         "eligibility": "OBSERVATION_FULL_EVALUATION",
         "management_identity": null,
@@ -201,145 +206,52 @@
         ],
         "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 0.866,
-          "change_pct": 2.0023557126030544,
-          "amount": 21760000.0,
+          "price": 0.661,
+          "change_pct": 1.5360983102918668,
+          "amount": 42490000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
-          "high": 0.876,
-          "low": 0.834,
-          "open": 0.841,
-          "prev_close": 0.849,
-          "return_60d_pct": null,
-          "return_ytd_pct": null,
-          "provider_timestamp": 1797403656000
-        },
-        "historical_context": {
-          "status": "SHORT_HISTORY_LIMITED",
-          "as_of": "2026-12-15",
-          "sample_count": 45,
-          "listing_date": "",
-          "avg_amount_20": 7322421.65,
-          "volume_amount_trend": {
-            "volume": {
-              "status": "CONFIRMED",
-              "field": "volume",
-              "sample_count": 45,
-              "valid_count": 45,
-              "coverage": 1.0,
-              "recent_5_avg": 12238919.4,
-              "baseline_20_avg": 8577489.85,
-              "recent_vs_20d_ratio": 1.426865,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "amount": {
-              "status": "CONFIRMED",
-              "field": "amount",
-              "sample_count": 45,
-              "valid_count": 45,
-              "coverage": 1.0,
-              "recent_5_avg": 10469927.2,
-              "baseline_20_avg": 7322421.655,
-              "recent_vs_20d_ratio": 1.429845,
-              "trend": "EXPANDING",
-              "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
-            },
-            "combined_signal": "VOLUME_AND_AMOUNT_EXPANDING"
-          },
-          "limitation": "不足65个已完成交易日；不得推导完整历史趋势状态。"
-        },
-        "comparison_basis": [
-          "当前相对结构",
-          "有限历史",
-          "成交与可执行性",
-          "风险收益",
-          "资本效率"
-        ],
-        "decision_boundary": "短历史仅授予本节点Observation资格完整评估；不得替代正式行情、Observation ADMIT或MASTER，不产生Trial/Confirm、金额或交易动作。",
-        "management_review": {
-          "object_role": "NEW_DISCOVERY",
-          "direct_conclusion_required": true,
-          "conclusion_status": "PENDING_MASTER_DECISION",
-          "allowed_conclusions": [
-            "RETAIN_DISCOVERY",
-            "REJECT_NEW_DEPLOYMENT",
-            "TRIAL_ELIGIBILITY_REVIEW"
-          ],
-          "decision_owner": "MASTER_FORMAL_DECISION",
-          "decision_boundary": "Discovery supplies object-level evidence and the required conclusion set; only MASTER Formal Decision confirms the final hold, reduce, exit, observation or Trial/Confirm action."
-        },
-        "_holding_review_only": false,
-        "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR"
-      },
-      {
-        "code": "158049",
-        "name": "创业板算力ETF广发",
-        "display_name": "创业板算力ETF广发（158049）",
-        "category": "OBSERVATION_EVALUATION_INPUT",
-        "eligibility": "OBSERVATION_FULL_EVALUATION",
-        "management_identity": null,
-        "auto_promote_to_observation": false,
-        "trial_confirm_permission": false,
-        "trade_signal": null,
-        "decision_output_generated": false,
-        "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
-        "entered_states": [],
-        "surfaced_states": [],
-        "information_classes": [
-          "NEW_RELATIVE_DIVERGENCE",
-          "STRUCTURAL_CHANGE",
-          "SHORT_HISTORY_CURRENT_CHANGE"
-        ],
-        "external_driver_evidence": [],
-        "discovery_spot": {
-          "price": 0.664,
-          "change_pct": 1.5290519877675823,
-          "amount": 504600000.0,
-          "amplitude_pct": null,
-          "turnover_pct": null,
-          "volume_ratio": null,
-          "high": 0.676,
-          "low": 0.639,
+          "high": 0.674,
+          "low": 0.636,
           "open": 0.646,
-          "prev_close": 0.654,
+          "prev_close": 0.651,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403665000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "SHORT_HISTORY_LIMITED",
           "as_of": "2026-12-15",
-          "sample_count": 55,
+          "sample_count": 54,
           "listing_date": "",
-          "avg_amount_20": 579647018.5,
+          "avg_amount_20": 33826102.9,
           "volume_amount_trend": {
             "volume": {
               "status": "CONFIRMED",
               "field": "volume",
-              "sample_count": 55,
-              "valid_count": 55,
+              "sample_count": 54,
+              "valid_count": 54,
               "coverage": 1.0,
-              "recent_5_avg": 839657084.0,
-              "baseline_20_avg": 879669935.0,
-              "recent_vs_20d_ratio": 0.954514,
-              "trend": "STABLE",
+              "recent_5_avg": 35404029.0,
+              "baseline_20_avg": 51768366.85,
+              "recent_vs_20d_ratio": 0.683893,
+              "trend": "CONTRACTING",
               "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
             },
             "amount": {
               "status": "CONFIRMED",
               "field": "amount",
-              "sample_count": 55,
-              "valid_count": 55,
+              "sample_count": 54,
+              "valid_count": 54,
               "coverage": 1.0,
-              "recent_5_avg": 556905722.0,
-              "baseline_20_avg": 579647018.5,
-              "recent_vs_20d_ratio": 0.960767,
-              "trend": "STABLE",
+              "recent_5_avg": 23354034.4,
+              "baseline_20_avg": 33826102.9,
+              "recent_vs_20d_ratio": 0.690415,
+              "trend": "CONTRACTING",
               "unit_comparison": "WITHIN_SAME_PROVIDER_HISTORY_ONLY"
             },
-            "combined_signal": "MIXED_OR_STABLE"
+            "combined_signal": "VOLUME_AND_AMOUNT_CONTRACTING"
           },
           "limitation": "不足65个已完成交易日；不得推导完整历史趋势状态。"
         },
@@ -382,9 +294,9 @@
         "entered_states": [],
         "surfaced_states": [],
         "discovery_spot": {
-          "price": 0.599,
-          "change_pct": -0.16666666666667052,
-          "amount": 4020000.0,
+          "price": 0.598,
+          "change_pct": -0.33333333333332993,
+          "amount": 4290000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -394,7 +306,7 @@
           "prev_close": 0.6,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403668000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "READY",
@@ -489,9 +401,9 @@
           }
         ],
         "discovery_spot": {
-          "price": 1.065,
-          "change_pct": -0.09380863039401,
-          "amount": 4620000.0,
+          "price": 1.064,
+          "change_pct": -0.18761726078799779,
+          "amount": 4710000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -501,7 +413,7 @@
           "prev_close": 1.066,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403668000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "READY",
@@ -599,17 +511,17 @@
         "discovery_spot": {
           "price": 1.088,
           "change_pct": -1.180744777475018,
-          "amount": 64140000.0,
+          "amount": 65890000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
           "high": 1.099,
-          "low": 1.088,
+          "low": 1.087,
           "open": 1.099,
           "prev_close": 1.101,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403668000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "READY",
@@ -687,9 +599,9 @@
         "entered_states": [],
         "surfaced_states": [],
         "discovery_spot": {
-          "price": 0.937,
-          "change_pct": -0.10660980810233145,
-          "amount": 196320000.0,
+          "price": 0.935,
+          "change_pct": -0.31982942430702765,
+          "amount": 201040000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -699,7 +611,7 @@
           "prev_close": 0.938,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403668000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "READY",
@@ -804,9 +716,9 @@
           }
         ],
         "discovery_spot": {
-          "price": 0.907,
-          "change_pct": -1.9459459459459483,
-          "amount": 17370000.0,
+          "price": 0.908,
+          "change_pct": -1.8378378378378413,
+          "amount": 18100000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -816,7 +728,7 @@
           "prev_close": 0.925,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403668000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "READY",
@@ -920,9 +832,9 @@
           }
         ],
         "discovery_spot": {
-          "price": 0.632,
-          "change_pct": -1.5576323987538943,
-          "amount": 26580000.0,
+          "price": 0.631,
+          "change_pct": -1.7133956386292892,
+          "amount": 27700000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -932,7 +844,7 @@
           "prev_close": 0.642,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403668000
+          "provider_timestamp": 1797404091000
         },
         "historical_context": {
           "status": "READY",
@@ -1037,9 +949,9 @@
           }
         ],
         "discovery_spot": {
-          "price": 0.468,
-          "change_pct": -1.680672268907557,
-          "amount": 663830000.0,
+          "price": 0.469,
+          "change_pct": -1.4705882352941235,
+          "amount": 674620000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -1049,7 +961,7 @@
           "prev_close": 0.476,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797403667000
+          "provider_timestamp": 1797404093000
         },
         "historical_context": {
           "status": "READY",
@@ -1250,7 +1162,8 @@
             "588790",
             "159327",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -1441,7 +1354,8 @@
             "588790",
             "159327",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -1539,7 +1453,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2292,7 +2207,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2482,7 +2398,8 @@
             "515880",
             "159327",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2576,7 +2493,8 @@
           "mapped_assets": [
             "515880",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2674,7 +2592,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2772,7 +2691,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2870,7 +2790,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -2968,7 +2889,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:46+08:00",
@@ -3155,7 +3077,8 @@
             "515880",
             "159327",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:48+08:00",
@@ -3253,7 +3176,8 @@
             "159326",
             "588200",
             "588790",
-            "159327"
+            "159327",
+            "158040"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:48+08:00",
@@ -3347,7 +3271,8 @@
           "mapped_assets": [
             "515880",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:48+08:00",
@@ -3541,7 +3466,8 @@
             "588790",
             "159327",
             "158031",
-            "158041"
+            "158040",
+            "158049"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
           "observation_as_of": "2026-12-16T14:43:48+08:00",
@@ -3627,7 +3553,7 @@
           "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
         }
       ],
-      "etf_contribution_count": 23,
+      "etf_contribution_count": 24,
       "etf_contributions": [
         {
           "ashare_code": "159941",
@@ -3784,7 +3710,21 @@
           "source_observation_as_of": "2026-12-16T14:43:46+08:00"
         },
         {
-          "ashare_code": "158041",
+          "ashare_code": "158040",
+          "hyperliquid_object_ids": [
+            "xyz:NVDA"
+          ],
+          "mapping_status": "MAPPED",
+          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
+          "source_context_id": "hl-4979f0d0f419c757",
+          "source_observation_as_of": "2026-12-16T14:43:46+08:00"
+        },
+        {
+          "ashare_code": "158049",
           "hyperliquid_object_ids": [
             "xyz:NVDA"
           ],
@@ -3983,7 +3923,7 @@
       "validation": {
         "status": "PASS",
         "object_count": 26,
-        "etf_row_count": 23
+        "etf_row_count": 24
       }
     }
   },
