@@ -420,8 +420,17 @@ jobs:
             echo "Canonical market snapshot already queued or running; no duplicate dispatch."
             exit 0
           fi
-          gh workflow run market-snapshot.yml --ref main -f node=close -f probe_only=false
-          echo "Dispatched canonical market snapshot after account publication."
+          snapshot_node="$(python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          beijing = datetime.now(timezone(timedelta(hours=8)))
+          minute = beijing.hour * 60 + beijing.minute
+          # Intraday account updates must use the ordinary scheduled pulse
+          # semantics; only post-close updates request an explicit close refresh.
+          print("close" if minute > 15 * 60 else "scheduled")
+          PY
+          )"
+          gh workflow run market-snapshot.yml --ref main -f node="$snapshot_node" -f probe_only=false
+          echo "Dispatched canonical market snapshot after account publication with node=$snapshot_node."
 
       - name: Verify final main account projection readback
         if: always() && (steps.commit_derived.outcome == 'success' || steps.commit_derived.outcome == 'failure')
