@@ -47,6 +47,10 @@ try:
     from trade_lifecycle_baseline import initialize_trade_lifecycle_baseline
 except ModuleNotFoundError:
     from scripts.trade_lifecycle_baseline import initialize_trade_lifecycle_baseline
+try:
+    from trade_cross_chain_contract import validate_trade_cross_chain
+except ModuleNotFoundError:
+    from scripts.trade_cross_chain_contract import validate_trade_cross_chain
 
 
 def _persist_formal_opportunity_projection(root: Path, source: dict) -> None:
@@ -5543,6 +5547,7 @@ def main() -> int:
                 trade_event_recorded = True
             classify_trade_case_state(event)
             initialize_trade_lifecycle_baseline(event)
+            validate_trade_cross_chain(event)
             # Always reconcile event-backed human-readable records, including idempotent replay.
             # This repairs a missing archive/CASE line without creating a second trade event.
             archive_line = f"- {event['confirmed_at_beijing']}：{event.get('name')}（{event.get('code')}）{event.get('side')} {int(event.get('quantity') or 0):,}份/股，成交价{event.get('price')}，成交本金{float(event.get('amount') or 0):,.2f}元；来源：{event.get('source')}。"
