@@ -4,18 +4,18 @@
   "status": "DEGRADED",
   "market_date": "2026-12-16",
   "latest_valid_node": "live",
-  "latest_snapshot": "data/market/snapshots/2026-12-16_135321.json",
-  "generated_at_beijing": "2026-12-16T13:53:56+08:00",
+  "latest_snapshot": "data/market/snapshots/2026-12-16_140938.json",
+  "generated_at_beijing": "2026-12-16T14:10:30+08:00",
   "formation_rule": "EVERY_VERIFIED_A_SHARE_PULSE",
-  "generation_identity": "DISCOVERY:2026-12-16:live:134a41b9af3b8b22383534fe439471911c9460d9f27d7b3536d0a69f914a4a81:2026-12-16T13:53:56+08:00",
-  "source_snapshot_identity": "134a41b9af3b8b22383534fe439471911c9460d9f27d7b3536d0a69f914a4a81",
-  "source_snapshot_as_of_beijing": "2026-12-16T13:53:21+08:00",
+  "generation_identity": "DISCOVERY:2026-12-16:live:edd86dd0829fa4e0f993de70ef4a12404e0a8112e7bb62f5cd94d4db13206345:2026-12-16T14:10:30+08:00",
+  "source_snapshot_identity": "edd86dd0829fa4e0f993de70ef4a12404e0a8112e7bb62f5cd94d4db13206345",
+  "source_snapshot_as_of_beijing": "2026-12-16T14:09:38+08:00",
   "node_evidence_binding": {
-    "binding_id": "2026-12-16:live:134a41b9af3b8b22383534fe439471911c9460d9f27d7b3536d0a69f914a4a81",
-    "a_share_snapshot_identity": "134a41b9af3b8b22383534fe439471911c9460d9f27d7b3536d0a69f914a4a81",
-    "a_share_snapshot_as_of_beijing": "2026-12-16T13:53:21+08:00",
-    "hyperliquid_collection_time_beijing": "2026-12-16T13:46:05+08:00",
-    "hyperliquid_context_id": "hl-8c462e26d85cbffc",
+    "binding_id": "2026-12-16:live:edd86dd0829fa4e0f993de70ef4a12404e0a8112e7bb62f5cd94d4db13206345",
+    "a_share_snapshot_identity": "edd86dd0829fa4e0f993de70ef4a12404e0a8112e7bb62f5cd94d4db13206345",
+    "a_share_snapshot_as_of_beijing": "2026-12-16T14:09:38+08:00",
+    "hyperliquid_collection_time_beijing": "2026-12-16T13:56:09+08:00",
+    "hyperliquid_context_id": "hl-0d088e05a602a882",
     "hyperliquid_quality_status": "PASS",
     "hyperliquid_observation_count": 26
   },
@@ -30,15 +30,21 @@
   "discovery": {
     "schema_version": "1.0",
     "status": "DEGRADED",
-    "generated_at_beijing": "2026-12-16T13:53:28+08:00",
+    "generated_at_beijing": "2026-12-16T14:09:50+08:00",
     "market_date": "2026-12-16",
     "required_history_end_date": "2026-12-15",
     "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
     "broad_source_reconciliation": {
       "requested_identity_count": 1823,
-      "tencent_quote_count": 1823,
-      "tencent_failed_batch_count": 0,
-      "tencent_failures": [],
+      "tencent_quote_count": 1763,
+      "tencent_failed_batch_count": 1,
+      "tencent_failures": [
+        {
+          "offset": 1140,
+          "count": 60,
+          "error": "<urlopen error _ssl.c:1001: The handshake operation timed out>"
+        }
+      ],
       "tencent_hydration_batch_count": 31,
       "tencent_hydration_workers": 6,
       "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
@@ -49,22 +55,22 @@
       "hithink_error": null,
       "fallback_used": true,
       "fallback_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
-      "reconciled_count": 1823,
+      "reconciled_count": 1763,
       "source_elapsed_seconds": {
-        "eastmoney": 5.698,
-        "hithink": 5.448
+        "eastmoney": 6.34,
+        "hithink": 4.828
       },
-      "source_join_elapsed_seconds": 11.146,
-      "supplemental_hydration_elapsed_seconds": 5.188,
+      "source_join_elapsed_seconds": 11.168,
+      "supplemental_hydration_elapsed_seconds": 15.141,
       "verified_spot_overlay_count": 27
     },
     "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
     "probe_held_only": false,
-    "broad_universe_count": 1823,
+    "broad_universe_count": 1763,
     "managed_identity_count": 27,
     "held_identity_count": 7,
     "managed_excluded_count": 0,
-    "history_prefilter_count": 163,
+    "history_prefilter_count": 158,
     "candidate_count": 1,
     "holding_history_success_budget": 7,
     "opportunity_history_success_budget": 10,
@@ -76,12 +82,12 @@
     "history_reused_count": 0,
     "history_repair_attempted_count": 17,
     "history_failure_count": 0,
-    "history_elapsed_seconds": 12.487,
+    "history_elapsed_seconds": 13.634,
     "empty_reason": "",
     "latency_observability": {
-      "broad_acquisition_elapsed_seconds": 16.334,
+      "broad_acquisition_elapsed_seconds": 26.308,
       "prefilter_elapsed_seconds": 0.005,
-      "history_validation_elapsed_seconds": 12.487,
+      "history_validation_elapsed_seconds": 13.634,
       "measurement_role": "OBSERVABILITY_ONLY_NOT_DECISION_GATE"
     },
     "coverage_status": "PARTIAL",
@@ -108,9 +114,9 @@
         ],
         "external_driver_evidence": [],
         "discovery_spot": {
-          "price": 0.673,
-          "change_pct": 2.905198776758411,
-          "amount": 10630000.0,
+          "price": 0.675,
+          "change_pct": 3.2110091743119185,
+          "amount": 10980000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -120,7 +126,7 @@
           "prev_close": 0.654,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400416000
+          "provider_timestamp": 1797401400000
         },
         "historical_context": {
           "status": "SHORT_HISTORY_LIMITED",
@@ -196,9 +202,9 @@
         "entered_states": [],
         "surfaced_states": [],
         "discovery_spot": {
-          "price": 0.597,
-          "change_pct": -0.5000000000000004,
-          "amount": 3700000.0,
+          "price": 0.598,
+          "change_pct": -0.33333333333332993,
+          "amount": 3760000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -208,7 +214,7 @@
           "prev_close": 0.6,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400413000
+          "provider_timestamp": 1797401400000
         },
         "historical_context": {
           "status": "READY",
@@ -305,7 +311,7 @@
         "discovery_spot": {
           "price": 1.067,
           "change_pct": 0.09380863039398779,
-          "amount": 3980000.0,
+          "amount": 4180000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -315,7 +321,7 @@
           "prev_close": 1.066,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400407000
+          "provider_timestamp": 1797401400000
         },
         "historical_context": {
           "status": "READY",
@@ -411,9 +417,9 @@
           }
         ],
         "discovery_spot": {
-          "price": 1.089,
-          "change_pct": -1.0899182561307952,
-          "amount": 53980000.0,
+          "price": 1.09,
+          "change_pct": -0.9990917347865502,
+          "amount": 55590000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -423,7 +429,7 @@
           "prev_close": 1.101,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400416000
+          "provider_timestamp": 1797401400000
         },
         "historical_context": {
           "status": "READY",
@@ -501,9 +507,9 @@
         "entered_states": [],
         "surfaced_states": [],
         "discovery_spot": {
-          "price": 0.939,
-          "change_pct": 0.10660980810235365,
-          "amount": 174500000.0,
+          "price": 0.937,
+          "change_pct": -0.10660980810233145,
+          "amount": 180940000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -513,7 +519,7 @@
           "prev_close": 0.938,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400416000
+          "provider_timestamp": 1797401400000
         },
         "historical_context": {
           "status": "READY",
@@ -618,9 +624,9 @@
           }
         ],
         "discovery_spot": {
-          "price": 0.911,
-          "change_pct": -1.5135135135135203,
-          "amount": 11440000.0,
+          "price": 0.909,
+          "change_pct": -1.7297297297297343,
+          "amount": 12490000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -630,7 +636,7 @@
           "prev_close": 0.925,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400416000
+          "provider_timestamp": 1797401397000
         },
         "historical_context": {
           "status": "READY",
@@ -736,7 +742,7 @@
         "discovery_spot": {
           "price": 0.632,
           "change_pct": -1.5576323987538943,
-          "amount": 23200000.0,
+          "amount": 24760000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -746,7 +752,7 @@
           "prev_close": 0.642,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400416000
+          "provider_timestamp": 1797401403000
         },
         "historical_context": {
           "status": "READY",
@@ -853,7 +859,7 @@
         "discovery_spot": {
           "price": 0.469,
           "change_pct": -1.4705882352941235,
-          "amount": 612870000.0,
+          "amount": 634620000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
@@ -863,7 +869,7 @@
           "prev_close": 0.476,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1797400418000
+          "provider_timestamp": 1797401402000
         },
         "historical_context": {
           "status": "READY",
@@ -948,7 +954,7 @@
       "task": "DISCOVERY",
       "node": "",
       "phase": "A_SHARE_ACTIVE_WINDOW",
-      "as_of_beijing": "2026-12-16T13:46:05+08:00",
+      "as_of_beijing": "2026-12-16T13:56:09+08:00",
       "pulse_sequence": [],
       "pulse_sequence_summary": {},
       "mapped_object_count": 26,
@@ -968,7 +974,7 @@
             "515080"
           ],
           "mapping_reason": "CONFIGURED_DIRECT_OR_ECONOMIC_FAMILY_BINDING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -983,30 +989,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-0.5473%",
-            "funding": "0.000000573",
-            "open_interest": "16661.787",
-            "premium": "-0.000231225",
+            "price_change_pct": "-0.6727%",
+            "funding": "0.0000009237",
+            "open_interest": "16586.2978",
+            "premium": "-0.0001731235",
             "crowding": "",
-            "mark_px": "25984.0",
+            "mark_px": "25986.0",
             "mid_px": "",
-            "prev_day_px": "26127.0",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "26162.0",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 1.1709999999999996e-07,
-              "open_interest": 24.562000000001717,
-              "premium": -1.3659999999998782e-07,
-              "mark_px": -39.0
+              "funding": 3.507000000000001e-07,
+              "open_interest": -75.48919999999998,
+              "premium": 5.81015e-05,
+              "mark_px": 2.0
             },
             "pulse_delta_pct": {
-              "funding": 0.25685457337135326,
-              "open_interest": 0.0014763279332942675,
-              "premium": -0.0005911157808007144,
-              "mark_px": -0.0014986742497021866
+              "funding": 0.6120418848167541,
+              "open_interest": -0.0045306784920489005,
+              "premium": 0.25127689479943777,
+              "mark_px": 7.69704433497537e-05
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1016,30 +1022,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-0.5473%",
-            "funding": "0.000000573",
-            "open_interest": "16661.787",
-            "premium": "-0.000231225",
+            "price_change_pct": "-0.6727%",
+            "funding": "0.0000009237",
+            "open_interest": "16586.2978",
+            "premium": "-0.0001731235",
             "crowding": "",
-            "mark_px": "25984.0",
+            "mark_px": "25986.0",
             "mid_px": "",
-            "prev_day_px": "26127.0",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "26162.0",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 1.1709999999999996e-07,
-              "open_interest": 24.562000000001717,
-              "premium": -1.3659999999998782e-07,
-              "mark_px": -39.0
+              "funding": 3.507000000000001e-07,
+              "open_interest": -75.48919999999998,
+              "premium": 5.81015e-05,
+              "mark_px": 2.0
             },
             "pulse_delta_pct": {
-              "funding": 0.25685457337135326,
-              "open_interest": 0.0014763279332942675,
-              "premium": -0.0005911157808007144,
-              "mark_px": -0.0014986742497021866
+              "funding": 0.6120418848167541,
+              "open_interest": -0.0045306784920489005,
+              "premium": 0.25127689479943777,
+              "mark_px": 7.69704433497537e-05
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1063,11 +1069,10 @@
             "588200",
             "588790",
             "159327",
-            "158031",
-            "158040"
+            "158031"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -1082,30 +1087,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.6063%",
-            "funding": "0.0000086189",
-            "open_interest": "3015045.2480000006",
-            "premium": "0.0005842864",
+            "price_change_pct": "-2.7738%",
+            "funding": "0.000007802",
+            "open_interest": "3014313.77",
+            "premium": "0.0006162627",
             "crowding": "",
-            "mark_px": "120.7",
+            "mark_px": "120.93",
             "mid_px": "",
-            "prev_day_px": "123.93",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "124.38",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -7.939999999999961e-08,
-              "open_interest": 5922.4080000007525,
-              "premium": -0.00010568220000000002,
-              "mark_px": -0.35999999999999943
+              "funding": -8.169000000000006e-07,
+              "open_interest": -731.4780000005849,
+              "premium": 3.197630000000007e-05,
+              "mark_px": 0.23000000000000398
             },
             "pulse_delta_pct": {
-              "funding": -0.00912822045687084,
-              "open_interest": 0.001968150957905312,
-              "premium": -0.15316957902142217,
-              "mark_px": -0.0029737320337022916
+              "funding": -0.09478007634384905,
+              "open_interest": -0.00024260929433341118,
+              "premium": 0.054727099586778113,
+              "mark_px": 0.0019055509527755093
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1115,30 +1120,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.6063%",
-            "funding": "0.0000086189",
-            "open_interest": "3015045.2480000006",
-            "premium": "0.0005842864",
+            "price_change_pct": "-2.7738%",
+            "funding": "0.000007802",
+            "open_interest": "3014313.77",
+            "premium": "0.0006162627",
             "crowding": "",
-            "mark_px": "120.7",
+            "mark_px": "120.93",
             "mid_px": "",
-            "prev_day_px": "123.93",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "124.38",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -7.939999999999961e-08,
-              "open_interest": 5922.4080000007525,
-              "premium": -0.00010568220000000002,
-              "mark_px": -0.35999999999999943
+              "funding": -8.169000000000006e-07,
+              "open_interest": -731.4780000005849,
+              "premium": 3.197630000000007e-05,
+              "mark_px": 0.23000000000000398
             },
             "pulse_delta_pct": {
-              "funding": -0.00912822045687084,
-              "open_interest": 0.001968150957905312,
-              "premium": -0.15316957902142217,
-              "mark_px": -0.0029737320337022916
+              "funding": -0.09478007634384905,
+              "open_interest": -0.00024260929433341118,
+              "premium": 0.054727099586778113,
+              "mark_px": 0.0019055509527755093
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1159,13 +1164,13 @@
             "518880"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
           "direction_signal_reason": "MARK_VS_PREV_DAY",
           "positioning_signal": "SINGLE_PULSE_ONLY",
-          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
           "crowding_signal": "INSUFFICIENT_HISTORY",
           "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
           "decision_effect": "TIMING_FILTER",
@@ -1174,67 +1179,67 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-0.3328%",
+            "price_change_pct": "-0.3192%",
             "funding": "0.00000625",
-            "open_interest": "55640.6524",
-            "premium": "0.0003761032",
+            "open_interest": "55642.6848",
+            "premium": "-0.0001492375",
             "crowding": "",
-            "mark_px": "3683.6",
+            "mark_px": "3685.4",
             "mid_px": "",
-            "prev_day_px": "3695.9",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "3697.2",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -0.19759999999951106,
-              "premium": 0.00038965989999999997,
-              "mark_px": -4.599999999999909
+              "open_interest": 2.0324000000036904,
+              "premium": -0.0005253407,
+              "mark_px": 1.800000000000182
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -3.55134761599636e-06,
-              "premium": 28.742975797944926,
-              "mark_px": -0.0012472208665473426
+              "open_interest": 3.652724963382511e-05,
+              "premium": -1.396799335926948,
+              "mark_px": 0.0004886524052557775
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
-            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
             "crowding_signal": "INSUFFICIENT_HISTORY"
           },
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-0.3328%",
+            "price_change_pct": "-0.3192%",
             "funding": "0.00000625",
-            "open_interest": "55640.6524",
-            "premium": "0.0003761032",
+            "open_interest": "55642.6848",
+            "premium": "-0.0001492375",
             "crowding": "",
-            "mark_px": "3683.6",
+            "mark_px": "3685.4",
             "mid_px": "",
-            "prev_day_px": "3695.9",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "3697.2",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -0.19759999999951106,
-              "premium": 0.00038965989999999997,
-              "mark_px": -4.599999999999909
+              "open_interest": 2.0324000000036904,
+              "premium": -0.0005253407,
+              "mark_px": 1.800000000000182
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -3.55134761599636e-06,
-              "premium": 28.742975797944926,
-              "mark_px": -0.0012472208665473426
+              "open_interest": 3.652724963382511e-05,
+              "premium": -1.396799335926948,
+              "mark_px": 0.0004886524052557775
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
-            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
             "crowding_signal": "INSUFFICIENT_HISTORY"
           },
           "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
@@ -1254,11 +1259,10 @@
             "588200",
             "588790",
             "159327",
-            "158031",
-            "158040"
+            "158031"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -1273,30 +1277,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "3.7539%",
-            "funding": "0.0000072084",
-            "open_interest": "38233.392",
-            "premium": "0.0000689929",
+            "price_change_pct": "3.4931%",
+            "funding": "0.00000625",
+            "open_interest": "38228.318",
+            "premium": "0.0005070093",
             "crowding": "",
-            "mark_px": "427.58",
+            "mark_px": "428.12",
             "mid_px": "",
-            "prev_day_px": "412.11",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "413.67",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -4.1724999999999994e-06,
-              "open_interest": -13.51600000000326,
-              "premium": -0.00041124959999999997,
-              "mark_px": -1.5500000000000114
+              "funding": -9.584e-07,
+              "open_interest": -5.074000000000524,
+              "premium": 0.0004380164,
+              "mark_px": 0.5400000000000205
             },
             "pulse_delta_pct": {
-              "funding": -0.36662302629844734,
-              "open_interest": -0.0003533880438126726,
-              "premium": -0.8563373712239128,
-              "mark_px": -0.0036119590799990942
+              "funding": -0.13295599578269796,
+              "open_interest": -0.00013271121746144114,
+              "premium": 6.348717041898514,
+              "mark_px": 0.001262921558538801
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1306,30 +1310,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "3.7539%",
-            "funding": "0.0000072084",
-            "open_interest": "38233.392",
-            "premium": "0.0000689929",
+            "price_change_pct": "3.4931%",
+            "funding": "0.00000625",
+            "open_interest": "38228.318",
+            "premium": "0.0005070093",
             "crowding": "",
-            "mark_px": "427.58",
+            "mark_px": "428.12",
             "mid_px": "",
-            "prev_day_px": "412.11",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "413.67",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -4.1724999999999994e-06,
-              "open_interest": -13.51600000000326,
-              "premium": -0.00041124959999999997,
-              "mark_px": -1.5500000000000114
+              "funding": -9.584e-07,
+              "open_interest": -5.074000000000524,
+              "premium": 0.0004380164,
+              "mark_px": 0.5400000000000205
             },
             "pulse_delta_pct": {
-              "funding": -0.36662302629844734,
-              "open_interest": -0.0003533880438126726,
-              "premium": -0.8563373712239128,
-              "mark_px": -0.0036119590799990942
+              "funding": -0.13295599578269796,
+              "open_interest": -0.00013271121746144114,
+              "premium": 6.348717041898514,
+              "mark_px": 0.001262921558538801
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1353,11 +1357,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -1372,30 +1375,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-3.2737%",
+            "price_change_pct": "-3.9418%",
             "funding": "0.00000625",
-            "open_interest": "476637.318",
-            "premium": "0.0000059545",
+            "open_interest": "476271.382",
+            "premium": "0.001065603",
             "crowding": "",
-            "mark_px": "83.97",
+            "mark_px": "84.0",
             "mid_px": "",
-            "prev_day_px": "86.812",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "87.447",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -511.0079999999725,
-              "premium": -7.70626e-05,
-              "mark_px": -0.355000000000004
+              "open_interest": -365.93600000004517,
+              "premium": 0.0010596485,
+              "mark_px": 0.030000000000001137
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -0.0010709625752726051,
-              "premium": -0.9282738134673459,
-              "mark_px": -0.004209902164245526
+              "open_interest": -0.0007677451726514732,
+              "premium": 177.95759509614575,
+              "mark_px": 0.00035727045373348977
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1405,30 +1408,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-3.2737%",
+            "price_change_pct": "-3.9418%",
             "funding": "0.00000625",
-            "open_interest": "476637.318",
-            "premium": "0.0000059545",
+            "open_interest": "476271.382",
+            "premium": "0.001065603",
             "crowding": "",
-            "mark_px": "83.97",
+            "mark_px": "84.0",
             "mid_px": "",
-            "prev_day_px": "86.812",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "87.447",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -511.0079999999725,
-              "premium": -7.70626e-05,
-              "mark_px": -0.355000000000004
+              "open_interest": -365.93600000004517,
+              "premium": 0.0010596485,
+              "mark_px": 0.030000000000001137
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -0.0010709625752726051,
-              "premium": -0.9282738134673459,
-              "mark_px": -0.004209902164245526
+              "open_interest": -0.0007677451726514732,
+              "premium": 177.95759509614575,
+              "mark_px": 0.00035727045373348977
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1453,7 +1456,7 @@
             "159103"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -1468,30 +1471,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.1144%",
+            "price_change_pct": "-2.0687%",
             "funding": "0.00000625",
-            "open_interest": "41980.57",
-            "premium": "0.0002035806",
+            "open_interest": "42077.308",
+            "premium": "0.0005267884",
             "crowding": "",
-            "mark_px": "83.516",
+            "mark_px": "83.555",
             "mid_px": "",
             "prev_day_px": "85.32",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 34.70999999999913,
-              "premium": -0.0004901993000000001,
-              "mark_px": -0.10899999999999466
+              "open_interest": 96.73799999999756,
+              "premium": 0.0003232078,
+              "mark_px": 0.03900000000000148
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0008274952522131893,
-              "premium": -0.7065631333510816,
-              "mark_px": -0.0013034379671150332
+              "open_interest": 0.002304351751298221,
+              "premium": 1.5876159123217046,
+              "mark_px": 0.00046697638775805204
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1501,30 +1504,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.1144%",
+            "price_change_pct": "-2.0687%",
             "funding": "0.00000625",
-            "open_interest": "41980.57",
-            "premium": "0.0002035806",
+            "open_interest": "42077.308",
+            "premium": "0.0005267884",
             "crowding": "",
-            "mark_px": "83.516",
+            "mark_px": "83.555",
             "mid_px": "",
             "prev_day_px": "85.32",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 34.70999999999913,
-              "premium": -0.0004901993000000001,
-              "mark_px": -0.10899999999999466
+              "open_interest": 96.73799999999756,
+              "premium": 0.0003232078,
+              "mark_px": 0.03900000000000148
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0008274952522131893,
-              "premium": -0.7065631333510816,
-              "mark_px": -0.0013034379671150332
+              "open_interest": 0.002304351751298221,
+              "premium": 1.5876159123217046,
+              "mark_px": 0.00046697638775805204
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1545,45 +1548,45 @@
             "159326"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
-          "direction_signal": "UP",
+          "direction_signal": "FLAT",
           "direction_signal_reason": "MARK_VS_PREV_DAY",
           "positioning_signal": "SINGLE_PULSE_ONLY",
           "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
           "crowding_signal": "INSUFFICIENT_HISTORY",
           "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
           "decision_effect": "TIMING_FILTER",
-          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "priority_effect": "方向暂不明确；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "signal_fields": {
-            "direction": "UP",
+            "direction": "FLAT",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.5427%",
-            "funding": "0.0000012053",
-            "open_interest": "922681.5200000001",
-            "premium": "0.0000281136",
+            "price_change_pct": "-0.0169%",
+            "funding": "0.0000041024",
+            "open_interest": "918329.36",
+            "premium": "0.0001690617",
             "crowding": "",
-            "mark_px": "5.3355",
+            "mark_px": "5.3236",
             "mid_px": "",
-            "prev_day_px": "5.3067",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "5.3245",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 3.0385e-06,
-              "open_interest": -3901.7799999999115,
-              "premium": 0.0002333758,
-              "mark_px": -0.02210000000000001
+              "funding": 2.8970999999999998e-06,
+              "open_interest": -4352.160000000149,
+              "premium": 0.00014094809999999999,
+              "mark_px": -0.0118999999999998
             },
             "pulse_delta_pct": {
-              "funding": 1.6574841806676848,
-              "open_interest": -0.004210932789313072,
-              "premium": 1.1369643314745725,
-              "mark_px": -0.004124981334926088
+              "funding": 2.4036339500539285,
+              "open_interest": -0.004716860482910884,
+              "premium": 5.013520146832849,
+              "mark_px": -0.0022303439227813328
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1591,32 +1594,32 @@
             "crowding_signal": "INSUFFICIENT_HISTORY"
           },
           "evidence_summary": {
-            "direction": "UP",
+            "direction": "FLAT",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.5427%",
-            "funding": "0.0000012053",
-            "open_interest": "922681.5200000001",
-            "premium": "0.0000281136",
+            "price_change_pct": "-0.0169%",
+            "funding": "0.0000041024",
+            "open_interest": "918329.36",
+            "premium": "0.0001690617",
             "crowding": "",
-            "mark_px": "5.3355",
+            "mark_px": "5.3236",
             "mid_px": "",
-            "prev_day_px": "5.3067",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "5.3245",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 3.0385e-06,
-              "open_interest": -3901.7799999999115,
-              "premium": 0.0002333758,
-              "mark_px": -0.02210000000000001
+              "funding": 2.8970999999999998e-06,
+              "open_interest": -4352.160000000149,
+              "premium": 0.00014094809999999999,
+              "mark_px": -0.0118999999999998
             },
             "pulse_delta_pct": {
-              "funding": 1.6574841806676848,
-              "open_interest": -0.004210932789313072,
-              "premium": 1.1369643314745725,
-              "mark_px": -0.004124981334926088
+              "funding": 2.4036339500539285,
+              "open_interest": -0.004716860482910884,
+              "premium": 5.013520146832849,
+              "mark_px": -0.0022303439227813328
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1640,7 +1643,7 @@
             "159103"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -1655,30 +1658,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.4145%",
+            "price_change_pct": "0.5862%",
             "funding": "0.00000625",
-            "open_interest": "162076.144",
-            "premium": "0.0002739726",
+            "open_interest": "162158.048",
+            "premium": "0.0007743547",
             "crowding": "",
-            "mark_px": "120.45",
+            "mark_px": "120.12",
             "mid_px": "",
-            "prev_day_px": "118.77",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "119.42",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 32.75800000000163,
-              "premium": -0.00011865429999999999,
-              "mark_px": -0.5499999999999972
+              "open_interest": 81.90400000000955,
+              "premium": 0.0005003821,
+              "mark_px": -0.3299999999999983
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0002021557362421545,
-              "premium": -0.302206242109239,
-              "mark_px": -0.004545454545454522
+              "open_interest": 0.0005053427233560637,
+              "premium": 1.8263946832639466,
+              "mark_px": -0.002739726027397246
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1688,30 +1691,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.4145%",
+            "price_change_pct": "0.5862%",
             "funding": "0.00000625",
-            "open_interest": "162076.144",
-            "premium": "0.0002739726",
+            "open_interest": "162158.048",
+            "premium": "0.0007743547",
             "crowding": "",
-            "mark_px": "120.45",
+            "mark_px": "120.12",
             "mid_px": "",
-            "prev_day_px": "118.77",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "119.42",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 32.75800000000163,
-              "premium": -0.00011865429999999999,
-              "mark_px": -0.5499999999999972
+              "open_interest": 81.90400000000955,
+              "premium": 0.0005003821,
+              "mark_px": -0.3299999999999983
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0002021557362421545,
-              "premium": -0.302206242109239,
-              "mark_px": -0.004545454545454522
+              "open_interest": 0.0005053427233560637,
+              "premium": 1.8263946832639466,
+              "mark_px": -0.002739726027397246
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1732,7 +1735,7 @@
             "513520"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -1747,30 +1750,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.1992%",
-            "funding": "0.0000085257",
+            "price_change_pct": "-1.3107%",
+            "funding": "0.000010665",
             "open_interest": "10689.116",
-            "premium": "0.0004413842",
+            "premium": "0.0013550455",
             "crowding": "",
-            "mark_px": "85.027",
+            "mark_px": "84.931",
             "mid_px": "",
             "prev_day_px": "86.059",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 2.2757e-06,
+              "funding": 2.1393e-06,
               "open_interest": 0.0,
-              "premium": -0.00027021310000000003,
-              "mark_px": -0.03999999999999204
+              "premium": 0.0009136613,
+              "mark_px": -0.09600000000000364
             },
             "pulse_delta_pct": {
-              "funding": 0.364112,
+              "funding": 0.25092367782117597,
               "open_interest": 0.0,
-              "premium": -0.37972755096175886,
-              "mark_px": -0.00047021759319115574
+              "premium": 2.069990951193994,
+              "mark_px": -0.0011290531243017352
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1780,30 +1783,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.1992%",
-            "funding": "0.0000085257",
+            "price_change_pct": "-1.3107%",
+            "funding": "0.000010665",
             "open_interest": "10689.116",
-            "premium": "0.0004413842",
+            "premium": "0.0013550455",
             "crowding": "",
-            "mark_px": "85.027",
+            "mark_px": "84.931",
             "mid_px": "",
             "prev_day_px": "86.059",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 2.2757e-06,
+              "funding": 2.1393e-06,
               "open_interest": 0.0,
-              "premium": -0.00027021310000000003,
-              "mark_px": -0.03999999999999204
+              "premium": 0.0009136613,
+              "mark_px": -0.09600000000000364
             },
             "pulse_delta_pct": {
-              "funding": 0.364112,
+              "funding": 0.25092367782117597,
               "open_interest": 0.0,
-              "premium": -0.37972755096175886,
-              "mark_px": -0.00047021759319115574
+              "premium": 2.069990951193994,
+              "mark_px": -0.0011290531243017352
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1826,7 +1829,7 @@
             "159981"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -1841,30 +1844,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.6157%",
+            "price_change_pct": "-1.8450%",
             "funding": "0.00000625",
-            "open_interest": "1560979.0800000001",
-            "premium": "0.0001860182",
+            "open_interest": "1560990.98",
+            "premium": "0.0001922609",
             "crowding": "",
-            "mark_px": "82.267",
+            "mark_px": "82.196",
             "mid_px": "",
-            "prev_day_px": "83.618",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "83.741",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -274.54000000003725,
-              "premium": 0.000208486,
-              "mark_px": -0.0730000000000075
+              "open_interest": 11.899999999906868,
+              "premium": 6.242699999999994e-06,
+              "mark_px": -0.07099999999999795
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -0.00017584586929575045,
-              "premium": 9.279324188394058,
-              "mark_px": -0.0008865678892398288
+              "open_interest": 7.623420552123522e-06,
+              "premium": 0.0335596194350875,
+              "mark_px": -0.0008630435046859368
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1874,30 +1877,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.6157%",
+            "price_change_pct": "-1.8450%",
             "funding": "0.00000625",
-            "open_interest": "1560979.0800000001",
-            "premium": "0.0001860182",
+            "open_interest": "1560990.98",
+            "premium": "0.0001922609",
             "crowding": "",
-            "mark_px": "82.267",
+            "mark_px": "82.196",
             "mid_px": "",
-            "prev_day_px": "83.618",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "83.741",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -274.54000000003725,
-              "premium": 0.000208486,
-              "mark_px": -0.0730000000000075
+              "open_interest": 11.899999999906868,
+              "premium": 6.242699999999994e-06,
+              "mark_px": -0.07099999999999795
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -0.00017584586929575045,
-              "premium": 9.279324188394058,
-              "mark_px": -0.0008865678892398288
+              "open_interest": 7.623420552123522e-06,
+              "premium": 0.0335596194350875,
+              "mark_px": -0.0008630435046859368
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1918,7 +1921,7 @@
             "513350"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -1933,30 +1936,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.4997%",
-            "funding": "0.0000010874",
-            "open_interest": "66440.738",
-            "premium": "-0.0002527458",
+            "price_change_pct": "-1.5730%",
+            "funding": "0.0000013068",
+            "open_interest": "66431.986",
+            "premium": "-0.0002667705",
             "crowding": "",
-            "mark_px": "6935.9",
+            "mark_px": "6932.9",
             "mid_px": "",
-            "prev_day_px": "7041.5",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "7043.7",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 2.917e-07,
-              "open_interest": 78.41999999999825,
-              "premium": 2.5828399999999958e-05,
+              "funding": 2.1939999999999997e-07,
+              "open_interest": -8.751999999993131,
+              "premium": -1.4024699999999981e-05,
               "mark_px": -3.0
             },
             "pulse_delta_pct": {
-              "funding": 0.36659545054668846,
-              "open_interest": 0.001181694708132381,
-              "premium": 0.09271641092391168,
-              "mark_px": -0.00043234518439522115
+              "funding": 0.20176567960272207,
+              "open_interest": -0.00013172641158791962,
+              "premium": -0.05548934937791243,
+              "mark_px": -0.0004325321876036275
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -1966,30 +1969,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.4997%",
-            "funding": "0.0000010874",
-            "open_interest": "66440.738",
-            "premium": "-0.0002527458",
+            "price_change_pct": "-1.5730%",
+            "funding": "0.0000013068",
+            "open_interest": "66431.986",
+            "premium": "-0.0002667705",
             "crowding": "",
-            "mark_px": "6935.9",
+            "mark_px": "6932.9",
             "mid_px": "",
-            "prev_day_px": "7041.5",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "7043.7",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 2.917e-07,
-              "open_interest": 78.41999999999825,
-              "premium": 2.5828399999999958e-05,
+              "funding": 2.1939999999999997e-07,
+              "open_interest": -8.751999999993131,
+              "premium": -1.4024699999999981e-05,
               "mark_px": -3.0
             },
             "pulse_delta_pct": {
-              "funding": 0.36659545054668846,
-              "open_interest": 0.001181694708132381,
-              "premium": 0.09271641092391168,
-              "mark_px": -0.00043234518439522115
+              "funding": 0.20176567960272207,
+              "open_interest": -0.00013172641158791962,
+              "premium": -0.05548934937791243,
+              "mark_px": -0.0004325321876036275
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2012,7 +2015,7 @@
             "159981"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -2027,30 +2030,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.4304%",
-            "funding": "0.0001418335",
-            "open_interest": "15848.58",
-            "premium": "0.0025597688",
+            "price_change_pct": "-2.4441%",
+            "funding": "0.0001420057",
+            "open_interest": "15845.66",
+            "premium": "0.0024432963",
             "crowding": "",
-            "mark_px": "57.247",
+            "mark_px": "57.239",
             "mid_px": "",
             "prev_day_px": "58.673",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 6.122000000000007e-07,
-              "open_interest": 0.0,
-              "premium": -2.977490000000008e-05,
-              "mark_px": 0.0
+              "funding": 1.7220000000001167e-07,
+              "open_interest": -2.9200000000000728,
+              "premium": -0.00011647250000000001,
+              "mark_px": -0.008000000000002672
             },
             "pulse_delta_pct": {
-              "funding": 0.00433504011080482,
-              "open_interest": 0.0,
-              "premium": -0.011498126098431967,
-              "mark_px": 0.0
+              "funding": 0.001214099630905334,
+              "open_interest": -0.00018424363570743074,
+              "premium": -0.04550117963778604,
+              "mark_px": -0.00013974531416498107
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2060,30 +2063,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.4304%",
-            "funding": "0.0001418335",
-            "open_interest": "15848.58",
-            "premium": "0.0025597688",
+            "price_change_pct": "-2.4441%",
+            "funding": "0.0001420057",
+            "open_interest": "15845.66",
+            "premium": "0.0024432963",
             "crowding": "",
-            "mark_px": "57.247",
+            "mark_px": "57.239",
             "mid_px": "",
             "prev_day_px": "58.673",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 6.122000000000007e-07,
-              "open_interest": 0.0,
-              "premium": -2.977490000000008e-05,
-              "mark_px": 0.0
+              "funding": 1.7220000000001167e-07,
+              "open_interest": -2.9200000000000728,
+              "premium": -0.00011647250000000001,
+              "mark_px": -0.008000000000002672
             },
             "pulse_delta_pct": {
-              "funding": 0.00433504011080482,
-              "open_interest": 0.0,
-              "premium": -0.011498126098431967,
-              "mark_px": 0.0
+              "funding": 0.001214099630905334,
+              "open_interest": -0.00018424363570743074,
+              "premium": -0.04550117963778604,
+              "mark_px": -0.00013974531416498107
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2107,11 +2110,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2126,30 +2128,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.6744%",
+            "price_change_pct": "0.8501%",
             "funding": "0.00000625",
-            "open_interest": "1512300.7999999998",
-            "premium": "0.0001979509",
+            "open_interest": "1508753.2",
+            "premium": "0.0003020253",
             "crowding": "",
-            "mark_px": "39.53",
+            "mark_px": "39.503",
             "mid_px": "",
-            "prev_day_px": "38.879",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "39.17",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -2888.800000000745,
-              "premium": 0.0002462042,
-              "mark_px": -0.25900000000000034
+              "open_interest": -3547.5999999998603,
+              "premium": 0.00010407439999999998,
+              "mark_px": -0.027000000000001023
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -0.001906560076706403,
-              "premium": 5.102328752644897,
-              "mark_px": -0.006509336751363451
+              "open_interest": -0.002345829612733036,
+              "premium": 0.5257586603546636,
+              "mark_px": -0.0006830255502150524
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2159,30 +2161,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.6744%",
+            "price_change_pct": "0.8501%",
             "funding": "0.00000625",
-            "open_interest": "1512300.7999999998",
-            "premium": "0.0001979509",
+            "open_interest": "1508753.2",
+            "premium": "0.0003020253",
             "crowding": "",
-            "mark_px": "39.53",
+            "mark_px": "39.503",
             "mid_px": "",
-            "prev_day_px": "38.879",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "39.17",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": -2888.800000000745,
-              "premium": 0.0002462042,
-              "mark_px": -0.25900000000000034
+              "open_interest": -3547.5999999998603,
+              "premium": 0.00010407439999999998,
+              "mark_px": -0.027000000000001023
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": -0.001906560076706403,
-              "premium": 5.102328752644897,
-              "mark_px": -0.006509336751363451
+              "open_interest": -0.002345829612733036,
+              "premium": 0.5257586603546636,
+              "mark_px": -0.0006830255502150524
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2206,7 +2208,7 @@
             "159103"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2221,30 +2223,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.3012%",
-            "funding": "0.0000659596",
-            "open_interest": "11190.08",
-            "premium": "0.0011174429",
+            "price_change_pct": "2.0743%",
+            "funding": "0.0000584103",
+            "open_interest": "11177.94",
+            "premium": "0.0006070049",
             "crowding": "",
-            "mark_px": "74.109",
+            "mark_px": "73.814",
             "mid_px": "",
-            "prev_day_px": "72.442",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "72.314",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -8.10600000000002e-07,
-              "open_interest": 32.94000000000051,
-              "premium": -0.0006632126999999999,
-              "mark_px": -0.16200000000000614
+              "funding": -7.549299999999999e-06,
+              "open_interest": -12.139999999999418,
+              "premium": -0.000510438,
+              "mark_px": -0.2950000000000017
             },
             "pulse_delta_pct": {
-              "funding": -0.012140146352714265,
-              "open_interest": 0.002952369514051138,
-              "premium": -0.37245422416328,
-              "mark_px": -0.0021812012764067554
+              "funding": -0.1144533926827937,
+              "open_interest": -0.0010848894735336493,
+              "premium": -0.45679112552417667,
+              "mark_px": -0.003980623136191309
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2254,30 +2256,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.3012%",
-            "funding": "0.0000659596",
-            "open_interest": "11190.08",
-            "premium": "0.0011174429",
+            "price_change_pct": "2.0743%",
+            "funding": "0.0000584103",
+            "open_interest": "11177.94",
+            "premium": "0.0006070049",
             "crowding": "",
-            "mark_px": "74.109",
+            "mark_px": "73.814",
             "mid_px": "",
-            "prev_day_px": "72.442",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "72.314",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -8.10600000000002e-07,
-              "open_interest": 32.94000000000051,
-              "premium": -0.0006632126999999999,
-              "mark_px": -0.16200000000000614
+              "funding": -7.549299999999999e-06,
+              "open_interest": -12.139999999999418,
+              "premium": -0.000510438,
+              "mark_px": -0.2950000000000017
             },
             "pulse_delta_pct": {
-              "funding": -0.012140146352714265,
-              "open_interest": 0.002952369514051138,
-              "premium": -0.37245422416328,
-              "mark_px": -0.0021812012764067554
+              "funding": -0.1144533926827937,
+              "open_interest": -0.0010848894735336493,
+              "premium": -0.45679112552417667,
+              "mark_px": -0.003980623136191309
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2297,105 +2299,10 @@
           "mapped_assets": [
             "515880",
             "159327",
-            "158031",
-            "158040"
+            "158031"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
-          "evidence_status": "READY",
-          "consumption_status": "CONSUMED",
-          "direction_signal": "UP",
-          "direction_signal_reason": "MARK_VS_PREV_DAY",
-          "positioning_signal": "SINGLE_PULSE_ONLY",
-          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
-          "crowding_signal": "INSUFFICIENT_HISTORY",
-          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
-          "decision_effect": "TIMING_FILTER",
-          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
-          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
-          "signal_fields": {
-            "direction": "UP",
-            "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.8291%",
-            "funding": "0.00000625",
-            "open_interest": "18930.02",
-            "premium": "-0.000108561",
-            "crowding": "",
-            "mark_px": "355.09",
-            "mid_px": "",
-            "prev_day_px": "352.17",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
-            "pulse_comparison_status": "COMPARABLE",
-            "comparison_reason": "",
-            "comparison_age_seconds": 572,
-            "comparison_horizon": "INTRADAY_10M",
-            "pulse_delta": {
-              "funding": 0.0,
-              "open_interest": 38.720000000001164,
-              "premium": -0.0002483592,
-              "mark_px": -0.7800000000000296
-            },
-            "pulse_delta_pct": {
-              "funding": 0.0,
-              "open_interest": 0.002049620724884003,
-              "premium": -1.7765550629407245,
-              "mark_px": -0.002191811616601651
-            },
-            "positioning_signal": "SINGLE_PULSE_ONLY",
-            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
-            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
-            "crowding_signal": "INSUFFICIENT_HISTORY"
-          },
-          "evidence_summary": {
-            "direction": "UP",
-            "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.8291%",
-            "funding": "0.00000625",
-            "open_interest": "18930.02",
-            "premium": "-0.000108561",
-            "crowding": "",
-            "mark_px": "355.09",
-            "mid_px": "",
-            "prev_day_px": "352.17",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
-            "pulse_comparison_status": "COMPARABLE",
-            "comparison_reason": "",
-            "comparison_age_seconds": 572,
-            "comparison_horizon": "INTRADAY_10M",
-            "pulse_delta": {
-              "funding": 0.0,
-              "open_interest": 38.720000000001164,
-              "premium": -0.0002483592,
-              "mark_px": -0.7800000000000296
-            },
-            "pulse_delta_pct": {
-              "funding": 0.0,
-              "open_interest": 0.002049620724884003,
-              "premium": -1.7765550629407245,
-              "mark_px": -0.002191811616601651
-            },
-            "positioning_signal": "SINGLE_PULSE_ONLY",
-            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
-            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
-            "crowding_signal": "INSUFFICIENT_HISTORY"
-          },
-          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
-          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
-          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
-        },
-        {
-          "object_type": "HYPERLIQUID_ASSET",
-          "object_id": "xyz:NBIS",
-          "object_name": "xyz:NBIS",
-          "asset": "xyz:NBIS",
-          "family": "AI_COMPUTE",
-          "mapped_assets": [
-            "515880",
-            "158031",
-            "158040"
-          ],
-          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2410,30 +2317,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.4257%",
-            "funding": "0.0000275814",
-            "open_interest": "726632.1399999999",
-            "premium": "0.0006372045",
+            "price_change_pct": "0.6748%",
+            "funding": "0.00000625",
+            "open_interest": "18853.78",
+            "premium": "0.0000809677",
             "crowding": "",
-            "mark_px": "87.618",
+            "mark_px": "355.08",
             "mid_px": "",
-            "prev_day_px": "85.543",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "352.7",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -2.0285999999999995e-06,
-              "open_interest": -5.460000000079162,
-              "premium": -0.00028052960000000005,
-              "mark_px": -0.27600000000001046
+              "funding": 0.0,
+              "open_interest": -76.2400000000016,
+              "premium": 0.0001895287,
+              "mark_px": -0.009999999999990905
             },
             "pulse_delta_pct": {
-              "funding": -0.06851063829787232,
-              "open_interest": -7.514062030480066e-06,
-              "premium": -0.3056763391487796,
-              "mark_px": -0.0031401460850571192
+              "funding": 0.0,
+              "open_interest": -0.004027465369820084,
+              "premium": 1.7458267702029273,
+              "mark_px": -2.8161874454338072e-05
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2443,30 +2350,123 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.4257%",
-            "funding": "0.0000275814",
-            "open_interest": "726632.1399999999",
-            "premium": "0.0006372045",
+            "price_change_pct": "0.6748%",
+            "funding": "0.00000625",
+            "open_interest": "18853.78",
+            "premium": "0.0000809677",
             "crowding": "",
-            "mark_px": "87.618",
+            "mark_px": "355.08",
             "mid_px": "",
-            "prev_day_px": "85.543",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "352.7",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -2.0285999999999995e-06,
-              "open_interest": -5.460000000079162,
-              "premium": -0.00028052960000000005,
-              "mark_px": -0.27600000000001046
+              "funding": 0.0,
+              "open_interest": -76.2400000000016,
+              "premium": 0.0001895287,
+              "mark_px": -0.009999999999990905
             },
             "pulse_delta_pct": {
-              "funding": -0.06851063829787232,
-              "open_interest": -7.514062030480066e-06,
-              "premium": -0.3056763391487796,
-              "mark_px": -0.0031401460850571192
+              "funding": 0.0,
+              "open_interest": -0.004027465369820084,
+              "premium": 1.7458267702029273,
+              "mark_px": -2.8161874454338072e-05
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
+          "notification_eligibility": "ELIGIBLE_IF_MATERIAL_AND_COMPARABLE",
+          "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
+        },
+        {
+          "object_type": "HYPERLIQUID_ASSET",
+          "object_id": "xyz:NBIS",
+          "object_name": "xyz:NBIS",
+          "asset": "xyz:NBIS",
+          "family": "AI_COMPUTE",
+          "mapped_assets": [
+            "515880",
+            "158031"
+          ],
+          "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
+          "evidence_status": "READY",
+          "consumption_status": "CONSUMED",
+          "direction_signal": "UP",
+          "direction_signal_reason": "MARK_VS_PREV_DAY",
+          "positioning_signal": "SINGLE_PULSE_ONLY",
+          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "crowding_signal": "INSUFFICIENT_HISTORY",
+          "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
+          "decision_effect": "TIMING_FILTER",
+          "priority_effect": "方向偏强但当前不直接追涨；将该ETF列入下一节点优先复核",
+          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
+          "signal_fields": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "1.8919%",
+            "funding": "0.0000287169",
+            "open_interest": "726569.3199999999",
+            "premium": "0.0012391503",
+            "crowding": "",
+            "mark_px": "87.627",
+            "mid_px": "",
+            "prev_day_px": "86.0",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 605,
+            "comparison_horizon": "INTRADAY_10M",
+            "pulse_delta": {
+              "funding": 1.1354999999999995e-06,
+              "open_interest": -62.81999999994878,
+              "premium": 0.0006019457999999999,
+              "mark_px": 0.009000000000000341
+            },
+            "pulse_delta_pct": {
+              "funding": 0.041169048706737134,
+              "open_interest": -8.645364902239086e-05,
+              "premium": 0.944666586629567,
+              "mark_px": 0.00010271861946175834
+            },
+            "positioning_signal": "SINGLE_PULSE_ONLY",
+            "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
+            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "crowding_signal": "INSUFFICIENT_HISTORY"
+          },
+          "evidence_summary": {
+            "direction": "UP",
+            "direction_source": "MARK_VS_PREV_DAY",
+            "price_change_pct": "1.8919%",
+            "funding": "0.0000287169",
+            "open_interest": "726569.3199999999",
+            "premium": "0.0012391503",
+            "crowding": "",
+            "mark_px": "87.627",
+            "mid_px": "",
+            "prev_day_px": "86.0",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
+            "pulse_comparison_status": "COMPARABLE",
+            "comparison_reason": "",
+            "comparison_age_seconds": 605,
+            "comparison_horizon": "INTRADAY_10M",
+            "pulse_delta": {
+              "funding": 1.1354999999999995e-06,
+              "open_interest": -62.81999999994878,
+              "premium": 0.0006019457999999999,
+              "mark_px": 0.009000000000000341
+            },
+            "pulse_delta_pct": {
+              "funding": 0.041169048706737134,
+              "open_interest": -8.645364902239086e-05,
+              "premium": 0.944666586629567,
+              "mark_px": 0.00010271861946175834
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2490,11 +2490,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2509,30 +2508,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.1365%",
-            "funding": "0.0000130275",
-            "open_interest": "5995.36",
-            "premium": "0.0007730602",
+            "price_change_pct": "0.1773%",
+            "funding": "0.0000112608",
+            "open_interest": "5995.512",
+            "premium": "0.0005848163",
             "crowding": "",
-            "mark_px": "418.01",
+            "mark_px": "418.18",
             "mid_px": "",
             "prev_day_px": "417.44",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 2.0139999999999946e-07,
-              "open_interest": 0.06999999999970896,
-              "premium": 0.00024330309999999998,
-              "mark_px": -1.3100000000000023
+              "funding": -1.7666999999999995e-06,
+              "open_interest": 0.15200000000004366,
+              "premium": -0.00018824389999999992,
+              "mark_px": 0.17000000000001592
             },
             "pulse_delta_pct": {
-              "funding": 0.015702356912857336,
-              "open_interest": 1.167583219489115e-05,
-              "premium": 0.4592729384844488,
-              "mark_px": -0.0031241056949346617
+              "funding": -0.13561312607944728,
+              "open_interest": 2.535293960663641e-05,
+              "premium": -0.24350483959722663,
+              "mark_px": 0.0004066888351953683
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2542,30 +2541,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.1365%",
-            "funding": "0.0000130275",
-            "open_interest": "5995.36",
-            "premium": "0.0007730602",
+            "price_change_pct": "0.1773%",
+            "funding": "0.0000112608",
+            "open_interest": "5995.512",
+            "premium": "0.0005848163",
             "crowding": "",
-            "mark_px": "418.01",
+            "mark_px": "418.18",
             "mid_px": "",
             "prev_day_px": "417.44",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 2.0139999999999946e-07,
-              "open_interest": 0.06999999999970896,
-              "premium": 0.00024330309999999998,
-              "mark_px": -1.3100000000000023
+              "funding": -1.7666999999999995e-06,
+              "open_interest": 0.15200000000004366,
+              "premium": -0.00018824389999999992,
+              "mark_px": 0.17000000000001592
             },
             "pulse_delta_pct": {
-              "funding": 0.015702356912857336,
-              "open_interest": 1.167583219489115e-05,
-              "premium": 0.4592729384844488,
-              "mark_px": -0.0031241056949346617
+              "funding": -0.13561312607944728,
+              "open_interest": 2.535293960663641e-05,
+              "premium": -0.24350483959722663,
+              "mark_px": 0.0004066888351953683
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2589,11 +2588,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2608,30 +2606,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.8345%",
-            "funding": "-0.0001496882",
-            "open_interest": "68915.9",
-            "premium": "0.0021644108",
+            "price_change_pct": "1.7609%",
+            "funding": "-0.0001132188",
+            "open_interest": "71007.16",
+            "premium": "0.0005562758",
             "crowding": "",
-            "mark_px": "33.195",
+            "mark_px": "33.171",
             "mid_px": "",
             "prev_day_px": "32.597",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 4.57252e-05,
-              "open_interest": 983.9199999999983,
-              "premium": -0.0011399055999999999,
-              "mark_px": -0.10300000000000153
+              "funding": 3.6469399999999993e-05,
+              "open_interest": 2091.2600000000093,
+              "premium": -0.0016081350000000001,
+              "mark_px": -0.02400000000000091
             },
             "pulse_delta_pct": {
-              "funding": 0.2339921417876154,
-              "open_interest": 0.014483899924601024,
-              "premium": -0.34497471247002853,
-              "mark_px": -0.0030932788756081906
+              "funding": 0.24363577088908808,
+              "open_interest": 0.03034510178347826,
+              "premium": -0.7429897318937791,
+              "mark_px": -0.0007230004518753099
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
@@ -2641,30 +2639,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.8345%",
-            "funding": "-0.0001496882",
-            "open_interest": "68915.9",
-            "premium": "0.0021644108",
+            "price_change_pct": "1.7609%",
+            "funding": "-0.0001132188",
+            "open_interest": "71007.16",
+            "premium": "0.0005562758",
             "crowding": "",
-            "mark_px": "33.195",
+            "mark_px": "33.171",
             "mid_px": "",
             "prev_day_px": "32.597",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 4.57252e-05,
-              "open_interest": 983.9199999999983,
-              "premium": -0.0011399055999999999,
-              "mark_px": -0.10300000000000153
+              "funding": 3.6469399999999993e-05,
+              "open_interest": 2091.2600000000093,
+              "premium": -0.0016081350000000001,
+              "mark_px": -0.02400000000000091
             },
             "pulse_delta_pct": {
-              "funding": 0.2339921417876154,
-              "open_interest": 0.014483899924601024,
-              "premium": -0.34497471247002853,
-              "mark_px": -0.0030932788756081906
+              "funding": 0.24363577088908808,
+              "open_interest": 0.03034510178347826,
+              "premium": -0.7429897318937791,
+              "mark_px": -0.0007230004518753099
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
@@ -2688,11 +2686,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -2707,30 +2704,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-0.1576%",
-            "funding": "-0.0001640854",
-            "open_interest": "1292951.2",
-            "premium": "-0.0057392118",
+            "price_change_pct": "-1.0566%",
+            "funding": "-0.0001919906",
+            "open_interest": "1299106.8000000003",
+            "premium": "-0.0067299483",
             "crowding": "",
-            "mark_px": "5.9546",
+            "mark_px": "5.9372",
             "mid_px": "",
-            "prev_day_px": "5.964",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "6.0006",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -2.4088000000000017e-05,
-              "open_interest": -1665.0,
-              "premium": -0.0019600836000000003,
-              "mark_px": 0.004000000000000448
+              "funding": -2.7905199999999985e-05,
+              "open_interest": 6155.600000000326,
+              "premium": -0.0009907364999999996,
+              "mark_px": -0.017400000000000304
             },
             "pulse_delta_pct": {
-              "funding": -0.172060338263425,
-              "open_interest": -0.0012860954466659695,
-              "premium": -0.5186602560876342,
-              "mark_px": 0.0006722011225759499
+              "funding": -0.1700651002465788,
+              "open_interest": 0.004760891207649853,
+              "premium": -0.172625882181243,
+              "mark_px": -0.00292211063715452
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
@@ -2740,30 +2737,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-0.1576%",
-            "funding": "-0.0001640854",
-            "open_interest": "1292951.2",
-            "premium": "-0.0057392118",
+            "price_change_pct": "-1.0566%",
+            "funding": "-0.0001919906",
+            "open_interest": "1299106.8000000003",
+            "premium": "-0.0067299483",
             "crowding": "",
-            "mark_px": "5.9546",
+            "mark_px": "5.9372",
             "mid_px": "",
-            "prev_day_px": "5.964",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "6.0006",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -2.4088000000000017e-05,
-              "open_interest": -1665.0,
-              "premium": -0.0019600836000000003,
-              "mark_px": 0.004000000000000448
+              "funding": -2.7905199999999985e-05,
+              "open_interest": 6155.600000000326,
+              "premium": -0.0009907364999999996,
+              "mark_px": -0.017400000000000304
             },
             "pulse_delta_pct": {
-              "funding": -0.172060338263425,
-              "open_interest": -0.0012860954466659695,
-              "premium": -0.5186602560876342,
-              "mark_px": 0.0006722011225759499
+              "funding": -0.1700651002465788,
+              "open_interest": 0.004760891207649853,
+              "premium": -0.172625882181243,
+              "mark_px": -0.00292211063715452
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "NEGATIVE_FUNDING_SHORTS_PAY",
@@ -2787,11 +2784,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2806,30 +2802,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.5102%",
+            "price_change_pct": "1.8175%",
             "funding": "0.00000625",
-            "open_interest": "1268066.5399999998",
-            "premium": "0.0003174603",
+            "open_interest": "1266759.6399999999",
+            "premium": "0.0011983856",
             "crowding": "",
-            "mark_px": "32.139",
+            "mark_px": "32.212",
             "mid_px": "",
-            "prev_day_px": "31.352",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "31.637",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 2557.5200000000186,
-              "premium": -0.0002735891,
-              "mark_px": -0.26899999999999835
+              "open_interest": -1306.8999999999069,
+              "premium": 0.0008809253,
+              "mark_px": 0.0730000000000004
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0020209417393168947,
-              "premium": -0.4628870277171418,
-              "mark_px": -0.008300419649469216
+              "open_interest": -0.0010306241500543868,
+              "premium": 2.7749148476203165,
+              "mark_px": 0.0022713836771523816
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2839,30 +2835,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.5102%",
+            "price_change_pct": "1.8175%",
             "funding": "0.00000625",
-            "open_interest": "1268066.5399999998",
-            "premium": "0.0003174603",
+            "open_interest": "1266759.6399999999",
+            "premium": "0.0011983856",
             "crowding": "",
-            "mark_px": "32.139",
+            "mark_px": "32.212",
             "mid_px": "",
-            "prev_day_px": "31.352",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "prev_day_px": "31.637",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 2557.5200000000186,
-              "premium": -0.0002735891,
-              "mark_px": -0.26899999999999835
+              "open_interest": -1306.8999999999069,
+              "premium": 0.0008809253,
+              "mark_px": 0.0730000000000004
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0020209417393168947,
-              "premium": -0.4628870277171418,
-              "mark_px": -0.008300419649469216
+              "open_interest": -0.0010306241500543868,
+              "premium": 2.7749148476203165,
+              "mark_px": 0.0022713836771523816
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -2883,13 +2879,13 @@
             "159992"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:03+08:00",
+          "observation_as_of": "2026-12-16T13:56:08+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
           "direction_signal_reason": "MARK_VS_PREV_DAY",
           "positioning_signal": "SINGLE_PULSE_ONLY",
-          "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+          "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
           "crowding_signal": "INSUFFICIENT_HISTORY",
           "cross_market_relation": "UNDETERMINED：缺少A股同步事实",
           "decision_effect": "TIMING_FILTER",
@@ -2898,67 +2894,67 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.0885%",
-            "funding": "0.0000605479",
+            "price_change_pct": "-1.1012%",
+            "funding": "0.000052039",
             "open_interest": "1237.7",
-            "premium": "0.0002747182",
+            "premium": "-0.0002331122",
             "crowding": "",
-            "mark_px": "155.39",
+            "mark_px": "155.37",
             "mid_px": "",
             "prev_day_px": "157.1",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -1.4753100000000006e-05,
+              "funding": -8.508899999999996e-06,
               "open_interest": 0.0,
-              "premium": -0.0007500406,
-              "mark_px": -0.3100000000000023
+              "premium": -0.0005078303999999999,
+              "mark_px": -0.01999999999998181
             },
             "pulse_delta_pct": {
-              "funding": -0.19592170090702654,
+              "funding": -0.14053171125670744,
               "open_interest": 0.0,
-              "premium": -0.7319191599037744,
-              "mark_px": -0.001991008349389867
+              "premium": -1.848550259866292,
+              "mark_px": -0.000128708411094548
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
-            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
             "crowding_signal": "INSUFFICIENT_HISTORY"
           },
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-1.0885%",
-            "funding": "0.0000605479",
+            "price_change_pct": "-1.1012%",
+            "funding": "0.000052039",
             "open_interest": "1237.7",
-            "premium": "0.0002747182",
+            "premium": "-0.0002331122",
             "crowding": "",
-            "mark_px": "155.39",
+            "mark_px": "155.37",
             "mid_px": "",
             "prev_day_px": "157.1",
-            "previous_pulse_as_of": "2026-12-16T13:36:31+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:03+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 605,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -1.4753100000000006e-05,
+              "funding": -8.508899999999996e-06,
               "open_interest": 0.0,
-              "premium": -0.0007500406,
-              "mark_px": -0.3100000000000023
+              "premium": -0.0005078303999999999,
+              "mark_px": -0.01999999999998181
             },
             "pulse_delta_pct": {
-              "funding": -0.19592170090702654,
+              "funding": -0.14053171125670744,
               "open_interest": 0.0,
-              "premium": -0.7319191599037744,
-              "mark_px": -0.001991008349389867
+              "premium": -1.848550259866292,
+              "mark_px": -0.000128708411094548
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
-            "pricing_signal": "PREMIUM_ABOVE_REFERENCE",
+            "pricing_signal": "DISCOUNT_BELOW_REFERENCE",
             "crowding_signal": "INSUFFICIENT_HISTORY"
           },
           "decision_use": "已映射对象用于方向确认、跨市场背离、入场时机过滤或拥挤风险识别；不独立授予交易权限",
@@ -2974,11 +2970,10 @@
           "mapped_assets": [
             "515880",
             "159327",
-            "158031",
-            "158040"
+            "158031"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:05+08:00",
+          "observation_as_of": "2026-12-16T13:56:09+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -2993,30 +2988,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.3116%",
-            "funding": "0.0000240102",
+            "price_change_pct": "0.2391%",
+            "funding": "0.0000205825",
             "open_interest": "1681.62",
-            "premium": "-0.0003654498",
+            "premium": "-0.000065692",
             "crowding": "",
-            "mark_px": "256.7676",
+            "mark_px": "256.582",
             "mid_px": "",
             "prev_day_px": "255.97",
-            "previous_pulse_as_of": "2026-12-16T13:36:32+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 573,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 7.910999999999999e-07,
+              "funding": -3.4276999999999977e-06,
               "open_interest": 0.0,
-              "premium": -0.0010225372,
-              "mark_px": -0.7323999999999842
+              "premium": 0.0002997578,
+              "mark_px": -0.1856000000000222
             },
             "pulse_delta_pct": {
-              "funding": 0.034071088026667695,
+              "funding": -0.1427601602652205,
               "open_interest": 0.0,
-              "premium": -1.5561661964603188,
-              "mark_px": -0.002844271844660133
+              "premium": 0.8202434369918933,
+              "mark_px": -0.000722832631531479
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3026,30 +3021,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "0.3116%",
-            "funding": "0.0000240102",
+            "price_change_pct": "0.2391%",
+            "funding": "0.0000205825",
             "open_interest": "1681.62",
-            "premium": "-0.0003654498",
+            "premium": "-0.000065692",
             "crowding": "",
-            "mark_px": "256.7676",
+            "mark_px": "256.582",
             "mid_px": "",
             "prev_day_px": "255.97",
-            "previous_pulse_as_of": "2026-12-16T13:36:32+08:00",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 573,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": 7.910999999999999e-07,
+              "funding": -3.4276999999999977e-06,
               "open_interest": 0.0,
-              "premium": -0.0010225372,
-              "mark_px": -0.7323999999999842
+              "premium": 0.0002997578,
+              "mark_px": -0.1856000000000222
             },
             "pulse_delta_pct": {
-              "funding": 0.034071088026667695,
+              "funding": -0.1427601602652205,
               "open_interest": 0.0,
-              "premium": -1.5561661964603188,
-              "mark_px": -0.002844271844660133
+              "premium": 0.8202434369918933,
+              "mark_px": -0.000722832631531479
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3073,11 +3068,10 @@
             "159326",
             "588200",
             "588790",
-            "159327",
-            "158040"
+            "159327"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:05+08:00",
+          "observation_as_of": "2026-12-16T13:56:09+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -3092,30 +3086,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-3.2370%",
+            "price_change_pct": "-3.8774%",
             "funding": "0.00000625",
-            "open_interest": "29192.6344",
-            "premium": "0.0001190902",
+            "open_interest": "29216.4822",
+            "premium": "0.0009522676",
             "crowding": "",
-            "mark_px": "84.0",
+            "mark_px": "84.04",
             "mid_px": "",
-            "prev_day_px": "86.81",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "87.43",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 76.27479999999923,
-              "premium": 0.0001783811,
-              "mark_px": -0.3299999999999983
+              "open_interest": 23.847799999999552,
+              "premium": 0.0008331774,
+              "mark_px": 0.04000000000000625
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0026196544158631437,
-              "premium": 3.00857467166125,
-              "mark_px": -0.003913198150124491
+              "open_interest": 0.0008169115425910158,
+              "premium": 6.996187763560729,
+              "mark_px": 0.0004761904761905506
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3125,30 +3119,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-3.2370%",
+            "price_change_pct": "-3.8774%",
             "funding": "0.00000625",
-            "open_interest": "29192.6344",
-            "premium": "0.0001190902",
+            "open_interest": "29216.4822",
+            "premium": "0.0009522676",
             "crowding": "",
-            "mark_px": "84.0",
+            "mark_px": "84.04",
             "mid_px": "",
-            "prev_day_px": "86.81",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "87.43",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
               "funding": 0.0,
-              "open_interest": 76.27479999999923,
-              "premium": 0.0001783811,
-              "mark_px": -0.3299999999999983
+              "open_interest": 23.847799999999552,
+              "premium": 0.0008331774,
+              "mark_px": 0.04000000000000625
             },
             "pulse_delta_pct": {
               "funding": 0.0,
-              "open_interest": 0.0026196544158631437,
-              "premium": 3.00857467166125,
-              "mark_px": -0.003913198150124491
+              "open_interest": 0.0008169115425910158,
+              "premium": 6.996187763560729,
+              "mark_px": 0.0004761904761905506
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3167,11 +3161,10 @@
           "family": "AI_COMPUTE",
           "mapped_assets": [
             "515880",
-            "158031",
-            "158040"
+            "158031"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:05+08:00",
+          "observation_as_of": "2026-12-16T13:56:09+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -3186,30 +3179,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.2957%",
+            "price_change_pct": "1.8017%",
             "funding": "0.00000625",
-            "open_interest": "22207.62",
-            "premium": "0.0002381932",
+            "open_interest": "22208.38",
+            "premium": "0.0008820841",
             "crowding": "",
-            "mark_px": "87.558",
+            "mark_px": "87.521",
             "mid_px": "",
-            "prev_day_px": "85.593",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "85.972",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -6.2082e-06,
-              "open_interest": 0.5599999999976717,
-              "premium": 0.0008769364,
-              "mark_px": -0.34899999999998954
+              "funding": 0.0,
+              "open_interest": 0.7600000000020373,
+              "premium": 0.0006438909,
+              "mark_px": -0.03700000000000614
             },
             "pulse_delta_pct": {
-              "funding": -0.4983223900724021,
-              "open_interest": 2.5217205699343886e-05,
-              "premium": 1.3729091753931784,
-              "mark_px": -0.003970104769813434
+              "funding": 0.0,
+              "open_interest": 3.422248759669146e-05,
+              "premium": 2.7032295632285055,
+              "mark_px": -0.00042257703465138695
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3219,30 +3212,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "2.2957%",
+            "price_change_pct": "1.8017%",
             "funding": "0.00000625",
-            "open_interest": "22207.62",
-            "premium": "0.0002381932",
+            "open_interest": "22208.38",
+            "premium": "0.0008820841",
             "crowding": "",
-            "mark_px": "87.558",
+            "mark_px": "87.521",
             "mid_px": "",
-            "prev_day_px": "85.593",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "85.972",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -6.2082e-06,
-              "open_interest": 0.5599999999976717,
-              "premium": 0.0008769364,
-              "mark_px": -0.34899999999998954
+              "funding": 0.0,
+              "open_interest": 0.7600000000020373,
+              "premium": 0.0006438909,
+              "mark_px": -0.03700000000000614
             },
             "pulse_delta_pct": {
-              "funding": -0.4983223900724021,
-              "open_interest": 2.5217205699343886e-05,
-              "premium": 1.3729091753931784,
-              "mark_px": -0.003970104769813434
+              "funding": 0.0,
+              "open_interest": 3.422248759669146e-05,
+              "premium": 2.7032295632285055,
+              "mark_px": -0.00042257703465138695
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3266,7 +3259,7 @@
             "159103"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:05+08:00",
+          "observation_as_of": "2026-12-16T13:56:09+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "UP",
@@ -3281,30 +3274,30 @@
           "signal_fields": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.4127%",
-            "funding": "0.0000681434",
-            "open_interest": "13348.52",
-            "premium": "0.0014149298",
+            "price_change_pct": "0.5437%",
+            "funding": "0.0000624044",
+            "open_interest": "13346.52",
+            "premium": "0.0012695638",
             "crowding": "",
-            "mark_px": "120.6",
+            "mark_px": "120.2",
             "mid_px": "",
-            "prev_day_px": "118.92",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "119.55",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -5.119499999999997e-06,
-              "open_interest": -6.43999999999869,
-              "premium": 0.0005891697,
-              "mark_px": -0.5300000000000011
+              "funding": -5.739000000000007e-06,
+              "open_interest": -2.0,
+              "premium": -0.00014536599999999985,
+              "mark_px": -0.3999999999999915
             },
             "pulse_delta_pct": {
-              "funding": -0.06987847873889783,
-              "open_interest": -0.00048221784265910873,
-              "premium": 0.7134877308797071,
-              "mark_px": -0.004375464377115505
+              "funding": -0.084219454855496,
+              "open_interest": -0.00014982934437675487,
+              "premium": -0.10273725240644438,
+              "mark_px": -0.003316749585406231
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3314,30 +3307,30 @@
           "evidence_summary": {
             "direction": "UP",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "1.4127%",
-            "funding": "0.0000681434",
-            "open_interest": "13348.52",
-            "premium": "0.0014149298",
+            "price_change_pct": "0.5437%",
+            "funding": "0.0000624044",
+            "open_interest": "13346.52",
+            "premium": "0.0012695638",
             "crowding": "",
-            "mark_px": "120.6",
+            "mark_px": "120.2",
             "mid_px": "",
-            "prev_day_px": "118.92",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "119.55",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -5.119499999999997e-06,
-              "open_interest": -6.43999999999869,
-              "premium": 0.0005891697,
-              "mark_px": -0.5300000000000011
+              "funding": -5.739000000000007e-06,
+              "open_interest": -2.0,
+              "premium": -0.00014536599999999985,
+              "mark_px": -0.3999999999999915
             },
             "pulse_delta_pct": {
-              "funding": -0.06987847873889783,
-              "open_interest": -0.00048221784265910873,
-              "premium": 0.7134877308797071,
-              "mark_px": -0.004375464377115505
+              "funding": -0.084219454855496,
+              "open_interest": -0.00014982934437675487,
+              "premium": -0.10273725240644438,
+              "mark_px": -0.003316749585406231
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3361,11 +3354,10 @@
             "588200",
             "588790",
             "159327",
-            "158031",
-            "158040"
+            "158031"
           ],
           "mapping_reason": "ECONOMIC_FAMILY_NAME_MARKER_MAPPING",
-          "observation_as_of": "2026-12-16T13:46:05+08:00",
+          "observation_as_of": "2026-12-16T13:56:09+08:00",
           "evidence_status": "READY",
           "consumption_status": "CONSUMED",
           "direction_signal": "DOWN",
@@ -3380,30 +3372,30 @@
           "signal_fields": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.5813%",
-            "funding": "0.0000337102",
-            "open_interest": "99995.954",
-            "premium": "0.0009363606",
+            "price_change_pct": "-2.7744%",
+            "funding": "0.0000327238",
+            "open_interest": "99854.364",
+            "premium": "0.0010669975",
             "crowding": "",
-            "mark_px": "120.77",
+            "mark_px": "120.9",
             "mid_px": "",
-            "prev_day_px": "123.97",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "124.35",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -6.179999999999998e-07,
-              "open_interest": -16.70799999999872,
-              "premium": -0.0002700516000000001,
-              "mark_px": -0.38000000000000966
+              "funding": -9.864000000000013e-07,
+              "open_interest": -141.5899999999965,
+              "premium": 0.00013063690000000004,
+              "mark_px": 0.13000000000000966
             },
             "pulse_delta_pct": {
-              "funding": -0.01800269166457897,
-              "open_interest": -0.00016705884700877894,
-              "premium": -0.22384687422756505,
-              "mark_px": -0.0031366075113496462
+              "funding": -0.029261173176071374,
+              "open_interest": -0.0014159572896319036,
+              "premium": 0.139515588332102,
+              "mark_px": 0.0010764262648009413
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3413,30 +3405,30 @@
           "evidence_summary": {
             "direction": "DOWN",
             "direction_source": "MARK_VS_PREV_DAY",
-            "price_change_pct": "-2.5813%",
-            "funding": "0.0000337102",
-            "open_interest": "99995.954",
-            "premium": "0.0009363606",
+            "price_change_pct": "-2.7744%",
+            "funding": "0.0000327238",
+            "open_interest": "99854.364",
+            "premium": "0.0010669975",
             "crowding": "",
-            "mark_px": "120.77",
+            "mark_px": "120.9",
             "mid_px": "",
-            "prev_day_px": "123.97",
-            "previous_pulse_as_of": "2026-12-16T13:36:33+08:00",
+            "prev_day_px": "124.35",
+            "previous_pulse_as_of": "2026-12-16T13:46:05+08:00",
             "pulse_comparison_status": "COMPARABLE",
             "comparison_reason": "",
-            "comparison_age_seconds": 572,
+            "comparison_age_seconds": 604,
             "comparison_horizon": "INTRADAY_10M",
             "pulse_delta": {
-              "funding": -6.179999999999998e-07,
-              "open_interest": -16.70799999999872,
-              "premium": -0.0002700516000000001,
-              "mark_px": -0.38000000000000966
+              "funding": -9.864000000000013e-07,
+              "open_interest": -141.5899999999965,
+              "premium": 0.00013063690000000004,
+              "mark_px": 0.13000000000000966
             },
             "pulse_delta_pct": {
-              "funding": -0.01800269166457897,
-              "open_interest": -0.00016705884700877894,
-              "premium": -0.22384687422756505,
-              "mark_px": -0.0031366075113496462
+              "funding": -0.029261173176071374,
+              "open_interest": -0.0014159572896319036,
+              "premium": 0.139515588332102,
+              "mark_px": 0.0010764262648009413
             },
             "positioning_signal": "SINGLE_PULSE_ONLY",
             "funding_signal": "POSITIVE_FUNDING_LONGS_PAY",
@@ -3448,7 +3440,7 @@
           "notification_use": "若相对前一脉冲发生可比且足以改变ETF关注重点的变化，可进入主动通知候选"
         }
       ],
-      "etf_contribution_count": 23,
+      "etf_contribution_count": 22,
       "etf_contributions": [
         {
           "ashare_code": "159941",
@@ -3461,8 +3453,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "588000",
@@ -3475,8 +3467,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159781",
@@ -3489,8 +3481,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "513180",
@@ -3503,8 +3495,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159561",
@@ -3517,8 +3509,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "515080",
@@ -3531,8 +3523,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "515880",
@@ -3545,8 +3537,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "588200",
@@ -3559,8 +3551,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "588790",
@@ -3573,8 +3565,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159327",
@@ -3587,8 +3579,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "158031",
@@ -3601,22 +3593,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
-        },
-        {
-          "ashare_code": "158040",
-          "hyperliquid_object_ids": [
-            "xyz:NVDA"
-          ],
-          "mapping_status": "MAPPED",
-          "cross_market_relation": "EXTERNAL_DIRECTION_AVAILABLE; A_SHARE_TRANSMISSION_REQUIRES_A_SHARE_FACT",
-          "decision_effect": "TIMING_FILTER",
-          "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
-          "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
-          "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "518880",
@@ -3629,8 +3607,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159326",
@@ -3643,8 +3621,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159265",
@@ -3657,8 +3635,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "510900",
@@ -3671,8 +3649,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159101",
@@ -3685,8 +3663,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159103",
@@ -3699,8 +3677,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "513520",
@@ -3713,8 +3691,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "515220",
@@ -3727,8 +3705,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "513350",
@@ -3741,8 +3719,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159981",
@@ -3755,8 +3733,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         },
         {
           "ashare_code": "159992",
@@ -3769,8 +3747,8 @@
           "priority_effect": "方向偏弱但当前不直接追随下跌；将该ETF列入下一节点优先复核",
           "next_trigger": "下一合法脉冲确认方向延续，并核对A股承接",
           "decision_use": "用于外部确认、背离识别和时机/拥挤过滤；不得单独生成交易权限、金额或订单",
-          "source_context_id": "hl-8c462e26d85cbffc",
-          "source_observation_as_of": "2026-12-16T13:46:03+08:00"
+          "source_context_id": "hl-0d088e05a602a882",
+          "source_observation_as_of": "2026-12-16T13:56:08+08:00"
         }
       ],
       "live_signal_count": 26,
@@ -3804,7 +3782,7 @@
       "validation": {
         "status": "PASS",
         "object_count": 26,
-        "etf_row_count": 23
+        "etf_row_count": 22
       }
     }
   },
