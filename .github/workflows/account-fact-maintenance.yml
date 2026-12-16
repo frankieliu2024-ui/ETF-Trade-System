@@ -420,7 +420,7 @@ jobs:
             echo "Canonical market snapshot already queued or running; no duplicate dispatch."
             exit 0
           fi
-          gh workflow run market-snapshot.yml --ref main -f node=scheduled -f probe_only=false
+          gh workflow run market-snapshot.yml --ref main -f node=close -f probe_only=false
           echo "Dispatched canonical market snapshot after account publication."
 
       - name: Verify final main account projection readback
