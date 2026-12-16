@@ -184,6 +184,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
     def test_discovery_source_contract_excludes_exchange_directory_enumeration(self) -> None:
         source = Path(discovery.__file__).read_text(encoding="utf-8")
         self.assertIn("EASTMONEY_PRIMARY", source)
+        self.assertEqual(discovery.SPOT_URL, "https://push2.eastmoney.com/api/qt/clist/get")
         self.assertIn("fetch_broad_etf_spot", source)
         self.assertIn("fetch_hithink_etf_master", source)
         self.assertNotIn("query.sse.com.cn/commonQuery.do", source)
