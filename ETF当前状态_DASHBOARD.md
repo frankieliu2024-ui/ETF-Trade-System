@@ -1,5 +1,7 @@
 # ETF当前状态_DASHBOARD
 
+> 规则版本：V2.2.37（与ETF规则_MASTER.md当前版本一致）
+
 <!-- AUTO_STATE_SYNC_START -->
 ## 云端实时状态（自动同步）
 
