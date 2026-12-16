@@ -392,7 +392,9 @@ class OpeningCurrentSelfHealingTests(unittest.TestCase):
 
     def test_master_version_drift_runs_safe_sync_then_existing_context_rebuild(self):
         workflow = (ROOT / ".github/workflows/self-healing-watchdog.yml").read_text(encoding="utf-8")
-        repair = workflow.split("- name: Sync MASTER version metadata through the bounded safe repair", 1)[1]
+        repair = workflow.split("- name: Sync MASTER version metadata through the bounded safe repair", 1)[1].split(
+            "- name: Dispatch replacement market snapshot", 1
+        )[0]
         rebuild = workflow.split("- name: Repair stale A-share derived projections through canonical producers", 1)[1]
         self.assertIn("steps.assess.outputs.action == 'SYNC_RULES_VERSION_METADATA'", repair)
         self.assertIn("python scripts/runtime_self_heal.py --repair-safe", repair)
