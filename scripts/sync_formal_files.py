@@ -577,25 +577,26 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
     projection = build_lifecycle_projection(root, str(account.get("updated_at") or "")[:10] or None)
     items = projection.get("active_lifecycles") or []
     active_trials = [item for item in items if item.get("lifecycle_status") == "ACTIVE_TRIAL"]
+    confirms = [item for item in items if item.get("lifecycle_status") == "ACTIVE_CONFIRM"]
     due_trials = [item for item in active_trials if item.get("decision_due") or item.get("overdue")]
     valid_trials = [item for item in active_trials if item not in due_trials]
     lines = ["### 当前有效生命周期", "", "仅展示由正式决策与真实成交事实共同确认的只读生命周期投影；不产生交易权限或订单。", ""]
     lines += [
         f"- 有效Trial：{len(valid_trials)}个",
         f"- 到期/逾期待正式决议：{len(due_trials)}个",
-        "- 有效Confirm：当前投影未发现由正式决策与真实成交共同确认的有效Confirm。",
+        f"- 有效Confirm：{len(confirms)}个",
     ]
     lines += ["", "|对象|生命周期|状态|形成日期|当前T+|", "|-|-|-|-:|-:|"]
-    if active_trials:
-        for item in active_trials:
+    if active_trials or confirms:
+        for item in active_trials + confirms:
             lines.append(
-                f"|{item.get('security_name') or item.get('security_code')}（{item.get('security_code')}）|Trial|"
+                f"|{item.get('security_name') or item.get('security_code')}（{item.get('security_code')}）|{item.get('lifecycle')}|"
                 f"{'逾期' if item.get('overdue') else ('待决议' if item.get('decision_due') else '有效')}|"
                 f"{item.get('start_market_date') or '未提供'}|T+{item.get('current_t_plus') or 0}|"
                 
             )
     else:
-        lines.append("|无|—|当前没有有效Trial|—|—|")
+        lines.append("|无|—|当前没有有效Trial或Confirm|—|—|")
     lines += ["", "当前持仓的事实数量以上方‘当前持仓事实’为准；未被生命周期投影单独列出的持仓，不得据此推断为Trial或Confirm。"]
     return "\n".join(lines)
 
