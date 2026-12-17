@@ -1,44 +1,42 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-17T11:42:25+08:00",
+  "generated_at": "2026-12-17T12:17:50+08:00",
   "projection_identity": {
-    "account_updated_at": "2026-12-16T15:30:00+08:00",
-    "risk_as_of_transaction_date": "2026-12-16",
-    "market_snapshot": "data/market/snapshots/2026-12-17_113443.json"
+    "account_updated_at": "2026-12-17T11:58:00+08:00",
+    "risk_as_of_transaction_date": "2026-12-17",
+    "market_snapshot": "data/market/snapshots/2026-12-17_120545.json"
   },
-  "status": "DEGRADED",
+  "status": "READY",
   "purpose": "TOP_LEVEL_SYSTEM_USABILITY_ONLY_NOT_A_TRADING_PERMISSION",
   "decision_rule": "READY=all critical components usable; DEGRADED=analysis possible with explicit caveat; BLOCKED=missing critical fact prevents formal amount/share decision",
   "components": {
     "market": {
       "status": "READY",
       "reason": "latest market snapshot is valid",
-      "snapshot": "data/market/snapshots/2026-12-17_113443.json",
-      "captured_at": "2026-12-17T11:34:43+08:00",
+      "snapshot": "data/market/snapshots/2026-12-17_120545.json",
+      "captured_at": "2026-12-17T12:05:45+08:00",
       "market_phase": "MIDDAY_BREAK"
     },
     "account": {
       "status": "READY",
       "reason": "confirmed account facts remain valid; historical audit deltas are not pending updates",
-      "updated_at": "2026-12-16T15:30:00+08:00",
+      "updated_at": "2026-12-17T11:58:00+08:00",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
       "pending_change_events": [],
-      "historical_audit_event_count": 261,
-      "cash": 154094.39,
+      "historical_audit_event_count": 266,
+      "cash": 143180.27,
       "reserved_cash_for_settlement": 0,
-      "deployable_cash": 154094.39,
+      "deployable_cash": 143180.27,
       "settlement_constraint_status": "NONE"
     },
     "risk": {
-      "status": "DEGRADED",
-      "fact_status": "STALE",
-      "reason": "ETF strategy equity reconstruction is stale for the current market date and Dashboard cannot be used as a fallback",
-      "etf_strategy_risk_pct": null,
+      "status": "READY",
+      "reason": "formal ETF strategy risk metric is available from a fresh canonical reconstruction",
+      "etf_strategy_risk_pct": -32.1744,
       "source": "data/state/etf_strategy_equity.json",
-      "stale_reconstruction_risk_pct": -32.0761,
       "source_updated_at": null,
-      "reconstruction_as_of_transaction_date": "2026-12-16",
-      "reconstruction_fresh_for_market_date": false,
+      "reconstruction_as_of_transaction_date": "2026-12-17",
+      "reconstruction_fresh_for_market_date": true,
       "data_quality": null
     },
     "close_review": {
@@ -57,8 +55,8 @@
         "query_context": {
           "status": "READ_OK",
           "path": "data/state/query_context.json",
-          "byte_count": 7313442,
-          "sha256": "1920eb0809f2e451ff19452728a151d275ad8748b21e757dde75427a021a9fc6",
+          "byte_count": 7779709,
+          "sha256": "b75e31e4f820851cd96a749842c0c6ffab94371a749942065bc3a15d20d37860",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -66,8 +64,8 @@
         "decision_context": {
           "status": "READ_OK",
           "path": "data/state/decision_context.json",
-          "byte_count": 833663,
-          "sha256": "25662d7d0be8bcc50cb388a6e82b83986dc63d886bd430038af8add05c600da8",
+          "byte_count": 827277,
+          "sha256": "b6f517d85a0f81c1ad3d7d3a7c908027e9fee90ebee77ee59b0efa70d66d2dc6",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -77,9 +75,9 @@
     },
     "lifecycle": {
       "status": "READY",
-      "reason": "canonical lifecycle projection available; mandatory_due=2",
-      "active_trial_count": 2,
-      "decision_due_count": 2,
+      "reason": "canonical lifecycle projection available; mandatory_due=1",
+      "active_trial_count": 3,
+      "decision_due_count": 1,
       "overdue_count": 1,
       "next_mandatory_node": "2026-11-23",
       "source": "formal decision + executed trade facts"
@@ -91,9 +89,7 @@
     }
   },
   "blockers": [],
-  "degradations": [
-    "risk"
-  ],
+  "degradations": [],
   "task_continuation": {
     "status": "CONTINUE",
     "formal_tasks_blocked": false,
@@ -101,18 +97,16 @@
     "reason": "E2E degradation is diagnostic and object-scoped; it does not gate the three ETF task chains"
   },
   "business_fact_consumption": {
-    "status": "RESTRICTED",
-    "restricted_components": [
-      "risk"
-    ],
-    "reason": "affected facts require explicit caveat or object-level restriction"
+    "status": "AVAILABLE",
+    "restricted_components": [],
+    "reason": "critical business facts are consumable"
   },
   "context_read_contract": {
     "query_context": {
       "status": "READ_OK",
       "path": "data/state/query_context.json",
-      "byte_count": 7313442,
-      "sha256": "1920eb0809f2e451ff19452728a151d275ad8748b21e757dde75427a021a9fc6",
+      "byte_count": 7779709,
+      "sha256": "b75e31e4f820851cd96a749842c0c6ffab94371a749942065bc3a15d20d37860",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
@@ -120,8 +114,8 @@
     "decision_context": {
       "status": "READ_OK",
       "path": "data/state/decision_context.json",
-      "byte_count": 833663,
-      "sha256": "25662d7d0be8bcc50cb388a6e82b83986dc63d886bd430038af8add05c600da8",
+      "byte_count": 827277,
+      "sha256": "b6f517d85a0f81c1ad3d7d3a7c908027e9fee90ebee77ee59b0efa70d66d2dc6",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
