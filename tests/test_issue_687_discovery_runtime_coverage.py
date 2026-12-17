@@ -33,29 +33,21 @@ def history() -> list[dict]:
 
 
 class DiscoveryRuntimeCoverageTests(unittest.TestCase):
-    def test_eastmoney_primary_does_not_union_hithink_identities(self) -> None:
-        east = [
-            {"code": "510001", "name": "主源ETF", "market_id": 1, "price": 1.0, "change_pct": 1.0, "amount": 20_000_000},
-            {"code": "159999", "name": "主源深市ETF", "market_id": 0, "price": 1.0, "change_pct": 0.5, "amount": 20_000_000},
-        ]
-        with patch.object(discovery, "fetch_broad_etf_spot", return_value=east), \
-             patch.object(discovery, "fetch_hithink_etf_master", side_effect=AssertionError("secondary source must not run")):
+    def test_hithink_tencent_is_primary_and_eastmoney_is_not_required(self) -> None:
+        identities = [{"code": "510001", "name": "主路径ETF", "market_id": 1}]
+        hydrated = [{"code": "510001", "name": "主路径ETF", "market_id": 1, "price": 1.0}]
+        with patch.object(discovery, "fetch_hithink_etf_master", return_value=identities), \
+             patch.object(discovery, "_hydrate_tencent_identities",
+                          return_value=(hydrated, {"requested_identity_count": 1, "tencent_quote_count": 1,
+                                                   "tencent_failed_batch_count": 0, "tencent_failures": []})), \
+             patch.object(discovery, "fetch_broad_etf_spot", side_effect=AssertionError("supplemental source must not gate primary path")):
             rows, meta = discovery.fetch_reconciled_broad_etf_spot("2026-09-23")
-        self.assertEqual(rows, east)
-        self.assertEqual(meta["universe_mode"], "EASTMONEY_PRIMARY")
-        self.assertEqual(meta["primary_source"], "EASTMONEY_PUSH2_ETF_CROSS_SECTION")
+        self.assertEqual(rows, hydrated)
+        self.assertEqual(meta["universe_mode"], "HITHINK_TENCENT_PRIMARY")
+        self.assertEqual(meta["primary_source"], "HITHINK_ETF_MASTER_PLUS_TENCENT")
         self.assertFalse(meta["fallback_used"])
-        self.assertEqual(meta["reconciled_count"], len(east))
-
-    def test_eastmoney_primary_does_not_call_hithink_when_available(self) -> None:
-        east = [{"code": "510001", "name": "主源ETF", "market_id": 1, "price": 1.0,
-                 "change_pct": 1.0, "amount": 20_000_000}]
-        with patch.object(discovery, "fetch_broad_etf_spot", return_value=east), \
-             patch.object(discovery, "fetch_hithink_etf_master") as hithink:
-            rows, meta = discovery.fetch_reconciled_broad_etf_spot("2026-09-23")
-        self.assertEqual(rows, east)
-        self.assertEqual(meta["universe_mode"], "EASTMONEY_PRIMARY")
-        hithink.assert_not_called()
+        self.assertEqual(meta["eastmoney_role"], "SUPPLEMENTAL_VALIDATION_ONLY")
+        self.assertEqual(meta["reconciled_count"], 1)
 
     def test_hithink_master_normalizes_six_digit_etf_identities(self) -> None:
         payload = {
@@ -153,38 +145,24 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(meta["tencent_failures"][0]["offset"], 60)
         self.assertEqual(meta["tencent_failures"][0]["count"], 60)
 
-    def test_reconciled_broad_path_survives_eastmoney_failure(self) -> None:
-        official = [{"code": "510001", "name": "官方ETF", "market_id": 1, "price": 1.0,
-                     "change_pct": 1.0, "amount": 20_000_000}]
-        identities = [{"code": "510001", "name": "独立ETF", "market_id": 1}]
-        with patch.object(discovery, "fetch_broad_etf_spot", side_effect=ConnectionError("eastmoney down")), \
-             patch.object(discovery, "fetch_hithink_etf_master", return_value=identities), \
-             patch.object(discovery, "_hydrate_tencent_identities",
-                          return_value=(official, {"requested_identity_count": 1, "tencent_quote_count": 1,
-                                                   "tencent_failed_batch_count": 0, "tencent_failures": []})):
-            rows, meta = discovery.fetch_reconciled_broad_etf_spot("2026-09-18")
-        self.assertEqual(len(rows), 1)
-        self.assertIn("eastmoney down", meta["eastmoney_error"])
-        self.assertEqual(meta["universe_mode"], "HITHINK_TENCENT_SECONDARY_FALLBACK")
-
-    def test_hithink_is_used_only_as_secondary_fallback(self) -> None:
-        identities = [{"code": "510001", "name": "Fallback ETF", "market_id": 1}]
-        hydrated = [{"code": "510001", "name": "Fallback ETF", "market_id": 1, "price": 1.0}]
-        with patch.object(discovery, "fetch_broad_etf_spot", side_effect=ConnectionError("eastmoney down")), \
-             patch.object(discovery, "fetch_hithink_etf_master", return_value=identities), \
+    def test_hithink_tencent_primary_does_not_depend_on_eastmoney(self) -> None:
+        identities = [{"code": "510001", "name": "主路径ETF", "market_id": 1}]
+        hydrated = [{"code": "510001", "name": "主路径ETF", "market_id": 1, "price": 1.0}]
+        with patch.object(discovery, "fetch_hithink_etf_master", return_value=identities), \
              patch.object(discovery, "_hydrate_tencent_identities",
                           return_value=(hydrated, {"requested_identity_count": 1, "tencent_quote_count": 1,
-                                                   "tencent_failed_batch_count": 0, "tencent_failures": []})) as hydrate:
+                                                   "tencent_failed_batch_count": 0, "tencent_failures": []})), \
+             patch.object(discovery, "fetch_broad_etf_spot", side_effect=AssertionError("Eastmoney is supplemental only")):
             rows, meta = discovery.fetch_reconciled_broad_etf_spot("2026-09-23")
         self.assertEqual(rows, hydrated)
-        self.assertTrue(meta["fallback_used"])
-        self.assertEqual(meta["fallback_source"], "HITHINK_ETF_MASTER_PLUS_TENCENT")
-        self.assertEqual(meta["universe_mode"], "HITHINK_TENCENT_SECONDARY_FALLBACK")
-        self.assertEqual(hydrate.call_args.args[0], identities)
+        self.assertFalse(meta["fallback_used"])
+        self.assertEqual(meta["universe_mode"], "HITHINK_TENCENT_PRIMARY")
+        self.assertEqual(meta["eastmoney_role"], "SUPPLEMENTAL_VALIDATION_ONLY")
+        self.assertEqual(meta["reconciled_count"], 1)
 
     def test_discovery_source_contract_excludes_exchange_directory_enumeration(self) -> None:
         source = Path(discovery.__file__).read_text(encoding="utf-8")
-        self.assertIn("EASTMONEY_PRIMARY", source)
+        self.assertIn("HITHINK_TENCENT_PRIMARY", source)
         self.assertEqual(discovery.SPOT_URL, "https://push2.eastmoney.com/api/qt/clist/get")
         self.assertIn("fetch_broad_etf_spot", source)
         self.assertIn("fetch_hithink_etf_master", source)
@@ -267,7 +245,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             result = discovery.discover_formal_candidates(
                 discovery.Path("."), market_date="2026-09-18", required_history_end_date="2026-09-18", managed_codes=set(), spot_rows=rows
             )
-        self.assertEqual(result["status"], "DEGRADED")
+        self.assertEqual(result["status"], "READY")
         self.assertEqual(result["coverage_status"], "PARTIAL")
         self.assertEqual(result["history_attempted_count"], 2)
         self.assertEqual(result["history_succeeded_count"], 1)
@@ -276,8 +254,8 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
     def test_complete_fallback_scan_is_degraded_but_coverage_complete(self) -> None:
         rows = [spot("510001")]
         fallback_meta = {
-            "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
-            "fallback_used": True,
+            "universe_mode": "HITHINK_TENCENT_PRIMARY",
+            "fallback_used": False,
             "requested_identity_count": 1,
             "tencent_quote_count": 1,
             "tencent_failed_batch_count": 0,
@@ -294,9 +272,9 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
                 discovery.Path(td), market_date="2026-09-18",
                 required_history_end_date="2026-09-18", managed_codes=set(),
             )
-        self.assertEqual(result["status"], "DEGRADED")
+        self.assertEqual(result["status"], "READY")
         self.assertEqual(result["coverage_status"], "COMPLETE")
-        self.assertTrue(result["broad_source_reconciliation"]["fallback_used"])
+        self.assertFalse(result["broad_source_reconciliation"]["fallback_used"])
         self.assertEqual(result["history_failure_count"], 0)
 
     def test_incomplete_fallback_quote_coverage_remains_partial(self) -> None:
