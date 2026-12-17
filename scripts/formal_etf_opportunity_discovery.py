@@ -834,6 +834,30 @@ def _opportunity_eligible(row: dict[str, Any]) -> bool:
     return True
 
 
+def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
+    """Read-only broad-universe theme hints for coverage auditing.
+
+    These tags never qualify a candidate, grant a state, or create a trade
+    action. They expose whether a theme family was present in the broad
+    universe before bounded history validation.
+    """
+    text = "".join(str(row.get(key) or "") for key in ("code", "name", "provider_name")).upper()
+    tags: list[str] = []
+    if "创业板" in text and ("算力" in text or "人工智能" in text or "AI" in text):
+        tags.append("创业板算力_AI")
+    if "算力" in text:
+        tags.append("算力")
+    if "人工智能" in text or "AI" in text:
+        tags.append("人工智能")
+    if "云计算" in text or "数据中心" in text:
+        tags.append("云计算_数据中心")
+    if "通信" in text:
+        tags.append("通信")
+    if "半导体设备" in text:
+        tags.append("半导体设备")
+    return sorted(set(tags))
+
+
 def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None) -> list[dict[str, Any]]:
     """Allocate scarce validation work by information class, never by return score."""
     held_codes = {str(x) for x in (held_codes or set())}
@@ -972,6 +996,58 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
         "volume_amount_trend": volume_trend,
         "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。",
     }
+
+
+def _candidate_gate_audit(
+    row: dict[str, Any],
+    history: list[dict[str, Any]],
+    required_history_end_date: str,
+    *,
+    review_only: bool = False,
+) -> dict[str, Any]:
+    """Explain the third-layer candidate gate without changing its decision."""
+    completed = [x for x in history if str(x.get("date") or "") <= required_history_end_date]
+    info_classes = list(row.get("_discovery_information_classes") or [])
+    audit = {
+        "code": str(row.get("code") or ""),
+        "name": str(row.get("name") or ""),
+        "sample_count": len(completed),
+        "information_classes": info_classes,
+        "review_only": review_only,
+        "gate_status": "REJECTED",
+        "rejection_reasons": [],
+    }
+    if len(completed) < MIN_HISTORY:
+        if review_only:
+            audit["gate_status"] = "HOLDING_REVIEW_ONLY"
+            audit["rejection_reasons"] = ["holding_review_path"]
+        elif len(completed) < SHORT_HISTORY_MIN:
+            audit["rejection_reasons"] = ["short_history_below_minimum"]
+        elif not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER"}:
+            audit["rejection_reasons"] = ["short_history_without_current_change_signal"]
+        else:
+            audit["gate_status"] = "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"
+            audit["rejection_reasons"] = ["short_history_limited_not_full_trend_evidence"]
+        return audit
+    states = classify_states(completed)
+    state_names = {str(item.get("state") or "") for item in states}
+    trend_values = _volume_amount_trend(completed)
+    trends = {
+        (trend_values.get("volume") or {}).get("trend"),
+        (trend_values.get("amount") or {}).get("trend"),
+    }
+    if "CONTRACTING" in trends:
+        audit["rejection_reasons"].append("volume_or_amount_contracting")
+    r60 = _num(row.get("return_60d_pct"))
+    trend_route = r60 is not None and r60 > 0 and bool({"PERSISTENT_TREND", "TREND_CHANGE"} & state_names)
+    repair_route = "NEW_RELATIVE_DIVERGENCE" in info_classes and bool(
+        {"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names
+    )
+    if not trend_route and not repair_route:
+        audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
+    if not audit["rejection_reasons"]:
+        audit["gate_status"] = "ACCEPTED_FULL_HISTORY_CANDIDATE"
+    return audit
 
 
 def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_history_end_date: str, management_review: dict[str, Any] | None = None, review_only: bool = False) -> dict[str, Any] | None:
@@ -1239,6 +1315,7 @@ def discover_formal_candidates(
     history_succeeded = 0
     history_reused = 0
     history_repair_attempted = 0
+    history_validation_audit: list[dict[str, Any]] = []
     started = time.monotonic()
     def resolve_history(row: dict[str, Any]) -> tuple[list[dict[str, Any]], str, bool, bool]:
         code = str(row["code"])
@@ -1309,11 +1386,21 @@ def discover_formal_candidates(
                 node_history[code] = history
                 snapshot_dirty = True
             history_succeeded += 1
+            audit = _candidate_gate_audit(
+                row, history, required_history_end_date, review_only=code in held_codes
+            )
             item = _candidate(
                 row, history, required_history_end_date,
                 _management_review_contract(code, managed_codes, held_codes),
                 review_only=code in held_codes,
             )
+            if item:
+                audit["gate_status"] = (
+                    "ACCEPTED_HOLDING_REVIEW"
+                    if code in held_codes
+                    else audit["gate_status"]
+                )
+            history_validation_audit.append(audit)
             if item:
                 item["history_source"] = history_source
                 item_code = str(item.get("code") or "")
@@ -1441,6 +1528,43 @@ def discover_formal_candidates(
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,
         "history_failure_count": len(failures), "history_elapsed_seconds": elapsed,
+        "history_validation_audit": history_validation_audit,
+        "history_validation_audit_summary": {
+            "attempted": len(history_validation_audit),
+            "accepted": sum(1 for item in history_validation_audit if str(item.get("gate_status") or "").startswith("ACCEPTED")),
+            "rejected": sum(1 for item in history_validation_audit if item.get("gate_status") == "REJECTED"),
+            "rejection_reasons": {
+                reason: sum(1 for item in history_validation_audit if reason in (item.get("rejection_reasons") or []))
+                for reason in sorted({
+                    reason
+                    for item in history_validation_audit
+                    for reason in (item.get("rejection_reasons") or [])
+                })
+            },
+        },
+        "history_validation_unattempted_objects": [
+            {
+                "code": str(item.get("code") or ""),
+                "name": str(item.get("name") or ""),
+                "information_classes": list(item.get("_discovery_information_classes") or []),
+                "theme_audit_tags": _theme_audit_tags(item),
+            }
+            for item in prefiltered[history_attempted:]
+        ],
+        "theme_coverage_audit": {
+            "scope": "BROAD_UNIVERSE_READ_ONLY_HINTS",
+            "not_a_qualification_gate": True,
+            "tags": {
+                tag: [
+                    {"code": str(item.get("code") or ""), "name": str(item.get("name") or "")}
+                    for item in broad if tag in _theme_audit_tags(item)
+                ]
+                for tag in (
+                    "创业板算力_AI", "算力", "人工智能",
+                    "云计算_数据中心", "通信", "半导体设备"
+                )
+            },
+        },
         "empty_reason": empty_reason,
         "latency_observability": {
             "broad_acquisition_elapsed_seconds": broad_elapsed,
