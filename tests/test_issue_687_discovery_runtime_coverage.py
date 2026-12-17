@@ -465,8 +465,8 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(second["coverage_status"], "COMPLETE")
 
 
-    def test_reconciled_broad_path_uses_hithink_tencent_when_eastmoney_fails(self) -> None:
-        fallback = [
+    def test_hithink_tencent_primary_is_independent_of_eastmoney(self) -> None:
+        primary = [
             {"market_id": 1, "code": "510001", "name": "沪市ETF", "price": 1.0},
             {"market_id": 0, "code": "159999", "name": "深市ETF", "price": 3.0},
         ]
@@ -474,22 +474,22 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             {"market_id": 1, "code": "510001", "name": "沪市ETF"},
             {"market_id": 0, "code": "159999", "name": "深市ETF"},
         ]
-        with patch.object(discovery, "fetch_broad_etf_spot", side_effect=ConnectionError("eastmoney down")), \
-             patch.object(discovery, "fetch_hithink_etf_master", return_value=identities), \
+        with patch.object(discovery, "fetch_hithink_etf_master", return_value=identities), \
              patch.object(discovery, "_hydrate_tencent_identities",
-                          return_value=(fallback, {"requested_identity_count": 2, "tencent_quote_count": 2,
-                                                   "tencent_failed_batch_count": 0, "tencent_failures": []})):
+                          return_value=(primary, {"requested_identity_count": 2, "tencent_quote_count": 2,
+                                                   "tencent_failed_batch_count": 0, "tencent_failures": []})), \
+             patch.object(discovery, "fetch_broad_etf_spot", side_effect=AssertionError("Eastmoney is supplemental only")):
             rows, meta = discovery.fetch_reconciled_broad_etf_spot("2026-09-23")
-        self.assertEqual(rows, fallback)
-        self.assertTrue(meta["fallback_used"])
-        self.assertEqual(meta["fallback_source"], "HITHINK_ETF_MASTER_PLUS_TENCENT")
-        self.assertEqual(meta["universe_mode"], "HITHINK_TENCENT_SECONDARY_FALLBACK")
-        self.assertIn("eastmoney down", meta["eastmoney_error"])
+        self.assertEqual(rows, primary)
+        self.assertFalse(meta["fallback_used"])
+        self.assertEqual(meta["fallback_source"], None)
+        self.assertEqual(meta["universe_mode"], "HITHINK_TENCENT_PRIMARY")
+        self.assertEqual(meta["eastmoney_role"], "SUPPLEMENTAL_VALIDATION_ONLY")
 
 
-    def test_source_contract_uses_eastmoney_primary_without_exchange_directories(self) -> None:
+    def test_source_contract_uses_hithink_tencent_primary_without_exchange_directories(self) -> None:
         source = Path(discovery.__file__).read_text(encoding="utf-8")
-        self.assertIn("EASTMONEY_PRIMARY", source)
+        self.assertIn("HITHINK_TENCENT_PRIMARY", source)
         self.assertNotIn("query.sse.com.cn/commonQuery.do", source)
         self.assertNotIn("www.szse.cn/api/report/ShowReport/data", source)
         self.assertNotIn("fetch_sse_official_etf_master", source)
