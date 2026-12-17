@@ -742,6 +742,32 @@ def _apply_external_driver_triggers(rows: list[dict[str, Any]], context: dict[st
         enriched.append(copy)
     return enriched
 
+def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None = None) -> list[str]:
+    """Classify low-cost active-return directions before scarce history validation.
+
+    These are discovery labels only. They do not grant Observation, Trial,
+    Confirm, capital, or order authority.
+    """
+    daily = _num(row.get("change_pct"))
+    r60 = _num(row.get("return_60d_pct"))
+    volume_ratio = _num(row.get("volume_ratio"))
+    amount = _num(row.get("amount")) or 0
+    price = _num(row.get("price"))
+    if daily is None or price is None or price <= 0 or amount < MIN_AMOUNT:
+        return []
+    classes: list[str] = []
+    if daily > 0 and (r60 is None or r60 <= 15) and (volume_ratio is None or volume_ratio >= 1.0):
+        classes.append("ACTIVE_STARTUP")
+    if daily > 0 and r60 is not None and r60 <= 0 and (volume_ratio is None or volume_ratio >= 0.9):
+        classes.append("ACTIVE_RECOVERY")
+    if daily > 0 and r60 is not None and r60 > 0 and daily <= 3.0:
+        classes.append("ACTIVE_CONTINUATION")
+    broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
+    if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT:
+        classes.append("ACTIVE_ROTATION_DIFFUSION")
+    return classes
+
+
 def _information_classes(row: dict[str, Any], broad_median: float | None) -> list[str]:
     """Cheap evidence-acquisition classes. They are not trade/capital rankings."""
     if (_num(row.get("amount")) or 0) < MIN_AMOUNT or (_num(row.get("price")) or 0) <= 0:
@@ -749,7 +775,7 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
     r60 = _num(row.get("return_60d_pct"))
     daily = _num(row.get("change_pct"))
     vr = _num(row.get("volume_ratio"))
-    classes: list[str] = []
+    classes: list[str] = list(_active_opportunity_classes(row, broad_median))
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT:
         classes.append("NEW_RELATIVE_DIVERGENCE")
     if daily is not None and daily > 0 and (r60 is None or r60 < 15):
@@ -835,6 +861,10 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
     unvalidated_codes = {str(x) for x in (unvalidated_codes or set())}
     class_priority = (
         "EXTERNAL_DRIVER_TRIGGER",
+        "ACTIVE_STARTUP",
+        "ACTIVE_RECOVERY",
+        "ACTIVE_CONTINUATION",
+        "ACTIVE_ROTATION_DIFFUSION",
         "NEW_RELATIVE_DIVERGENCE",
         "STRUCTURAL_CHANGE",
         "SHORT_HISTORY_CURRENT_CHANGE",
@@ -973,7 +1003,8 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
         status = "ADMITTED"
     elif "CONTRACTING" not in trend_values and bool(
         {"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
-         "EXTERNAL_DRIVER_TRIGGER"} & set(info_classes)
+         "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY",
+         "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"} & set(info_classes)
     ):
         route = "EARLY_OBSERVATION"
         status = "OBSERVATION_EARLY"
@@ -1015,7 +1046,7 @@ def _candidate_gate_audit(
             audit["rejection_reasons"] = ["holding_review_path"]
         elif len(completed) < SHORT_HISTORY_MIN:
             audit["rejection_reasons"] = ["short_history_below_minimum"]
-        elif not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER"}:
+        elif not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}:
             audit["rejection_reasons"] = ["short_history_without_current_change_signal"]
         else:
             audit["gate_status"] = "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"
@@ -1038,7 +1069,8 @@ def _candidate_gate_audit(
     early_route = (
         "CONTRACTING" not in trends
         and bool({"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
-                  "EXTERNAL_DRIVER_TRIGGER"} & set(info_classes))
+                  "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY",
+                  "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"} & set(info_classes))
     )
     if not trend_route and not repair_route and not early_route:
         audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
@@ -1054,7 +1086,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
     completed = [x for x in history if str(x.get("date") or "") <= required_history_end_date]
     info_classes = list(row.get("_discovery_information_classes") or [])
     if len(completed) < MIN_HISTORY:
-        if not review_only and (len(completed) < SHORT_HISTORY_MIN or not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER"}):
+        if not review_only and (len(completed) < SHORT_HISTORY_MIN or not set(info_classes) & {"NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE", "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}):
             return None
         avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
         return {
