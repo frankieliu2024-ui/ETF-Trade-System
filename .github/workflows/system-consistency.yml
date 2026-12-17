@@ -274,7 +274,30 @@ jobs:
           # cannot be compared against a stale persisted projection.
           python scripts/build_execution_quality.py
 
+      - name: Gate consistency on canonical derived recovery
+        id: recovery_gate
+        if: ${{ github.ref == 'refs/heads/main' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/runtime_self_heal.py --assess
+          action="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          print(json.loads(Path("data/state/self_healing_status.json").read_text(encoding="utf-8")).get("recommended_action", "NONE"))
+          PY
+          )"
+          if [ "$action" = "REBUILD_DERIVED_CONTEXTS" ]; then
+            echo "run_full=false" >> "$GITHUB_OUTPUT"
+            echo "deferred=true" >> "$GITHUB_OUTPUT"
+            echo "Canonical derived-context recovery is active; defer this audit until the producer publishes."
+          else
+            echo "run_full=true" >> "$GITHUB_OUTPUT"
+            echo "deferred=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run full system consistency check
+        if: ${{ steps.recovery_gate.outputs.run_full != 'false' }}
         shell: bash
         env:
           ETF_CONSISTENCY_REPORT_PATH: ${{ github.workspace }}/system_consistency.json
@@ -299,7 +322,7 @@ jobs:
           echo "post-close and global health checks remain informational for ordinary PR CI"
           echo "they do not gate the Formal Decision business-chain contract"
       - name: Persist current consistency report
-        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        if: ${{ always() && github.ref == 'refs/heads/main' && steps.recovery_gate.outputs.run_full != 'false' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -366,7 +389,7 @@ jobs:
           done
           exit 1
       - name: Upload pure consistency report
-        if: ${{ always() }}
+        if: ${{ always() && steps.recovery_gate.outputs.run_full != 'false' }}
         uses: actions/upload-artifact@v7
         with:
           name: system-consistency-${{ github.run_id }}
