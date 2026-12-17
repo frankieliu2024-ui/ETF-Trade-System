@@ -271,6 +271,55 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
         bad[event_id][1].pop("allocation_quantity")
         self.assertIn("requires_explicit_quantities", consistency._validate_canonical_case_mapping(event, bad))
 
+    def test_multi_case_transaction_index_passes_both_formal_and_historical_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            event_id = "trade-multi-case"
+            trade_dir = root / "events" / "trades"
+            trade_dir.mkdir(parents=True)
+            event = {
+                "event_id": event_id,
+                "code": "603618",
+                "name": "杭电股份",
+                "side": "SELL",
+                "quantity": 1400,
+                "price": 21.76,
+                "execution_status": "EXECUTED",
+                "confirmed_at_beijing": "2026-12-16T14:38:20+08:00",
+                "linked_decision_id": "FORMAL_COMPLETION:formal-20261216-143332",
+            }
+            (trade_dir / f"{event_id}.json").write_text(json.dumps(event), encoding="utf-8")
+            (root / "ETF市场行情档案_2026.md").write_text(f"{event_id}｜archive\n", encoding="utf-8")
+            index_row = (
+                "|2026-12-16 14:38:20|杭电股份（603618）|603618|卖出|1,400|21.760|30,464.00|待确认|30,464.00|"
+                "CASE-20261126-01（分摊900股）；CASE-20261210-02（分摊500股）|"
+                f"<!-- TRADE_EVENT:{event_id} --><!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261210-02=500 -->"
+            )
+            experience = root / "ETF交易复盘与经验库_2026.md"
+            experience.write_text(
+                "### 2.1 2026-07-13以来完整证券成交索引\n"
+                "共1笔证券交易：ETF 0笔、个股1笔\n"
+                + index_row + "\n"
+                + "### 2.2 银证转账与非交易现金流水\n"
+                + "### 2.3 CASE-20261126-01：first\n"
+                + "### 2.4 CASE-20261210-02：second\n",
+                encoding="utf-8",
+            )
+            state = root / "data" / "state"
+            state.mkdir(parents=True)
+            (state / "CURRENT.json").write_text(json.dumps({
+                "market_date": "2026-12-17",
+                "latest_valid_node": "1130",
+                "data_freshness": {"market_phase": "CONTINUOUS_MORNING"},
+            }), encoding="utf-8")
+            with patch.object(consistency, "ROOT", root):
+                report = {"errors": [], "warnings": [], "checks": []}
+                consistency._validate_trade_event_formal_sync(report)
+                self.assertEqual(report["checks"][-1]["status"], "PASS", report["checks"][-1]["detail"])
+                report = {"errors": [], "warnings": [], "checks": []}
+                consistency._validate_historical_trade_case_mapping(report)
+                self.assertEqual(report["checks"][-1]["status"], "PASS", report["checks"][-1]["detail"])
+
     def test_multi_case_index_parser_rejects_missing_duplicate_or_nonpositive_allocations(self):
         self.assertEqual(consistency._transaction_index_allocations("CASE-20261126-01; CASE-20261210-02"), [])
         self.assertEqual(consistency._transaction_index_allocations("<!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261126-01=500 -->"), [])
