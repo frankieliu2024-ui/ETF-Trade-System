@@ -916,11 +916,9 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
     # Preserve information-class fairness, then prioritize objects without
     # reusable current history for rolling validation. This affects acquisition
     # order only; it does not score or admit candidates.
-    queue.sort(key=lambda item: (
-        0 if str(item.get("code") or "") in unvalidated_codes else 1,
-        str(item.get("_queue_priority_reason") or ""),
-        str(item.get("code") or ""),
-    ))
+    queue.sort(
+        key=lambda item: 0 if str(item.get("code") or "") in unvalidated_codes else 1
+    )
     for index, item in enumerate(queue, start=1):
         item["_queue_position"] = index
     return queue
