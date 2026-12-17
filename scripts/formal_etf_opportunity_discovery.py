@@ -274,38 +274,13 @@ def _hydrate_tencent_identities(identities: list[dict[str, Any]]) -> tuple[list[
 
 
 def fetch_reconciled_broad_etf_spot(market_date: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Eastmoney-first broad ETF universe with Hithink/Tencent fallback only.
+    """Build the broad ETF universe from the stable identity-plus-quote path.
 
-    When Eastmoney returns a valid broad cross-section, it is the complete
-    primary universe for this run. Hithink is not unioned into that universe.
-    Hithink identities are consulted only after Eastmoney fails, then hydrated
-    through Tencent as an explicitly degraded secondary path.
+    Hithink supplies the ETF identity master and Tencent supplies current
+    quotes. Eastmoney remains available for supplemental validation, but its
+    availability no longer gates Discovery.
     """
-    started = time.monotonic()
-    east_error = None
-    try:
-        east_rows = fetch_broad_etf_spot()
-    except Exception as exc:
-        east_rows = []
-        east_error = str(exc)[-500:]
-    east_elapsed = round(time.monotonic() - started, 3)
-
-    if east_rows:
-        return east_rows, {
-            "universe_mode": "EASTMONEY_PRIMARY",
-            "primary_source": "EASTMONEY_PUSH2_ETF_CROSS_SECTION",
-            "eastmoney_count": len(east_rows),
-            "hithink_identity_count": 0,
-            "eastmoney_error": None,
-            "hithink_error": None,
-            "fallback_used": False,
-            "fallback_source": None,
-            "reconciled_count": len(east_rows),
-            "source_elapsed_seconds": {"eastmoney": east_elapsed},
-            "source_join_elapsed_seconds": east_elapsed,
-            "supplemental_hydration_elapsed_seconds": 0.0,
-        }
-
+    del market_date
     hithink_started = time.monotonic()
     try:
         hithink_master = fetch_hithink_etf_master()
@@ -315,37 +290,33 @@ def fetch_reconciled_broad_etf_spot(market_date: str) -> tuple[list[dict[str, An
     else:
         hithink_error = None
     hithink_elapsed = round(time.monotonic() - hithink_started, 3)
-
     if not hithink_master:
-        raise RuntimeError(
-            f"primary and secondary ETF universe sources unavailable; "
-            f"eastmoney={east_error}; hithink={hithink_error}"
-        )
+        raise RuntimeError(f"ETF identity master unavailable; hithink={hithink_error}")
 
     hydration_started = time.monotonic()
     hydrated, hydration_meta = _hydrate_tencent_identities(hithink_master)
     hydration_elapsed = round(time.monotonic() - hydration_started, 3)
     if not hydrated:
         raise RuntimeError(
-            f"Eastmoney unavailable and Hithink/Tencent fallback produced no ETF quotes; "
-            f"eastmoney={east_error}; hithink_quote_failures={hydration_meta.get('tencent_failures')}"
+            "ETF identity master available but Tencent quote hydration produced no usable ETF quotes; "
+            f"hithink={hithink_error}; tencent_quote_failures={hydration_meta.get('tencent_failures')}"
         )
     return hydrated, {
         **hydration_meta,
-        "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
-        "primary_source": "EASTMONEY_PUSH2_ETF_CROSS_SECTION",
+        "universe_mode": "HITHINK_TENCENT_PRIMARY",
+        "primary_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
         "eastmoney_count": 0,
         "hithink_identity_count": len(hithink_master),
-        "eastmoney_error": east_error,
+        "eastmoney_error": None,
         "hithink_error": hithink_error,
-        "fallback_used": True,
-        "fallback_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
+        "fallback_used": False,
+        "fallback_source": None,
         "reconciled_count": len(hydrated),
-        "source_elapsed_seconds": {"eastmoney": east_elapsed, "hithink": hithink_elapsed},
-        "source_join_elapsed_seconds": east_elapsed + hithink_elapsed,
+        "source_elapsed_seconds": {"hithink": hithink_elapsed, "tencent": hydration_elapsed},
+        "source_join_elapsed_seconds": hithink_elapsed + hydration_elapsed,
         "supplemental_hydration_elapsed_seconds": hydration_elapsed,
+        "eastmoney_role": "SUPPLEMENTAL_VALIDATION_ONLY",
     }
-
 
 def _secid(code: str, market_id: int | None = None) -> str:
     market = market_id if market_id in {0, 1} else (1 if str(code).startswith("5") else 0)
@@ -1504,10 +1475,10 @@ def discover_formal_candidates(
         )
     )
     return {
-        "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and not broad_source_meta.get("fallback_used") else "DEGRADED",
+        "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and fallback_quote_coverage_complete else "DEGRADED",
         "generated_at_beijing": generated, "market_date": market_date,
         "required_history_end_date": required_history_end_date,
-        "source": "EASTMONEY_PRIMARY_HITHINK_SECONDARY_UNIVERSE_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
+        "source": "HITHINK_PRIMARY_TENCENT_QUOTES_EASTMONEY_SUPPLEMENTAL_VALIDATION_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
         "broad_source_reconciliation": broad_source_meta,
         "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
         "probe_held_only": probe_held_only,
