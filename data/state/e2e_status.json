@@ -1,21 +1,21 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-17T12:17:50+08:00",
+  "generated_at": "2026-12-17T13:15:31+08:00",
   "projection_identity": {
     "account_updated_at": "2026-12-17T11:58:00+08:00",
     "risk_as_of_transaction_date": "2026-12-17",
-    "market_snapshot": "data/market/snapshots/2026-12-17_120545.json"
+    "market_snapshot": "data/market/snapshots/2026-12-17_130625.json"
   },
-  "status": "READY",
+  "status": "DEGRADED",
   "purpose": "TOP_LEVEL_SYSTEM_USABILITY_ONLY_NOT_A_TRADING_PERMISSION",
   "decision_rule": "READY=all critical components usable; DEGRADED=analysis possible with explicit caveat; BLOCKED=missing critical fact prevents formal amount/share decision",
   "components": {
     "market": {
       "status": "READY",
       "reason": "latest market snapshot is valid",
-      "snapshot": "data/market/snapshots/2026-12-17_120545.json",
-      "captured_at": "2026-12-17T12:05:45+08:00",
-      "market_phase": "MIDDAY_BREAK"
+      "snapshot": "data/market/snapshots/2026-12-17_130625.json",
+      "captured_at": "2026-12-17T13:06:25+08:00",
+      "market_phase": "CONTINUOUS_AFTERNOON"
     },
     "account": {
       "status": "READY",
@@ -55,8 +55,8 @@
         "query_context": {
           "status": "READ_OK",
           "path": "data/state/query_context.json",
-          "byte_count": 7779709,
-          "sha256": "b75e31e4f820851cd96a749842c0c6ffab94371a749942065bc3a15d20d37860",
+          "byte_count": 8534320,
+          "sha256": "d92015d7d6bf8e5a6f7afaef5f9e320e9ee28ccdc74cc0b464873704d591e28f",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -64,8 +64,8 @@
         "decision_context": {
           "status": "READ_OK",
           "path": "data/state/decision_context.json",
-          "byte_count": 827277,
-          "sha256": "b6f517d85a0f81c1ad3d7d3a7c908027e9fee90ebee77ee59b0efa70d66d2dc6",
+          "byte_count": 842896,
+          "sha256": "6a797b9f9e87a3e7802d33d98313192285011b3d8f578c063df43a1195cc2fa4",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -75,21 +75,23 @@
     },
     "lifecycle": {
       "status": "READY",
-      "reason": "canonical lifecycle projection available; mandatory_due=1",
-      "active_trial_count": 3,
-      "decision_due_count": 1,
-      "overdue_count": 1,
-      "next_mandatory_node": "2026-11-23",
+      "reason": "canonical lifecycle projection available; mandatory_due=0",
+      "active_trial_count": 1,
+      "decision_due_count": 0,
+      "overdue_count": 0,
+      "next_mandatory_node": "",
       "source": "formal decision + executed trade facts"
     },
     "maintenance": {
-      "status": "READY",
-      "reason": "maintenance guard passed",
-      "checked_at": "2026-12-17T09:10:40+08:00"
+      "status": "DEGRADED",
+      "reason": "maintenance-only block; formal analysis capability remains separately evaluated",
+      "checked_at": "2026-12-17T12:52:16+08:00"
     }
   },
   "blockers": [],
-  "degradations": [],
+  "degradations": [
+    "maintenance"
+  ],
   "task_continuation": {
     "status": "CONTINUE",
     "formal_tasks_blocked": false,
@@ -105,8 +107,8 @@
     "query_context": {
       "status": "READ_OK",
       "path": "data/state/query_context.json",
-      "byte_count": 7779709,
-      "sha256": "b75e31e4f820851cd96a749842c0c6ffab94371a749942065bc3a15d20d37860",
+      "byte_count": 8534320,
+      "sha256": "d92015d7d6bf8e5a6f7afaef5f9e320e9ee28ccdc74cc0b464873704d591e28f",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
@@ -114,8 +116,8 @@
     "decision_context": {
       "status": "READ_OK",
       "path": "data/state/decision_context.json",
-      "byte_count": 827277,
-      "sha256": "b6f517d85a0f81c1ad3d7d3a7c908027e9fee90ebee77ee59b0efa70d66d2dc6",
+      "byte_count": 842896,
+      "sha256": "6a797b9f9e87a3e7802d33d98313192285011b3d8f578c063df43a1195cc2fa4",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
