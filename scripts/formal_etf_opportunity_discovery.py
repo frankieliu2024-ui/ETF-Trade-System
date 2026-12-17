@@ -1082,6 +1082,97 @@ def _candidate_gate_audit(
     return audit
 
 
+
+def _active_return_context(completed: list[dict[str, Any]], row: dict[str, Any]) -> dict[str, Any]:
+    """Return PIT-bounded short-window position and chase evidence.
+
+    This is explanatory evidence only. It does not reject a candidate or grant
+    Trial/Confirm/capital authority.
+    """
+    history = [dict(item) for item in completed if _num(item.get("close")) is not None]
+    current_close = _num(row.get("price"))
+    if current_close is not None:
+        history.append({
+            "date": str(row.get("provider_timestamp") or "CURRENT_NODE"),
+            "close": current_close,
+            "high": _num(row.get("high")) or current_close,
+            "low": _num(row.get("low")) or current_close,
+            "amount": _num(row.get("amount")),
+        })
+    closes = [_num(item.get("close")) for item in history]
+    closes = [float(value) for value in closes if value is not None and value > 0]
+    if not closes:
+        return {
+            "status": "UNAVAILABLE",
+            "reason": "NO_VALID_CLOSES",
+            "chase_risk": "UNKNOWN",
+        }
+    result: dict[str, Any] = {
+        "status": "CONFIRMED" if len(closes) >= 5 else "PARTIAL",
+        "sample_count": len(closes),
+        "return_5d_pct": None,
+        "position_5d_range_pct": None,
+        "distance_to_5d_high_pct": None,
+        "distance_to_ma5_pct": None,
+        "consecutive_up_days": 0,
+        "amount_ratio_5d_vs_20d": None,
+        "peer_return_5d_percentile": None,
+        "chase_risk": "UNKNOWN",
+        "chase_flags": [],
+        "as_of": str(row.get("provider_timestamp") or "") or None,
+    }
+    if len(closes) >= 2:
+        run = 0
+        for current, previous in zip(reversed(closes), reversed(closes[:-1])):
+            if current > previous:
+                run += 1
+            else:
+                break
+        result["consecutive_up_days"] = run
+    if len(closes) < 5:
+        result["reason"] = "INSUFFICIENT_5D_HISTORY"
+        return result
+    current = closes[-1]
+    prior = closes[-6] if len(closes) >= 6 else closes[0]
+    result["return_5d_pct"] = round((current / prior - 1) * 100, 4)
+    lows = [_num(item.get("low")) for item in history[-5:]]
+    highs = [_num(item.get("high")) for item in history[-5:]]
+    lows = [float(value) for value in lows if value is not None and value > 0]
+    highs = [float(value) for value in highs if value is not None and value > 0]
+    if lows and highs:
+        low_5 = min(lows)
+        high_5 = max(highs)
+        span = high_5 - low_5
+        if span > 0:
+            result["position_5d_range_pct"] = round((current - low_5) / span * 100, 4)
+        result["distance_to_5d_high_pct"] = round((current / high_5 - 1) * 100, 4)
+    ma5 = sum(closes[-5:]) / 5
+    result["distance_to_ma5_pct"] = round((current / ma5 - 1) * 100, 4) if ma5 > 0 else None
+    amounts = [_num(item.get("amount")) for item in history]
+    amounts = [float(value) for value in amounts if value is not None and value > 0]
+    if len(amounts) >= 5:
+        recent = sum(amounts[-5:]) / 5
+        baseline_values = amounts[-20:] if len(amounts) >= 20 else amounts
+        baseline = sum(baseline_values) / len(baseline_values)
+        result["amount_ratio_5d_vs_20d"] = round(recent / baseline, 4) if baseline > 0 else None
+    flags: list[str] = []
+    if (result["position_5d_range_pct"] or 0) >= 90 and (result["distance_to_5d_high_pct"] or -100) >= -1:
+        flags.append("NEAR_5D_HIGH")
+    if (result["distance_to_ma5_pct"] or 0) > 5:
+        flags.append("EXTENDED_ABOVE_MA5")
+    if (result["consecutive_up_days"] or 0) >= 3:
+        flags.append("THREE_OR_MORE_UP_DAYS")
+    if (result["return_5d_pct"] or 0) >= 8:
+        flags.append("5D_RETURN_ELEVATED")
+    result["chase_flags"] = flags
+    result["chase_risk"] = (
+        "HIGH" if len(flags) >= 2 or "EXTENDED_ABOVE_MA5" in flags
+        else "MEDIUM" if flags
+        else "LOW"
+    )
+    return result
+
+
 def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_history_end_date: str, management_review: dict[str, Any] | None = None, review_only: bool = False) -> dict[str, Any] | None:
     completed = [x for x in history if str(x.get("date") or "") <= required_history_end_date]
     info_classes = list(row.get("_discovery_information_classes") or [])
@@ -1098,7 +1189,8 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "entered_states": [], "surfaced_states": [],
             "information_classes": info_classes,
             "external_driver_evidence": list(row.get("_external_driver_triggers") or []),
-            "discovery_spot": {k: row.get(k) for k in (
+            "active_return_context": _active_return_context(completed, row),
+        "discovery_spot": {k: row.get(k) for k in (
                 "price", "change_pct", "amount", "amplitude_pct", "turnover_pct", "volume_ratio",
                 "high", "low", "open", "prev_close", "return_60d_pct", "return_ytd_pct", "provider_timestamp"
             )},
@@ -1126,7 +1218,8 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "object_role": "HOLDING", "evaluation_status": "HOLDING_EVIDENCE_ONLY",
             "data_availability": "CONFIRMED", "sell_conclusion": "NO_SELL_CONCLUSION",
             "information_classes": info_classes, "entered_states": [], "surfaced_states": current_states,
-            "discovery_spot": {k: row.get(k) for k in (
+            "active_return_context": _active_return_context(completed, row),
+        "discovery_spot": {k: row.get(k) for k in (
                 "price", "change_pct", "amount", "amplitude_pct", "turnover_pct", "volume_ratio",
                 "high", "low", "open", "prev_close", "return_60d_pct", "return_ytd_pct", "provider_timestamp"
             )},
@@ -1162,6 +1255,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         "entered_states": entered, "surfaced_states": current_states, "information_classes": info_classes,
         "admission_basis": admission_basis,
         "external_driver_evidence": list(row.get("_external_driver_triggers") or []),
+        "active_return_context": _active_return_context(completed, row),
         "discovery_spot": {k: row.get(k) for k in (
             "price", "change_pct", "amount", "amplitude_pct", "turnover_pct", "volume_ratio",
             "high", "low", "open", "prev_close", "return_60d_pct", "return_ytd_pct", "provider_timestamp"
