@@ -327,6 +327,16 @@ def _executions(root: Path) -> list[dict[str, Any]]:
             resolved, _decision, _status = resolve_link(root, projected, str(projected.get("linked_decision_id") or ""))
             if resolved:
                 projected["linked_decision_id"] = resolved
+                if (projected.get("lifecycle") == "Confirm"
+                        and _status == "EXPLICIT_FORMAL_COMPLETION_PIT_VALID"):
+                    content = _decision["formal_decision"]["final_content"]
+                    code = str(projected.get("code") or "")
+                    projected["_confirm_upgrade"] = any(
+                        code in clause and set(re.findall(r"(?<!\d)\d{6}(?!\d)", clause)) == {code}
+                        and re.search(r"(?:完成|执行|形成|立即)Confirm升级|建议Confirm升级", clause)
+                        and not re.search(r"不|未|暂缓|取消|若|如果|禁止", clause)
+                        for clause in re.split(r"[。；;\n]", content)
+                    )
             result.append(projected)
     return result
 
@@ -565,17 +575,19 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
     account_positions_present = isinstance(account_positions, list) and bool(account_positions)
     trials = []
     seen_opening_events: set[str] = set()
+    # Confirm buys must never seed Trial recovery, including text fallback.
+    openings = [x for x in executions if x.get("lifecycle") != "Confirm"]
     for decision in (
         _formal_decisions(root)
-        + _completion_trial_decisions(root, executions)
-        + _state_sync_trial_decisions(root, executions)
+        + _completion_trial_decisions(root, openings)
+        + _state_sync_trial_decisions(root, openings)
     ):
         candidate_code = str(decision.get("candidate_code") or "").strip()
         # A Trial lifecycle starts from an executed BUY only.  A formal
         # decision may also be linked to a SELL (for example a risk-reduction
         # execution); that exit event must never manufacture a new Trial.
         linked = [
-            x for x in executions
+            x for x in openings
             if (
                 str(x.get("side") or x.get("action") or "").upper() == "BUY"
                 and (not candidate_code or str(x.get("code") or "").strip() == candidate_code)
@@ -664,18 +676,60 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
             ),
             "execution_status": execution.get("execution_status"),
         })
+    # Only upgrade an unambiguous, still-held opening. Keep both source IDs.
+    by_id = {x.get("event_id"): x for x in executions}
+    for buy in executions:
+        if not buy.get("_confirm_upgrade") or buy.get("side") != "BUY" or not buy.get("event_id"):
+            continue
+        code = buy["code"]
+        when = parse_time(buy.get("executed_at_beijing"))
+        position = position_by_code.get(code, {})
+        if not when or when.date() > as_of or position.get("asset_type") not in {"ETF", "ETF_FUND"}:
+            continue
+        candidates = [row for row in trials if row["security_code"] == code
+                      and row["lifecycle_status"] == "ACTIVE_TRIAL"]
+        if len(candidates) != 1:
+            continue
+        row = candidates[0]
+        opening = by_id[row["source_trade_event_id"]]
+        started = parse_time(opening.get("executed_at_beijing"))
+        if not started or started >= when:
+            continue
+        others = [x for x in executions if x.get("code") == code and x is not opening and x is not buy
+                  and (parse_time(x.get("executed_at_beijing")) or started) >= started]
+        # A partial exit retains the upgrade. Never carry it across a new buy.
+        if any(x.get("side") != "SELL" or (parse_time(x.get("executed_at_beijing")) or started) <= when
+               for x in others):
+            continue
+        original = float(opening.get("quantity") or 0)
+        added = float(buy.get("quantity") or 0)
+        remaining = original + added - sum(float(x.get("quantity") or 0) for x in others)
+        if min(original, added, remaining) <= 0 or float(position.get("quantity") or 0) != remaining:
+            continue
+        row.update(
+            lifecycle="Confirm", lifecycle_status="ACTIVE_CONFIRM",
+            trial_start_market_date=row["start_market_date"],
+            trial_source_trade_event_id=row["source_trade_event_id"],
+            trial_source_decision_id=row["source_decision_id"],
+            source_trade_event_id=buy["event_id"], source_decision_id=buy["linked_decision_id"],
+            start_market_date=when.date().isoformat(), current_t_plus=trading_day_offset(when.date(), as_of, calendar),
+            mandatory_decision_market_date=None, decision_due=False, overdue=False,
+            next_lifecycle_node="CONFIRM_REVIEW", decision_coverage_status="CONFIRMED_BY_EXECUTION",
+            lifecycle_status_explanation="原Trial已由正式升级决议与追加成交确认，保留原始来源。",
+        )
     due = [x for x in trials if x["decision_due"]]
     return {
         "schema_version": "1.0",
         "status": "READY",
         "as_of_market_date": market_date,
         "active_lifecycles": trials,
+        "active_confirm_count": sum(x["lifecycle_status"] == "ACTIVE_CONFIRM" for x in trials),
         "active_trial_count": sum(x["lifecycle_status"] == "ACTIVE_TRIAL" for x in trials),
         "decision_due_count": len(due),
         "overdue_count": sum(x["overdue"] for x in due),
         "next_mandatory_node": min((x["mandatory_decision_market_date"] for x in due), default=""),
         "calendar_path": "config/market/a_share_trading_calendar_2026.json",
-        "decision_boundary": "只从正式决策与真实成交事实恢复已建立的Trial生命周期；不从聊天、持仓代码或研究观察节点推导交易动作。",
+        "decision_boundary": "只从正式决策与真实成交事实恢复已建立的Trial或Confirm生命周期；不从聊天、持仓代码或研究观察节点推导交易动作。",
         "node_semantics": "TRADE_MANDATORY_LIFECYCLE_NODE与RESEARCH/REVIEW_OBSERVATION_NODE分离；T+3只表示必须形成正式决议，不生成订单。",
         "read_only": True,
     }

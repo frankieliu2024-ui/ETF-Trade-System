@@ -36,6 +36,45 @@ class LifecycleStateTests(unittest.TestCase):
             "code": "515880", "name": "通信ETF", "side": "BUY",
         })
 
+    def add_upgrade(self, content="515880 完成Confirm升级。159307 建议Trial", quantity=300,
+                    decision_time="2026-09-01T09:57:00+08:00"):
+        self.add_trial()
+        path = self.root / "events/trades/H1.json"
+        write(self.root, "events/trades/H1.json", dict(json.loads(path.read_text()),
+              quantity=100, executed_at_beijing="2026-08-27T10:00:00+08:00"))
+        write(self.root, "data/state/account_fact.json", {"positions": [
+            {"code": "515880", "asset_type": "ETF", "quantity": quantity}]})
+        write(self.root, "requests/live_snapshot/add__scheduled_review_completion.json", {
+            "task_name": "ETF正式决策", "request_id": "add", "requested_at_beijing": decision_time,
+            "final_content": content})
+        write(self.root, "events/trades/add.json", {
+            "event_id": "add-buy", "linked_decision_id": "FORMAL_COMPLETION:add",
+            "execution_status": "EXECUTED", "execution_date": "2026-09-01",
+            "confirmed_at_beijing": "2026-09-01T11:00:00+08:00",
+            "executed_at_beijing": "2026-09-01T10:03:50+08:00",
+            "code": "515880", "quantity": 200, "side": "BUY", "lifecycle": "Confirm"})
+
+    def test_confirm_replaces_only_open_trial_and_preserves_sources(self):
+        self.add_upgrade()
+        result = build_lifecycle_projection(self.root)
+        self.assertEqual(result["active_confirm_count"], 1)
+        self.assertEqual(result["active_trial_count"], 0)
+        self.assertEqual(result["decision_due_count"], 0)
+        row, = result["active_lifecycles"]
+        self.assertEqual(row["trial_source_trade_event_id"], "trade-H1")
+        self.assertEqual(row["source_trade_event_id"], "add-buy")
+        self.assertEqual(result, build_lifecycle_projection(self.root))
+
+    def test_confirm_requires_prior_object_action_and_reconciled_position(self):
+        for kwargs in ({"content": "515880 建议Trial。159307 完成Confirm升级"},
+                       {"content": "515880 不建议Confirm升级"}, {"quantity": 100},
+                       {"decision_time": "2026-09-01T10:04:00+08:00"}):
+            with self.subTest(kwargs=kwargs):
+                self.add_upgrade(**kwargs)
+                result = build_lifecycle_projection(self.root)
+                self.assertEqual(result["active_confirm_count"], 0)
+                self.assertEqual(result["active_trial_count"], 1)
+
     def test_515880_is_t3_on_2026_09_01_and_weekend_is_not_counted(self):
         self.add_trial()
         result = build_lifecycle_projection(self.root)
