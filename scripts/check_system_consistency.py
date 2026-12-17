@@ -771,7 +771,7 @@ def _transaction_index_mappings_for_event(event: dict, experience: str | None = 
     event_id = str(event.get("event_id") or "").strip()
     code = str(event.get("code") or "").strip()
     if not event_id or not code:
-        return None
+        return []
     if experience is None:
         path = ROOT / "ETF交易复盘与经验库_2026.md"
         try:
