@@ -829,9 +829,10 @@ def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
     return sorted(set(tags))
 
 
-def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None) -> list[dict[str, Any]]:
+def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None, unvalidated_codes: set[str] | None = None) -> list[dict[str, Any]]:
     """Allocate scarce validation work by information class, never by return score."""
     held_codes = {str(x) for x in (held_codes or set())}
+    unvalidated_codes = {str(x) for x in (unvalidated_codes or set())}
     class_priority = (
         "EXTERNAL_DRIVER_TRIGGER",
         "NEW_RELATIVE_DIVERGENCE",
@@ -880,6 +881,10 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         tagged = dict(item)
         tagged["_discovery_information_classes"] = _information_classes(item, broad_median)
         tagged["_broad_return_median_pct"] = broad_median
+        tagged["_queue_priority_reason"] = (
+            "UNVALIDATED_HISTORY_PRIORITY" if code in unvalidated_codes
+            else "SIGNAL_CLASS_ROTATION"
+        )
         queue.append(tagged)
 
     # The scarce front of the queue must not be monopolized by one information
@@ -908,6 +913,16 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
             item = members[offsets[info_class]]
             offsets[info_class] += 1
             append_item(item)
+    # Preserve information-class fairness, then prioritize objects without
+    # reusable current history for rolling validation. This affects acquisition
+    # order only; it does not score or admit candidates.
+    queue.sort(key=lambda item: (
+        0 if str(item.get("code") or "") in unvalidated_codes else 1,
+        str(item.get("_queue_priority_reason") or ""),
+        str(item.get("code") or ""),
+    ))
+    for index, item in enumerate(queue, start=1):
+        item["_queue_position"] = index
     return queue
 
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
@@ -1254,7 +1269,17 @@ def discover_formal_candidates(
     prefilter_started = time.monotonic()
     held_codes = {str(x) for x in (held_codes or set())}
     broad_median = _broad_return_median(broad)
-    prefiltered = _bounded_prefilter(broad, held_codes, market_date, pulse_slot=pulse_rotation_slot)
+    rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
+    unvalidated_codes = {
+        str(row.get("code") or "")
+        for row in broad
+        if str(row.get("code") or "")
+        and str(row.get("code") or "") not in rolling_history
+    }
+    prefiltered = _bounded_prefilter(
+        broad, held_codes, market_date, pulse_slot=pulse_rotation_slot,
+        unvalidated_codes=unvalidated_codes,
+    )
     broad_by_code_for_holdings = {str(item.get("code") or ""): item for item in broad if str(item.get("code") or "")}
     held_rows = [broad_by_code_for_holdings[code] for code in sorted(held_codes) if code in broad_by_code_for_holdings]
     held_row_codes = {str(item.get("code") or "") for item in held_rows}
@@ -1297,7 +1322,7 @@ def discover_formal_candidates(
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
     failures = []
-    node_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
+    node_history = rolling_history
     snapshot_dirty = False
     history_attempted = 0
     history_succeeded = 0
