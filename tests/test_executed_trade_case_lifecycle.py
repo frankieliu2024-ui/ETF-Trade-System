@@ -250,9 +250,6 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
             self.assertIn("formal_trade_sync:trade-1:formal_case_mapping_count=0", report["errors"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_multi_case_allocation_requires_explicit_quantities_and_conserves_trade_quantity(self):
         event_id = "trade-multi-case"
         event = {"event_id": event_id, "code": "603618", "quantity": 1400, "linked_decision_id": "FORMAL_COMPLETION:formal-20261216-143332"}
@@ -278,3 +275,7 @@ if __name__ == "__main__":
         self.assertEqual(consistency._transaction_index_allocations("CASE-20261126-01; CASE-20261210-02"), [])
         self.assertEqual(consistency._transaction_index_allocations("<!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261126-01=500 -->"), [])
         self.assertEqual(consistency._transaction_index_allocations("<!-- CASE_ALLOCATIONS:CASE-20261126-01=0 -->"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
