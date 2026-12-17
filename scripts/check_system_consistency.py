@@ -619,20 +619,25 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
     if not review_dir.exists():
         return mappings
 
-    def add(trade_event_id: str, decision_id: str, case_id: str, security_code: str, case_status: str = "", mapping_reason: str = "") -> None:
+    def add(trade_event_id: str, decision_id: str, case_id: str, security_code: str, case_status: str = "", mapping_reason: str = "", allocation_quantity: int | None = None) -> None:
         entry = {"trade_event_id": trade_event_id, "decision_id": decision_id, "case_id": case_id, "security_code": security_code, "case_status": case_status, "mapping_reason": mapping_reason}
+        if allocation_quantity is not None:
+            entry["allocation_quantity"] = int(allocation_quantity)
         bucket = mappings.setdefault(trade_event_id, [])
         identity_keys = ("trade_event_id", "decision_id", "case_id", "security_code")
         identity = tuple(entry[key] for key in identity_keys)
-        if not any(tuple(item.get(key, "") for key in identity_keys) == identity for item in bucket):
+        existing = next((item for item in bucket if tuple(item.get(key, "") for key in identity_keys) == identity), None)
+        if existing is None:
             bucket.append(entry)
+        elif allocation_quantity is not None:
+            existing["allocation_quantity"] = int(allocation_quantity)
 
     def visit(node: object) -> None:
         if isinstance(node, dict):
             trade_event_id = str(node.get("trade_event_id") or "")
             case_id = str(node.get("case_id") or "")
             if trade_event_id and case_id:
-                add(trade_event_id, str(node.get("decision_id") or ""), case_id, str(node.get("security_code") or ""), str(node.get("case_status") or ""), str(node.get("mapping_reason") or ""))
+                add(trade_event_id, str(node.get("decision_id") or ""), case_id, str(node.get("security_code") or ""), str(node.get("case_status") or ""), str(node.get("mapping_reason") or ""), node.get("allocation_quantity") or node.get("allocated_quantity"))
             for value in node.values():
                 visit(value)
         elif isinstance(node, list):
@@ -677,8 +682,7 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
             experience = ""
         for line in experience.splitlines():
             marker = re.search(r"<!--\s*TRADE_EVENT:([^\s>]+)\s*-->", line)
-            case_ids = CASE_ID_PATTERN.findall(line)
-            if not marker or len(case_ids) != 1:
+            if not marker:
                 continue
             code_match = re.search(r"\|\s*(\d{6})\s*\|", line)
             if not code_match:
@@ -691,14 +695,16 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
                 trade = json.loads(trade_path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            add(
-                trade_event_id,
-                str(trade.get("linked_decision_id") or ""),
-                case_ids[0],
-                code_match.group(1),
-                "PROJECTED_FORMAL_CASE",
-                "formal experience transaction index",
-            )
+            for allocation in _transaction_index_allocations(line):
+                add(
+                    trade_event_id,
+                    str(trade.get("linked_decision_id") or ""),
+                    allocation["case_id"],
+                    code_match.group(1),
+                    "PROJECTED_FORMAL_CASE",
+                    "formal experience transaction index",
+                    allocation["quantity"],
+                )
     return mappings
 
 
@@ -740,13 +746,27 @@ def _canonical_case_ineligibilities() -> dict[str, dict]:
                 result[event_id] = item
     return result
 
-def _transaction_index_mapping_for_event(event: dict, experience: str | None = None) -> dict | None:
-    """Resolve one immutable trade-to-CASE row from the canonical transaction index.
+def _transaction_index_allocations(remark: str) -> list[dict]:
+    """Parse explicit, quantity-conserving multi-CASE allocations from one index row."""
+    marker = re.search(r"<!--\s*CASE_ALLOCATIONS:([^>]+)\s*-->", str(remark or ""))
+    if not marker:
+        return []
+    allocations = []
+    for item in marker.group(1).split(","):
+        match = re.fullmatch(r"\s*(CASE-(?:\d{8}-\d{2}|\d{4}-\d{2}-\d{2}-\d{2}))=(\d+)\s*", item)
+        if not match:
+            return []
+        allocations.append({"case_id": match.group(1), "quantity": int(match.group(2))})
+    if not allocations or len({item["case_id"] for item in allocations}) != len(allocations) or any(item["quantity"] <= 0 for item in allocations):
+        return []
+    return allocations
 
-    The transaction index is the authoritative row-level bridge when the
-    structured review event is published asynchronously. Match the immutable
-    TRADE_EVENT marker, security code, and exactly one CASE token; never infer
-    a CASE from code, time, or decision text alone.
+
+def _transaction_index_mappings_for_event(event: dict, experience: str | None = None) -> list[dict]:
+    """Resolve explicit trade-to-CASE allocations bound to an immutable TRADE_EVENT row.
+
+    Multiple CASEs are accepted only when the row carries explicit positive
+    allocation quantities. No CASE is inferred from code, time, or decision text.
     """
     event_id = str(event.get("event_id") or "").strip()
     code = str(event.get("code") or "").strip()
@@ -763,32 +783,48 @@ def _transaction_index_mapping_for_event(event: dict, experience: str | None = N
         if not marker or marker.group(1) != event_id:
             continue
         code_match = re.search(r"\|\s*(\d{6})\s*\|", line)
-        cases = CASE_ID_PATTERN.findall(line)
-        if not code_match or code_match.group(1) != code or len(cases) != 1:
-            return None
-        return {
+        allocations = _transaction_index_allocations(line)
+        if not code_match or code_match.group(1) != code or not allocations:
+            return []
+        return [{
             "trade_event_id": event_id,
             "decision_id": str(event.get("linked_decision_id") or ""),
-            "case_id": cases[0],
+            "case_id": item["case_id"],
             "security_code": code,
             "case_status": "PROJECTED_FORMAL_CASE",
             "mapping_reason": "immutable TRADE_EVENT transaction index fallback",
-        }
-    return None
+            "allocation_quantity": item["quantity"],
+        } for item in allocations]
+    return []
+
+
+def _transaction_index_mapping_for_event(event: dict, experience: str | None = None) -> dict | None:
+    """Backward-compatible single-allocation resolver."""
+    mappings = _transaction_index_mappings_for_event(event, experience)
+    return mappings[0] if len(mappings) == 1 else None
 
 
 def _validate_canonical_case_mapping(event: dict, mappings: dict[str, list[dict]]) -> str | None:
     event_id = str(event.get("event_id") or "")
     candidates = mappings.get(event_id) or []
-    if len(candidates) != 1:
-        return f"formal_case_mapping_count={len(candidates)}"
-    mapping = candidates[0]
+    if not candidates:
+        return "formal_case_mapping_count=0"
     code = str(event.get("code") or "")
-    if mapping.get("security_code") and mapping["security_code"] != code:
-        return f"formal_case_mapping_security_code={mapping['security_code']}"
-    linked_decision = str(event.get("linked_decision_id") or "")
-    if mapping.get("decision_id") and linked_decision and mapping["decision_id"] != linked_decision:
-        return f"formal_case_mapping_decision_id={mapping['decision_id']}"
+    for mapping in candidates:
+        if mapping.get("security_code") and mapping["security_code"] != code:
+            return f"formal_case_mapping_security_code={mapping['security_code']}"
+        linked_decision = str(event.get("linked_decision_id") or "")
+        if mapping.get("decision_id") and linked_decision and mapping["decision_id"] != linked_decision:
+            return f"formal_case_mapping_decision_id={mapping['decision_id']}"
+    if len(candidates) > 1:
+        quantities = [mapping.get("allocation_quantity") for mapping in candidates]
+        if any(not isinstance(value, int) or value <= 0 for value in quantities):
+            return "formal_case_mapping_multi_case_requires_explicit_quantities"
+        if len({str(mapping.get("case_id") or "") for mapping in candidates}) != len(candidates):
+            return "formal_case_mapping_duplicate_case"
+        expected = int(event.get("quantity") or 0)
+        if expected <= 0 or sum(quantities) != expected:
+            return f"formal_case_mapping_allocation_total={sum(quantities)} expected={expected}"
     return None
 
 
@@ -825,9 +861,9 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                 # Use the same immutable transaction-index fallback as the
                 # canonical mapping builder. This closes the asynchronous gap
                 # between account ingress, review JSON, and the markdown index.
-                fallback_mapping = _transaction_index_mapping_for_event(event, experience)
-                if fallback_mapping and not mappings.get(event_id):
-                    mappings[event_id] = [fallback_mapping]
+                fallback_mappings = _transaction_index_mappings_for_event(event, experience)
+                if fallback_mappings and not mappings.get(event_id):
+                    mappings[event_id] = fallback_mappings
                 mapping_error = _validate_canonical_case_mapping(event, mappings)
                 explicit_ineligibility = _canonical_case_ineligibilities().get(event_id)
                 event_ineligibility = _event_level_canonical_ineligibility(event)
@@ -837,8 +873,10 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                     errors.append(f"{event_id}:{mapping_error}")
                 elif mapping_error and terminal and (mappings.get(event_id) or []):
                     errors.append(f"{event_id}:normal_case_conflicts_with_unrecoverable_terminal")
-                elif not mapping_error and not re.search(rf"^###\s+.*?{re.escape(mappings[event_id][0]['case_id'])}[:：]", experience, re.MULTILINE):
-                    errors.append(f"{event_id}:formal_case_section")
+                elif not mapping_error:
+                    missing_sections = [str(item.get("case_id") or "") for item in mappings.get(event_id, []) if not re.search(rf"^###\s+.*?{re.escape(str(item.get('case_id') or ''))}[:：]", experience, re.MULTILINE)]
+                    if missing_sections:
+                        errors.append(f"{event_id}:formal_case_sections_missing={missing_sections}")
     status = "FAIL" if errors else "PASS"
     report.setdefault("checks", []).append({"name": "formal_files:executed_trade_event_sync", "status": status, "detail": f"executed_events_checked={checked} missing={errors}"})
     for item in errors:
@@ -958,9 +996,8 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
                         continue
                     if str(trade_candidate.get("event_id") or "") != event_id:
                         continue
-                    fallback = _transaction_index_mapping_for_event(trade_candidate, experience)
-                    if fallback and fallback.get("case_id"):
-                        fallback_cases.add(str(fallback["case_id"]))
+                    fallbacks = _transaction_index_mappings_for_event(trade_candidate, experience)
+                    fallback_cases.update(str(item["case_id"]) for item in fallbacks if item.get("case_id"))
                     break
             case_ids = sorted(fallback_cases)
         terminal = _has_valid_terminal_for_trade_row(dt, code)
@@ -991,13 +1028,26 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
                     pass
                 else:
                     errors.append(f"{dt}:{code}:case_count=0")
-            elif len(case_ids) != 1:
-                errors.append(f"{dt}:{code}:case_count={len(case_ids)}")
-            elif len(index_case_ids) > 1:
+            elif len(case_ids) > 1:
+                allocations = _transaction_index_allocations(_remark)
+                try:
+                    row_quantity = int(qty.replace(",", ""))
+                except (TypeError, ValueError):
+                    row_quantity = 0
+                allocation_cases = {item["case_id"] for item in allocations}
+                if not allocations or allocation_cases != set(case_ids) or sum(item["quantity"] for item in allocations) != row_quantity:
+                    errors.append(f"{dt}:{code}:multi_case_allocation_invalid")
+                elif set(index_case_ids) != set(case_ids):
+                    errors.append(f"{dt}:{code}:index_case_conflict={index_case_ids} canonical={case_ids}")
+                else:
+                    missing_headings = [case_id for case_id in case_ids if not any(case_id in line for line in experience.splitlines() if line.startswith("### "))]
+                    if missing_headings:
+                        errors.append(f"{dt}:{code}:missing_case_headings={missing_headings}")
+            elif len(case_ids) == 1 and len(index_case_ids) > 1:
                 errors.append(f"{dt}:{code}:index_case_count={len(index_case_ids)}")
-            elif index_case_ids and index_case_ids[0] != case_ids[0]:
+            elif len(case_ids) == 1 and index_case_ids and index_case_ids[0] != case_ids[0]:
                 errors.append(f"{dt}:{code}:index_case_conflict={index_case_ids[0]} canonical={case_ids[0]}")
-            elif not any(case_ids[0] in line for line in experience.splitlines() if line.startswith("### ")):
+            elif len(case_ids) == 1 and not any(case_ids[0] in line for line in experience.splitlines() if line.startswith("### ")):
                 errors.append(f"{dt}:{code}:missing_case_heading={case_ids[0]}")
         elif not _case_mapping_required(current, {"event_id": f"{dt}:{code}", "confirmed_at_beijing": dt}):
             pass
