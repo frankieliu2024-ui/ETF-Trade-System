@@ -340,6 +340,36 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         selected = discovery._bounded_prefilter(rows)
         self.assertEqual({x["code"] for x in selected}, {"510001", "510002"})
 
+    def test_prefilter_rotates_validation_window_between_pulse_slots(self) -> None:
+        rows = [spot(f"510{i:03d}") for i in range(1, 31)]
+        first = discovery._bounded_prefilter(rows, set(), "2026-12-17", pulse_slot=100)
+        repeated = discovery._bounded_prefilter(rows, set(), "2026-12-17", pulse_slot=100)
+        following = discovery._bounded_prefilter(rows, set(), "2026-12-17", pulse_slot=101)
+        first_codes = [item["code"] for item in first[:12]]
+        repeated_codes = [item["code"] for item in repeated[:12]]
+        following_codes = [item["code"] for item in following[:12]]
+        self.assertEqual(first_codes, repeated_codes)
+        self.assertNotEqual(first_codes, following_codes)
+        self.assertEqual(len(first_codes), 12)
+        self.assertEqual(len(following_codes), 12)
+
+    def test_bounded_history_budget_reports_partial_validation_coverage(self) -> None:
+        rows = [spot("510001"), spot("510002"), spot("510003")]
+        with patch.object(discovery, "MAX_HISTORY_SUCCESS_BUDGET", 1), patch.object(
+            discovery, "MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET", 1
+        ), patch.object(discovery, "fetch_daily_history", return_value=history()):
+            result = discovery.discover_formal_candidates(
+                discovery.Path("."), market_date="2026-12-17",
+                required_history_end_date="2026-12-16", managed_codes=set(), spot_rows=rows,
+            )
+        self.assertEqual(result["history_prefilter_count"], 3)
+        self.assertEqual(result["history_attempted_count"], 1)
+        self.assertEqual(result["history_succeeded_count"], 1)
+        self.assertEqual(result["history_validation_status"], "PARTIAL")
+        self.assertEqual(result["history_validation_unattempted_count"], 2)
+        self.assertAlmostEqual(result["history_validation_coverage_ratio"], 1 / 3, places=4)
+        self.assertEqual(result["coverage_status"], "PARTIAL")
+
     def test_managed_candidate_keeps_opportunity_signal_with_identity_overlay(self) -> None:
         rows = [spot("510001")]
         with patch.object(discovery, "fetch_daily_history", return_value=history()):
