@@ -834,7 +834,7 @@ def _opportunity_eligible(row: dict[str, Any]) -> bool:
     return True
 
 
-def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "") -> list[dict[str, Any]]:
+def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None) -> list[dict[str, Any]]:
     """Allocate scarce validation work by information class, never by return score."""
     held_codes = {str(x) for x in (held_codes or set())}
     class_priority = (
@@ -867,6 +867,11 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         members.sort(key=lambda x: hashlib.sha256(
             f"{market_date}|{info_class}|{_exposure_key(x)}".encode("utf-8")
         ).hexdigest())
+        if members and pulse_slot is not None:
+            # Rotate within each information class while preserving its stable
+            # peer order and existing class priority. No score or new state.
+            offset = int(pulse_slot) % len(members)
+            members = members[offset:] + members[:offset]
         ordered[info_class] = members
 
     queue: list[dict[str, Any]] = []
@@ -1128,6 +1133,7 @@ def discover_formal_candidates(
     external_driver_context: dict[str, Any] | None = None,
     verified_spot_rows: list[dict[str, Any]] | None = None,
     probe_held_only: bool = False,
+    pulse_rotation_slot: int | None = None,
 ) -> dict[str, Any]:
     generated_dt = datetime.now(BEIJING)
     generated = generated_dt.isoformat(timespec="seconds")
@@ -1184,7 +1190,7 @@ def discover_formal_candidates(
     prefilter_started = time.monotonic()
     held_codes = {str(x) for x in (held_codes or set())}
     broad_median = _broad_return_median(broad)
-    prefiltered = _bounded_prefilter(broad, held_codes, market_date)
+    prefiltered = _bounded_prefilter(broad, held_codes, market_date, pulse_slot=pulse_rotation_slot)
     broad_by_code_for_holdings = {str(item.get("code") or ""): item for item in broad if str(item.get("code") or "")}
     held_rows = [broad_by_code_for_holdings[code] for code in sorted(held_codes) if code in broad_by_code_for_holdings]
     held_row_codes = {str(item.get("code") or "") for item in held_rows}
@@ -1387,11 +1393,27 @@ def discover_formal_candidates(
             and requested_quotes == returned_quotes == reconciled_quotes == len(broad)
             and int(broad_source_meta.get("tencent_failed_batch_count") or 0) == 0
         )
+    history_validation_status = (
+        "UNAVAILABLE" if not prefiltered or history_succeeded == 0
+        else "COMPLETE" if history_succeeded == len(prefiltered) and not failures
+        else "PARTIAL"
+    )
+    history_validation_coverage_ratio = (
+        round(history_succeeded / len(prefiltered), 4) if prefiltered else 0.0
+    )
+    history_validation_attempted_coverage_ratio = (
+        round(history_attempted / len(prefiltered), 4) if prefiltered else 0.0
+    )
+    history_validation_unattempted_count = max(0, len(prefiltered) - history_attempted)
     coverage_status = (
         "INCOMPLETE" if not prefiltered
         else (
             "UNAVAILABLE" if history_succeeded == 0
-            else ("PARTIAL" if failures or not fallback_quote_coverage_complete else "COMPLETE")
+            else (
+                "PARTIAL"
+                if failures or history_succeeded < len(prefiltered) or not fallback_quote_coverage_complete
+                else "COMPLETE"
+            )
         )
     )
     return {
@@ -1407,6 +1429,12 @@ def discover_formal_candidates(
         "held_identity_count": sum(1 for x in broad if x.get("code") in held_codes),
         "managed_excluded_count": 0,
         "history_prefilter_count": len(prefiltered), "candidate_count": len(candidates),
+        "pulse_rotation_slot": pulse_rotation_slot,
+        "history_validation_status": history_validation_status,
+        "history_validation_prefilter_count": len(prefiltered),
+        "history_validation_attempted_coverage_ratio": history_validation_attempted_coverage_ratio,
+        "history_validation_coverage_ratio": history_validation_coverage_ratio,
+        "history_validation_unattempted_count": history_validation_unattempted_count,
         "holding_history_success_budget": holding_history_success_budget,
         "opportunity_history_success_budget": opportunity_history_success_budget,
         "history_success_budget": history_success_budget, "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
