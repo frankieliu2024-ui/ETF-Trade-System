@@ -1475,7 +1475,7 @@ def discover_formal_candidates(
         )
     )
     return {
-        "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures else "DEGRADED",
+        "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and fallback_quote_coverage_complete else "DEGRADED",
         "generated_at_beijing": generated, "market_date": market_date,
         "required_history_end_date": required_history_end_date,
         "source": "HITHINK_PRIMARY_TENCENT_QUOTES_EASTMONEY_SUPPLEMENTAL_VALIDATION_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
