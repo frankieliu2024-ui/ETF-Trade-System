@@ -253,7 +253,7 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
     def test_multi_case_allocation_requires_explicit_quantities_and_conserves_trade_quantity(self):
         event_id = "trade-multi-case"
         event = {"event_id": event_id, "code": "603618", "quantity": 1400, "linked_decision_id": "FORMAL_COMPLETION:formal-20261216-143332"}
-        line = "|2026-12-16 14:38:20|杭电股份（603618）|603618|卖出|1,400|21.760|30,464.00|待确认|30,464.00|CASE-20261126-01（900股）；CASE-20261210-02（500股）| <!-- TRADE_EVENT:trade-multi-case --><!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261210-02=500 -->"
+        line = "|2026-12-16 14:38:20|杭电股份（603618）|603618|卖出|1,400|21.760|30,464.00|待确认|30,464.00|CASE-20261126-01（900股）；CASE-20261210-02（500股） <!-- TRADE_EVENT:trade-multi-case --><!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261210-02=500 -->|"
         allocations = consistency._transaction_index_allocations(line)
         self.assertEqual(allocations, [
             {"case_id": "CASE-20261126-01", "quantity": 900},
@@ -292,8 +292,8 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
             (root / "ETF市场行情档案_2026.md").write_text(f"{event_id}｜archive\n", encoding="utf-8")
             index_row = (
                 "|2026-12-16 14:38:20|杭电股份（603618）|603618|卖出|1,400|21.760|30,464.00|待确认|30,464.00|"
-                "CASE-20261126-01（分摊900股）；CASE-20261210-02（分摊500股）|"
-                f"<!-- TRADE_EVENT:{event_id} --><!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261210-02=500 -->"
+                "CASE-20261126-01（分摊900股）；CASE-20261210-02（分摊500股） "
+                f"<!-- TRADE_EVENT:{event_id} --><!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261210-02=500 -->|"
             )
             experience = root / "ETF交易复盘与经验库_2026.md"
             experience.write_text(
