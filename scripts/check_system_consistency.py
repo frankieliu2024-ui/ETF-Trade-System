@@ -748,9 +748,11 @@ def _canonical_case_ineligibilities() -> dict[str, dict]:
 
 def _transaction_index_allocations(remark: str) -> list[dict]:
     """Parse explicit, quantity-conserving multi-CASE allocations from one index row."""
-    marker = re.search(r"<!--\s*CASE_ALLOCATIONS:([^>]+)\s*-->", str(remark or ""))
+    text = str(remark or "")
+    marker = re.search(r"<!--\s*CASE_ALLOCATIONS:([^>]+)\s*-->", text)
     if not marker:
-        return []
+        cases = sorted(set(CASE_ID_PATTERN.findall(text)))
+        return [{"case_id": cases[0], "quantity": None}] if len(cases) == 1 else []
     allocations = []
     for item in marker.group(1).split(","):
         match = re.fullmatch(r"\s*(CASE-(?:\d{8}-\d{2}|\d{4}-\d{2}-\d{2}-\d{2}))=(\d+)\s*", item)
