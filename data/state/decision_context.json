@@ -7,12 +7,12 @@
     "snapshot_commit": "2d13cd4eceaad1925ff2ebe2a7e1e35f4bf3ec6f",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-17T08:33:31Z",
+      "state_builder_started_at": "2026-12-17T08:39:15Z",
       "current_published_at": "2026-12-17T16:33:14+08:00",
-      "market_regime_ready_at": "2026-12-17T08:33:39Z",
-      "market_structure_ready_at": "2026-12-17T08:33:41Z",
-      "full_state_context_observation_at": "2026-12-17T08:33:41Z",
-      "decision_context_written_at": "2026-12-17T08:34:28Z"
+      "market_regime_ready_at": "2026-12-17T08:39:24Z",
+      "market_structure_ready_at": "2026-12-17T08:39:25Z",
+      "full_state_context_observation_at": "2026-12-17T08:39:25Z",
+      "decision_context_written_at": "2026-12-17T08:39:56Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-17"
     }
   },
-  "generated_at": "2026-12-17T08:33:41Z",
+  "generated_at": "2026-12-17T08:39:25Z",
   "rules_version": "V2.2.37",
   "market_date": "2026-12-17",
   "latest_node": "close",
@@ -1711,7 +1711,9 @@
       "cash": 143180.27,
       "reserved_cash_for_settlement": 0,
       "deployable_cash": 143180.27,
-      "settlement_constraint_status": "NONE"
+      "settlement_constraint_status": "NONE",
+      "account_snapshot_id": "acctsnap-ad2e29129ec1cdf42b36",
+      "account_snapshot_version": "acctsnap-ad2e29129ec1cdf42b36"
     },
     "needs_account_update": false,
     "last_trade_event_id": "broker-buy-20261217-515880-11700-0.431",
@@ -2974,7 +2976,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 7.008,
-    "age_seconds": 27
+    "age_seconds": 371
   },
   "freshness_at_context_build": {
     "status": "FRESH",
@@ -2991,7 +2993,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 7.008,
-    "age_seconds": 27
+    "age_seconds": 371
   },
   "data_quality_summary": {
     "pass_count": 27,
@@ -3046,16 +3048,16 @@
     "read_only": true
   },
   "etf_strategy_risk_metrics": {
-    "etf_strategy_risk_pct": -32.19,
+    "etf_strategy_risk_pct": -32.17,
     "risk_source": "data/state/etf_strategy_equity.json",
     "risk_source_updated_at": null,
-    "reconstruction_risk_pct": -32.1919,
+    "reconstruction_risk_pct": -32.1744,
     "reconstruction_as_of_transaction_date": "2026-12-17",
     "reconstruction_fresh_for_market_date": true,
     "etf_holding_unrealized_pct": -0.08,
     "etf_drawdown_from_high_pct": null,
     "equity_data_quality": null,
-    "strategy_equity_known_net": 135616.2,
+    "strategy_equity_known_net": 135651.2,
     "high_watermark": 200000.0,
     "fee_status": "43 RECORDED TRADE FEE(S) PENDING_OR_NOT_YET_DISPLAYED",
     "interpretation": "唯一ETF策略风险率决定风险区间；正式review优先，合格且新鲜的canonical reconstruction仅在无正式review时使用；Dashboard仅作人类projection。持仓浮盈亏率与高水位回撤率只解释持仓压力和近期改善/恶化。",
@@ -3092,7 +3094,7 @@
     "account_fact_time": "2026-12-17T11:58:00+08:00",
     "market_snapshot_time": "2026-12-17T16:33:14+08:00",
     "market_phase": "OUTSIDE_SESSION",
-    "context_generated_time": "2026-12-17T08:33:41Z",
+    "context_generated_time": "2026-12-17T08:39:25Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -3135,7 +3137,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-17T16:33:41+08:00",
+    "generated_at_beijing": "2026-12-17T16:39:26+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -3144,8 +3146,8 @@
       "captured_at": "2026-12-17T08:33:14+00:00",
       "provider_as_of": "2026-12-17T08:15:00+00:00",
       "effective_as_of": "2026-12-17T08:15:00+00:00",
-      "request_time": "2026-12-17T08:33:41.878313+00:00",
-      "age_seconds": 1121,
+      "request_time": "2026-12-17T08:39:26.012803+00:00",
+      "age_seconds": 1466,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -3202,8 +3204,8 @@
         "market_status_cn": "A股收盘",
         "data_nature_cn": "最近正式收盘行情",
         "source": "tencent_qq",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
         "quality_status": "PASS",
         "quality_status_cn": "数据可用",
         "direct_quote": true,
@@ -3228,8 +3230,8 @@
         "market_status_cn": "A股收盘",
         "data_nature_cn": "最近正式收盘行情",
         "source": "tencent_qq",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
         "quality_status": "PASS",
         "quality_status_cn": "数据可用",
         "direct_quote": true,
@@ -3306,8 +3308,8 @@
         "market_status_cn": "A股收盘",
         "data_nature_cn": "最近正式收盘行情",
         "source": "tencent_qq",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
         "quality_status": "PASS",
         "quality_status_cn": "数据可用",
         "direct_quote": true,
@@ -3358,8 +3360,8 @@
         "market_status_cn": "A股收盘",
         "data_nature_cn": "最近正式收盘行情",
         "source": "tencent_qq",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
         "quality_status": "PASS",
         "quality_status_cn": "数据可用",
         "direct_quote": true,
@@ -4008,8 +4010,8 @@
         "market_status_cn": "港股收盘",
         "data_nature_cn": "最近正式收盘行情",
         "source": "eastmoney_push2",
-        "freshness": "DEGRADED",
-        "freshness_cn": "存在延迟",
+        "freshness": "STALE",
+        "freshness_cn": "时点过旧",
         "quality_status": "PASS",
         "quality_status_cn": "数据可用",
         "direct_quote": true,
@@ -4171,7 +4173,7 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-17T16:33:41+08:00",
+    "generated_at": "2026-12-17T16:39:25+08:00",
     "status": "NO_NEW_TRIGGER",
     "trigger_type": "",
     "triggered_at": "",
@@ -4201,7 +4203,7 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-17T16:33:41+08:00",
+    "generated_at": "2026-12-17T16:39:25+08:00",
     "as_of": "2026-12-17T16:33:14+08:00",
     "e2e_status": "READY",
     "risk_zone": "RISK_CONTROL",
@@ -6012,7 +6014,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-17T08:33:31Z",
+    "generated_at": "2026-12-17T08:39:15Z",
     "market_date": "2026-12-17",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -8447,7 +8449,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-17T08:33:40Z",
+      "generated_at": "2026-12-17T08:39:24Z",
       "market_date": "2026-12-17",
       "as_of_beijing": "2026-12-17T16:33:14+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-17_163314.json",
