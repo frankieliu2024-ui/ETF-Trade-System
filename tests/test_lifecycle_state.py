@@ -65,6 +65,24 @@ class LifecycleStateTests(unittest.TestCase):
         self.assertEqual(row["source_trade_event_id"], "add-buy")
         self.assertEqual(result, build_lifecycle_projection(self.root))
 
+    def test_account_closure_includes_confirm_but_rejects_missing_upgrade(self):
+        from unittest.mock import patch
+        import sys
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "scripts"), *sys.path]):
+            from scripts import check_system_consistency as checker
+
+        with patch.object(checker, "ROOT", self.root):
+            for quantity, expected in ((300, "PASS"), (100, "FAIL")):
+                self.add_upgrade(quantity=quantity)
+                if expected == "FAIL":
+                    (self.root / "events/trades/H1.json").unlink()
+                account = self.root / "data/state/account_fact.json"
+                write(self.root, "data/state/account_fact.json",
+                      dict(json.loads(account.read_text()), updated_at="2026-09-01"))
+                report = {"errors": [], "warnings": [], "checks": []}
+                checker._validate_cross_object_account_closure(report, include_discovery=False)
+                self.assertEqual(report["checks"][-1]["status"], expected, report)
+
     def test_confirm_requires_prior_object_action_and_reconciled_position(self):
         for kwargs in ({"content": "515880 建议Trial。159307 完成Confirm升级"},
                        {"content": "515880 不建议Confirm升级"}, {"quantity": 100},
