@@ -834,6 +834,30 @@ def _opportunity_eligible(row: dict[str, Any]) -> bool:
     return True
 
 
+def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
+    """Read-only broad-universe theme hints for coverage auditing.
+
+    These tags never qualify a candidate, grant a state, or create a trade
+    action. They expose whether a theme family was present in the broad
+    universe before bounded history validation.
+    """
+    text = "".join(str(row.get(key) or "") for key in ("code", "name", "provider_name")).upper()
+    tags: list[str] = []
+    if "创业板" in text and ("算力" in text or "人工智能" in text or "AI" in text):
+        tags.append("创业板算力_AI")
+    if "算力" in text:
+        tags.append("算力")
+    if "人工智能" in text or "AI" in text:
+        tags.append("人工智能")
+    if "云计算" in text or "数据中心" in text:
+        tags.append("云计算_数据中心")
+    if "通信" in text:
+        tags.append("通信")
+    if "半导体设备" in text:
+        tags.append("半导体设备")
+    return sorted(set(tags))
+
+
 def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None) -> list[dict[str, Any]]:
     """Allocate scarce validation work by information class, never by return score."""
     held_codes = {str(x) for x in (held_codes or set())}
@@ -1441,6 +1465,29 @@ def discover_formal_candidates(
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,
         "history_failure_count": len(failures), "history_elapsed_seconds": elapsed,
+        "history_validation_unattempted_objects": [
+            {
+                "code": str(item.get("code") or ""),
+                "name": str(item.get("name") or ""),
+                "information_classes": list(item.get("_discovery_information_classes") or []),
+                "theme_audit_tags": _theme_audit_tags(item),
+            }
+            for item in prefiltered[history_attempted:]
+        ],
+        "theme_coverage_audit": {
+            "scope": "BROAD_UNIVERSE_READ_ONLY_HINTS",
+            "not_a_qualification_gate": True,
+            "tags": {
+                tag: [
+                    {"code": str(item.get("code") or ""), "name": str(item.get("name") or "")}
+                    for item in broad if tag in _theme_audit_tags(item)
+                ]
+                for tag in (
+                    "创业板算力_AI", "算力", "人工智能",
+                    "云计算_数据中心", "通信", "半导体设备"
+                )
+            },
+        },
         "empty_reason": empty_reason,
         "latency_observability": {
             "broad_acquisition_elapsed_seconds": broad_elapsed,
