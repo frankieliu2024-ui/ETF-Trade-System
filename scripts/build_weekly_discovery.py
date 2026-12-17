@@ -175,7 +175,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         "regeneration_required": True,
         "source": discovery.get("source"),
         "coverage_status": discovery.get("coverage_status"),
-        "candidate_count": discovery.get("candidate_count", 0),
+        "candidate_count": len(discovery.get("candidates") or []),
         "required_history_end_date": required_history_end_date,
         "empty_reason": discovery.get("empty_reason") or "",
         "universe_identity": discovery.get("universe_identity"),
