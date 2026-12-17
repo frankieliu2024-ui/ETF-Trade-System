@@ -1420,7 +1420,7 @@ def _validate_cross_object_account_closure(report: dict, *, include_discovery: b
         if str(item.get("code") or "").strip()
     }
     lifecycle_items = projection.get("active_lifecycles") or []
-    active_lifecycle_items = [x for x in lifecycle_items if str(x.get("lifecycle_status") or "") == "ACTIVE_TRIAL"]
+    active_lifecycle_items = [x for x in lifecycle_items if str(x.get("lifecycle_status") or "") in {"ACTIVE_TRIAL", "ACTIVE_CONFIRM"}]
     lifecycle_codes = {str(x.get("security_code") or "") for x in active_lifecycle_items}
     invalid_lifecycle = []
     for item in active_lifecycle_items:
