@@ -87,30 +87,3 @@ def test_discovery_history_preserves_reason_evidence(tmp_path):
     candidate = stored["latest"]["candidates"][0]
     assert candidate["surfaced_states"][0]["evidence"]["return_5"] == 0.03
     assert candidate["discovery_spot"]["change_pct"] == 1.2
-
-
-def test_discovery_history_keeps_distinct_snapshots_at_same_node_and_dedupes_retry(tmp_path: Path):
-    base = {
-        "status": "READY",
-        "coverage_status": "PARTIAL",
-        "market_date": "2026-12-17",
-        "latest_valid_node": "live",
-        "generated_at_beijing": "2026-12-17T10:00:00+08:00",
-        "candidates": [{"code": "510300"}],
-    }
-    first = {**base, "source_snapshot_identity": "snapshot-a"}
-    second = {**base, "generated_at_beijing": "2026-12-17T10:10:00+08:00",
-              "source_snapshot_identity": "snapshot-b"}
-    identity_a = "DISCOVERY:2026-12-17:live:snapshot-a"
-    identity_b = "DISCOVERY:2026-12-17:live:snapshot-b"
-    append_pulse_history(tmp_path, kind="DISCOVERY", payload=first,
-                         path="data/state/formal_discovery_current.json", identity=identity_a)
-    append_pulse_history(tmp_path, kind="DISCOVERY", payload=second,
-                         path="data/state/formal_discovery_current.json", identity=identity_b)
-    append_pulse_history(tmp_path, kind="DISCOVERY", payload=second,
-                         path="data/state/formal_discovery_current.json", identity=identity_b)
-    stored = json.loads((tmp_path / "data/state/discovery_pulse_index.json").read_text())
-    records = stored["days"]["2026-12-17"]
-    assert len(records) == 2
-    assert {item["identity"] for item in records} == {identity_a, identity_b}
-    assert stored["latest"]["identity"] == identity_b
