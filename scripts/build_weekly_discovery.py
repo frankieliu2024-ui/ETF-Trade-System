@@ -111,9 +111,16 @@ def build(*, probe_held_only: bool = False) -> dict:
         "source_projection": "data/state/hyperliquid_pulse_latest.json",
         "node_binding": f"{market_date}:{node}:{snapshot_identity}",
     }
+    snapshot_time = datetime.fromisoformat(snapshot_as_of.replace("Z", "+00:00"))
+    if snapshot_time.tzinfo is None:
+        snapshot_time = snapshot_time.replace(tzinfo=ZoneInfo("Asia/Shanghai"))
+    # Use the verified ten-minute snapshot slot as a deterministic validation
+    # rotation cursor. Retries of the same snapshot retain the same queue.
+    pulse_rotation_slot = int(snapshot_time.timestamp() // 600)
     discovery = discover_formal_candidates(
         ROOT,
         market_date=market_date,
+        pulse_rotation_slot=pulse_rotation_slot,
         required_history_end_date=required_history_end_date,
         managed_codes=managed_codes,
         held_codes=held_codes,
@@ -132,6 +139,7 @@ def build(*, probe_held_only: bool = False) -> dict:
             "broad_universe_count": discovery.get("broad_universe_count", 0),
             "held_identity_count": discovery.get("held_identity_count", 0),
             "history_prefilter_count": discovery.get("history_prefilter_count", 0),
+            "pulse_rotation_slot": pulse_rotation_slot,
             "history_attempted_count": discovery.get("history_attempted_count", 0),
             "history_succeeded_count": discovery.get("history_succeeded_count", 0),
             "history_reused_count": discovery.get("history_reused_count", 0),
@@ -152,7 +160,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         "latest_snapshot": snapshot_path,
         "generated_at_beijing": generated,
         "formation_rule": "EVERY_VERIFIED_A_SHARE_PULSE",
-        "generation_identity": f"DISCOVERY:{market_date}:{node}:{snapshot_identity}:{generated}",
+        "generation_identity": f"DISCOVERY:{market_date}:{node}:{snapshot_identity}",
         "source_snapshot_identity": snapshot_identity,
         "source_snapshot_as_of_beijing": snapshot_as_of,
         "node_evidence_binding": {
@@ -216,7 +224,7 @@ def main() -> None:
             kind="DISCOVERY",
             payload={**artifact, **discovery},
             path="data/state/formal_discovery_current.json",
-            identity=f"DISCOVERY:{result.get('market_date')}:{result.get('latest_valid_node')}:{result.get('output')}",
+            identity=f"DISCOVERY:{result.get('market_date')}:{result.get('latest_valid_node')}:{artifact.get('source_snapshot_identity')}",
             occurred_at=artifact.get("generated_at_beijing") or "",
         )
     print(json.dumps(result, ensure_ascii=False))
