@@ -954,12 +954,20 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
     )
     if trend_route:
         route = "TREND_CONTINUATION"
+        status = "ADMITTED"
     elif repair_route:
         route = "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"
+        status = "ADMITTED"
+    elif "CONTRACTING" not in trend_values and bool(
+        {"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
+         "EXTERNAL_DRIVER_TRIGGER"} & set(info_classes)
+    ):
+        route = "EARLY_OBSERVATION"
+        status = "OBSERVATION_EARLY"
     else:
         return None
     return {
-        "status": "ADMITTED",
+        "status": status,
         "route": route,
         "required_history": MIN_HISTORY,
         "information_classes": list(info_classes),
@@ -1014,9 +1022,17 @@ def _candidate_gate_audit(
     repair_route = "NEW_RELATIVE_DIVERGENCE" in info_classes and bool(
         {"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names
     )
-    if not trend_route and not repair_route:
+    early_route = (
+        "CONTRACTING" not in trends
+        and bool({"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
+                  "EXTERNAL_DRIVER_TRIGGER"} & set(info_classes))
+    )
+    if not trend_route and not repair_route and not early_route:
         audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
-    if not audit["rejection_reasons"]:
+    if early_route and not audit["rejection_reasons"]:
+        audit["gate_status"] = "ACCEPTED_EARLY_OBSERVATION_INPUT"
+        audit["rejection_reasons"] = ["early_observation_limited_not_full_trend_evidence"]
+    elif not audit["rejection_reasons"]:
         audit["gate_status"] = "ACCEPTED_FULL_HISTORY_CANDIDATE"
     return audit
 
@@ -1084,6 +1100,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
     previous_states = _state_names(completed[:-1]) if len(completed) > MIN_HISTORY else set()
     entered = sorted({x["state"] for x in current_states} - previous_states)
     avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
+    early_observation = admission_basis.get("status") == "OBSERVATION_EARLY"
     return {
         "code": row["code"], "name": row["name"], "display_name": f'{row["name"]}（{row["code"]}）',
         "category": "OBSERVATION_EVALUATION_INPUT", "eligibility": "OBSERVATION_FULL_EVALUATION",
@@ -1092,9 +1109,9 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         # not an order, Trial, Confirm or permission change; it tells the
         # consumer to start from BUY and record an explicit counter-evidence
         # reason before downgrading the candidate.
-        "default_recommendation": "BUY",
-        "recommendation_status": "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "default_recommendation": None if early_observation else "BUY",
+        "recommendation_status": "OBSERVATION_ONLY" if early_observation else "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": "仅供观察评估；不产生买卖建议、Trial/Confirm、金额或交易动作" if early_observation else "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
         "trial_confirm_permission": False, "trade_signal": None, "decision_output_generated": False,
         "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
         "entered_states": entered, "surfaced_states": current_states, "information_classes": info_classes,
@@ -1110,7 +1127,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "volume_amount_trend": _volume_amount_trend(completed),
         },
         "comparison_basis": ["历史趋势/状态变化", "当前相对结构", "成交与可执行性", "风险收益", "资本效率"],
-        "decision_boundary": "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "decision_boundary": "仅提供早期观察证据，不判断Trial/Confirm、金额或交易动作。" if early_observation else "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
         "management_review": management_review or {},
     }
 
