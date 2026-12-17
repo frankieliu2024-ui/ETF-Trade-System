@@ -252,3 +252,29 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_multi_case_allocation_requires_explicit_quantities_and_conserves_trade_quantity(self):
+        event_id = "trade-multi-case"
+        event = {"event_id": event_id, "code": "603618", "quantity": 1400, "linked_decision_id": "FORMAL_COMPLETION:formal-20261216-143332"}
+        line = "|2026-12-16 14:38:20|杭电股份（603618）|603618|卖出|1,400|21.760|30,464.00|待确认|30,464.00|CASE-20261126-01（900股）；CASE-20261210-02（500股）| <!-- TRADE_EVENT:trade-multi-case --><!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261210-02=500 -->"
+        allocations = consistency._transaction_index_allocations(line)
+        self.assertEqual(allocations, [
+            {"case_id": "CASE-20261126-01", "quantity": 900},
+            {"case_id": "CASE-20261210-02", "quantity": 500},
+        ])
+        mappings = {event_id: [
+            {"trade_event_id": event_id, "decision_id": event["linked_decision_id"], "case_id": item["case_id"], "security_code": "603618", "allocation_quantity": item["quantity"]}
+            for item in allocations
+        ]}
+        self.assertIsNone(consistency._validate_canonical_case_mapping(event, mappings))
+        bad = dict(mappings)
+        bad[event_id] = [dict(item) for item in mappings[event_id]]
+        bad[event_id][1]["allocation_quantity"] = 499
+        self.assertIn("allocation_total", consistency._validate_canonical_case_mapping(event, bad))
+        bad[event_id][1].pop("allocation_quantity")
+        self.assertIn("requires_explicit_quantities", consistency._validate_canonical_case_mapping(event, bad))
+
+    def test_multi_case_index_parser_rejects_missing_duplicate_or_nonpositive_allocations(self):
+        self.assertEqual(consistency._transaction_index_allocations("CASE-20261126-01; CASE-20261210-02"), [])
+        self.assertEqual(consistency._transaction_index_allocations("<!-- CASE_ALLOCATIONS:CASE-20261126-01=900,CASE-20261126-01=500 -->"), [])
+        self.assertEqual(consistency._transaction_index_allocations("<!-- CASE_ALLOCATIONS:CASE-20261126-01=0 -->"), [])
