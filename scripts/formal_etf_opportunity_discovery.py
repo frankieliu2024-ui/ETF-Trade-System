@@ -742,7 +742,7 @@ def _apply_external_driver_triggers(rows: list[dict[str, Any]], context: dict[st
         enriched.append(copy)
     return enriched
 
-def _active_opportunity_classes(row: dict[str, Any]) -> list[str]:
+def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None = None) -> list[str]:
     """Classify low-cost active-return directions before scarce history validation.
 
     These are discovery labels only. They do not grant Observation, Trial,
@@ -762,7 +762,7 @@ def _active_opportunity_classes(row: dict[str, Any]) -> list[str]:
         classes.append("ACTIVE_RECOVERY")
     if daily > 0 and r60 is not None and r60 > 0 and daily <= 3.0:
         classes.append("ACTIVE_CONTINUATION")
-    broad_median = _num(row.get("_broad_return_median_pct"))
+    broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT:
         classes.append("ACTIVE_ROTATION_DIFFUSION")
     return classes
@@ -775,7 +775,7 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
     r60 = _num(row.get("return_60d_pct"))
     daily = _num(row.get("change_pct"))
     vr = _num(row.get("volume_ratio"))
-    classes: list[str] = list(_active_opportunity_classes(row))
+    classes: list[str] = list(_active_opportunity_classes(row, broad_median))
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT:
         classes.append("NEW_RELATIVE_DIVERGENCE")
     if daily is not None and daily > 0 and (r60 is None or r60 < 15):
