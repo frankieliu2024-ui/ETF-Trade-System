@@ -30,6 +30,9 @@ MAX_OBSERVATION_CANDIDATES = 12
 MAX_HISTORY_SUCCESS_BUDGET = 12
 # Keep opportunity validation capacity independent from read-only holding evidence.
 MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 12
+# Fair competition: half of the opportunity validation seats are reserved for
+# executable baseline objects, with deterministic rotation within each bucket.
+BASELINE_OPPORTUNITY_VALIDATION_SLOTS = 6
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
 MAX_TENCENT_HYDRATION_WORKERS = 6
@@ -957,14 +960,60 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
             item = members[offsets[info_class]]
             offsets[info_class] += 1
             append_item(item)
-    # Preserve information-class fairness, then prioritize objects without
-    # reusable current history for rolling validation. This affects acquisition
-    # order only; it does not score or admit candidates.
-    queue.sort(
-        key=lambda item: 0 if str(item.get("code") or "") in unvalidated_codes else 1
+    # Preserve the independent holding-review path, then make the scarce
+    # opportunity seats fair between signal-tagged and baseline objects.
+    # Information classes are acquisition metadata only; they must not make
+    # one group monopolize the opportunity-validation budget.
+    held_queue = [item for item in queue if str(item.get("code") or "") in held_codes]
+    opportunity_queue = [item for item in queue if str(item.get("code") or "") not in held_codes]
+    signal_queue = [
+        item for item in opportunity_queue
+        if item.get("_discovery_information_classes")
+    ]
+    baseline_queue = [
+        item for item in opportunity_queue
+        if not item.get("_discovery_information_classes")
+    ]
+    def fair_key(item: dict[str, Any]) -> tuple[int, int]:
+        return (
+            0 if str(item.get("code") or "") in unvalidated_codes else 1,
+            int(item.get("_queue_position") or 0),
+        )
+    signal_queue.sort(key=fair_key)
+    baseline_queue.sort(key=fair_key)
+    fair_opportunity_queue: list[dict[str, Any]] = []
+    signal_index = 0
+    baseline_index = 0
+    baseline_target = min(
+        BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+        len(baseline_queue),
     )
+    signal_target = min(
+        MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET - BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+        len(signal_queue),
+    )
+    # Reserve the intended split when both groups have supply. If one group
+    # is smaller, consume it completely and let the other group fill the
+    # remaining window. Targets are bounded by actual queue sizes so the
+    # loop always terminates, including signal-only or baseline-only tests.
+    while baseline_index < baseline_target or signal_index < signal_target:
+        if baseline_index < baseline_target:
+            fair_opportunity_queue.append(baseline_queue[baseline_index])
+            baseline_index += 1
+        if signal_index < signal_target:
+            fair_opportunity_queue.append(signal_queue[signal_index])
+            signal_index += 1
+    fair_opportunity_queue.extend(baseline_queue[baseline_index:])
+    fair_opportunity_queue.extend(signal_queue[signal_index:])
+    queue = held_queue + fair_opportunity_queue
     for index, item in enumerate(queue, start=1):
         item["_queue_position"] = index
+        item["_queue_competition_bucket"] = (
+            "BASELINE" if not item.get("_discovery_information_classes")
+            else "SIGNAL"
+            if str(item.get("code") or "") not in held_codes
+            else "HOLDING_REVIEW"
+        )
     return queue
 
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
