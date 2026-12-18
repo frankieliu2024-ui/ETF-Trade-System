@@ -1544,6 +1544,28 @@ def discover_formal_candidates(
                     item["candidate_quality_basis"] = "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability"
                 item_code = str(item.get("code") or "")
                 item["management_identity"] = "MANAGED" if item_code in managed_codes else None
+                classes = set(audit.get("information_classes") or [])
+                active_paths = sorted(classes & {
+                    "ACTIVE_RECOVERY",
+                    "ACTIVE_CONTINUATION",
+                    "ACTIVE_ROTATION_DIFFUSION",
+                    "NEW_RELATIVE_DIVERGENCE",
+                    "STRUCTURAL_CHANGE",
+                    "SHORT_HISTORY_CURRENT_CHANGE",
+                })
+                if "PERSISTENT_TREND" in set(audit.get("state_confirmation") or []):
+                    active_paths.append("PERSISTENT_TREND")
+                item["active_return_paths"] = sorted(set(active_paths))
+                item["active_return_status"] = (
+                    "CONFIRMED" if str(audit.get("gate_status") or "") == "ACCEPTED_FULL_HISTORY_CANDIDATE"
+                    else "EMERGING" if str(audit.get("gate_status") or "") == "ACCEPTED_EARLY_OBSERVATION_INPUT"
+                    else "UNCONFIRMED"
+                )
+                item["candidate_selection_tier"] = (
+                    "QUALIFIED" if item["active_return_status"] == "CONFIRMED"
+                    else "EARLY" if item["active_return_status"] == "EMERGING"
+                    else "WATCH_ONLY"
+                )
                 # Persist the same low-cost queue evidence used for validation
                 # so the final candidate projection remains fully auditable.
                 item["queue_position"] = row.get("_queue_position")
@@ -1565,15 +1587,17 @@ def discover_formal_candidates(
         persist_discovery_history_snapshot(root, market_date, node_history)
     elapsed = round(time.monotonic() - started, 3)
     # Validation priority only decides who receives bounded history work.
-    # Final candidates are ranked only after validation using post-validation
-    # quality; this ranking is a Discovery output, not a trade instruction.
+    # Candidate admission is expressed by evidence tier and active-return paths;
+    # legacy quality fields remain diagnostic-only and never determine order.
+    tier_order = {"QUALIFIED": 0, "EARLY": 1, "WATCH_ONLY": 2}
     candidates.sort(key=lambda item: (
-        -(float(item.get("validation_quality_score")) if item.get("validation_quality_score") is not None else -1.0),
+        tier_order.get(str(item.get("candidate_selection_tier") or "WATCH_ONLY"), 9),
+        int(item.get("queue_position") or 10**9),
         str(item.get("code") or ""),
     ))
-    for final_rank, item in enumerate(candidates, start=1):
-        item["final_candidate_rank"] = final_rank
-        item["final_candidate_quality_score"] = item.get("validation_quality_score")
+    for item in candidates:
+        item["final_candidate_rank"] = None
+        item["final_candidate_quality_score"] = None
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
 
     # Preserve a separate, read-only review record for every held ETF. A held
