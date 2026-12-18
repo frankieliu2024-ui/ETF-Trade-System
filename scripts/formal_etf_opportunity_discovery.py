@@ -983,6 +983,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         )
         score = 0.45 * structure + 0.35 * relative_component + 0.10 * volume_component + 0.10 * route_component
         item["_unified_opportunity_quality_score"] = round(score, 6)
+        item["_validation_priority_score"] = round(score, 6)
         return (-score, hashlib.sha256(
             f"{market_date}|UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
         ).hexdigest())
@@ -1101,6 +1102,8 @@ def _candidate_gate_audit(
         "review_only": review_only,
         "gate_status": "REJECTED",
         "rejection_reasons": [],
+        "state_confirmation": [],
+        "volume_amount_trend": {},
     }
     if len(completed) < MIN_HISTORY:
         if review_only:
@@ -1116,7 +1119,9 @@ def _candidate_gate_audit(
         return audit
     states = classify_states(completed)
     state_names = {str(item.get("state") or "") for item in states}
+    audit["state_confirmation"] = sorted(state_names)
     trend_values = _volume_amount_trend(completed)
+    audit["volume_amount_trend"] = trend_values
     trends = {
         (trend_values.get("volume") or {}).get("trend"),
         (trend_values.get("amount") or {}).get("trend"),
@@ -1597,6 +1602,7 @@ def discover_formal_candidates(
                 "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
                 "competition_bucket": row.get("_queue_competition_bucket"),
                 "opportunity_quality_score": row.get("_unified_opportunity_quality_score"),
+                "validation_priority_score": row.get("_validation_priority_score"),
                 "exposure_key": _exposure_key(row),
             })
             item = _candidate(
