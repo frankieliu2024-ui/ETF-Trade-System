@@ -7,12 +7,12 @@
     "snapshot_commit": "60e170e162290671c9d2623e1d6f557ab6375c25",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-18T17:24:25Z",
+      "state_builder_started_at": "2026-12-18T18:13:12Z",
       "current_published_at": "2026-12-18T23:31:57+08:00",
-      "market_regime_ready_at": "2026-12-18T17:24:34Z",
-      "market_structure_ready_at": "2026-12-18T17:24:37Z",
-      "full_state_context_observation_at": "2026-12-18T17:24:37Z",
-      "decision_context_written_at": "2026-12-18T17:25:27Z"
+      "market_regime_ready_at": "2026-12-18T18:13:20Z",
+      "market_structure_ready_at": "2026-12-18T18:13:21Z",
+      "full_state_context_observation_at": "2026-12-18T18:13:21Z",
+      "decision_context_written_at": "2026-12-18T18:13:56Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-18"
     }
   },
-  "generated_at": "2026-12-18T17:24:37Z",
+  "generated_at": "2026-12-18T18:13:21Z",
   "rules_version": "V2.2.37",
   "market_date": "2026-12-18",
   "latest_node": "close",
@@ -2764,7 +2764,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 15.734,
-    "age_seconds": 6760
+    "age_seconds": 9684
   },
   "freshness_at_context_build": {
     "status": "STALE",
@@ -2781,7 +2781,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 15.734,
-    "age_seconds": 6760
+    "age_seconds": 9684
   },
   "data_quality_summary": {
     "pass_count": 30,
@@ -2882,7 +2882,7 @@
     "account_fact_time": "2026-12-18T16:02:00+08:00",
     "market_snapshot_time": "2026-12-18T23:31:57+08:00",
     "market_phase": "OUTSIDE_SESSION",
-    "context_generated_time": "2026-12-18T17:24:37Z",
+    "context_generated_time": "2026-12-18T18:13:21Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -2925,7 +2925,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-19T01:24:37+08:00",
+    "generated_at_beijing": "2026-12-19T02:13:21+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -2934,8 +2934,8 @@
       "captured_at": "2026-12-18T15:31:57+00:00",
       "provider_as_of": "2026-12-18T15:31:57+00:00",
       "effective_as_of": "2026-12-18T15:31:57+00:00",
-      "request_time": "2026-12-18T17:24:37.939002+00:00",
-      "age_seconds": 6760,
+      "request_time": "2026-12-18T18:13:21.853154+00:00",
+      "age_seconds": 9684,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -4127,7 +4127,7 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-19T01:24:37+08:00",
+    "generated_at": "2026-12-19T02:13:21+08:00",
     "status": "NO_NEW_TRIGGER",
     "trigger_type": "",
     "triggered_at": "",
@@ -4157,7 +4157,7 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-19T01:24:37+08:00",
+    "generated_at": "2026-12-19T02:13:21+08:00",
     "as_of": "2026-12-18T23:31:57+08:00",
     "e2e_status": "DEGRADED",
     "risk_zone": "RISK_CONTROL",
@@ -5560,7 +5560,7 @@
     "order_semantics": "LEGAL_CAPITAL_UNIVERSE_ONLY_NOT_RANKING",
     "read_only": true,
     "safety_boundary": "资本比较不替代唯一主候选；风险区间不自动生成风险许可；本状态不自动生成Trial、Confirm、金额、卖出份额或订单。",
-    "source_discovery_generated_at_beijing": "2026-12-19T01:24:24+08:00",
+    "source_discovery_generated_at_beijing": "2026-12-19T02:13:11+08:00",
     "source_discovery_latest_snapshot": "data/market/snapshots/2026-12-18_233157.json",
     "source_discovery_market_date": "2026-12-18",
     "source_discovery_latest_valid_node": "close",
@@ -5750,14 +5750,23 @@
           "candidate_quality_score": 85.0,
           "validation_quality_score": 85.0,
           "candidate_quality_basis": "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability",
+          "active_return_paths": [
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "PERSISTENT_TREND",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+            "STRUCTURAL_CHANGE"
+          ],
+          "active_return_status": "EMERGING",
+          "candidate_selection_tier": "EARLY",
           "queue_position": 8,
           "unified_opportunity_rank": 8,
           "competition_bucket": "UNIFIED_OPPORTUNITY_RANKING",
           "opportunity_quality_score": 0.801333,
           "validation_priority_score": 0.801333,
           "exposure_key": "交通运输ETF",
-          "final_candidate_rank": 1,
-          "final_candidate_quality_score": 85.0
+          "final_candidate_rank": null,
+          "final_candidate_quality_score": null
         },
         "action_boundary": "必须先完成本节点机会资格评估；Discovery不产生交易权限。持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；只有正式形成机会资格后才能进入统一资本竞争。"
       },
@@ -5925,14 +5934,22 @@
           "candidate_quality_score": 75.0,
           "validation_quality_score": 75.0,
           "candidate_quality_basis": "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability",
+          "active_return_paths": [
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+            "STRUCTURAL_CHANGE"
+          ],
+          "active_return_status": "EMERGING",
+          "candidate_selection_tier": "EARLY",
           "queue_position": 10,
           "unified_opportunity_rank": 10,
           "competition_bucket": "UNIFIED_OPPORTUNITY_RANKING",
           "opportunity_quality_score": 0.79067,
           "validation_priority_score": 0.79067,
           "exposure_key": "豆粕ETF",
-          "final_candidate_rank": 2,
-          "final_candidate_quality_score": 75.0
+          "final_candidate_rank": null,
+          "final_candidate_quality_score": null
         },
         "action_boundary": "必须先完成本节点机会资格评估；Discovery不产生交易权限。持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；只有正式形成机会资格后才能进入统一资本竞争。"
       },
@@ -6100,14 +6117,22 @@
           "candidate_quality_score": 75.0,
           "validation_quality_score": 75.0,
           "candidate_quality_basis": "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability",
+          "active_return_paths": [
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+            "STRUCTURAL_CHANGE"
+          ],
+          "active_return_status": "EMERGING",
+          "candidate_selection_tier": "EARLY",
           "queue_position": 12,
           "unified_opportunity_rank": 12,
           "competition_bucket": "UNIFIED_OPPORTUNITY_RANKING",
           "opportunity_quality_score": 0.729977,
           "validation_priority_score": 0.729977,
           "exposure_key": "恒生生物科技ETF",
-          "final_candidate_rank": 3,
-          "final_candidate_quality_score": 75.0
+          "final_candidate_rank": null,
+          "final_candidate_quality_score": null
         },
         "action_boundary": "必须先完成本节点机会资格评估；Discovery不产生交易权限。持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；只有正式形成机会资格后才能进入统一资本竞争。"
       }
@@ -6115,8 +6140,8 @@
   },
   "discovery_opportunity_batch_consistency": {
     "status": "ALIGNED",
-    "discovery_generated_at_beijing": "2026-12-19T01:24:24+08:00",
-    "opportunity_source_generated_at_beijing": "2026-12-19T01:24:24+08:00",
+    "discovery_generated_at_beijing": "2026-12-19T02:13:11+08:00",
+    "opportunity_source_generated_at_beijing": "2026-12-19T02:13:11+08:00",
     "discovery_latest_snapshot": "data/market/snapshots/2026-12-18_233157.json",
     "opportunity_source_latest_snapshot": "data/market/snapshots/2026-12-18_233157.json",
     "analysis_ready": true,
@@ -6124,7 +6149,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-18T17:24:25Z",
+    "generated_at": "2026-12-18T18:13:12Z",
     "market_date": "2026-12-18",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -8586,7 +8611,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-18T17:24:36Z",
+      "generated_at": "2026-12-18T18:13:20Z",
       "market_date": "2026-12-18",
       "as_of_beijing": "2026-12-18T23:31:57+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-18_233157.json",
@@ -12893,7 +12918,7 @@
     "market_date": "2026-12-18",
     "latest_valid_node": "close",
     "latest_snapshot": "data/market/snapshots/2026-12-18_233157.json",
-    "generated_at_beijing": "2026-12-19T01:24:24+08:00",
+    "generated_at_beijing": "2026-12-19T02:13:11+08:00",
     "formation_rule": "EVERY_VERIFIED_A_SHARE_PULSE",
     "generation_identity": "DISCOVERY:2026-12-18:close:ad309d47d764f8470bf3b396fc250d121567738f55352738c9f17e6b67281c5a",
     "source_snapshot_identity": "ad309d47d764f8470bf3b396fc250d121567738f55352738c9f17e6b67281c5a",
@@ -12918,7 +12943,7 @@
     "discovery": {
       "schema_version": "1.0",
       "status": "READY",
-      "generated_at_beijing": "2026-12-19T01:24:00+08:00",
+      "generated_at_beijing": "2026-12-19T02:12:47+08:00",
       "market_date": "2026-12-18",
       "required_history_end_date": "2026-12-17",
       "source": "HITHINK_PRIMARY_TENCENT_QUOTES_EASTMONEY_SUPPLEMENTAL_VALIDATION_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
@@ -12939,11 +12964,11 @@
         "fallback_source": null,
         "reconciled_count": 1827,
         "source_elapsed_seconds": {
-          "hithink": 6.722,
-          "tencent": 6.623
+          "hithink": 7.989,
+          "tencent": 5.59
         },
-        "source_join_elapsed_seconds": 13.345,
-        "supplemental_hydration_elapsed_seconds": 6.623,
+        "source_join_elapsed_seconds": 13.579,
+        "supplemental_hydration_elapsed_seconds": 5.59,
         "eastmoney_role": "SUPPLEMENTAL_VALIDATION_ONLY",
         "verified_spot_overlay_count": 27
       },
@@ -12974,7 +12999,7 @@
       "history_reused_count": 0,
       "history_repair_attempted_count": 18,
       "history_failure_count": 0,
-      "history_elapsed_seconds": 10.25,
+      "history_elapsed_seconds": 10.464,
       "history_validation_audit": [
         {
           "code": "159307",
@@ -35086,9 +35111,9 @@
       },
       "empty_reason": "",
       "latency_observability": {
-        "broad_acquisition_elapsed_seconds": 13.346,
-        "prefilter_elapsed_seconds": 0.027,
-        "history_validation_elapsed_seconds": 10.25,
+        "broad_acquisition_elapsed_seconds": 13.579,
+        "prefilter_elapsed_seconds": 0.019,
+        "history_validation_elapsed_seconds": 10.464,
         "measurement_role": "OBSERVABILITY_ONLY_NOT_DECISION_GATE"
       },
       "coverage_status": "PARTIAL",
@@ -35268,14 +35293,23 @@
           "candidate_quality_score": 85.0,
           "validation_quality_score": 85.0,
           "candidate_quality_basis": "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability",
+          "active_return_paths": [
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "PERSISTENT_TREND",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+            "STRUCTURAL_CHANGE"
+          ],
+          "active_return_status": "EMERGING",
+          "candidate_selection_tier": "EARLY",
           "queue_position": 8,
           "unified_opportunity_rank": 8,
           "competition_bucket": "UNIFIED_OPPORTUNITY_RANKING",
           "opportunity_quality_score": 0.801333,
           "validation_priority_score": 0.801333,
           "exposure_key": "交通运输ETF",
-          "final_candidate_rank": 1,
-          "final_candidate_quality_score": 85.0
+          "final_candidate_rank": null,
+          "final_candidate_quality_score": null
         },
         {
           "code": "159985",
@@ -35434,14 +35468,22 @@
           "candidate_quality_score": 75.0,
           "validation_quality_score": 75.0,
           "candidate_quality_basis": "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability",
+          "active_return_paths": [
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+            "STRUCTURAL_CHANGE"
+          ],
+          "active_return_status": "EMERGING",
+          "candidate_selection_tier": "EARLY",
           "queue_position": 10,
           "unified_opportunity_rank": 10,
           "competition_bucket": "UNIFIED_OPPORTUNITY_RANKING",
           "opportunity_quality_score": 0.79067,
           "validation_priority_score": 0.79067,
           "exposure_key": "豆粕ETF",
-          "final_candidate_rank": 2,
-          "final_candidate_quality_score": 75.0
+          "final_candidate_rank": null,
+          "final_candidate_quality_score": null
         },
         {
           "code": "513930",
@@ -35600,14 +35642,22 @@
           "candidate_quality_score": 75.0,
           "validation_quality_score": 75.0,
           "candidate_quality_basis": "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability",
+          "active_return_paths": [
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+            "STRUCTURAL_CHANGE"
+          ],
+          "active_return_status": "EMERGING",
+          "candidate_selection_tier": "EARLY",
           "queue_position": 12,
           "unified_opportunity_rank": 12,
           "competition_bucket": "UNIFIED_OPPORTUNITY_RANKING",
           "opportunity_quality_score": 0.729977,
           "validation_priority_score": 0.729977,
           "exposure_key": "恒生生物科技ETF",
-          "final_candidate_rank": 3,
-          "final_candidate_quality_score": 75.0
+          "final_candidate_rank": null,
+          "final_candidate_quality_score": null
         }
       ],
       "holding_reviews": [
@@ -35731,6 +35781,11 @@
           "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
           "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
           "management_identity": "MANAGED",
+          "active_return_paths": [
+            "PERSISTENT_TREND"
+          ],
+          "active_return_status": "UNCONFIRMED",
+          "candidate_selection_tier": "WATCH_ONLY",
           "queue_position": null,
           "unified_opportunity_rank": null,
           "competition_bucket": null,
@@ -35841,6 +35896,9 @@
           "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
           "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
           "management_identity": "MANAGED",
+          "active_return_paths": [],
+          "active_return_status": "UNCONFIRMED",
+          "candidate_selection_tier": "WATCH_ONLY",
           "queue_position": null,
           "unified_opportunity_rank": null,
           "competition_bucket": null,
@@ -35951,6 +36009,9 @@
           "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
           "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
           "management_identity": "MANAGED",
+          "active_return_paths": [],
+          "active_return_status": "UNCONFIRMED",
+          "candidate_selection_tier": "WATCH_ONLY",
           "queue_position": null,
           "unified_opportunity_rank": null,
           "competition_bucket": null,
@@ -36079,6 +36140,11 @@
           "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
           "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
           "management_identity": "MANAGED",
+          "active_return_paths": [
+            "PERSISTENT_TREND"
+          ],
+          "active_return_status": "UNCONFIRMED",
+          "candidate_selection_tier": "WATCH_ONLY",
           "queue_position": null,
           "unified_opportunity_rank": null,
           "competition_bucket": null,
@@ -36189,6 +36255,9 @@
           "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
           "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
           "management_identity": "MANAGED",
+          "active_return_paths": [],
+          "active_return_status": "UNCONFIRMED",
+          "candidate_selection_tier": "WATCH_ONLY",
           "queue_position": null,
           "unified_opportunity_rank": null,
           "competition_bucket": null,
@@ -36316,6 +36385,11 @@
           "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
           "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
           "management_identity": "MANAGED",
+          "active_return_paths": [
+            "PERSISTENT_TREND"
+          ],
+          "active_return_status": "UNCONFIRMED",
+          "candidate_selection_tier": "WATCH_ONLY",
           "queue_position": null,
           "unified_opportunity_rank": null,
           "competition_bucket": null,
@@ -39394,6 +39468,11 @@
       "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
       "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
       "management_identity": "MANAGED",
+      "active_return_paths": [
+        "PERSISTENT_TREND"
+      ],
+      "active_return_status": "UNCONFIRMED",
+      "candidate_selection_tier": "WATCH_ONLY",
       "queue_position": null,
       "unified_opportunity_rank": null,
       "competition_bucket": null,
@@ -39504,6 +39583,9 @@
       "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
       "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
       "management_identity": "MANAGED",
+      "active_return_paths": [],
+      "active_return_status": "UNCONFIRMED",
+      "candidate_selection_tier": "WATCH_ONLY",
       "queue_position": null,
       "unified_opportunity_rank": null,
       "competition_bucket": null,
@@ -39614,6 +39696,9 @@
       "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
       "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
       "management_identity": "MANAGED",
+      "active_return_paths": [],
+      "active_return_status": "UNCONFIRMED",
+      "candidate_selection_tier": "WATCH_ONLY",
       "queue_position": null,
       "unified_opportunity_rank": null,
       "competition_bucket": null,
@@ -39742,6 +39827,11 @@
       "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
       "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
       "management_identity": "MANAGED",
+      "active_return_paths": [
+        "PERSISTENT_TREND"
+      ],
+      "active_return_status": "UNCONFIRMED",
+      "candidate_selection_tier": "WATCH_ONLY",
       "queue_position": null,
       "unified_opportunity_rank": null,
       "competition_bucket": null,
@@ -39852,6 +39942,9 @@
       "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
       "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
       "management_identity": "MANAGED",
+      "active_return_paths": [],
+      "active_return_status": "UNCONFIRMED",
+      "candidate_selection_tier": "WATCH_ONLY",
       "queue_position": null,
       "unified_opportunity_rank": null,
       "competition_bucket": null,
@@ -39979,6 +40072,11 @@
       "decision_boundary": "仅提供持仓复核证据，不生成买入、卖出、减仓、Trial、Confirm、金额或订单。",
       "history_source": "HITHINK_FINANCE_HISTORY_BOUNDED_REPAIR",
       "management_identity": "MANAGED",
+      "active_return_paths": [
+        "PERSISTENT_TREND"
+      ],
+      "active_return_status": "UNCONFIRMED",
+      "candidate_selection_tier": "WATCH_ONLY",
       "queue_position": null,
       "unified_opportunity_rank": null,
       "competition_bucket": null,
