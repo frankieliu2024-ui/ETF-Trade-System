@@ -1538,6 +1538,9 @@ def discover_formal_candidates(
                     state_score = 20.0 if states & {"PERSISTENT_TREND", "TREND_CHANGE", "RECOVERY_BREAKOUT"} else 10.0
                     volume_score = 15.0 if not any((trends.get(k) or {}).get("trend") == "CONTRACTING" for k in ("volume", "amount")) else 0.0
                     item["candidate_quality_score"] = round(route_score + history_score + state_score + volume_score, 6)
+                    # This is the post-validation quality used for final candidate
+                    # ordering; validation priority only allocates scarce history work.
+                    item["validation_quality_score"] = item["candidate_quality_score"]
                     item["candidate_quality_basis"] = "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability"
                 item_code = str(item.get("code") or "")
                 item["management_identity"] = "MANAGED" if item_code in managed_codes else None
@@ -1561,13 +1564,16 @@ def discover_formal_candidates(
     if history_by_code is None and snapshot_dirty:
         persist_discovery_history_snapshot(root, market_date, node_history)
     elapsed = round(time.monotonic() - started, 3)
-    # Validation priority decides who receives bounded history work. After
-    # validation, candidates receive an independent quality score and are
-    # displayed by that score; this is not a trade instruction.
+    # Validation priority only decides who receives bounded history work.
+    # Final candidates are ranked only after validation using post-validation
+    # quality; this ranking is a Discovery output, not a trade instruction.
     candidates.sort(key=lambda item: (
-        -(float(item.get("candidate_quality_score")) if item.get("candidate_quality_score") is not None else -1.0),
+        -(float(item.get("validation_quality_score")) if item.get("validation_quality_score") is not None else -1.0),
         str(item.get("code") or ""),
     ))
+    for final_rank, item in enumerate(candidates, start=1):
+        item["final_candidate_rank"] = final_rank
+        item["final_candidate_quality_score"] = item.get("validation_quality_score")
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
 
     # Preserve a separate, read-only review record for every held ETF. A held
