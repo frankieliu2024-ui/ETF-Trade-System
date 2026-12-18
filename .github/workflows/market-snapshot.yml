@@ -190,11 +190,11 @@ jobs:
           health_path.write_text(json.dumps(health, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           PY
       - uses: actions/setup-node@v7
-        if: ${{ steps.session_gate.outputs.should_capture == 'true' }}
+        if: ${{ (steps.session_gate.outputs.should_capture == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true')) }}
         with:
           node-version: "22"
       - name: Start optional Hithink fallback CLI bootstrap
-        if: ${{ steps.session_gate.outputs.should_capture == 'true' }}
+        if: ${{ (steps.session_gate.outputs.should_capture == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true')) }}
         shell: bash
         run: |
           # Tencent is the primary A-share provider. Start the optional
@@ -204,7 +204,7 @@ jobs:
           npm install --global @hithink-tech/hithink-finance-cli >/tmp/hithink-finance-install.log 2>&1 &
           echo "HITHINK_CLI_INSTALL_PID=$!" >> "$GITHUB_ENV"
       - name: Load unified provider concurrency policy
-        if: ${{ steps.session_gate.outputs.should_capture == 'true' }}
+        if: ${{ (steps.session_gate.outputs.should_capture == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true')) }}
         shell: bash
         run: |
           python - <<'PY'
@@ -226,7 +226,7 @@ jobs:
         # Scheduled pulses and user requests share the same phase-aware producer.
         # `scheduled` is resolved by cloud_runner_snapshot.py into auction/live/close
         # from the actual A-share market phase, avoiding generic live labels after close.
-        if: ${{ steps.session_gate.outputs.should_capture == 'true' }}
+        if: ${{ (steps.session_gate.outputs.should_capture == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true')) }}
         env:
           NODE_LABEL: ${{ github.event.inputs.node || 'scheduled' }}
           PROBE_ONLY: ${{ github.event.inputs.probe_only || 'false' }}
@@ -246,7 +246,7 @@ jobs:
             python scripts/cloud_runner_snapshot.py --node "$NODE_LABEL"
           fi
       - name: Normalize runtime health observability
-        if: ${{ steps.capture.outcome == 'success' && steps.session_gate.outputs.should_capture == 'true' && github.event.inputs.probe_held_reviews != 'true' }}
+        if: ${{ steps.capture.outcome == 'success' && (steps.session_gate.outputs.should_capture == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true')) && github.event.inputs.probe_held_reviews != 'true' }}
         env:
           EVENT_SCHEDULE: ${{ github.event.schedule || '' }}
           SCHEDULED_SLOT_AT: ${{ steps.session_gate.outputs.scheduled_slot_at }}
