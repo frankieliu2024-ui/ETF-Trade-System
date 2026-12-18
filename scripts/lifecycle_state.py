@@ -456,52 +456,40 @@ def _resolution(
     # The canonical decision may be recorded after an already-linked, user-confirmed
     # execution.  Attribution identity, not recording time, owns the opening lot.
     buy_qty = sum(float(x.get("quantity") or 0) for x in buys)
-    # A same-symbol re-entry creates a new lifecycle, but it must not prevent
-    # the prior lifecycle from closing. If the old opening lot is unique and
-    # the complete sale occurred before the next same-symbol BUY, that sale is
-    # unambiguously attributable to the old lot even when the broker event
-    # carries a later decision id. Sales after the next BUY remain fail-closed
-    # unless explicitly linked, because they may belong to the new lot.
-    opening_times = [
-        parse_time(x.get("confirmed_at_beijing") or x.get("executed_at_beijing") or x.get("execution_date"))
-        for x in buys
-    ]
-    opening_time = min((x for x in opening_times if x is not None), default=None)
-    later_buys = [
+    # An unlinked same-symbol sale can be attributed when no other opening
+    # lot existed before that sale. A later re-entry is a new lot and must not
+    # keep the already-completely-sold Trial permanently active.
+    other_buys = [
         x for x in executions
         if str(x.get("code") or "").strip() == code
         and str(x.get("side") or x.get("action") or "").upper() == "BUY"
         and x not in buys
-        and (
-            (parse_time(x.get("confirmed_at_beijing") or x.get("executed_at_beijing") or x.get("execution_date")) or
-             datetime.min.replace(tzinfo=SHANGHAI))
-            > (opening_time or datetime.min.replace(tzinfo=SHANGHAI))
-        )
     ]
-    next_buy_time = min(
-        (
-            parse_time(x.get("confirmed_at_beijing") or x.get("executed_at_beijing") or x.get("execution_date"))
-            for x in later_buys
-            if parse_time(x.get("confirmed_at_beijing") or x.get("executed_at_beijing") or x.get("execution_date")) is not None
-        ),
-        default=None,
-    )
     explicit_sells = [
         x for x in eligible
         if str(x.get("linked_decision_id") or "") == str(trial.get("decision_id") or "")
         or (bool(hypothesis) and str(x.get("hypothesis_id") or "") == hypothesis)
     ]
-    lot_bounded_sells = [
-        x for x in eligible
-        if next_buy_time is None or
-        (parse_time(x.get("confirmed_at_beijing") or x.get("executed_at_beijing") or x.get("execution_date")) or
-         datetime.min.replace(tzinfo=SHANGHAI)) < next_buy_time
-    ]
-    # Explicit links remain authoritative. Otherwise, use the lot boundary only
-    # for one uniquely identifiable opening BUY; this closes historical lots
-    # before a re-entry without merging them with the new lifecycle.
+    def trade_time(event: dict) -> datetime:
+        return parse_time(
+            event.get("confirmed_at_beijing")
+            or event.get("executed_at_beijing")
+            or event.get("execution_date")
+        ) or datetime.min.replace(tzinfo=SHANGHAI)
+
+    other_buys_before_sell = any(
+        trade_time(other) <= trade_time(sell)
+        for other in other_buys
+        for sell in eligible
+    )
+    # Explicitly linked exits remain valid even when other, unrelated sales
+    # exist. A later formal decision may own the sell event even though it does
+    # not repeat the opening Trial hypothesis. When the opening lot is unique,
+    # the complete sell quantity is still an unambiguous batch fact; rejecting
+    # it merely because the later decision id differs leaves a real exit
+    # permanently overdue. Multiple opening lots remain fail-closed below.
     attributable_sells = (
-        lot_bounded_sells if len(buys) == 1 else explicit_sells
+        eligible if len(buys) == 1 and not other_buys_before_sell else explicit_sells
     )
     sell_qty = sum(float(x.get("quantity") or 0) for x in attributable_sells)
     if code and attributable_sells and buy_qty > 0 and sell_qty >= buy_qty:
