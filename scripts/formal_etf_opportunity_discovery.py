@@ -983,6 +983,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         )
         score = 0.45 * structure + 0.35 * relative_component + 0.10 * volume_component + 0.10 * route_component
         item["_unified_opportunity_quality_score"] = round(score, 6)
+        item["_validation_priority_score"] = round(score, 6)
         return (-score, hashlib.sha256(
             f"{market_date}|UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
         ).hexdigest())
@@ -1101,6 +1102,8 @@ def _candidate_gate_audit(
         "review_only": review_only,
         "gate_status": "REJECTED",
         "rejection_reasons": [],
+        "state_confirmation": [],
+        "volume_amount_trend": {},
     }
     if len(completed) < MIN_HISTORY:
         if review_only:
@@ -1116,7 +1119,9 @@ def _candidate_gate_audit(
         return audit
     states = classify_states(completed)
     state_names = {str(item.get("state") or "") for item in states}
+    audit["state_confirmation"] = sorted(state_names)
     trend_values = _volume_amount_trend(completed)
+    audit["volume_amount_trend"] = trend_values
     trends = {
         (trend_values.get("volume") or {}).get("trend"),
         (trend_values.get("amount") or {}).get("trend"),
@@ -1597,6 +1602,7 @@ def discover_formal_candidates(
                 "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
                 "competition_bucket": row.get("_queue_competition_bucket"),
                 "opportunity_quality_score": row.get("_unified_opportunity_quality_score"),
+                "validation_priority_score": row.get("_validation_priority_score"),
                 "exposure_key": _exposure_key(row),
             })
             item = _candidate(
@@ -1613,6 +1619,16 @@ def discover_formal_candidates(
             history_validation_audit.append(audit)
             if item:
                 item["history_source"] = history_source
+                if code not in held_codes:
+                    states = set(audit.get("state_confirmation") or [])
+                    trends = audit.get("volume_amount_trend") or {}
+                    gate_status = str(audit.get("gate_status") or "")
+                    route_score = 40.0 if gate_status == "ACCEPTED_FULL_HISTORY_CANDIDATE" else 25.0 if gate_status == "ACCEPTED_EARLY_OBSERVATION_INPUT" else 15.0
+                    history_score = min(25.0, 25.0 * len([x for x in history if str(x.get("date") or "") <= required_history_end_date]) / max(1, MIN_HISTORY))
+                    state_score = 20.0 if states & {"PERSISTENT_TREND", "TREND_CHANGE", "RECOVERY_BREAKOUT"} else 10.0
+                    volume_score = 15.0 if not any((trends.get(k) or {}).get("trend") == "CONTRACTING" for k in ("volume", "amount")) else 0.0
+                    item["candidate_quality_score"] = round(route_score + history_score + state_score + volume_score, 6)
+                    item["candidate_quality_basis"] = "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability"
                 item_code = str(item.get("code") or "")
                 item["management_identity"] = "MANAGED" if item_code in managed_codes else None
                 item["discovery_semantic"] = (
@@ -1627,9 +1643,13 @@ def discover_formal_candidates(
     if history_by_code is None and snapshot_dirty:
         persist_discovery_history_snapshot(root, market_date, node_history)
     elapsed = round(time.monotonic() - started, 3)
-    # The prefilter already bounds provider work.  Do not re-rank surviving
-    # opportunities by state or liquidity: that would recreate a hidden Top-N.
-    candidates.sort(key=lambda item: str(item.get("code") or ""))
+    # Validation priority decides who receives bounded history work. After
+    # validation, candidates receive an independent quality score and are
+    # displayed by that score; this is not a trade instruction.
+    candidates.sort(key=lambda item: (
+        -(float(item.get("candidate_quality_score")) if item.get("candidate_quality_score") is not None else -1.0),
+        str(item.get("code") or ""),
+    ))
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
 
     # Preserve a separate, read-only review record for every held ETF. A held
