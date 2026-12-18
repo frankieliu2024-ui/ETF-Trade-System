@@ -2379,6 +2379,35 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
                 for child in value:
                     walk(child)
         walk(payload)
+    # The transaction index is a canonical human projection of confirmed
+    # trade facts and may contain the only durable owner for a continuation
+    # trade when the originating review event is no longer present in the
+    # checked-out review set. Recover only an unambiguous latest prior CASE
+    # for the same security code; never infer one from conflicting owners.
+    prior_index_cases: dict[str, set[str]] = {}
+    prior_index_dates: dict[str, str] = {}
+    if EXPERIENCE.exists():
+        try:
+            experience = EXPERIENCE.read_text(encoding="utf-8")
+        except OSError:
+            experience = ""
+        for line in experience.splitlines():
+            if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
+                continue
+            columns = [part.strip() for part in line.strip().strip("|").split("|")]
+            if len(columns) < 10 or not re.match(r"^\d{6}$", columns[2]):
+                continue
+            trade_date = columns[0][:10]
+            case_ids = _explicit_case_ids_from_text(columns[9])
+            if not case_ids:
+                continue
+            code = columns[2]
+            latest_date = prior_index_dates.get(code, "")
+            if trade_date > latest_date:
+                prior_index_dates[code] = trade_date
+                prior_index_cases[code] = set(case_ids)
+            elif trade_date == latest_date:
+                prior_index_cases.setdefault(code, set()).update(case_ids)
     trade_dir = ROOT / "events" / "trades"
     for path in sorted(trade_dir.glob("*.json")) if trade_dir.exists() else []:
         try:
@@ -2389,10 +2418,14 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
             continue
         event_id = str(trade.get("event_id") or "")
         trade_date = str(trade.get("confirmed_at_beijing") or trade.get("executed_at_beijing") or "")[:10]
-        if not event_id or trade_date != market_date or event_id in mapped_ids or event_id in ineligible_ids:
+        if not event_id or trade_date > market_date or event_id in mapped_ids or event_id in ineligible_ids:
             continue
         code = str(trade.get("code") or "")
         case = prior_cases.get(code)
+        if not case:
+            indexed_cases = prior_index_cases.get(code) or set()
+            if len(indexed_cases) == 1 and prior_index_dates.get(code, "") < trade_date:
+                case = (next(iter(indexed_cases)), "PROJECTED_FORMAL_CASE")
         # Downstream review/CASE projections must consume the same effective
         # attribution truth as execution_attribution/decision_trade_link.
         # The immutable trade may intentionally retain linked_decision_id=null.
@@ -2411,11 +2444,11 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
                 "decision_id": effective_id,
                 "case_id": case[0],
                 "security_code": code,
-                "case_status": "RESOLVED",
-                "mapping_reason": "正式复盘后将当前executed exit映射至该证券既有CASE；使用authoritative trade event身份。",
+                "case_status": case[1] or "PROJECTED_FORMAL_CASE",
+                "mapping_reason": "正式复盘后按authoritative trade event身份补齐该证券既有CASE归属；不重新推断交易判断。",
             })
             mapped_ids.add(event_id)
-        else:
+        elif trade_date == market_date:
             ineligible.append({
                 "trade_event_id": event_id,
                 "decision_id": effective_id,

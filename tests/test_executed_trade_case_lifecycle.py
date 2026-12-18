@@ -8,9 +8,72 @@ from unittest.mock import patch
 
 from scripts import build_execution_reconciliation as reconciliation
 from scripts import check_system_consistency as consistency
+from scripts import process_state_sync_request as state_sync
 
 
 class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
+    def test_formal_review_reconciles_later_continuation_trade_from_prior_index_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events" / "reviews").mkdir(parents=True)
+            (root / "events" / "trades").mkdir(parents=True)
+            (root / "data" / "state").mkdir(parents=True)
+            (root / "ETF交易复盘与经验库_2026.md").write_text(
+                "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                "|2026-11-18 14:40:03|红利低波100ETF博时（159307）|159307|买入|4,600|1.076|4,949.60|待确认|-4,949.60（未含待确认费用）|CASE-20261113-04；Trial；真实成交已执行| <!-- TRADE_EVENT:old-159307 -->\n"
+                "### 2.2 银证转账与非交易现金流水\n",
+                encoding="utf-8",
+            )
+            event_id = "new-159307"
+            (root / "events" / "trades" / f"{event_id}.json").write_text(json.dumps({
+                "event_id": event_id,
+                "execution_status": "EXECUTED",
+                "confirmed_at_beijing": "2026-12-17T10:03:50+08:00",
+                "executed_at_beijing": "2026-12-17T10:03:50+08:00",
+                "code": "159307",
+                "side": "BUY",
+                "quantity": 10000,
+                "price": 1.077,
+                "linked_decision_id": "FORMAL_COMPLETION:formal-20261217-095728",
+                "lifecycle": "Confirm",
+            }), encoding="utf-8")
+            with patch.object(state_sync, "ROOT", root), patch.object(
+                state_sync, "EXPERIENCE", root / "ETF交易复盘与经验库_2026.md"
+            ):
+                review = state_sync._normalize_executed_trade_case_mapping(
+                    {"case_mapping": {"existing_case_updates": [], "ineligible_executed_trades": []}},
+                    "2026-12-18",
+                )
+            updates = review["case_mapping"]["existing_case_updates"]
+            self.assertEqual(len(updates), 1)
+            self.assertEqual(updates[0]["trade_event_id"], event_id)
+            self.assertEqual(updates[0]["case_id"], "CASE-20261113-04")
+
+    def test_later_continuation_reconciliation_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events" / "reviews").mkdir(parents=True)
+            (root / "events" / "trades").mkdir(parents=True)
+            (root / "ETF交易复盘与经验库_2026.md").write_text(
+                "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                "|2026-11-18 14:40:03|红利低波100ETF博时（159307）|159307|买入|4,600|1.076|4,949.60|待确认|-4,949.60|CASE-20261113-04| <!-- TRADE_EVENT:old -->\n"
+                "### 2.2 银证转账与非交易现金流水\n",
+                encoding="utf-8",
+            )
+            event_id = "new-159307"
+            (root / "events" / "trades" / f"{event_id}.json").write_text(json.dumps({
+                "event_id": event_id, "execution_status": "EXECUTED",
+                "confirmed_at_beijing": "2026-12-17T10:03:50+08:00",
+                "code": "159307", "linked_decision_id": "FORMAL_COMPLETION:x",
+            }), encoding="utf-8")
+            base = {"case_mapping": {"existing_case_updates": [], "ineligible_executed_trades": []}}
+            with patch.object(state_sync, "ROOT", root), patch.object(
+                state_sync, "EXPERIENCE", root / "ETF交易复盘与经验库_2026.md"
+            ):
+                first = state_sync._normalize_executed_trade_case_mapping(base, "2026-12-18")
+                second = state_sync._normalize_executed_trade_case_mapping(first, "2026-12-18")
+            self.assertEqual(len(second["case_mapping"]["existing_case_updates"]), 1)
+            self.assertEqual(len(second["case_mapping"]["ineligible_executed_trades"]), 0)
     def test_canonical_no_linked_decision_is_explicitly_non_case(self):
         event = {
             "event_id": "trade-no-link",
