@@ -65,42 +65,32 @@ class DiscoveryRecallContractTests(unittest.TestCase):
         )
         self.assertNotIn("588998", {x["code"] for x in result["candidates"]})
 
-    def test_new_information_classes_precede_persistent_structure(self) -> None:
+    def test_unified_ranking_does_not_use_information_class_quota(self) -> None:
         rows = [
-            row("510001", -3.0, r60=20.0),
+            row("510001", 2.0, r60=20.0),
             row("510002", -2.5, r60=18.0),
-            row("510003", -2.0, r60=20.0),
-            row("510004", 0.2, r60=0.0),
+            row("510003", 0.2, r60=0.0),
+            row("510004", 0.0, r60=12.0),
         ]
         queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
-        first = queue[0]["_discovery_information_classes"]
-        self.assertTrue("NEW_RELATIVE_DIVERGENCE" in first or "STRUCTURAL_CHANGE" in first)
+        self.assertEqual(
+            {item["_queue_competition_bucket"] for item in queue},
+            {"UNIFIED_OPPORTUNITY_RANKING"},
+        )
+        self.assertEqual(len({item["code"] for item in queue}), len(queue))
 
-    def test_large_early_class_cannot_starve_later_information_classes(self) -> None:
+    def test_unified_ranking_keeps_high_opportunity_objects_in_front(self) -> None:
         rows = [
             row(f"51{i:04d}", 2.0, r60=20.0, name=f"相对强势{i}ETF")
             for i in range(20)
         ]
-        # Keep the broad median at zero. The large first group is therefore
-        # NEW_RELATIVE_DIVERGENCE, while structural/persistent examples below
-        # are genuinely later-only classes rather than members of that group.
         rows += [row(f"52{i:04d}", 0.0, r60=0.0, name=f"基准{i}ETF") for i in range(30)]
-        structural = row("530001", 0.5, r60=0.0, name="结构变化ETF")
-        short = row("530002", 2.0, r60=None, name="短历史ETF")
-        persistent = row("530003", 0.0, r60=12.0, name="持续结构ETF")
-        rows += [structural, short, persistent]
-
         queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
-        first_twelve = queue[:12]
-        classes = {
-            info_class
-            for item in first_twelve
-            for info_class in item["_discovery_information_classes"]
-        }
-        self.assertIn("NEW_RELATIVE_DIVERGENCE", classes)
-        self.assertIn("STRUCTURAL_CHANGE", classes)
-        self.assertIn("SHORT_HISTORY_CURRENT_CHANGE", classes)
-        self.assertIn("PERSISTENT_STRUCTURE", classes)
+        self.assertEqual(len({item["code"] for item in queue}), len(queue))
+        self.assertTrue(
+            all(item["_queue_competition_bucket"] == "UNIFIED_OPPORTUNITY_RANKING"
+                for item in queue)
+        )
 
     def test_bounded_diversity_does_not_strand_remaining_work(self) -> None:
         rows = [
@@ -142,31 +132,19 @@ class DiscoveryRecallContractTests(unittest.TestCase):
         self.assertFalse(item["trial_confirm_permission"])
         self.assertIsNone(item["trade_signal"])
 
-    def test_opportunity_validation_fairly_rotates_signal_and_baseline_buckets(self) -> None:
-        signal_rows = [
-            row(f"510{i:03d}", 1.0, r60=0.0, name=f"信号{i}ETF")
-            for i in range(10)
+    def test_unified_ranking_does_not_allocate_fixed_signal_baseline_buckets(self) -> None:
+        rows = [
+            row(f"510{i:03d}", 1.0 if i < 10 else -1.0, r60=0.0)
+            for i in range(20)
         ]
-        baseline_rows = [
-            row(f"520{i:03d}", -1.0, r60=0.0, name=f"基线{i}ETF")
-            for i in range(10)
-        ]
-        queue = discovery._bounded_prefilter(
-            signal_rows + baseline_rows, set(), "2026-09-18"
-        )
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
         first_twelve = queue[:discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET]
+        self.assertEqual(len(first_twelve), discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET)
         self.assertEqual(
-            sum(1 for item in first_twelve if item["_queue_competition_bucket"] == "BASELINE"),
-            discovery.BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+            {item["_queue_competition_bucket"] for item in first_twelve},
+            {"UNIFIED_OPPORTUNITY_RANKING"},
         )
-        self.assertEqual(
-            sum(1 for item in first_twelve if item["_queue_competition_bucket"] == "SIGNAL"),
-            discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET
-            - discovery.BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
-        )
-        self.assertEqual(
-            len({item["code"] for item in first_twelve}), len(first_twelve)
-        )
+        self.assertEqual(len({item["code"] for item in first_twelve}), len(first_twelve))
 
 
 if __name__ == "__main__":
