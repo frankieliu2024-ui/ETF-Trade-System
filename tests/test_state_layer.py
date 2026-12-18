@@ -181,6 +181,34 @@ class StateLayerTests(unittest.TestCase):
         self.assertEqual(trades[0]["side"], "BUY")
         self.assertEqual(trades[0]["quantity"], 1400)
 
+    def test_root_level_broker_trade_rows_enter_canonical_event_ingress(self) -> None:
+        request = {
+            "request_id": "broker-root-trade",
+            "requested_at_beijing": "2026-12-18T13:37:00+08:00",
+            "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+            "account_fact": {
+                "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+                "positions": [{"code": "159501", "quantity": 2500}],
+            },
+            "trades": [{
+                "event_id": "broker-trade-root-159501",
+                "code": "159501",
+                "name": "纳指ETF嘉实",
+                "asset_type": "ETF",
+                "side": "BUY",
+                "quantity": 2500,
+                "price": 2.008,
+                "amount": 5020,
+                "executed_at_beijing": "2026-12-18T13:36:25+08:00",
+                "lifecycle": "Trial",
+            }],
+        }
+        trades = state_sync._request_trade_events(request)
+        self.assertEqual(len(trades), 1)
+        self.assertEqual(trades[0]["code"], "159501")
+        self.assertEqual(trades[0]["event_id"], "broker-trade-root-159501")
+        self.assertEqual(trades[0]["side"], "BUY")
+
     def test_broker_screenshot_account_fact_is_accepted(self) -> None:
         request = {
             "request_id": "broker-canonical",
