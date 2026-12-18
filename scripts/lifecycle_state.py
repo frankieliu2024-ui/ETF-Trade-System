@@ -500,8 +500,10 @@ def _resolution(
     # Explicit links remain authoritative. Otherwise, use the lot boundary only
     # for one uniquely identifiable opening BUY; this closes historical lots
     # before a re-entry without merging them with the new lifecycle.
-    attributable_sells = (
-        lot_bounded_sells if len(buys) == 1 else explicit_sells
+    # An explicit link is stronger than symbol-level lot inference. Only
+    # fall back to the lot boundary when no sell is explicitly attributed.
+    attributable_sells = explicit_sells or (
+        lot_bounded_sells if len(buys) == 1 else []
     )
     sell_qty = sum(float(x.get("quantity") or 0) for x in attributable_sells)
     if code and attributable_sells and buy_qty > 0 and sell_qty >= buy_qty:
