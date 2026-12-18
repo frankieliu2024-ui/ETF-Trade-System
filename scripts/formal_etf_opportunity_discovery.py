@@ -960,60 +960,57 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
             item = members[offsets[info_class]]
             offsets[info_class] += 1
             append_item(item)
-    # Preserve the independent holding-review path, then make the scarce
-    # opportunity seats fair between signal-tagged and baseline objects.
-    # Information classes are acquisition metadata only; they must not make
-    # one group monopolize the opportunity-validation budget.
+    # Unified opportunity ranking: information classes are features, not
+    # fixed validation quotas. Holdings remain on their independent review path.
     held_queue = [item for item in queue if str(item.get("code") or "") in held_codes]
     opportunity_queue = [item for item in queue if str(item.get("code") or "") not in held_codes]
-    signal_queue = [
-        item for item in opportunity_queue
-        if item.get("_discovery_information_classes")
-    ]
-    baseline_queue = [
-        item for item in opportunity_queue
-        if not item.get("_discovery_information_classes")
-    ]
-    def fair_key(item: dict[str, Any]) -> tuple[int, int]:
-        return (
-            0 if str(item.get("code") or "") in unvalidated_codes else 1,
-            int(item.get("_queue_position") or 0),
+
+    def opportunity_key(item: dict[str, Any]) -> tuple[float, str]:
+        daily = _num(item.get("change_pct")) or 0.0
+        r60 = _num(item.get("return_60d_pct"))
+        relative = daily - (broad_median or 0.0)
+        volume_ratio = _num(item.get("volume_ratio"))
+        classes = set(item.get("_discovery_information_classes") or [])
+        # Cheap opportunity quality is deliberately multi-dimensional:
+        # relative strength is only one component; medium-term structure,
+        # repair/rotation clues, and executable volume also contribute.
+        structure = max(-10.0, min(10.0, r60 if r60 is not None else 0.0))
+        relative_component = max(-5.0, min(5.0, relative))
+        volume_component = max(-2.0, min(2.0, (volume_ratio or 1.0) - 1.0))
+        route_component = 0.5 * len(
+            classes & {
+                "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION",
+                "ACTIVE_ROTATION_DIFFUSION", "NEW_RELATIVE_DIVERGENCE",
+                "STRUCTURAL_CHANGE", "SHORT_HISTORY_CURRENT_CHANGE",
+            }
         )
-    signal_queue.sort(key=fair_key)
-    baseline_queue.sort(key=fair_key)
-    fair_opportunity_queue: list[dict[str, Any]] = []
-    signal_index = 0
-    baseline_index = 0
-    baseline_target = min(
-        BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
-        len(baseline_queue),
-    )
-    signal_target = min(
-        MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET - BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
-        len(signal_queue),
-    )
-    # Reserve the intended split when both groups have supply. If one group
-    # is smaller, consume it completely and let the other group fill the
-    # remaining window. Targets are bounded by actual queue sizes so the
-    # loop always terminates, including signal-only or baseline-only tests.
-    while baseline_index < baseline_target or signal_index < signal_target:
-        if baseline_index < baseline_target:
-            fair_opportunity_queue.append(baseline_queue[baseline_index])
-            baseline_index += 1
-        if signal_index < signal_target:
-            fair_opportunity_queue.append(signal_queue[signal_index])
-            signal_index += 1
-    fair_opportunity_queue.extend(baseline_queue[baseline_index:])
-    fair_opportunity_queue.extend(signal_queue[signal_index:])
-    queue = held_queue + fair_opportunity_queue
+        score = 0.45 * structure + 0.35 * relative_component + 0.10 * volume_component + 0.10 * route_component
+        return (-score, hashlib.sha256(
+            f"{market_date}|UNIFIED_OPPORTUNITY|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
+        ).hexdigest())
+
+    opportunity_queue.sort(key=opportunity_key)
+    # First expose one representative per exposure, then fill remaining
+    # capacity by the same unified ranking. This is correlation control, not a
+    # label quota and not a guarantee that every theme receives a seat.
+    diversified: list[dict[str, Any]] = []
+    remaining: list[dict[str, Any]] = []
+    seen_exposures: set[str] = set()
+    for item in opportunity_queue:
+        exposure = _exposure_key(item)
+        if exposure not in seen_exposures:
+            diversified.append(item)
+            seen_exposures.add(exposure)
+        else:
+            remaining.append(item)
+    queue = held_queue + diversified + remaining
     for index, item in enumerate(queue, start=1):
         item["_queue_position"] = index
         item["_queue_competition_bucket"] = (
-            "BASELINE" if not item.get("_discovery_information_classes")
-            else "SIGNAL"
-            if str(item.get("code") or "") not in held_codes
-            else "HOLDING_REVIEW"
+            "HOLDING_REVIEW" if str(item.get("code") or "") in held_codes
+            else "UNIFIED_OPPORTUNITY_RANKING"
         )
+        item["_unified_opportunity_rank"] = index
     return queue
 
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
