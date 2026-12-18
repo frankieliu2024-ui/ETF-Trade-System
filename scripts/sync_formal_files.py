@@ -508,6 +508,10 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 )
                 if found:
                     opportunity = found.group(1).strip()
+            # The opportunity field is a machine-consumable object identity,
+            # not a copy of the numbered prose line. Remove only a leading
+            # list marker; keep the canonical name(code) content unchanged.
+            opportunity = re.sub(r"^\\s*\\d+\\s*[.)、）:]\\s*", "", opportunity).strip()
             action_labels = []
             if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Trial", action_summary, re.I):
                 action_labels.append("新建Trial建议")

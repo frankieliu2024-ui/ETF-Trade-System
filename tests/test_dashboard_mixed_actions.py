@@ -39,5 +39,7 @@ def test_dashboard_projects_mixed_actions_and_new_trial_opportunity():
         result = render_same_day_formal_decision_index(root, {})
         row = next(line for line in result.splitlines() if line.startswith("|09:59|"))
         assert "旅游ETF富国（159766）" in row.split("|")[3]
+        assert row.split("|")[3] == "旅游ETF富国（159766）"
+        assert "3. 旅游ETF富国（159766）" not in row.split("|")[3]
         assert row.split("|")[6] == "新建Trial建议、Trial继续、Confirm继续"
         assert "实际新增部署0元" in row
