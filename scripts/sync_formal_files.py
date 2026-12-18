@@ -602,7 +602,11 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
     """Render the read-only lifecycle projection consumed by the Dashboard."""
-    # Lifecycle T+ advances with the current valid market date, not with the\n    # timestamp of the latest broker/account snapshot. Account facts may\n    # legitimately remain at the prior close while the market has moved to a\n    # new trading day; using account.updated_at here freezes T+ at T+0.\n    projection = build_lifecycle_projection(root)
+    # Lifecycle T+ advances with the current valid market date, not with the
+    # timestamp of the latest broker/account snapshot. Account facts may
+    # legitimately remain at the prior close while the market has moved to a
+    # new trading day; using account.updated_at here freezes T+ at T+0.
+    projection = build_lifecycle_projection(root)
     items = projection.get("active_lifecycles") or []
     active_trials = [item for item in items if item.get("lifecycle_status") == "ACTIVE_TRIAL"]
     confirms = [item for item in items if item.get("lifecycle_status") == "ACTIVE_CONFIRM"]
