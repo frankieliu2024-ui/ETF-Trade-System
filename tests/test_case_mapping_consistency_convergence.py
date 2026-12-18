@@ -11,6 +11,38 @@ from scripts import process_state_sync_request as state_sync
 
 
 class CaseMappingConsistencyConvergenceTests(unittest.TestCase):
+    def test_confirm_upgrade_inherits_unique_prior_trial_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            trades = root / "events" / "trades"
+            trades.mkdir(parents=True)
+            (root / "events" / "reviews").mkdir(parents=True)
+            trial_id = "trial-159307"
+            confirm_id = "confirm-159307"
+            (trades / f"{trial_id}.json").write_text(json.dumps({
+                "event_id": trial_id, "execution_status": "EXECUTED", "side": "BUY",
+                "lifecycle": "Trial", "code": "159307",
+                "executed_at_beijing": "2026-11-18T14:40:03+08:00",
+                "linked_decision_id": "decision-trial",
+            }), encoding="utf-8")
+            (trades / f"{confirm_id}.json").write_text(json.dumps({
+                "event_id": confirm_id, "execution_status": "EXECUTED", "side": "BUY",
+                "lifecycle": "Confirm", "code": "159307",
+                "executed_at_beijing": "2026-12-17T10:03:50+08:00",
+                "linked_decision_id": "decision-confirm",
+            }), encoding="utf-8")
+            (root / "ETF交易复盘与经验库_2026.md").write_text(
+                f"|2026-11-18 14:40:03|测试ETF|159307|买入|1|1|1|0|1|CASE-20261113-04| <!-- TRADE_EVENT:{trial_id} -->\n",
+                encoding="utf-8",
+            )
+            with patch.object(consistency, "ROOT", root):
+                mappings = consistency._canonical_case_mappings()
+            self.assertEqual(
+                [item["case_id"] for item in mappings[confirm_id]],
+                ["CASE-20261113-04"],
+            )
+            self.assertIn("unique Trial", mappings[confirm_id][0]["mapping_reason"])
+
     def test_canonical_review_mapping_replaces_experience_routing_text(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

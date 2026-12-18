@@ -705,6 +705,65 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
                     "formal experience transaction index",
                     allocation["quantity"],
                 )
+
+    # A Confirm buy that upgrades an existing Trial belongs to the same
+    # lifecycle CASE.  Infer this only from a uniquely identifiable prior
+    # executed Trial buy with one canonical CASE; code-only or decision-only
+    # matching would incorrectly merge separate re-entries.
+    trade_dir = ROOT / "events" / "trades"
+    trades = []
+    for trade_path in sorted(trade_dir.glob("*.json")) if trade_dir.exists() else []:
+        try:
+            trade = json.loads(trade_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if str(trade.get("execution_status") or "").upper() not in {"EXECUTED", "SUPERSEDED"}:
+            continue
+        if str(trade.get("event_id") or ""):
+            trades.append(trade)
+
+    def event_time(trade: dict) -> str:
+        return str(
+            trade.get("executed_at_beijing")
+            or trade.get("confirmed_at_beijing")
+            or trade.get("execution_date")
+            or ""
+        )
+
+    for current in trades:
+        current_id = str(current.get("event_id") or "")
+        if current_id in mappings:
+            continue
+        if str(current.get("side") or "").upper() != "BUY":
+            continue
+        if str(current.get("lifecycle") or "").strip().lower() != "confirm":
+            continue
+        code = str(current.get("code") or "")
+        prior_trials = [
+            trade for trade in trades
+            if str(trade.get("event_id") or "") != current_id
+            and str(trade.get("code") or "") == code
+            and str(trade.get("side") or "").upper() == "BUY"
+            and str(trade.get("lifecycle") or "").strip().lower() == "trial"
+            and event_time(trade)
+            and event_time(trade) < event_time(current)
+        ]
+        if len(prior_trials) != 1:
+            continue
+        prior_bucket = mappings.get(str(prior_trials[0].get("event_id") or ""), [])
+        prior_cases = {str(item.get("case_id") or "") for item in prior_bucket if item.get("case_id")}
+        if len(prior_cases) != 1:
+            continue
+        prior_mapping = next(item for item in prior_bucket if item.get("case_id"))
+        add(
+            current_id,
+            str(current.get("linked_decision_id") or ""),
+            next(iter(prior_cases)),
+            code,
+            "PROJECTED_FORMAL_CASE",
+            "confirmed lifecycle upgrade inherited from prior unique Trial",
+            prior_mapping.get("allocation_quantity"),
+        )
     return mappings
 
 
