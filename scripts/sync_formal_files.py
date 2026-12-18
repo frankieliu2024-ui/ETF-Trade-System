@@ -498,10 +498,38 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 action_summary = "；".join(action_lines)
             if not action_summary:
                 action_summary = "未结构化动作"
+            # Explicit management actions are valid opportunity evidence even
+            # when the report omits a separate opportunity heading.
+            if opportunity in ("", "未形成/未结构化"):
+                found = re.search(
+                    r"([^；。\\n]*?（\\d{6}）)[：:]?[^；。\\n]{0,80}?(?:建议)?新建\\s*(?:[0-9,]+\\s*元)?\\s*Trial",
+                    action_summary,
+                    flags=re.IGNORECASE,
+                )
+                if found:
+                    opportunity = found.group(1).strip()
+            action_labels = []
+            if re.search(r"新建\\s*(?:[0-9,]+\\s*元)?\\s*Trial", action_summary, re.I):
+                action_labels.append("新建Trial建议")
+            if re.search(r"新建\\s*(?:[0-9,]+\\s*元)?\\s*Confirm", action_summary, re.I):
+                action_labels.append("新建Confirm建议")
+            if re.search(r"Trial[^；。\\n]{0,30}继续", action_summary, re.I):
+                action_labels.append("Trial继续")
+            if re.search(r"Confirm[^；。\\n]{0,30}(?:继续|持有)", action_summary, re.I):
+                action_labels.append("Confirm继续")
+            if re.search(r"Trial[^；。\\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+                action_labels.append("Trial失败/退出建议")
+            if re.search(r"Confirm[^；。\\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+                action_labels.append("Confirm失败/退出建议")
+            if re.search(r"部分(?:释放|减持)|减持[^；。\\n]{0,20}(?:份|股)", action_summary):
+                action_labels.append("部分释放建议")
+            if re.search(r"全部(?:释放|减持|退出)|全部卖出", action_summary):
+                action_labels.append("全部退出建议")
+            action_status = "、".join(dict.fromkeys(action_labels)) or "未结构化动作"
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
-            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
+            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
     for index, item in enumerate(records):
         item["status"] = "当前判断" if index == len(records) - 1 else "已被后续判断覆盖"
@@ -568,7 +596,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             execution = "同日成交、对象匹配；归因未确认"
         else:
             execution = "未确认"
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['risk']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['action_status']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
     return "\n".join(lines)
 
 
