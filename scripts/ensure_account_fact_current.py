@@ -30,6 +30,7 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
         "changed": False,
         "reason": "",
         "unlocked_codes": [],
+        "case_projection_repaired": [],
     }
 
     if not is_trading_day(root, today):
@@ -72,6 +73,38 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
         unlocked.append(code)
         changed = True
 
+    # Account preflight is also the existing market-snapshot handoff for
+    # confirmed trade facts. Repair only rows whose immutable TRADE_EVENT is
+    # executed, currently lacks CASE ownership, and can be resolved by the
+    # canonical transaction-index projection. Do not replay every trade or
+    # create a second maintenance chain.
+    repaired_cases = []
+    try:
+        from process_state_sync_request import sync_experience_transaction_index
+        trade_dir = root / "events" / "trades"
+        experience_path = root / "ETF交易复盘与经验库_2026.md"
+        experience = experience_path.read_text(encoding="utf-8") if experience_path.exists() else ""
+        for trade_path in sorted(trade_dir.glob("*.json")) if trade_dir.exists() else []:
+            trade = json.loads(trade_path.read_text(encoding="utf-8"))
+            if str(trade.get("execution_status") or "").upper() != "EXECUTED":
+                continue
+            event_id = str(trade.get("event_id") or "").strip()
+            if not event_id or str(trade.get("confirmed_at_beijing") or trade.get("executed_at_beijing") or "")[:10] > today:
+                continue
+            marker = f"TRADE_EVENT:{event_id}"
+            row = next((line for line in experience.splitlines() if marker in line), "")
+            if not row or "CASE-" in row:
+                continue
+            before = experience
+            sync_experience_transaction_index(trade)
+            experience = experience_path.read_text(encoding="utf-8")
+            if experience != before and "CASE-" in next((line for line in experience.splitlines() if marker in line), ""):
+                repaired_cases.append(event_id)
+    except (OSError, ValueError, TypeError, ImportError):
+        # Availability rollover must remain independent; a projection repair
+        # failure is visible through the next consistency audit.
+        repaired_cases = []
+
     account["availability_rollover_market_date"] = today
     account["availability_rollover_at_beijing"] = now.isoformat(timespec="seconds")
     account["availability_rollover_source"] = "MARKET_SNAPSHOT_PREflight_T_PLUS_1"
@@ -83,6 +116,7 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
             "changed": changed,
             "reason": "t_plus_1_unlocked" if changed else "no_locked_positions",
             "unlocked_codes": unlocked,
+            "case_projection_repaired": repaired_cases,
         }
     )
     return result
