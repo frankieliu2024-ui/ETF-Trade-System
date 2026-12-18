@@ -1061,9 +1061,11 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
     if trend_route:
         route = "TREND_CONTINUATION"
         status = "ADMITTED"
+        discovery_tier = "A"
     elif repair_route:
         route = "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"
         status = "ADMITTED"
+        discovery_tier = "A"
     elif "CONTRACTING" not in trend_values and bool(
         {"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
          "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY",
@@ -1071,11 +1073,13 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
     ):
         route = "EARLY_OBSERVATION"
         status = "OBSERVATION_EARLY"
+        discovery_tier = "B"
     else:
         return None
     return {
         "status": status,
         "route": route,
+        "discovery_tier": discovery_tier,
         "required_history": MIN_HISTORY,
         "information_classes": list(info_classes),
         "state_confirmation": sorted(state_names),
@@ -1142,6 +1146,7 @@ def _candidate_gate_audit(
         audit["rejection_reasons"] = ["early_observation_limited_not_full_trend_evidence"]
     elif not audit["rejection_reasons"]:
         audit["gate_status"] = "ACCEPTED_FULL_HISTORY_CANDIDATE"
+        audit["discovery_tier"] = "A"
     return audit
 
 
@@ -1246,6 +1251,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         return {
             "code": row["code"], "name": row["name"], "display_name": f'{row["name"]}（{row["code"]}）',
             "category": "OBSERVATION_EVALUATION_INPUT", "eligibility": "OBSERVATION_FULL_EVALUATION",
+            "discovery_tier": "B", "opportunity_path": "SHORT_HISTORY_CURRENT_CHANGE",
             "management_identity": None, "auto_promote_to_observation": False,
             "trial_confirm_permission": False, "trade_signal": None, "decision_output_generated": False,
             "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
@@ -1315,6 +1321,8 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         "recommendation_boundary": "仅供观察评估；不产生买卖建议、Trial/Confirm、金额或交易动作" if early_observation else "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
         "trial_confirm_permission": False, "trade_signal": None, "decision_output_generated": False,
         "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
+        "discovery_tier": admission_basis.get("discovery_tier", "B"),
+        "opportunity_path": admission_basis.get("route"),
         "entered_states": entered, "surfaced_states": current_states, "information_classes": info_classes,
         "admission_basis": admission_basis,
         "external_driver_evidence": list(row.get("_external_driver_triggers") or []),
@@ -1782,8 +1790,8 @@ def discover_formal_candidates(
             "all_market_boundary": True,
             "no_gain_ranking": True,
             "no_hidden_score": True,
-            "prefilter": "single broad cross-section; minimum executability; explicit information-acquisition classes for relative divergence, structural change, short-history current change and persistent structure; exact cheap-label clone control; no return ranking; date hash is tie-break only within equivalent information class/exposure",
-            "final_ingress": "history budget counts successful evidence acquisition, with a bounded attempt cap; provider failure is explicit, does not consume a successful-evidence seat, and does not convert successful peers into legal capital competitors",
+            "prefilter": "single broad cross-section; minimum executability; fair rotating validation across signal and baseline coverage buckets; information classes are acquisition metadata only; no return ranking; date hash is tie-break only within equivalent information class/exposure",
+            "final_ingress": "history budget counts successful evidence acquisition, with a bounded attempt cap; all validated objects use the same opportunity-path gate; tier A is stronger evidence, tier B is an actionable early opportunity for Formal Decision; neither tier creates a trade action",
         },
         "decision_boundary": "发现对象是本节点临时正式评估输入，不是第三种ETF身份；不得自动写观察池、生成Trial/Confirm或交易动作。只有在广域获取、预筛选和所需历史验证均完成时，candidate_count=0才表示合法空集合；empty_reason存在或coverage_status不是COMPLETE时，必须按发现未完成/降级处理。",
         "hyperliquid_contribution": hyperliquid_contribution,
