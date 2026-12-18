@@ -982,6 +982,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
             }
         )
         score = 0.45 * structure + 0.35 * relative_component + 0.10 * volume_component + 0.10 * route_component
+        item["_unified_opportunity_quality_score"] = round(score, 6)
         return (-score, hashlib.sha256(
             f"{market_date}|UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
         ).hexdigest())
@@ -1591,6 +1592,13 @@ def discover_formal_candidates(
             audit = _candidate_gate_audit(
                 row, history, required_history_end_date, review_only=code in held_codes
             )
+            audit.update({
+                "queue_position": row.get("_queue_position"),
+                "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
+                "competition_bucket": row.get("_queue_competition_bucket"),
+                "opportunity_quality_score": row.get("_unified_opportunity_quality_score"),
+                "exposure_key": _exposure_key(row),
+            })
             item = _candidate(
                 row, history, required_history_end_date,
                 _management_review_contract(code, managed_codes, held_codes),
@@ -1753,6 +1761,11 @@ def discover_formal_candidates(
                 "name": str(item.get("name") or ""),
                 "information_classes": list(item.get("_discovery_information_classes") or []),
                 "theme_audit_tags": _theme_audit_tags(item),
+                "queue_position": item.get("_queue_position"),
+                "unified_opportunity_rank": item.get("_unified_opportunity_rank"),
+                "competition_bucket": item.get("_queue_competition_bucket"),
+                "opportunity_quality_score": item.get("_unified_opportunity_quality_score"),
+                "exposure_key": _exposure_key(item),
             }
             for item in prefiltered[history_attempted:]
         ],
