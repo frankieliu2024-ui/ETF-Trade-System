@@ -29,10 +29,10 @@ permissions:
   contents: write
 
 concurrency:
-  # Reserve a dedicated lane for the canonical A-share pulse. Other state
-  # writers must not cancel or supersede a scheduled market capture.
-  # Publication remains guarded by the existing canonical mutation checks.
-  group: etf-market-snapshot-pulse
+  # CURRENT.json is shared with account-fact maintenance. Use the same
+  # canonical state-writer lane so the snapshot cannot read or publish a
+  # partially rewritten CURRENT.json while account maintenance is running.
+  group: etf-main-state-writer
   cancel-in-progress: false
 
 jobs:
