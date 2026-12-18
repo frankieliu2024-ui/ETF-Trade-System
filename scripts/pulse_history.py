@@ -93,6 +93,9 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
                 "discovery_spot": item.get("discovery_spot") or {},
                 "information_classes": item.get("information_classes") or [],
                 "comparison_basis": item.get("comparison_basis") or [],
+                "candidate_selection_tier": item.get("candidate_selection_tier") or "",
+                "active_return_status": item.get("active_return_status") or "",
+                "active_return_paths": item.get("active_return_paths") or [],
             }
             for item in (payload.get("candidates") or [])
             if isinstance(item, dict) and (item.get("code") or item.get("name"))
