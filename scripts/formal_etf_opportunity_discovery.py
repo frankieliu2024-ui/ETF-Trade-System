@@ -986,7 +986,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         )
         score = 0.45 * structure + 0.35 * relative_component + 0.10 * volume_component + 0.10 * route_component
         return (-score, hashlib.sha256(
-            f"{market_date}|UNIFIED_OPPORTUNITY|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
+            f"{market_date}|UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
         ).hexdigest())
 
     opportunity_queue.sort(key=opportunity_key)
