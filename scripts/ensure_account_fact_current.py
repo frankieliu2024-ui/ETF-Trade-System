@@ -79,8 +79,12 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
     # canonical transaction-index projection. Do not replay every trade or
     # create a second maintenance chain.
     repaired_cases = []
+    repair_error = ""
     try:
-        from process_state_sync_request import sync_experience_transaction_index
+        try:
+            from process_state_sync_request import sync_experience_transaction_index
+        except ModuleNotFoundError:
+            from scripts.process_state_sync_request import sync_experience_transaction_index
         trade_dir = root / "events" / "trades"
         experience_path = root / "ETF交易复盘与经验库_2026.md"
         experience = experience_path.read_text(encoding="utf-8") if experience_path.exists() else ""
@@ -100,10 +104,11 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
             experience = experience_path.read_text(encoding="utf-8")
             if experience != before and "CASE-" in next((line for line in experience.splitlines() if marker in line), ""):
                 repaired_cases.append(event_id)
-    except (OSError, ValueError, TypeError, ImportError):
-        # Availability rollover must remain independent; a projection repair
-        # failure is visible through the next consistency audit.
+    except (OSError, ValueError, TypeError, ImportError) as exc:
+        # Availability rollover must remain independent, but never hide the
+        # projection failure from the maintenance readback.
         repaired_cases = []
+        repair_error = f"{type(exc).__name__}: {exc}"
 
     account["availability_rollover_market_date"] = today
     account["availability_rollover_at_beijing"] = now.isoformat(timespec="seconds")
@@ -117,6 +122,7 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
             "reason": "t_plus_1_unlocked" if changed else "no_locked_positions",
             "unlocked_codes": unlocked,
             "case_projection_repaired": repaired_cases,
+            "case_projection_repair_error": repair_error,
         }
     )
     return result
