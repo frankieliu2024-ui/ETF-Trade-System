@@ -984,24 +984,27 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
     fair_opportunity_queue: list[dict[str, Any]] = []
     signal_index = 0
     baseline_index = 0
-    baseline_slots = 0
-    signal_slots = 0
-    while signal_index < len(signal_queue) or baseline_index < len(baseline_queue):
-        # For the first opportunity-validation window, reserve an equal
-        # number of seats for both groups. After one side is exhausted, the
-        # other side fills the remaining capacity.
-        if baseline_index < len(baseline_queue) and baseline_slots < BASELINE_OPPORTUNITY_VALIDATION_SLOTS:
+    baseline_target = min(
+        BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+        len(baseline_queue),
+    )
+    signal_target = min(
+        MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET - BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+        len(signal_queue),
+    )
+    # Reserve the intended split when both groups have supply. If one group
+    # is smaller, consume it completely and let the other group fill the
+    # remaining window. Targets are bounded by actual queue sizes so the
+    # loop always terminates, including signal-only or baseline-only tests.
+    while baseline_index < baseline_target or signal_index < signal_target:
+        if baseline_index < baseline_target:
             fair_opportunity_queue.append(baseline_queue[baseline_index])
             baseline_index += 1
-            baseline_slots += 1
-        if signal_index < len(signal_queue) and signal_slots < MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET - BASELINE_OPPORTUNITY_VALIDATION_SLOTS:
+        if signal_index < signal_target:
             fair_opportunity_queue.append(signal_queue[signal_index])
             signal_index += 1
-            signal_slots += 1
-        if baseline_slots >= BASELINE_OPPORTUNITY_VALIDATION_SLOTS and signal_slots >= MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET - BASELINE_OPPORTUNITY_VALIDATION_SLOTS:
-            fair_opportunity_queue.extend(baseline_queue[baseline_index:])
-            fair_opportunity_queue.extend(signal_queue[signal_index:])
-            break
+    fair_opportunity_queue.extend(baseline_queue[baseline_index:])
+    fair_opportunity_queue.extend(signal_queue[signal_index:])
     queue = held_queue + fair_opportunity_queue
     for index, item in enumerate(queue, start=1):
         item["_queue_position"] = index
