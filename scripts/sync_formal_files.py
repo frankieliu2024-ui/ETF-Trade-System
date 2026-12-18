@@ -502,26 +502,26 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
                 found = re.search(
-                    r"([^；。\\n]*?（\\d{6}）)[：:]?[^；。\\n]{0,80}?(?:建议)?新建\\s*(?:[0-9,]+\\s*元)?\\s*Trial",
+                    r"([^；。\n]*?（\d{6}）)[：:]?[^；。\n]{0,80}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?\s*Trial",
                     action_summary,
                     flags=re.IGNORECASE,
                 )
                 if found:
                     opportunity = found.group(1).strip()
             action_labels = []
-            if re.search(r"新建\\s*(?:[0-9,]+\\s*元)?\\s*Trial", action_summary, re.I):
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Trial", action_summary, re.I):
                 action_labels.append("新建Trial建议")
-            if re.search(r"新建\\s*(?:[0-9,]+\\s*元)?\\s*Confirm", action_summary, re.I):
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", action_summary, re.I):
                 action_labels.append("新建Confirm建议")
-            if re.search(r"Trial[^；。\\n]{0,30}继续", action_summary, re.I):
+            if re.search(r"Trial[^；。\n]{0,30}继续", action_summary, re.I):
                 action_labels.append("Trial继续")
-            if re.search(r"Confirm[^；。\\n]{0,30}(?:继续|持有)", action_summary, re.I):
+            if re.search(r"Confirm[^；。\n]{0,30}(?:继续|持有)", action_summary, re.I):
                 action_labels.append("Confirm继续")
-            if re.search(r"Trial[^；。\\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+            if re.search(r"Trial[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
                 action_labels.append("Trial失败/退出建议")
-            if re.search(r"Confirm[^；。\\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+            if re.search(r"Confirm[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
                 action_labels.append("Confirm失败/退出建议")
-            if re.search(r"部分(?:释放|减持)|减持[^；。\\n]{0,20}(?:份|股)", action_summary):
+            if re.search(r"部分(?:释放|减持)|减持[^；。\n]{0,20}(?:份|股)", action_summary):
                 action_labels.append("部分释放建议")
             if re.search(r"全部(?:释放|减持|退出)|全部卖出", action_summary):
                 action_labels.append("全部退出建议")
