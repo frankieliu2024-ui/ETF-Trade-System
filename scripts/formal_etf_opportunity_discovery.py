@@ -856,7 +856,13 @@ def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
 
 
 def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None, unvalidated_codes: set[str] | None = None) -> list[dict[str, Any]]:
-    """Allocate scarce validation work by information class, never by return score."""
+    """Allocate scarce validation work without making current strength a gate.
+
+    Information classes remain useful for acquisition ordering, but an eligible
+    object with no current class must still receive a deterministic rotating
+    coverage opportunity.  This keeps the first layer broad while preserving
+    the existing bounded history-validation budget.
+    """
     held_codes = {str(x) for x in (held_codes or set())}
     unvalidated_codes = {str(x) for x in (unvalidated_codes or set())}
     class_priority = (
@@ -869,6 +875,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         "STRUCTURAL_CHANGE",
         "SHORT_HISTORY_CURRENT_CHANGE",
         "PERSISTENT_STRUCTURE",
+        "BASELINE_COVERAGE",
     )
     broad_median = _broad_return_median(rows)
     buckets: dict[str, dict[str, dict[str, Any]]] = {x: {} for x in class_priority}
@@ -880,7 +887,13 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         if not _opportunity_eligible(row):
             continue
         exposure = _exposure_key(row)
-        for info_class in _information_classes(row, broad_median):
+        info_classes = _information_classes(row, broad_median)
+        # BASELINE_COVERAGE is an acquisition-only class. It ensures that
+        # objects which are executable but not currently strong on the
+        # cross-section are not silently excluded before history inspection.
+        # It does not become a candidate/admission signal.
+        queue_classes = info_classes or ["BASELINE_COVERAGE"]
+        for info_class in queue_classes:
             current = buckets[info_class].get(exposure)
             # Conservative clone control: deterministic representative only when
             # the cheap normalized label is exactly identical.
@@ -913,6 +926,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         tagged["_broad_return_median_pct"] = broad_median
         tagged["_queue_priority_reason"] = (
             "UNVALIDATED_HISTORY_PRIORITY" if code in unvalidated_codes
+            else "BASELINE_COVERAGE_ROTATION" if not tagged["_discovery_information_classes"]
             else "SIGNAL_CLASS_ROTATION"
         )
         queue.append(tagged)
