@@ -897,10 +897,10 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         path_signature = tuple(0 if path in classes else 1 for path in path_order)
         return (
             path_signature,
-            _exposure_key(item),
             hashlib.sha256(
                 f"{market_date}|ACTIVE_RETURN_PATH_QUEUE|{pulse_slot or 0}|{item.get('code')}".encode("utf-8")
             ).hexdigest(),
+            _exposure_key(item),
         )
     queue.sort(key=opportunity_key)
     diversified: list[dict[str, Any]] = []
