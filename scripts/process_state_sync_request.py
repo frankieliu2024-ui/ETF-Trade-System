@@ -2395,7 +2395,7 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
             if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
                 continue
             columns = [part.strip() for part in line.strip().strip("|").split("|")]
-            if len(columns) < 10 or not re.match(r"^\\d{6}$", columns[2]):
+            if len(columns) < 10 or not re.match(r"^\d{6}$", columns[2]):
                 continue
             trade_date = columns[0][:10]
             case_ids = _explicit_case_ids_from_text(columns[9])
