@@ -602,7 +602,11 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
     """Render the read-only lifecycle projection consumed by the Dashboard."""
-    projection = build_lifecycle_projection(root, str(account.get("updated_at") or "")[:10] or None)
+    # Lifecycle T+ advances with the current valid market date, not with the
+    # timestamp of the latest broker/account snapshot. Account facts may
+    # legitimately remain at the prior close while the market has moved to a
+    # new trading day; using account.updated_at here freezes T+ at T+0.
+    projection = build_lifecycle_projection(root)
     items = projection.get("active_lifecycles") or []
     active_trials = [item for item in items if item.get("lifecycle_status") == "ACTIVE_TRIAL"]
     confirms = [item for item in items if item.get("lifecycle_status") == "ACTIVE_CONFIRM"]
@@ -620,7 +624,7 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
             lines.append(
                 f"|{item.get('security_name') or item.get('security_code')}（{item.get('security_code')}）|{item.get('lifecycle')}|"
                 f"{'逾期' if item.get('overdue') else ('待决议' if item.get('decision_due') else '有效')}|"
-                f"{item.get('start_market_date') or '未提供'}|T+{item.get('current_t_plus') or 0}|"
+                f"{item.get('start_market_date') or '未提供'}|T+{item.get('current_t_plus') if item.get('current_t_plus') is not None else '未计算'}|"
                 
             )
     else:
