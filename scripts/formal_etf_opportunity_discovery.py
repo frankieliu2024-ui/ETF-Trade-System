@@ -1541,6 +1541,14 @@ def discover_formal_candidates(
                     item["candidate_quality_basis"] = "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability"
                 item_code = str(item.get("code") or "")
                 item["management_identity"] = "MANAGED" if item_code in managed_codes else None
+                # Persist the same low-cost queue evidence used for validation
+                # so the final candidate projection remains fully auditable.
+                item["queue_position"] = row.get("_queue_position")
+                item["unified_opportunity_rank"] = row.get("_unified_opportunity_rank")
+                item["competition_bucket"] = row.get("_queue_competition_bucket")
+                item["opportunity_quality_score"] = row.get("_unified_opportunity_quality_score")
+                item["validation_priority_score"] = row.get("_validation_priority_score")
+                item["exposure_key"] = _exposure_key(row)
                 item["discovery_semantic"] = (
                     "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
                     if item_code in managed_codes
