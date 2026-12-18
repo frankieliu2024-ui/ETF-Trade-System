@@ -498,10 +498,46 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 action_summary = "；".join(action_lines)
             if not action_summary:
                 action_summary = "未结构化动作"
+            # A formal report may intentionally describe a node-level opportunity
+            # only in its explicit management action (for example, "建议新建
+            # 5,000元Trial").  This is still a valid opportunity fact; it must
+            # not be downgraded to "未形成/未结构化" merely because the report
+            # omitted a separate 【机会ETF】 heading.
+            if opportunity in ("", "未形成/未结构化"):
+                found = re.search(
+                    r"([^；。\n]*?（\d{6}）)[：:]?[^；。\n]{0,80}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?\s*Trial",
+                    action_summary,
+                    flags=re.IGNORECASE,
+                )
+                if found:
+                    opportunity = found.group(1).strip()
+            # Keep the lifecycle column compact and object-action based.  The
+            # risk permission is a node-level gate and cannot describe whether
+            # each object is a new Trial, a continuing Trial, a Confirm, or an
+            # exit.  We therefore expose only the explicit action classes while
+            # retaining the full action text in the adjacent column.
+            action_labels = []
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Trial", action_summary, re.I):
+                action_labels.append("新建Trial建议")
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", action_summary, re.I):
+                action_labels.append("新建Confirm建议")
+            if re.search(r"Trial[^；。\n]{0,30}继续", action_summary, re.I):
+                action_labels.append("Trial继续")
+            if re.search(r"Confirm[^；。\n]{0,30}(?:继续|持有)", action_summary, re.I):
+                action_labels.append("Confirm继续")
+            if re.search(r"Trial[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+                action_labels.append("Trial失败/退出建议")
+            if re.search(r"Confirm[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+                action_labels.append("Confirm失败/退出建议")
+            if re.search(r"部分(?:释放|减持)|减持[^；。\n]{0,20}(?:份|股)", action_summary):
+                action_labels.append("部分释放建议")
+            if re.search(r"全部(?:释放|减持|退出)|全部卖出", action_summary):
+                action_labels.append("全部退出建议")
+            action_status = "、".join(dict.fromkeys(action_labels)) or "未结构化动作"
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
-            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
+            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
     for index, item in enumerate(records):
         item["status"] = "当前判断" if index == len(records) - 1 else "已被后续判断覆盖"
@@ -568,7 +604,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             execution = "同日成交、对象匹配；归因未确认"
         else:
             execution = "未确认"
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['risk']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['action_status']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
     return "\n".join(lines)
 
 
@@ -1162,72 +1198,3 @@ def sync_current_account_reference(root: Path, account: dict) -> bool:
 def sync_formal_files(
     root: Path = ROOT,
     account: dict | None = None,
-    defer_dashboard: bool = False,
-) -> dict:
-    account = account or load_json(root / "data/state/account_fact.json")
-    dashboard_result = (
-        {"dashboard_changed": False, "dashboard_deferred": True}
-        if defer_dashboard
-        else sync_dashboard_projection(root, account)
-    )
-    dash_changed = dashboard_result["dashboard_changed"]
-    equity_path = root / "data/state/etf_strategy_equity.json"
-    equity = load_json(equity_path) if equity_path.exists() else {"summary": {}}
-    archive_path = root / "ETF市场行情档案_2026.md"
-    experience_path = root / "ETF交易复盘与经验库_2026.md"
-
-    existing_archive = archive_path.read_text(encoding="utf-8")
-    new_archive = replace_block(existing_archive, START_ARCHIVE, END_ARCHIVE, build_archive_fact_block(account), before_heading="## 6. 历史Excel与专项数据来源")
-    archive_changed = new_archive != existing_archive
-    if archive_changed:
-        write_formal_text_if_changed(root, archive_path.name, new_archive)
-
-    existing_experience = experience_path.read_text(encoding="utf-8")
-    new_experience, experience_updates = update_experience(existing_experience, account)
-    new_experience, case_projections_repaired = reconcile_case_detail_projections(root, new_experience)
-    experience_changed = new_experience != existing_experience
-    if experience_changed:
-        write_formal_text_if_changed(root, experience_path.name, new_experience)
-
-    current_changed = sync_current_account_reference(root, account)
-    research_archive_changed = archive_completed_research(root)
-    return {
-        "dashboard_changed": dash_changed,
-        "dashboard_deferred": bool(defer_dashboard),
-        "archive_changed": archive_changed,
-        "experience_changed": experience_changed,
-        "experience_fee_rows_updated": experience_updates,
-        "case_projections_repaired": case_projections_repaired,
-        "current_account_reference_changed": current_changed,
-        "completed_research_archive_changed": research_archive_changed,
-    }
-
-
-def sync_dashboard_projection(root: Path = ROOT, account: dict | None = None) -> dict:
-    """Maintain factual Dashboard projection without creating business actions."""
-    account = account or load_json(root / "data/state/account_fact.json")
-    equity_path = root / "data/state/etf_strategy_equity.json"
-    equity = load_json(equity_path) if equity_path.exists() else {"summary": {}}
-    dash_path = root / "ETF当前状态_DASHBOARD.md"
-    existing_dash = dash_path.read_text(encoding="utf-8")
-    new_dash = replace_block(existing_dash, START_DASH, END_DASH, build_dashboard_block(account, equity, existing_dash, root), after_heading=True)
-    new_dash = normalize_dashboard_projection(new_dash, root, account)
-    changed = new_dash != existing_dash
-    if changed:
-        write_formal_text_if_changed(root, dash_path.name, new_dash)
-    return {"dashboard_changed": changed, "projection_scope": "FACTUAL_STATE_ONLY", "trade_authority": False}
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--root", default=str(ROOT))
-    args = parser.parse_args()
-    root = Path(args.root).resolve()
-    result = sync_formal_files(root)
-    print(json.dumps({"ok": True, **result}, ensure_ascii=False))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-
