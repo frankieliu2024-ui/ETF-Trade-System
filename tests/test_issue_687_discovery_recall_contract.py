@@ -142,6 +142,32 @@ class DiscoveryRecallContractTests(unittest.TestCase):
         self.assertFalse(item["trial_confirm_permission"])
         self.assertIsNone(item["trade_signal"])
 
+    def test_opportunity_validation_fairly_rotates_signal_and_baseline_buckets(self) -> None:
+        signal_rows = [
+            row(f"510{i:03d}", 1.0, r60=0.0, name=f"信号{i}ETF")
+            for i in range(10)
+        ]
+        baseline_rows = [
+            row(f"520{i:03d}", -1.0, r60=0.0, name=f"基线{i}ETF")
+            for i in range(10)
+        ]
+        queue = discovery._bounded_prefilter(
+            signal_rows + baseline_rows, set(), "2026-09-18"
+        )
+        first_twelve = queue[:discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET]
+        self.assertEqual(
+            sum(1 for item in first_twelve if item["_queue_competition_bucket"] == "BASELINE"),
+            discovery.BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+        )
+        self.assertEqual(
+            sum(1 for item in first_twelve if item["_queue_competition_bucket"] == "SIGNAL"),
+            discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET
+            - discovery.BASELINE_OPPORTUNITY_VALIDATION_SLOTS,
+        )
+        self.assertEqual(
+            len({item["code"] for item in first_twelve}), len(first_twelve)
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
