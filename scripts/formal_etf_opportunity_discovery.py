@@ -874,7 +874,11 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         tagged = dict(row)
         tagged["_discovery_information_classes"] = _information_classes(row, broad_median)
         tagged["_broad_return_median_pct"] = broad_median
-        tagged["_queue_priority_reason"] = "FULL_MARKET_UNIFIED_RANKING"
+        tagged["_queue_priority_reason"] = (
+            "BASELINE_COVERAGE_ROTATION"
+            if not tagged["_discovery_information_classes"]
+            else "FULL_MARKET_UNIFIED_RANKING"
+        )
         queue.append(tagged)
 
     def opportunity_key(item: dict[str, Any]) -> tuple[float, str]:
