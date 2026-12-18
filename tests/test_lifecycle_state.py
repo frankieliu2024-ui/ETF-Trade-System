@@ -369,6 +369,32 @@ class LifecycleStateTests(unittest.TestCase):
         self.assertIsNone(_resolution(self.root, trial, __import__("datetime").date(2026, 10, 9)))
 
 
+    def test_complete_sell_before_same_symbol_reentry_closes_old_trial(self):
+        self.add_trial(hypothesis="H-reentry")
+        write(self.root, "events/trades/H-reentry.json", {
+            "event_id": "buy-old", "linked_decision_id": "H-reentry",
+            "hypothesis_id": "H-reentry", "execution_status": "EXECUTED",
+            "execution_date": "2026-08-27", "code": "515880",
+            "side": "BUY", "quantity": 100,
+        })
+        write(self.root, "events/trades/sell-old.json", {
+            "event_id": "sell-old", "execution_status": "EXECUTED",
+            "execution_date": "2026-08-28", "code": "515880",
+            "side": "SELL", "quantity": 100,
+        })
+        write(self.root, "events/trades/buy-reentry.json", {
+            "event_id": "buy-reentry", "linked_decision_id": "REENTRY",
+            "execution_status": "EXECUTED", "execution_date": "2026-08-29",
+            "code": "515880", "side": "BUY", "quantity": 100,
+        })
+        write(self.root, "data/state/account_fact.json", {
+            "positions": [{"code": "515880", "asset_type": "ETF", "quantity": 100}]
+        })
+        result = build_lifecycle_projection(self.root, "2026-09-01")
+        item = result["active_lifecycles"][0]
+        self.assertEqual(item["lifecycle_status"], "RESOLVED")
+        self.assertEqual(item["resolution"]["resolution_event_ids"], ["sell-old"])
+
     def test_unlinked_sell_cannot_close_trial_with_other_same_symbol_buy(self):
         self.add_trial(hypothesis="H-multi")
         write(self.root, "events/trades/H-multi.json", {
