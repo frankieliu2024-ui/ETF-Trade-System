@@ -3810,6 +3810,25 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
         raise ValueError(
             f"conflicting existing CASE ownership for {event_id or code}: {resolved}"
         )
+    # A continuation transaction may be the first row whose CASE marker is
+    # missing even though an earlier confirmed transaction for the same
+    # security already established the lifecycle owner. Recover only the
+    # latest prior row's unique CASE; conflicting owners remain unresolved.
+    prior_rows: list[tuple[str, set[str]]] = []
+    for line in table_text.splitlines():
+        if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
+            continue
+        columns = [part.strip() for part in line.strip().strip("|").split("|")]
+        if len(columns) < 10 or columns[2] != code or columns[0][:10] >= trade_date:
+            continue
+        case_ids = set(_explicit_case_ids_from_text(columns[9]))
+        if case_ids:
+            prior_rows.append((columns[0][:10], case_ids))
+    if prior_rows:
+        latest_date = max(item[0] for item in prior_rows)
+        latest_cases = set().union(*(item[1] for item in prior_rows if item[0] == latest_date))
+        if len(latest_cases) == 1:
+            return sorted(latest_cases)
     return resolved
 
 
