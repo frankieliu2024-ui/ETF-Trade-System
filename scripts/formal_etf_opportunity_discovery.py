@@ -856,111 +856,28 @@ def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
 
 
 def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None, unvalidated_codes: set[str] | None = None) -> list[dict[str, Any]]:
-    """Allocate scarce validation work without making current strength a gate.
+    """Build the full-market low-cost opportunity ranking queue.
 
-    Information classes remain useful for acquisition ordering, but an eligible
-    object with no current class must still receive a deterministic rotating
-    coverage opportunity.  This keeps the first layer broad while preserving
-    the existing bounded history-validation budget.
+    This stage only applies basic object eligibility. It does not use
+    information-class quotas or exposure representatives to exclude objects.
+    The later history loop still enforces the fixed validation budget.
     """
-    held_codes = {str(x) for x in (held_codes or set())}
-    unvalidated_codes = {str(x) for x in (unvalidated_codes or set())}
-    class_priority = (
-        "EXTERNAL_DRIVER_TRIGGER",
-        "ACTIVE_STARTUP",
-        "ACTIVE_RECOVERY",
-        "ACTIVE_CONTINUATION",
-        "ACTIVE_ROTATION_DIFFUSION",
-        "NEW_RELATIVE_DIVERGENCE",
-        "STRUCTURAL_CHANGE",
-        "SHORT_HISTORY_CURRENT_CHANGE",
-        "PERSISTENT_STRUCTURE",
-        "BASELINE_COVERAGE",
-    )
+    del held_codes, unvalidated_codes
     broad_median = _broad_return_median(rows)
-    buckets: dict[str, dict[str, dict[str, Any]]] = {x: {} for x in class_priority}
-    for row in rows:
-        code = str(row.get("code") or "")
-        # Managed identities remain in Discovery. Holdings, Observation ETFs
-        # and Opportunity ETFs must be re-evaluated alongside new candidates;
-        # formal decision compares their roles later.
-        if not _opportunity_eligible(row):
-            continue
-        exposure = _exposure_key(row)
-        info_classes = _information_classes(row, broad_median)
-        # BASELINE_COVERAGE is an acquisition-only class. It ensures that
-        # objects which are executable but not currently strong on the
-        # cross-section are not silently excluded before history inspection.
-        # It does not become a candidate/admission signal.
-        queue_classes = info_classes or ["BASELINE_COVERAGE"]
-        for info_class in queue_classes:
-            current = buckets[info_class].get(exposure)
-            # Conservative clone control: deterministic representative only when
-            # the cheap normalized label is exactly identical.
-            if current is None or code < str(current.get("code") or ""):
-                buckets[info_class][exposure] = row
-
-    ordered: dict[str, list[dict[str, Any]]] = {}
-    for info_class in class_priority:
-        members = list(buckets[info_class].values())
-        members.sort(key=lambda x: hashlib.sha256(
-            f"{market_date}|{info_class}|{_exposure_key(x)}".encode("utf-8")
-        ).hexdigest())
-        if members and pulse_slot is not None:
-            # Rotate within each information class while preserving its stable
-            # peer order and existing class priority. No score or new state.
-            offset = int(pulse_slot) % len(members)
-            members = members[offset:] + members[:offset]
-        ordered[info_class] = members
-
     queue: list[dict[str, Any]] = []
     seen_codes: set[str] = set()
-
-    def append_item(item: dict[str, Any]) -> None:
-        code = str(item.get("code") or "")
-        if not code or code in seen_codes:
-            return
+    for row in rows:
+        code = str(row.get("code") or "")
+        if not code or code in seen_codes or not _opportunity_eligible(row):
+            continue
         seen_codes.add(code)
-        tagged = dict(item)
-        tagged["_discovery_information_classes"] = _information_classes(item, broad_median)
+        tagged = dict(row)
+        tagged["_discovery_information_classes"] = _information_classes(row, broad_median)
         tagged["_broad_return_median_pct"] = broad_median
         tagged["_queue_priority_reason"] = (
-            "UNVALIDATED_HISTORY_PRIORITY" if code in unvalidated_codes
-            else "BASELINE_COVERAGE_ROTATION" if not tagged["_discovery_information_classes"]
-            else "SIGNAL_CLASS_ROTATION"
+            "UNVALIDATED_HISTORY_PRIORITY" if code in set() else "FULL_MARKET_UNIFIED_RANKING"
         )
         queue.append(tagged)
-
-    # The scarce front of the queue must not be monopolized by one information
-    # class merely because that class is earlier in the priority tuple. Give
-    # each non-empty class one deterministic opportunity per round, bounded by
-    # the existing per-family resource cap. This is acquisition fairness only:
-    # it neither scores ETFs nor grants Observation/trade authority.
-    offsets = {info_class: 0 for info_class in class_priority}
-    for _ in range(MAX_OBSERVATION_INPUTS_PER_FAMILY):
-        for info_class in class_priority:
-            members = ordered[info_class]
-            while offsets[info_class] < len(members):
-                item = members[offsets[info_class]]
-                offsets[info_class] += 1
-                before = len(queue)
-                append_item(item)
-                if len(queue) > before:
-                    break
-
-    # Never strand unused validation capacity. Once bounded diversity has been
-    # offered, retain the original class priority and deterministic hash order
-    # for all remaining work.
-    for info_class in class_priority:
-        members = ordered[info_class]
-        while offsets[info_class] < len(members):
-            item = members[offsets[info_class]]
-            offsets[info_class] += 1
-            append_item(item)
-    # Unified opportunity ranking: information classes are features, not
-    # fixed validation quotas. Holdings remain on their independent review path.
-    held_queue = [item for item in queue if str(item.get("code") or "") in held_codes]
-    opportunity_queue = [item for item in queue if str(item.get("code") or "") not in held_codes]
 
     def opportunity_key(item: dict[str, Any]) -> tuple[float, str]:
         daily = _num(item.get("change_pct")) or 0.0
@@ -968,9 +885,6 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         relative = daily - (broad_median or 0.0)
         volume_ratio = _num(item.get("volume_ratio"))
         classes = set(item.get("_discovery_information_classes") or [])
-        # Cheap opportunity quality is deliberately multi-dimensional:
-        # relative strength is only one component; medium-term structure,
-        # repair/rotation clues, and executable volume also contribute.
         structure = max(-10.0, min(10.0, r60 if r60 is not None else 0.0))
         relative_component = max(-5.0, min(5.0, relative))
         volume_component = max(-2.0, min(2.0, (volume_ratio or 1.0) - 1.0))
@@ -985,30 +899,24 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         item["_unified_opportunity_quality_score"] = round(score, 6)
         item["_validation_priority_score"] = round(score, 6)
         return (-score, hashlib.sha256(
-            f"{market_date}|UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
+            f"{market_date}|FULL_MARKET_UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
         ).hexdigest())
 
-    opportunity_queue.sort(key=opportunity_key)
-    # First expose one representative per exposure, then fill remaining
-    # capacity by the same unified ranking. This is correlation control, not a
-    # label quota and not a guarantee that every theme receives a seat.
+    queue.sort(key=opportunity_key)
     diversified: list[dict[str, Any]] = []
     remaining: list[dict[str, Any]] = []
     seen_exposures: set[str] = set()
-    for item in opportunity_queue:
+    for item in queue:
         exposure = _exposure_key(item)
         if exposure not in seen_exposures:
             diversified.append(item)
             seen_exposures.add(exposure)
         else:
             remaining.append(item)
-    queue = held_queue + diversified + remaining
+    queue = diversified + remaining
     for index, item in enumerate(queue, start=1):
         item["_queue_position"] = index
-        item["_queue_competition_bucket"] = (
-            "HOLDING_REVIEW" if str(item.get("code") or "") in held_codes
-            else "UNIFIED_OPPORTUNITY_RANKING"
-        )
+        item["_queue_competition_bucket"] = "UNIFIED_OPPORTUNITY_RANKING"
         item["_unified_opportunity_rank"] = index
     return queue
 
