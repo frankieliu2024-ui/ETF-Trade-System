@@ -395,6 +395,41 @@ jobs:
           if artifact.get("market_date") != current.get("market_date"): raise SystemExit("Discovery market_date does not match the A-share snapshot")
           if str(artifact.get("latest_valid_node") or "").lower() != str(current.get("latest_valid_node") or "").lower(): raise SystemExit("Discovery node does not match the A-share snapshot")
           PY
+      - name: Enforce manual close publication contract
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true' }}
+        env:
+          CAPTURE_OUTCOME: ${{ steps.capture.outcome }}
+          SNAPSHOT_OUTCOME: ${{ steps.snapshot_result.outcome }}
+          SNAPSHOT_WRITTEN: ${{ steps.snapshot_result.outputs.snapshot_written }}
+          CURRENT_DISCOVERY_OUTCOME: ${{ steps.current_discovery.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
+          health = json.loads(Path("data/state/runtime_health.json").read_text(encoding="utf-8"))
+          snapshot_path = Path(str(current.get("latest_snapshot") or ""))
+          snapshot = json.loads(snapshot_path.read_text(encoding="utf-8")) if snapshot_path.is_file() else {}
+          failures = []
+          if os.environ.get("CAPTURE_OUTCOME") != "success":
+              failures.append("capture_step_not_success")
+          if os.environ.get("SNAPSHOT_WRITTEN") != "true":
+              failures.append("new_snapshot_not_written")
+          if str(current.get("latest_valid_node") or "").lower() != "close":
+              failures.append("current_latest_valid_node_not_close")
+          if str(health.get("node") or "").lower() != "close":
+              failures.append("runtime_health_node_not_close")
+          if str(snapshot.get("node") or "").lower() != "close":
+              failures.append("published_snapshot_node_not_close")
+          if os.environ.get("CURRENT_DISCOVERY_OUTCOME") != "success":
+              failures.append("same_run_discovery_not_executed")
+          if failures:
+              raise SystemExit("manual close publication contract failed: " + ",".join(failures))
+          print("manual close publication contract: PASS")
+          PY
+
       - name: Rebuild derived decision context and E2E status from same Discovery
         id: derived_projection
         # This is the existing canonical derived-state owner. It runs only after
