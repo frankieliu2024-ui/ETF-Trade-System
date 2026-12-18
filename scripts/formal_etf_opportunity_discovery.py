@@ -881,29 +881,27 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         )
         queue.append(tagged)
 
-    def opportunity_key(item: dict[str, Any]) -> tuple[float, str]:
-        daily = _num(item.get("change_pct")) or 0.0
-        r60 = _num(item.get("return_60d_pct"))
-        relative = daily - (broad_median or 0.0)
-        volume_ratio = _num(item.get("volume_ratio"))
+    def opportunity_key(item: dict[str, Any]) -> tuple[Any, ...]:
+        # Validation order is a resource-allocation contract, not a quality
+        # score. Use explicit active-return path precedence and stable
+        # exposure/date tie-breaks; never synthesize a scalar business score.
         classes = set(item.get("_discovery_information_classes") or [])
-        structure = max(-10.0, min(10.0, r60 if r60 is not None else 0.0))
-        relative_component = max(-5.0, min(5.0, relative))
-        volume_component = max(-2.0, min(2.0, (volume_ratio or 1.0) - 1.0))
-        route_component = 0.5 * len(
-            classes & {
-                "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION",
-                "ACTIVE_ROTATION_DIFFUSION", "NEW_RELATIVE_DIVERGENCE",
-                "STRUCTURAL_CHANGE", "SHORT_HISTORY_CURRENT_CHANGE",
-            }
+        path_order = (
+            "ACTIVE_RECOVERY",
+            "ACTIVE_CONTINUATION",
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE",
         )
-        score = 0.45 * structure + 0.35 * relative_component + 0.10 * volume_component + 0.10 * route_component
-        item["_unified_opportunity_quality_score"] = round(score, 6)
-        item["_validation_priority_score"] = round(score, 6)
-        return (-score, hashlib.sha256(
-            f"{market_date}|FULL_MARKET_UNIFIED_OPPORTUNITY|{pulse_slot or 0}|{_exposure_key(item)}|{item.get('code')}".encode("utf-8")
-        ).hexdigest())
-
+        path_signature = tuple(0 if path in classes else 1 for path in path_order)
+        return (
+            path_signature,
+            hashlib.sha256(
+                f"{market_date}|ACTIVE_RETURN_PATH_QUEUE|{pulse_slot or 0}|{item.get('code')}".encode("utf-8")
+            ).hexdigest(),
+            _exposure_key(item),
+        )
     queue.sort(key=opportunity_key)
     diversified: list[dict[str, Any]] = []
     remaining: list[dict[str, Any]] = []
@@ -1511,8 +1509,6 @@ def discover_formal_candidates(
                 "queue_position": row.get("_queue_position"),
                 "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
                 "competition_bucket": row.get("_queue_competition_bucket"),
-                "opportunity_quality_score": row.get("_unified_opportunity_quality_score"),
-                "validation_priority_score": row.get("_validation_priority_score"),
                 "exposure_key": _exposure_key(row),
             })
             item = _candidate(
@@ -1599,6 +1595,19 @@ def discover_formal_candidates(
         item["final_candidate_rank"] = None
         item["final_candidate_quality_score"] = None
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
+    # Remove legacy composite score fields from the formal Discovery surface.
+    # Active-return evidence tiers and paths are the only candidate semantics.
+    legacy_score_fields = {
+        "candidate_quality_score",
+        "validation_quality_score",
+        "final_candidate_quality_score",
+        "final_candidate_rank",
+        "opportunity_quality_score",
+        "validation_priority_score",
+    }
+    for item in candidates:
+        for field in legacy_score_fields:
+            item.pop(field, None)
 
     # Preserve a separate, read-only review record for every held ETF. A held
     # ETF that is not admitted as a new Discovery candidate must remain visible
