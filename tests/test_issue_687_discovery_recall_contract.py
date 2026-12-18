@@ -39,10 +39,12 @@ class DiscoveryRecallContractTests(unittest.TestCase):
         )
         self.assertIn("513350", {x["code"] for x in result["candidates"]})
 
-    def test_ordinary_negative_noise_is_not_promoted_by_relative_path(self) -> None:
+    def test_ordinary_negative_noise_gets_coverage_without_signal_promotion(self) -> None:
         rows = [row("510001", -1.0), row("510002", -0.9), row("510003", -1.1), row("510004", -1.0)]
         queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
-        self.assertNotIn("510004", {x["code"] for x in queue})
+        target = next(x for x in queue if x["code"] == "510004")
+        self.assertEqual(target["_discovery_information_classes"], [])
+        self.assertEqual(target["_queue_priority_reason"], "BASELINE_COVERAGE_ROTATION")
 
     def test_short_history_is_limited_not_synthesized(self) -> None:
         rows = [row("510001", -3.0), row("510002", -2.5), row("588999", 0.2, r60=None, name="新主题ETF")]
