@@ -93,13 +93,15 @@
       "automation_record_updated_at_utc": "2026-12-16T09:41:06.609206+00:00",
       "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_IN_CHATGPT_SCHEDULED_TASK_UI",
       "prompt_code_units": 11466,
-      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF正式决策.prompt.txt",
-      "prompt_git_blob_sha": "944c231c9139248dbe999d3afc63b73f67cfd221",
+      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-18/ETF正式决策.prompt.txt",
+      "prompt_git_blob_sha": "27607752a9cb6faa4a871548581a426dcd758d17",
       "schedule_readback_status": "FULL_CURRENT_SCHEDULE_READ_BACK",
       "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF正式决策.schedule.ics",
       "schedule_git_blob_sha": "0d8f3834eef426bc87a6f886fab6419f857348b8",
       "platform_native_hash_status": "NOT_EXPOSED_BY_UI",
-      "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY"
+      "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY",
+      "last_verified_version": "2026-12-18-live-prompt-maintenance",
+      "rollback_location": "docs/freezes/archive/live-readbacks/2026-12-16/ETF正式决策.prompt.txt"
     }
   ],
   "historical_archive_map": [
@@ -155,5 +157,6 @@
     "repository_record_role": "This repository freeze is a dated audit snapshot, used to inspect what was read back, detect drift, preserve traceability, and support controlled recovery. It is not a runtime instruction, does not refresh itself, and must not replace or override the current live Prompt.",
     "on_mismatch": "If the live Prompt and repository snapshot differ, use the live Prompt for that task run; re-read the current UI Prompt and record the discrepancy before refreshing the repository snapshot. Never copy an old repository snapshot into the live task without explicit authorization.",
     "execution_scope": "The live Prompt governs the scheduled-task instruction text. Its own required current-main rules, facts, and protocols must still be read through ETF_SYSTEM_INDEX.md as directed by that Prompt."
-  }
+  },
+  "maintenance_note": "2026-12-18：仅同步ETF正式决策冻结快照和可读版任务指令；保留2026-12-16历史快照，不修改live Prompt、不创建新任务或生产链。"
 }
