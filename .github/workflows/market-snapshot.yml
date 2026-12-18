@@ -54,6 +54,13 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Ensure current account facts and T+1 availability
+        id: account_fact_preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/ensure_account_fact_current.py
+
       - name: Check exchange calendar and capture window
         id: session_gate
         run: python scripts/runtime_session_gate.py
@@ -362,7 +369,7 @@ jobs:
           # snapshot, same-batch Discovery, and A-share derived projections are
           # published together below, so main never exposes a new CURRENT with
           # an older Discovery projection between producer commits.
-          git add -- data/market/snapshots data/state/CURRENT.json data/state/runtime_health.json
+          git add -- data/market/snapshots data/state/CURRENT.json data/state/runtime_health.json data/state/account_fact.json
 
       - name: Generate node-local ETF Discovery from verified A-share pulse
         id: current_discovery
@@ -478,6 +485,7 @@ jobs:
           git add -- \
             data/market/snapshots \
             data/state/CURRENT.json \
+            data/state/account_fact.json \
             data/state/runtime_health.json \
             data/state/fixed_ratio_position_metrics.json \
             data/state/formal_discovery_current.json \
