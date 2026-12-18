@@ -1511,8 +1511,6 @@ def discover_formal_candidates(
                 "queue_position": row.get("_queue_position"),
                 "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
                 "competition_bucket": row.get("_queue_competition_bucket"),
-                "opportunity_quality_score": row.get("_unified_opportunity_quality_score"),
-                "validation_priority_score": row.get("_validation_priority_score"),
                 "exposure_key": _exposure_key(row),
             })
             item = _candidate(
@@ -1599,6 +1597,19 @@ def discover_formal_candidates(
         item["final_candidate_rank"] = None
         item["final_candidate_quality_score"] = None
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
+    # Remove legacy composite score fields from the formal Discovery surface.
+    # Active-return evidence tiers and paths are the only candidate semantics.
+    legacy_score_fields = {
+        "candidate_quality_score",
+        "validation_quality_score",
+        "final_candidate_quality_score",
+        "final_candidate_rank",
+        "opportunity_quality_score",
+        "validation_priority_score",
+    }
+    for item in candidates:
+        for field in legacy_score_fields:
+            item.pop(field, None)
 
     # Preserve a separate, read-only review record for every held ETF. A held
     # ETF that is not admitted as a new Discovery candidate must remain visible
