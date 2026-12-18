@@ -30,9 +30,6 @@ MAX_OBSERVATION_CANDIDATES = 12
 MAX_HISTORY_SUCCESS_BUDGET = 12
 # Keep opportunity validation capacity independent from read-only holding evidence.
 MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 12
-# Fair competition: half of the opportunity validation seats are reserved for
-# executable baseline objects, with deterministic rotation within each bucket.
-BASELINE_OPPORTUNITY_VALIDATION_SLOTS = 6
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
 MAX_TENCENT_HYDRATION_WORKERS = 6
