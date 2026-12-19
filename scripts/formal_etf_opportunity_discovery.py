@@ -938,6 +938,10 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         else:
             remaining.append(item)
     queue = diversified + remaining
+    for index, item in enumerate(queue, start=1):
+        item["_queue_position"] = index
+        item["_queue_competition_bucket"] = "UNIFIED_OPPORTUNITY_RANKING"
+        item["_unified_opportunity_rank"] = index
     return queue
 
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
