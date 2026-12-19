@@ -124,10 +124,6 @@ jobs:
               },
           }
           print(json.dumps(result, ensure_ascii=False))
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## ETF market snapshot result\n\n")
-              summary.write("本次未执行新的行情采集，已返回最近一次合格收盘行情作为引用；Discovery仅复用同节点合法结果，不生成第二份。\n\n")
-              summary.write("```json\n" + json.dumps(result, ensure_ascii=False, indent=2) + "\n```\n")
           PY
       - name: Record skipped runtime health
         if: ${{ steps.session_gate.outputs.should_capture != 'true' && steps.session_gate.outputs.process_latest_reference != 'true' }}
@@ -395,6 +391,52 @@ jobs:
           if artifact.get("market_date") != current.get("market_date"): raise SystemExit("Discovery market_date does not match the A-share snapshot")
           if str(artifact.get("latest_valid_node") or "").lower() != str(current.get("latest_valid_node") or "").lower(): raise SystemExit("Discovery node does not match the A-share snapshot")
           PY
+      - name: Write authoritative snapshot and Discovery summary
+        if: ${{ steps.current_discovery.outcome == 'success' || steps.latest_reference.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          discovery_path = Path("data/state/formal_discovery_current.json")
+          pulse_path = Path("data/state/discovery_pulse_latest.json")
+          discovery = json.loads(discovery_path.read_text(encoding="utf-8")) if discovery_path.is_file() else {}
+          pulse = json.loads(pulse_path.read_text(encoding="utf-8")) if pulse_path.is_file() else {}
+          latest = pulse.get("latest") or {}
+          generation_identity = str(discovery.get("generation_identity") or "")
+          pulse_identity = str(latest.get("identity") or "")
+          if generation_identity and pulse_identity and generation_identity != pulse_identity:
+              raise SystemExit("Discovery summary identity mismatch between formal result and Pulse projection")
+          inner = discovery.get("discovery") or {}
+          result = {
+              "mode": "AUTHORITATIVE_DISCOVERY_RESULT",
+              "market_date": discovery.get("market_date"),
+              "latest_valid_node": discovery.get("latest_valid_node"),
+              "latest_snapshot": discovery.get("latest_snapshot"),
+              "source_snapshot_identity": discovery.get("source_snapshot_identity"),
+              "generation_identity": generation_identity,
+              "generated_at_beijing": discovery.get("generated_at_beijing"),
+              "status": discovery.get("status"),
+              "coverage_status": discovery.get("coverage_status"),
+              "broad_universe_count": inner.get("broad_universe_count"),
+              "history_prefilter_count": inner.get("history_prefilter_count"),
+              "history_success_budget": inner.get("history_success_budget"),
+              "holding_history_success_budget": inner.get("holding_history_success_budget"),
+              "opportunity_history_success_budget": inner.get("opportunity_history_success_budget"),
+              "history_attempted_count": inner.get("history_attempted_count"),
+              "history_succeeded_count": inner.get("history_succeeded_count"),
+              "history_validation_unattempted_count": inner.get("history_validation_unattempted_count"),
+              "candidate_count": discovery.get("candidate_count"),
+              "candidate_codes": [{"code": x.get("code"), "name": x.get("name"), "tier": x.get("candidate_selection_tier"), "status": x.get("active_return_status")} for x in discovery.get("candidates") or []],
+          }
+          print(json.dumps(result, ensure_ascii=False, indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## ETF market snapshot and Discovery result\\n\\n")
+              summary.write("摘要在 Discovery 生成及 Pulse 身份校验完成后写入；以下为本次正式结果。\\n\\n")
+              summary.write(json.dumps(result, ensure_ascii=False, indent=2) + "\\n")
+          PY
+
       - name: Enforce manual close publication contract
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.node == 'close' && github.event.inputs.probe_only != 'true' && steps.session_gate.outputs.should_capture == 'true' }}
         env:
