@@ -559,7 +559,7 @@ jobs:
           # A single commit closes the A-share publication unit. Consistency
           # must never observe a new CURRENT without its same-batch Discovery
           # and derived projections. Unrelated domain state remains excluded.
-          git add -- \
+          publish_paths=(\
             data/market/snapshots \
             data/state/CURRENT.json \
             data/state/account_fact.json \
@@ -576,8 +576,9 @@ jobs:
             data/state/stock_context.json \
             data/state/stock_market_context.json \
             data/state/etf_strategy_equity.json \
-            ETF当前状态_DASHBOARD.md
-          if git diff --cached --quiet; then echo "No complete A-share snapshot batch change."; exit 0; fi
+            ETF当前状态_DASHBOARD.md \
+          )\
+          git add -- "${publish_paths[@]}"\n          if git diff --cached --quiet; then echo "No complete A-share snapshot batch change."; exit 0; fi
           mkdir -p /tmp/etf-a-share-batch-publish
           git diff --cached --name-only -z > /tmp/etf-a-share-batch-files
           while IFS= read -r -d '' file; do
@@ -630,22 +631,7 @@ jobs:
           result = sync_dashboard_projection(Path.cwd())
           print(json.dumps(result, ensure_ascii=False))
           PY
-          git add -- \
-            data/market/snapshots \
-            data/state/CURRENT.json \
-            data/state/account_fact.json \
-            data/state/runtime_health.json \
-            data/state/fixed_ratio_position_metrics.json \
-            data/market/discovery_history \
-            data/state/formal_discovery_current.json \
-            data/state/formal_opportunity_current.json \
-            data/state/discovery_pulse_latest.json \
-            data/state/discovery_pulse_index.json \
-            data/state/decision_context.json \
-            data/state/dashboard_update_candidate.json \
-            data/state/e2e_status.json \
-            data/state/snapshot_publish_manifest.json \
-            ETF当前状态_DASHBOARD.md
+          git add -- "${publish_paths[@]}" data/state/snapshot_publish_manifest.json
             if git diff --cached --quiet; then
               echo "A-share snapshot batch already current after rebase."
               exit 0
