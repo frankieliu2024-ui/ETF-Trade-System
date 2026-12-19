@@ -773,6 +773,8 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     """
     daily = _num(row.get("change_pct"))
     r60 = _num(row.get("return_60d_pct"))
+    r20 = _num(row.get("_low_cost_return_20d_pct"))
+    r5 = _num(row.get("_low_cost_return_5d_pct"))
     volume_ratio = _num(row.get("volume_ratio"))
     amount = _num(row.get("amount")) or 0
     price = _num(row.get("price"))
