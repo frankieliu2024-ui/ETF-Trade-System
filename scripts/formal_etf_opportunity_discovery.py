@@ -742,6 +742,29 @@ def _apply_external_driver_triggers(rows: list[dict[str, Any]], context: dict[st
         enriched.append(copy)
     return enriched
 
+def _apply_cached_low_cost_history(row: dict[str, Any], cached: list[dict[str, Any]] | None, required_history_end_date: str) -> dict[str, Any]:
+    """Add cached low-cost features without issuing any new history request."""
+    if not cached:
+        return row
+    usable = [x for x in cached if str(x.get("date") or "") <= required_history_end_date and _num(x.get("close")) is not None]
+    if len(usable) < 6:
+        return row
+    usable.sort(key=lambda x: str(x.get("date") or ""))
+    current = _num(usable[-1].get("close"))
+    result = dict(row)
+    for window, key in ((5, "_low_cost_return_5d_pct"), (20, "_low_cost_return_20d_pct"), (60, "_low_cost_return_60d_pct")):
+        if len(usable) > window:
+            prior = _num(usable[-1 - window].get("close"))
+            if prior and current is not None:
+                result[key] = round((current / prior - 1) * 100, 4)
+    if len(usable) >= 20:
+        recent = [(_num(x.get("amount")) or 0) for x in usable[-5:]]
+        baseline = [(_num(x.get("amount")) or 0) for x in usable[-20:]]
+        if sum(baseline) > 0:
+            result["_low_cost_amount_ratio_5d_20d"] = round((sum(recent) / 5) / (sum(baseline) / 20), 4)
+    result["_low_cost_history_status"] = "CACHED"
+    return result
+
 def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None = None) -> list[str]:
     """Classify low-cost active-return directions before scarce history validation.
 
@@ -750,6 +773,8 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     """
     daily = _num(row.get("change_pct"))
     r60 = _num(row.get("return_60d_pct"))
+    r20 = _num(row.get("_low_cost_return_20d_pct"))
+    r5 = _num(row.get("_low_cost_return_5d_pct"))
     volume_ratio = _num(row.get("volume_ratio"))
     amount = _num(row.get("amount")) or 0
     price = _num(row.get("price"))
@@ -758,12 +783,14 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     classes: list[str] = []
     if daily > 0 and (r60 is None or r60 <= 15) and (volume_ratio is None or volume_ratio >= 1.0):
         classes.append("ACTIVE_STARTUP")
-    if daily > 0 and r60 is not None and r60 <= 0 and (volume_ratio is None or volume_ratio >= 0.9):
+    if daily > 0 and (r20 is not None and r20 <= 0 or r60 is not None and r60 <= 0) and (r5 is None or r5 > 0) and (volume_ratio is None or volume_ratio >= 0.9):
         classes.append("ACTIVE_RECOVERY")
-    if daily > 0 and r60 is not None and r60 > 0 and daily <= 3.0:
+    if daily > 0 and (r20 is not None and r20 > 0 or r60 is not None and r60 > 0) and (r5 is None or r5 >= 0) and daily <= 3.0:
         classes.append("ACTIVE_CONTINUATION")
     broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
-    if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT:
+    if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT and (
+        row.get("_low_cost_history_status") == "CACHED" or volume_ratio is not None or r60 is not None
+    ):
         classes.append("ACTIVE_ROTATION_DIFFUSION")
     return classes
 
@@ -773,6 +800,8 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
     if (_num(row.get("amount")) or 0) < MIN_AMOUNT or (_num(row.get("price")) or 0) <= 0:
         return []
     r60 = _num(row.get("return_60d_pct"))
+    r20 = _num(row.get("_low_cost_return_20d_pct"))
+    r5 = _num(row.get("_low_cost_return_5d_pct"))
     daily = _num(row.get("change_pct"))
     vr = _num(row.get("volume_ratio"))
     classes: list[str] = list(_active_opportunity_classes(row, broad_median))
@@ -1405,6 +1434,14 @@ def discover_formal_candidates(
     held_codes = {str(x) for x in (held_codes or set())}
     broad_median = _broad_return_median(broad)
     rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
+    broad = [
+        _apply_cached_low_cost_history(
+            row,
+            rolling_history.get(str(row.get("code") or "")),
+            required_history_end_date,
+        )
+        for row in broad
+    ]
     unvalidated_codes = {
         str(row.get("code") or "")
         for row in broad
