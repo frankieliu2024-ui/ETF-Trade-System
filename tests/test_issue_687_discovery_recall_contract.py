@@ -1,1 +1,189 @@
-ZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9ucwoKaW1wb3J0IHVuaXR0ZXN0CmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKZnJvbSBzY3JpcHRzIGltcG9ydCBmb3JtYWxfZXRmX29wcG9ydHVuaXR5X2Rpc2NvdmVyeSBhcyBkaXNjb3ZlcnkKCgpkZWYgcm93KGNvZGU6IHN0ciwgY2hhbmdlOiBmbG9hdCwgKiwgcjYwOiBmbG9hdCB8IE5vbmUgPSAwLjAsIG5hbWU6IHN0ciB8IE5vbmUgPSBOb25lKSAtPiBkaWN0OgogICAgcmV0dXJuIHsKICAgICAgICAiY29kZSI6IGNvZGUsICJuYW1lIjogbmFtZSBvciBmIuS4u+mimHtjb2RlfUVURiIsICJtYXJrZXRfaWQiOiAxLAogICAgICAgICJwcmljZSI6IDEuMCwgImNoYW5nZV9wY3QiOiBjaGFuZ2UsICJhbW91bnQiOiAxMDBfMDAwXzAwMC4wLAogICAgICAgICJ2b2x1bWVfcmF0aW8iOiAxLjIsICJyZXR1cm5fNjBkX3BjdCI6IHI2MCwKICAgICAgICAibGlzdGluZ19kYXRlIjogIjIwMjYtMDgtMDEiLAogICAgfQoKCmRlZiBoaXN0KG46IGludCwgc2xvcGU6IGZsb2F0ID0gMC4wMDIpIC0+IGxpc3RbZGljdF06CiAgICBvdXQgPSBbXQogICAgZm9yIGkgaW4gcmFuZ2Uobik6CiAgICAgICAgbW9udGggPSA2ICsgaSAvLyAyOAogICAgICAgIGRheSA9IDEgKyBpICUgMjgKICAgICAgICBvdXQuYXBwZW5kKHsiZGF0ZSI6IGYiMjAyNi17bW9udGg6MDJkfS17ZGF5OjAyZH0iLCAiY2xvc2UiOiAxICsgaSAqIHNsb3BlLCAiYW1vdW50IjogMTAwXzAwMF8wMDAuMH0pCiAgICByZXR1cm4gb3V0CgoKY2xhc3MgRGlzY292ZXJ5UmVjYWxsQ29udHJhY3RUZXN0cyh1bml0dGVzdC5UZXN0Q2FzZSk6CiAgICBkZWYgdGVzdF9yZWxhdGl2ZV9zdHJvbmdfYWJzb2x1dGVfbmVnYXRpdmVfY2FuX3JlY2VpdmVfdmFsaWRhdGlvbihzZWxmKSAtPiBOb25lOgogICAgICAgIHJvd3MgPSBbCiAgICAgICAgICAgIHJvdygiNTEwMDAxIiwgLTMuMCksIHJvdygiNTEwMDAyIiwgLTIuNSksIHJvdygiNTEwMDAzIiwgLTIuMCksCiAgICAgICAgICAgIHJvdygiNTEzMzUwIiwgLTAuMiwgbmFtZT0i5qCH5pmu5rK55rCURVRGIiksCiAgICAgICAgXQogICAgICAgIHF1ZXVlID0gZGlzY292ZXJ5Ll9ib3VuZGVkX3ByZWZpbHRlcihyb3dzLCBzZXQoKSwgIjIwMjYtMDktMTgiKQogICAgICAgIHRhcmdldCA9IG5leHQoeCBmb3IgeCBpbiBxdWV1ZSBpZiB4WyJjb2RlIl0gPT0gIjUxMzM1MCIpCiAgICAgICAgc2VsZi5hc3NlcnRJbigiTkVXX1JFTEFUSVZFX0RJVkVSR0VOQ0UiLCB0YXJnZXRbIl9kaXNjb3ZlcnlfaW5mb3JtYXRpb25fY2xhc3NlcyJdKQogICAgICAgIHJlc3VsdCA9IGRpc2NvdmVyeS5kaXNjb3Zlcl9mb3JtYWxfY2FuZGlkYXRlcygKICAgICAgICAgICAgUGF0aCgiLiIpLCBtYXJrZXRfZGF0ZT0iMjAyNi0wOS0xOCIsIG1hbmFnZWRfY29kZXM9c2V0KCksCiAgICAgICAgICAgIHNwb3Rfcm93cz1yb3dzLCBoaXN0b3J5X2J5X2NvZGU9eyI1MTMzNTAiOiBoaXN0KDcwKSwgIjUxMDAwMSI6IGhpc3QoNzApLCAiNTEwMDAyIjogaGlzdCg3MCksICI1MTAwMDMiOiBoaXN0KDcwKX0sCiAgICAgICAgKQogICAgICAgIHNlbGYuYXNzZXJ0SW4oIjUxMzM1MCIsIHt4WyJjb2RlIl0gZm9yIHggaW4gcmVzdWx0WyJjYW5kaWRhdGVzIl19KQoKICAgIGRlZiB0ZXN0X29yZGluYXJ5X25lZ2F0aXZlX25vaXNlX2dldHNfY292ZXJhZ2Vfd2l0aG91dF9zaWduYWxfcHJvbW90aW9uKHNlbGYpIC0+IE5vbmU6CiAgICAgICAgcm93cyA9IFtyb3coIjUxMDAwMSIsIC0xLjApLCByb3coIjUxMDAwMiIsIC0wLjkpLCByb3coIjUxMDAwMyIsIC0xLjEpLCByb3coIjUxMDAwNCIsIC0xLjApXQogICAgICAgIHF1ZXVlID0gZGlzY292ZXJ5Ll9ib3VuZGVkX3ByZWZpbHRlcihyb3dzLCBzZXQoKSwgIjIwMjYtMDktMTgiKQogICAgICAgIHRhcmdldCA9IG5leHQoeCBmb3IgeCBpbiBxdWV1ZSBpZiB4WyJjb2RlIl0gPT0gIjUxMDAwNCIpCiAgICAgICAgc2VsZi5hc3NlcnRFcXVhbCh0YXJnZXRbIl9kaXNjb3ZlcnlfaW5mb3JtYXRpb25fY2xhc3NlcyJdLCBbXSkKICAgICAgICBzZWxmLmFzc2VydEVxdWFsKHRhcmdldFsiX3F1ZXVlX3ByaW9yaXR5X3JlYXNvbiJdLCAiQkFTRUxJTkVfQ09WRVJBR0VfUk9UQVRJT04iKQoKICAgIGRlZiB0ZXN0X3Nob3J0X2hpc3RvcnlfaXNfbGltaXRlZF9ub3Rfc3ludGhlc2l6ZWQoc2VsZikgLT4gTm9uZToKICAgICAgICByb3dzID0gW3JvdygiNTEwMDAxIiwgLTMuMCksIHJvdygiNTEwMDAyIiwgLTIuNSksIHJvdygiNTg4OTk5IiwgMC4yLCByNjA9Tm9uZSwgbmFtZT0i5paw5Li76aKYRVRGIildCiAgICAgICAgcmVzdWx0ID0gZGlzY292ZXJ5LmRpc2NvdmVyX2Zvcm1hbF9jYW5kaWRhdGVzKAogICAgICAgICAgICBQYXRoKCIuIiksIG1hcmtldF9kYXRlPSIyMDI2LTA5LTE4IiwgbWFuYWdlZF9jb2Rlcz1zZXQoKSwKICAgICAgICAgICAgc3BvdF9yb3dzPXJvd3MsIGhpc3RvcnlfYnlfY29kZT17IjU4ODk5OSI6IGhpc3QoMzApLCAiNTEwMDAxIjogaGlzdCg3MCksICI1MTAwMDIiOiBoaXN0KDcwKX0sCiAgICAgICAgKQogICAgICAgIGl0ZW0gPSBuZXh0KHggZm9yIHggaW4gcmVzdWx0WyJjYW5kaWRhdGVzIl0gaWYgeFsiY29kZSJdID09ICI1ODg5OTkiKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoaXRlbVsiaGlzdG9yaWNhbF9jb250ZXh0Il1bInN0YXR1cyJdLCAiU0hPUlRfSElTVE9SWV9MSU1JVEVEIikKICAgICAgICBzZWxmLmFzc2VydEVxdWFsKGl0ZW1bInN1cmZhY2VkX3N0YXRlcyJdLCBbXSkKICAgICAgICBzZWxmLmFzc2VydEZhbHNlKGl0ZW1bInRyaWFsX2NvbmZpcm1fcGVybWlzc2lvbiJdKQoKICAgIGRlZiB0ZXN0X3Rvb19zaG9ydF9oaXN0b3J5X3N0aWxsX2ZhaWxzX2Nsb3NlZChzZWxmKSAtPiBOb25lOgogICAgICAgIHJvd3MgPSBbcm93KCI1MTAwMDEiLCAtMy4wKSwgcm93KCI1MTAwMDIiLCAtMi41KSwgcm93KCI1ODg5OTgiLCAwLjIsIHI2MD1Ob25lKV0KICAgICAgICByZXN1bHQgPSBkaXNjb3ZlcnkuZGlzY292ZXJfZm9ybWFsX2NhbmRpZGF0ZXMoCiAgICAgICAgICAgIFBhdGgoIi4iKSwgbWFya2V0X2RhdGU9IjIwMjYtMDktMTgiLCBtYW5hZ2VkX2NvZGVzPXNldCgpLAogICAgICAgICAgICBzcG90X3Jvd3M9cm93cywgaGlzdG9yeV9ieV9jb2RlPXsiNTg4OTk4IjogaGlzdCgxMCksICI1MTAwMDEiOiBoaXN0KDcwKSwgIjUxMDAwMiI6IGhpc3QoNzApfSwKICAgICAgICApCiAgICAgICAgc2VsZi5hc3NlcnROb3RJbigiNTg4OTk4Iiwge3hbImNvZGUiXSBmb3IgeCBpbiByZXN1bHRbImNhbmRpZGF0ZXMiXX0pCgogICAgZGVmIHRlc3RfdW5pZmllZF9yYW5raW5nX2RvZXNfbm90X3VzZV9pbmZvcm1hdGlvbl9jbGFzc19xdW90YShzZWxmKSAtPiBOb25lOgogICAgICAgIHJvd3MgPSBbCiAgICAgICAgICAgIHJvdygiNTEwMDAxIiwgMi4wLCByNjA9MjAuMCksCiAgICAgICAgICAgIHJvdygiNTEwMDAyIiwgLTIuNSwgcjYwPTE4LjApLAogICAgICAgICAgICByb3coIjUxMDAwMyIsIDAuMiwgcjYwPTAuMCksCiAgICAgICAgICAgIHJvdygiNTEwMDA0IiwgMC4wLCByNjA9MTIuMCksCiAgICAgICAgXQogICAgICAgIHF1ZXVlID0gZGlzY292ZXJ5Ll9ib3VuZGVkX3ByZWZpbHRlcihyb3dzLCBzZXQoKSwgIjIwMjYtMDktMTgiKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoCiAgICAgICAgICAgIHtpdGVtWyJfcXVldWVfY29tcGV0aXRpb25fYnVja2V0Il0gZm9yIGl0ZW0gaW4gcXVldWV9LAogICAgICAgICAgICB7IlVOSUZJRURfT1BQT1JUVU5JVFlfUkFOS0lORyJ9LAogICAgICAgICkKICAgICAgICBzZWxmLmFzc2VydEVxdWFsKGxlbih7aXRlbVsiY29kZSJdIGZvciBpdGVtIGluIHF1ZXVlfSksIGxlbihxdWV1ZSkpCgogICAgZGVmIHRlc3RfdW5pZmllZF9yYW5raW5nX2tlZXBzX2hpZ2hfb3Bwb3J0dW5pdHlfb2JqZWN0c19pbl9mcm9udChzZWxmKSAtPiBOb25lOgogICAgICAgIHJvd3MgPSBbCiAgICAgICAgICAgIHJvdyhmIjUxe2k6MDRkfSIsIDIuMCwgcjYwPTIwLjAsIG5hbWU9ZiLnm7jlr7nlvLrlir97aX1FVEYiKQogICAgICAgICAgICBmb3IgaSBpbiByYW5nZSgyMCkKICAgICAgICBdCiAgICAgICAgcm93cyArPSBbcm93KGYiNTJ7aTowNGR9IiwgMC4wLCByNjA9MC4wLCBuYW1lPWYi5Z+65YeGe2l9RVRGIikgZm9yIGkgaW4gcmFuZ2UoMzApXQogICAgICAgIHF1ZXVlID0gZGlzY292ZXJ5Ll9ib3VuZGVkX3ByZWZpbHRlcihyb3dzLCBzZXQoKSwgIjIwMjYtMDktMTgiKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwobGVuKHtpdGVtWyJjb2RlIl0gZm9yIGl0ZW0gaW4gcXVldWV9KSwgbGVuKHF1ZXVlKSkKICAgICAgICBzZWxmLmFzc2VydFRydWUoCiAgICAgICAgICAgIGFsbChpdGVtWyJfcXVldWVfY29tcGV0aXRpb25fYnVja2V0Il0gPT0gIlVOSUZJRURfT1BQT1JUVU5JVFlfUkFOS0lORyIKICAgICAgICAgICAgICAgIGZvciBpdGVtIGluIHF1ZXVlKQogICAgICAgICkKCiAgICBkZWYgdGVzdF9ib3VuZGVkX2RpdmVyc2l0eV9kb2VzX25vdF9zdHJhbmRfcmVtYWluaW5nX3dvcmsoc2VsZikgLT4gTm9uZToKICAgICAgICByb3dzID0gWwogICAgICAgICAgICByb3coZiI1MXtpOjA0ZH0iLCAwLjIsIHI2MD0wLjAsIG5hbWU9ZiLnm7jlr7nlvLrlir97aX1FVEYiKQogICAgICAgICAgICBmb3IgaSBpbiByYW5nZSg4KQogICAgICAgIF0KICAgICAgICByb3dzICs9IFtyb3coZiI1MntpOjA0ZH0iLCAtMy4wLCByNjA9MC4wLCBuYW1lPWYi5Z+65YeGe2l9RVRGIikgZm9yIGkgaW4gcmFuZ2UoOCldCiAgICAgICAgcXVldWUgPSBkaXNjb3ZlcnkuX2JvdW5kZWRfcHJlZmlsdGVyKHJvd3MsIHNldCgpLCAiMjAyNi0wOS0xOCIpCiAgICAgICAgc2VsZi5hc3NlcnRHcmVhdGVyRXF1YWwobGVuKHF1ZXVlKSwgOCkKICAgICAgICBzZWxmLmFzc2VydEVxdWFsKGxlbih7aXRlbVsiY29kZSJdIGZvciBpdGVtIGluIHF1ZXVlfSksIGxlbihxdWV1ZSkpCgogICAgZGVmIHRlc3RfcGFyYWxsZWxfaGlzdG9yeV9jb21wbGV0aW9uX3ByZXNlcnZlc19xdWV1ZV9vcmRlcl9hbmRfYnVkZ2V0KHNlbGYpIC0+IE5vbmU6CiAgICAgICAgcm93cyA9IFsKICAgICAgICAgICAgcm93KGYiNTR7aTowNGR9IiwgMi4wLCByNjA9MjAuMCwgbmFtZT1mIuW5tuWPkeS4u+mimHtpfUVURiIpCiAgICAgICAgICAgIGZvciBpIGluIHJhbmdlKDE0KQogICAgICAgIF0KICAgICAgICByb3dzICs9IFtyb3coZiI1NXtpOjA0ZH0iLCAwLjAsIHI2MD0wLjAsIG5hbWU9ZiLln7rlh4Z7aX1FVEYiKSBmb3IgaSBpbiByYW5nZSgyMCldCiAgICAgICAgcXVldWUgPSBkaXNjb3ZlcnkuX2JvdW5kZWRfcHJlZmlsdGVyKHJvd3MsIHNldCgpLCAiMjAyNi0wOS0xOCIpCiAgICAgICAgZXhwZWN0ZWQgPSBbeFsiY29kZSJdIGZvciB4IGluIHF1ZXVlWzpkaXNjb3ZlcnkuTUFYX0hJU1RPUllfU1VDQ0VTU19CVURHRVRdXQogICAgICAgIGhpc3RvcmllcyA9IHtjb2RlOiBoaXN0KDcwKSBmb3IgY29kZSBpbiBleHBlY3RlZH0KICAgICAgICByZXN1bHQgPSBkaXNjb3ZlcnkuZGlzY292ZXJfZm9ybWFsX2NhbmRpZGF0ZXMoCiAgICAgICAgICAgIFBhdGgoIi4iKSwgbWFya2V0X2RhdGU9IjIwMjYtMDktMTgiLCBtYW5hZ2VkX2NvZGVzPXNldCgpLAogICAgICAgICAgICBzcG90X3Jvd3M9cm93cywgaGlzdG9yeV9ieV9jb2RlPWhpc3RvcmllcywKICAgICAgICApCiAgICAgICAgc2VsZi5hc3NlcnRFcXVhbChyZXN1bHRbImhpc3Rvcnlfc3VjY2VlZGVkX2NvdW50Il0sIGRpc2NvdmVyeS5NQVhfSElTVE9SWV9TVUNDRVNTX0JVREdFVCkKICAgICAgICBzZWxmLmFzc2VydExlc3NFcXVhbChyZXN1bHRbImhpc3RvcnlfYXR0ZW1wdGVkX2NvdW50Il0sIHJlc3VsdFsiaGlzdG9yeV9hdHRlbXB0X2NhcCJdKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwocmVzdWx0WyJoaXN0b3J5X2ZldGNoX3dvcmtlcnMiXSwgZGlzY292ZXJ5Lk1BWF9ISVNUT1JZX0ZFVENIX1dPUktFUlMpCiAgICAgICAgc2VsZi5hc3NlcnRFcXVhbChyZXN1bHRbImxhdGVuY3lfb2JzZXJ2YWJpbGl0eSJdWyJtZWFzdXJlbWVudF9yb2xlIl0sICJPQlNFUlZBQklMSVRZX09OTFlfTk9UX0RFQ0lTSU9OX0dBVEUiKQoKICAgIGRlZiB0ZXN0X2Rpc2NvdmVyeV9jbGFzc2VzX2RvX25vdF9ncmFudF90cmFkZV9hdXRob3JpdHkoc2VsZikgLT4gTm9uZToKICAgICAgICByb3dzID0gW3JvdygiNTEwMDAxIiwgLTMuMCksIHJvdygiNTEwMDAyIiwgLTIuNSksIHJvdygiNTEzMzUwIiwgLTAuMildCiAgICAgICAgcmVzdWx0ID0gZGlzY292ZXJ5LmRpc2NvdmVyX2Zvcm1hbF9jYW5kaWRhdGVzKAogICAgICAgICAgICBQYXRoKCIuIiksIG1hcmtldF9kYXRlPSIyMDI2LTA5LTE4IiwgbWFuYWdlZF9jb2Rlcz1zZXQoKSwKICAgICAgICAgICAgc3BvdF9yb3dzPXJvd3MsIGhpc3RvcnlfYnlfY29kZT17IjUxMzM1MCI6IGhpc3QoNzApLCAiNTEwMDAxIjogaGlzdCg3MCksICI1MTAwMDIiOiBoaXN0KDcwKX0sCiAgICAgICAgKQogICAgICAgIGl0ZW0gPSBuZXh0KHggZm9yIHggaW4gcmVzdWx0WyJjYW5kaWRhdGVzIl0gaWYgeFsiY29kZSJdID09ICI1MTMzNTAiKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoaXRlbVsiY2F0ZWdvcnkiXSwgIk9CU0VSVkFUSU9OX0VWQUxVQVRJT05fSU5QVVQiKQogICAgICAgIHNlbGYuYXNzZXJ0RmFsc2UoaXRlbVsiYXV0b19wcm9tb3RlX3RvX29ic2VydmF0aW9uIl0pCiAgICAgICAgc2VsZi5hc3NlcnRGYWxzZShpdGVtWyJ0cmlhbF9jb25maXJtX3Blcm1pc3Npb24iXSkKICAgICAgICBzZWxmLmFzc2VydElzTm9uZShpdGVtWyJ0cmFkZV9zaWduYWwiXSkKCiAgICBkZWYgdGVzdF91bmlmaWVkX3JhbmtpbmdfZG9lc19ub3RfYWxsb2NhdGVfZml4ZWRfc2lnbmFsX2Jhc2VsaW5lX2J1Y2tldHMoc2VsZikgLT4gTm9uZToKICAgICAgICByb3dzID0gWwogICAgICAgICAgICByb3coZiI1MTB7aTowM2R9IiwgMS4wIGlmIGkgPCAxMCBlbHNlIC0xLjAsIHI2MD0wLjApCiAgICAgICAgICAgIGZvciBpIGluIHJhbmdlKDIwKQogICAgICAgIF0KICAgICAgICBxdWV1ZSA9IGRpc2NvdmVyeS5fYm91bmRlZF9wcmVmaWx0ZXIocm93cywgc2V0KCksICIyMDI2LTA5LTE4IikKICAgICAgICBmaXJzdF90d2VsdmUgPSBxdWV1ZVs6ZGlzY292ZXJ5Lk1BWF9PUFBPUlRVTklUWV9ISVNUT1JZX1NVQ0NFU1NfQlVER0VUXQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwobGVuKGZpcnN0X3R3ZWx2ZSksIGRpc2NvdmVyeS5NQVhfT1BQT1JUVU5JVFlfSElTVE9SWV9TVUNDRVNTX0JVREdFVCkKICAgICAgICBzZWxmLmFzc2VydEVxdWFsKAogICAgICAgICAgICB7aXRlbVsiX3F1ZXVlX2NvbXBldGl0aW9uX2J1Y2tldCJdIGZvciBpdGVtIGluIGZpcnN0X3R3ZWx2ZX0sCiAgICAgICAgICAgIHsiVU5JRklFRF9PUFBPUlRVTklUWV9SQU5LSU5HIn0sCiAgICAgICAgKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwobGVuKHtpdGVtWyJjb2RlIl0gZm9yIGl0ZW0gaW4gZmlyc3RfdHdlbHZlfSksIGxlbihmaXJzdF90d2VsdmUpKQoKICAgIGRlZiB0ZXN0X3ZhbGlkYXRpb25fcHJlZml4X2ludGVybGVhdmVzX2NvbXBldGl0aW9uX2xhbmVzKHNlbGYpIC0+IE5vbmU6CiAgICAgICAgcm93cyA9IFsKICAgICAgICAgICAgcm93KGYiNTYwe2k6MDNkfSIsIDIuMCwgcjYwPTAuMCwgbmFtZT1mIuaBouWkjXtpfUVURiIpCiAgICAgICAgICAgIGZvciBpIGluIHJhbmdlKDIwKQogICAgICAgIF0KICAgICAgICByb3dzICs9IFsKICAgICAgICAgICAgcm93KGYiNTYxe2k6MDNkfSIsIDAuMSwgcjYwPTguMCwgbmFtZT1mIuaMgee7rXtpfUVURiIpCiAgICAgICAgICAgIGZvciBpIGluIHJhbmdlKDQpCiAgICAgICAgXQogICAgICAgIHF1ZXVlID0gZGlzY292ZXJ5Ll9ib3VuZGVkX3ByZWZpbHRlcihyb3dzLCBzZXQoKSwgIjIwMjYtMDktMTgiKQogICAgICAgIHByZWZpeCA9IHF1ZXVlWzoxMl0KICAgICAgICBsYW5lcyA9IHtpdGVtWyJfdmFsaWRhdGlvbl9jb21wZXRpdGlvbl9sYW5lIl0gZm9yIGl0ZW0gaW4gcHJlZml4fQogICAgICAgIHNlbGYuYXNzZXJ0R3JlYXRlcihsZW4obGFuZXMpLCAxKQogICAgICAgIHNlbGYuYXNzZXJ0SW4oIlJFQ09WRVJZIiwgbGFuZXMpCiAgICAgICAgc2VsZi5hc3NlcnRJbigiQ09OVElOVUFUSU9OIiwgbGFuZXMpCgogICAgZGVmIHRlc3RfZXhwb3N1cmVfcHJveHlfaXNfc3ByZWFkX2JlZm9yZV9oaXN0b3J5X3ZhbGlkYXRpb24oc2VsZikgLT4gTm9uZToKICAgICAgICByb3dzID0gWwogICAgICAgICAgICByb3coIjU3MDAwMSIsIDIuMCwgcjYwPTAuMCwgbmFtZT0i5paw6IO95rqQRVRG55SyIiksCiAgICAgICAgICAgIHJvdygiNTcwMDAyIiwgMi4wLCByNjA9MC4wLCBuYW1lPSLmlrDog73mupBFVEbkuZkiKSwKICAgICAgICAgICAgcm93KCI1NzAwMDMiLCAyLjAsIHI2MD0wLjAsIG5hbWU9IuWMu+iNr0VURueUsiIpLAogICAgICAgICAgICByb3coIjU3MDAwNCIsIDIuMCwgcjYwPTAuMCwgbmFtZT0i5Yy76I2vRVRG5LmZIiksCiAgICAgICAgXQogICAgICAgIHF1ZXVlID0gZGlzY292ZXJ5Ll9ib3VuZGVkX3ByZWZpbHRlcihyb3dzLCBzZXQoKSwgIjIwMjYtMDktMTgiKQogICAgICAgIGV4cG9zdXJlcyA9IFtkaXNjb3ZlcnkuX2V4cG9zdXJlX2tleSh4KSBmb3IgeCBpbiBxdWV1ZVs6NF1dCiAgICAgICAgc2VsZi5hc3NlcnRFcXVhbChzZXQoZXhwb3N1cmVzWzoyXSksIHsi5paw6IO95rqQRVRGIiwgIuWMu+iNr0VURiJ9KQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoc2V0KGV4cG9zdXJlc1syOjRdKSwgeyLmlrDog73mupBFVEYiLCAi5Yy76I2vRVRGIn0pCgogICAgZGVmIHRlc3RfdmFsaWRhdGlvbl9jb21wZXRpdGlvbl9hdWRpdF9tYXJrc19wcm94eV9ib3VuZGFyeShzZWxmKSAtPiBOb25lOgogICAgICAgIHJvd3MgPSBbcm93KCI1ODAwMDEiLCAxLjAsIHI2MD0wLjAsIG5hbWU9Iua1i+ivlUVURiIpXQogICAgICAgIHJlc3VsdCA9IGRpc2NvdmVyeS5kaXNjb3Zlcl9mb3JtYWxfY2FuZGlkYXRlcygKICAgICAgICAgICAgUGF0aCgiLiIpLCBtYXJrZXRfZGF0ZT0iMjAyNi0wOS0xOCIsIG1hbmFnZWRfY29kZXM9c2V0KCksCiAgICAgICAgICAgIHNwb3Rfcm93cz1yb3dzLCBoaXN0b3J5X2J5X2NvZGU9eyI1ODAwMDEiOiBoaXN0KDcwKX0sCiAgICAgICAgKQogICAgICAgIGF1ZGl0ID0gcmVzdWx0WyJ2YWxpZGF0aW9uX2NvbXBldGl0aW9uX2F1ZGl0Il0KICAgICAgICBzZWxmLmFzc2VydFRydWUoYXVkaXRbImV4cG9zdXJlX3Byb3h5X2ludGVybGVhdmluZ19lbmFibGVkIl0pCiAgICAgICAgc2VsZi5hc3NlcnRFcXVhbChhdWRpdFsidGhlbWVfY29tcGV0aXRpb25fYmVmb3JlX2hpc3RvcnlfdmFsaWRhdGlvbiJdLCAiUEFSVElBTF9FWFBPU1VSRV9QUk9YWV9PTkxZIikKCgppZiBfX25hbWVfXyA9PSAiX19tYWluX18iOgogICAgdW5pdHRlc3QubWFpbigpCg==
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from scripts import formal_etf_opportunity_discovery as discovery
+
+
+def row(code: str, change: float, *, r60: float | None = 0.0, name: str | None = None) -> dict:
+    return {
+        "code": code, "name": name or f"主题{code}ETF", "market_id": 1,
+        "price": 1.0, "change_pct": change, "amount": 100_000_000.0,
+        "volume_ratio": 1.2, "return_60d_pct": r60,
+        "listing_date": "2026-08-01",
+    }
+
+
+def hist(n: int, slope: float = 0.002) -> list[dict]:
+    out = []
+    for i in range(n):
+        month = 6 + i // 28
+        day = 1 + i % 28
+        out.append({"date": f"2026-{month:02d}-{day:02d}", "close": 1 + i * slope, "amount": 100_000_000.0})
+    return out
+
+
+class DiscoveryRecallContractTests(unittest.TestCase):
+    def test_relative_strong_absolute_negative_can_receive_validation(self) -> None:
+        rows = [
+            row("510001", -3.0), row("510002", -2.5), row("510003", -2.0),
+            row("513350", -0.2, name="标普油气ETF"),
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        target = next(x for x in queue if x["code"] == "513350")
+        self.assertIn("NEW_RELATIVE_DIVERGENCE", target["_discovery_information_classes"])
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code={"513350": hist(70), "510001": hist(70), "510002": hist(70), "510003": hist(70)},
+        )
+        self.assertIn("513350", {x["code"] for x in result["candidates"]})
+
+    def test_ordinary_negative_noise_gets_coverage_without_signal_promotion(self) -> None:
+        rows = [row("510001", -1.0), row("510002", -0.9), row("510003", -1.1), row("510004", -1.0)]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        target = next(x for x in queue if x["code"] == "510004")
+        self.assertEqual(target["_discovery_information_classes"], [])
+        self.assertEqual(target["_queue_priority_reason"], "BASELINE_COVERAGE_ROTATION")
+
+    def test_short_history_is_limited_not_synthesized(self) -> None:
+        rows = [row("510001", -3.0), row("510002", -2.5), row("588999", 0.2, r60=None, name="新主题ETF")]
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code={"588999": hist(30), "510001": hist(70), "510002": hist(70)},
+        )
+        item = next(x for x in result["candidates"] if x["code"] == "588999")
+        self.assertEqual(item["historical_context"]["status"], "SHORT_HISTORY_LIMITED")
+        self.assertEqual(item["surfaced_states"], [])
+        self.assertFalse(item["trial_confirm_permission"])
+
+    def test_too_short_history_still_fails_closed(self) -> None:
+        rows = [row("510001", -3.0), row("510002", -2.5), row("588998", 0.2, r60=None)]
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code={"588998": hist(10), "510001": hist(70), "510002": hist(70)},
+        )
+        self.assertNotIn("588998", {x["code"] for x in result["candidates"]})
+
+    def test_unified_ranking_does_not_use_information_class_quota(self) -> None:
+        rows = [
+            row("510001", 2.0, r60=20.0),
+            row("510002", -2.5, r60=18.0),
+            row("510003", 0.2, r60=0.0),
+            row("510004", 0.0, r60=12.0),
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        self.assertEqual(
+            {item["_queue_competition_bucket"] for item in queue},
+            {"UNIFIED_OPPORTUNITY_RANKING"},
+        )
+        self.assertEqual(len({item["code"] for item in queue}), len(queue))
+
+    def test_unified_ranking_keeps_high_opportunity_objects_in_front(self) -> None:
+        rows = [
+            row(f"51{i:04d}", 2.0, r60=20.0, name=f"相对强势{i}ETF")
+            for i in range(20)
+        ]
+        rows += [row(f"52{i:04d}", 0.0, r60=0.0, name=f"基准{i}ETF") for i in range(30)]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        self.assertEqual(len({item["code"] for item in queue}), len(queue))
+        self.assertTrue(
+            all(item["_queue_competition_bucket"] == "UNIFIED_OPPORTUNITY_RANKING"
+                for item in queue)
+        )
+
+    def test_bounded_diversity_does_not_strand_remaining_work(self) -> None:
+        rows = [
+            row(f"51{i:04d}", 0.2, r60=0.0, name=f"相对强势{i}ETF")
+            for i in range(8)
+        ]
+        rows += [row(f"52{i:04d}", -3.0, r60=0.0, name=f"基准{i}ETF") for i in range(8)]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        self.assertGreaterEqual(len(queue), 8)
+        self.assertEqual(len({item["code"] for item in queue}), len(queue))
+
+    def test_parallel_history_completion_preserves_queue_order_and_budget(self) -> None:
+        rows = [
+            row(f"54{i:04d}", 2.0, r60=20.0, name=f"并发主题{i}ETF")
+            for i in range(14)
+        ]
+        rows += [row(f"55{i:04d}", 0.0, r60=0.0, name=f"基准{i}ETF") for i in range(20)]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        expected = [x["code"] for x in queue[:discovery.MAX_HISTORY_SUCCESS_BUDGET]]
+        histories = {code: hist(70) for code in expected}
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code=histories,
+        )
+        self.assertEqual(result["history_succeeded_count"], discovery.MAX_HISTORY_SUCCESS_BUDGET)
+        self.assertLessEqual(result["history_attempted_count"], result["history_attempt_cap"])
+        self.assertEqual(result["history_fetch_workers"], discovery.MAX_HISTORY_FETCH_WORKERS)
+        self.assertEqual(result["latency_observability"]["measurement_role"], "OBSERVABILITY_ONLY_NOT_DECISION_GATE")
+
+    def test_discovery_classes_do_not_grant_trade_authority(self) -> None:
+        rows = [row("510001", -3.0), row("510002", -2.5), row("513350", -0.2)]
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code={"513350": hist(70), "510001": hist(70), "510002": hist(70)},
+        )
+        item = next(x for x in result["candidates"] if x["code"] == "513350")
+        self.assertEqual(item["category"], "OBSERVATION_EVALUATION_INPUT")
+        self.assertFalse(item["auto_promote_to_observation"])
+        self.assertFalse(item["trial_confirm_permission"])
+        self.assertIsNone(item["trade_signal"])
+
+    def test_unified_ranking_does_not_allocate_fixed_signal_baseline_buckets(self) -> None:
+        rows = [
+            row(f"510{i:03d}", 1.0 if i < 10 else -1.0, r60=0.0)
+            for i in range(20)
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        first_twelve = queue[:discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET]
+        self.assertEqual(len(first_twelve), discovery.MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET)
+        self.assertEqual(
+            {item["_queue_competition_bucket"] for item in first_twelve},
+            {"UNIFIED_OPPORTUNITY_RANKING"},
+        )
+        self.assertEqual(len({item["code"] for item in first_twelve}), len(first_twelve))
+
+    def test_validation_prefix_interleaves_competition_lanes(self) -> None:
+        rows = [
+            row(f"560{i:03d}", 2.0, r60=0.0, name=f"恢复{i}ETF")
+            for i in range(20)
+        ]
+        rows += [
+            row(f"561{i:03d}", 0.1, r60=8.0, name=f"持续{i}ETF")
+            for i in range(4)
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        prefix = queue[:12]
+        lanes = {item["_validation_competition_lane"] for item in prefix}
+        self.assertGreater(len(lanes), 1)
+        self.assertIn("RECOVERY", lanes)
+        self.assertIn("CONTINUATION", lanes)
+
+    def test_exposure_proxy_is_spread_before_history_validation(self) -> None:
+        rows = [
+            row("570001", 2.0, r60=0.0, name="新能源ETF甲"),
+            row("570002", 2.0, r60=0.0, name="新能源ETF乙"),
+            row("570003", 2.0, r60=0.0, name="医药ETF甲"),
+            row("570004", 2.0, r60=0.0, name="医药ETF乙"),
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        exposures = [discovery._exposure_key(x) for x in queue[:4]]
+        self.assertEqual(set(exposures[:2]), {"新能源ETF", "医药ETF"})
+        self.assertEqual(set(exposures[2:4]), {"新能源ETF", "医药ETF"})
+
+    def test_validation_competition_audit_marks_proxy_boundary(self) -> None:
+        rows = [row("580001", 1.0, r60=0.0, name="测试ETF")]
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code={"580001": hist(70)},
+        )
+        audit = result["validation_competition_audit"]
+        self.assertTrue(audit["exposure_proxy_interleaving_enabled"])
+        self.assertEqual(audit["theme_competition_before_history_validation"], "PARTIAL_EXPOSURE_PROXY_ONLY")
+
+
+if __name__ == "__main__":
+    unittest.main()
