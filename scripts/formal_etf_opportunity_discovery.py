@@ -776,6 +776,14 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
     daily = _num(row.get("change_pct"))
     vr = _num(row.get("volume_ratio"))
     classes: list[str] = list(_active_opportunity_classes(row, broad_median))
+    # Explicit low-cost path labels keep continuation and recovery in separate
+    # discovery competitions without introducing a composite score.
+    if "ACTIVE_CONTINUATION" in classes:
+        classes.append("CONTINUATION_PATH")
+    if "ACTIVE_RECOVERY" in classes:
+        classes.append("RECOVERY_PATH")
+    if "ACTIVE_ROTATION_DIFFUSION" in classes:
+        classes.append("ROTATION_DIFFUSION_PATH")
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT:
         classes.append("NEW_RELATIVE_DIVERGENCE")
     if daily is not None and daily > 0 and (r60 is None or r60 < 15):
@@ -1714,6 +1722,14 @@ def discover_formal_candidates(
             )
         )
     )
+    path_counts = {
+        path: sum(1 for item in prefiltered if path in (item.get("_discovery_information_classes") or []))
+        for path in ("CONTINUATION_PATH", "RECOVERY_PATH", "ROTATION_DIFFUSION_PATH")
+    }
+    unvalidated_path_counts = {
+        path: sum(1 for item in prefiltered[history_attempted:] if path in (item.get("_discovery_information_classes") or []))
+        for path in ("CONTINUATION_PATH", "RECOVERY_PATH", "ROTATION_DIFFUSION_PATH")
+    }
     return {
         "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and fallback_quote_coverage_complete else "DEGRADED",
         "generated_at_beijing": generated, "market_date": market_date,
@@ -1728,6 +1744,9 @@ def discover_formal_candidates(
         "managed_excluded_count": 0,
         "history_prefilter_count": len(prefiltered), "candidate_count": len(candidates),
         "pulse_rotation_slot": pulse_rotation_slot,
+        "low_cost_path_counts": path_counts,
+        "unvalidated_low_cost_path_counts": unvalidated_path_counts,
+        "low_cost_path_semantics": "PATH_LABELS_ONLY; CONTINUATION_AND_RECOVERY_COMPETE_SEPARATELY_BEFORE_BOUNDED_HISTORY_VALIDATION; NO_COMPOSITE_SCORE",
         "history_validation_status": history_validation_status,
         "history_validation_prefilter_count": len(prefiltered),
         "history_validation_attempted_coverage_ratio": history_validation_attempted_coverage_ratio,
