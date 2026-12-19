@@ -898,15 +898,39 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         return (
             path_signature,
             hashlib.sha256(
-                f"{market_date}|ACTIVE_RETURN_PATH_QUEUE|{pulse_slot or 0}|{item.get('code')}".encode("utf-8")
+                f"{market_date}|ACTIVE_RETURN_PATH_QUEUE|{item.get('code')}".encode("utf-8")
             ).hexdigest(),
             _exposure_key(item),
         )
+    # Keep path precedence fixed, then rotate each equal-path window explicitly.
+    # The stable order is independent of pulse_slot; pulse_slot only selects the
+    # deterministic starting point, so adjacent pulses cannot silently reuse
+    # the same validation prefix when a window has multiple eligible objects.
     queue.sort(key=opportunity_key)
+    grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for item in queue:
+        classes = set(item.get("_discovery_information_classes") or [])
+        path_order = (
+            "ACTIVE_RECOVERY",
+            "ACTIVE_CONTINUATION",
+            "ACTIVE_ROTATION_DIFFUSION",
+            "NEW_RELATIVE_DIVERGENCE",
+            "STRUCTURAL_CHANGE",
+            "SHORT_HISTORY_CURRENT_CHANGE",
+        )
+        signature = tuple(0 if path in classes else 1 for path in path_order)
+        grouped.setdefault(signature, []).append(item)
+    rotated: list[dict[str, Any]] = []
+    for signature in sorted(grouped):
+        bucket = grouped[signature]
+        if len(bucket) > 1 and pulse_slot is not None:
+            offset = int(pulse_slot) % len(bucket)
+            bucket = bucket[offset:] + bucket[:offset]
+        rotated.extend(bucket)
     diversified: list[dict[str, Any]] = []
     remaining: list[dict[str, Any]] = []
     seen_exposures: set[str] = set()
-    for item in queue:
+    for item in rotated:
         exposure = _exposure_key(item)
         if exposure not in seen_exposures:
             diversified.append(item)
