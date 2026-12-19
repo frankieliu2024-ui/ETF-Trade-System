@@ -578,7 +578,8 @@ jobs:
             data/state/etf_strategy_equity.json \
             ETF当前状态_DASHBOARD.md \
           )\
-          git add -- "${publish_paths[@]}"\n          if git diff --cached --quiet; then echo "No complete A-share snapshot batch change."; exit 0; fi
+          git add -- "${publish_paths[@]}"
+          if git diff --cached --quiet; then echo "No complete A-share snapshot batch change."; exit 0; fi
           mkdir -p /tmp/etf-a-share-batch-publish
           git diff --cached --name-only -z > /tmp/etf-a-share-batch-files
           while IFS= read -r -d '' file; do
