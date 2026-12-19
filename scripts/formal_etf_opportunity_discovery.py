@@ -543,7 +543,9 @@ def _volume_amount_trend(rows: list[dict[str, Any]]) -> dict[str, Any]:
             result[label] = item
             continue
         recent = valid[-5:]
-        baseline = valid[-20:]
+        # Compare the latest five sessions with the preceding twenty sessions;
+        # including the recent five in the baseline diluted genuine contraction.
+        baseline = valid[-25:-5] if len(valid) >= 25 else valid[-20:]
         recent_avg = sum(recent) / len(recent)
         baseline_avg = sum(baseline) / len(baseline)
         ratio = recent_avg / baseline_avg if baseline_avg > 0 else None
@@ -567,7 +569,7 @@ def _volume_amount_trend(rows: list[dict[str, Any]]) -> dict[str, Any]:
         result["combined_signal"] = "VOLUME_AND_AMOUNT_EXPANDING"
     elif volume_trend == "CONTRACTING" and amount_trend == "CONTRACTING":
         result["combined_signal"] = "VOLUME_AND_AMOUNT_CONTRACTING"
-    elif volume_trend == "UNCONFIRMED" or amount_trend == "UNCONFIRMED":
+    elif volume_trend in {None, "UNCONFIRMED"} or amount_trend in {None, "UNCONFIRMED"}:
         result["combined_signal"] = "PARTIAL_OR_UNCONFIRMED"
     else:
         result["combined_signal"] = "MIXED_OR_STABLE"
@@ -901,6 +903,21 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
     """
     del held_codes, unvalidated_codes
     broad_median = _broad_return_median(rows)
+
+    def primary_lane(classes: set[str]) -> str:
+        if "ACTIVE_RECOVERY" in classes:
+            return "RECOVERY"
+        if "ACTIVE_CONTINUATION" in classes:
+            return "CONTINUATION"
+        if "ACTIVE_ROTATION_DIFFUSION" in classes:
+            return "ROTATION_DIFFUSION"
+        if "NEW_RELATIVE_DIVERGENCE" in classes:
+            return "RELATIVE_DIVERGENCE"
+        if "STRUCTURAL_CHANGE" in classes:
+            return "STRUCTURAL_CHANGE"
+        if "SHORT_HISTORY_CURRENT_CHANGE" in classes:
+            return "SHORT_HISTORY_CURRENT_CHANGE"
+        return "BASELINE_EXPLORATION"
     queue: list[dict[str, Any]] = []
     seen_codes: set[str] = set()
     for row in rows:
@@ -911,6 +928,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         tagged = dict(row)
         tagged["_discovery_information_classes"] = _information_classes(row, broad_median)
         tagged["_broad_return_median_pct"] = broad_median
+        tagged["_validation_competition_lane"] = primary_lane(set(tagged["_discovery_information_classes"]))
         tagged["_queue_priority_reason"] = (
             "BASELINE_COVERAGE_ROTATION"
             if not tagged["_discovery_information_classes"]
@@ -939,23 +957,14 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
             ).hexdigest(),
             _exposure_key(item),
         )
-    # Keep path precedence fixed, then rotate each equal-path window explicitly.
+    # Keep deterministic lane order, then rotate each equal-path window.
     # The stable order is independent of pulse_slot; pulse_slot only selects the
     # deterministic starting point, so adjacent pulses cannot silently reuse
     # the same validation prefix when a window has multiple eligible objects.
     queue.sort(key=opportunity_key)
     grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
     for item in queue:
-        classes = set(item.get("_discovery_information_classes") or [])
-        path_order = (
-            "ACTIVE_RECOVERY",
-            "ACTIVE_CONTINUATION",
-            "ACTIVE_ROTATION_DIFFUSION",
-            "NEW_RELATIVE_DIVERGENCE",
-            "STRUCTURAL_CHANGE",
-            "SHORT_HISTORY_CURRENT_CHANGE",
-        )
-        signature = tuple(0 if path in classes else 1 for path in path_order)
+        signature = str(item.get("_validation_competition_lane") or "BASELINE_EXPLORATION")
         grouped.setdefault(signature, []).append(item)
     rotated: list[dict[str, Any]] = []
     for signature in sorted(grouped):
@@ -963,22 +972,65 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         if len(bucket) > 1 and pulse_slot is not None:
             offset = int(pulse_slot) % len(bucket)
             bucket = bucket[offset:] + bucket[:offset]
-        rotated.extend(bucket)
-    diversified: list[dict[str, Any]] = []
-    remaining: list[dict[str, Any]] = []
-    seen_exposures: set[str] = set()
+        grouped[signature] = bucket
+
+    # Interleave lanes before bounded history validation. A large path lane
+    # must not consume all validation seats and starve other low-cost paths or
+    # baseline exploration. This is resource allocation, not a quality score.
+    lane_keys = sorted(grouped)
+    lane_index = {key: 0 for key in lane_keys}
+    while True:
+        progressed = False
+        for key in lane_keys:
+            index = lane_index[key]
+            bucket = grouped[key]
+            if index < len(bucket):
+                rotated.append(bucket[index])
+                lane_index[key] = index + 1
+                progressed = True
+        if not progressed:
+            break
+    # Spread economic-exposure proxies before the bounded history loop. This
+    # is deliberately a proxy-level competition control, not a full theme
+    # taxonomy and not a quality score.
+    exposure_buckets: dict[str, list[dict[str, Any]]] = {}
     for item in rotated:
         exposure = _exposure_key(item)
-        if exposure not in seen_exposures:
-            diversified.append(item)
-            seen_exposures.add(exposure)
-        else:
-            remaining.append(item)
-    queue = diversified + remaining
+        exposure_buckets.setdefault(exposure, []).append(item)
+    queue: list[dict[str, Any]] = []
+    exposure_keys = list(exposure_buckets)
+    exposure_index = {key: 0 for key in exposure_keys}
+    while True:
+        progressed = False
+        for exposure in exposure_keys:
+            index = exposure_index[exposure]
+            bucket = exposure_buckets[exposure]
+            if index < len(bucket):
+                queue.append(bucket[index])
+                exposure_index[exposure] = index + 1
+                progressed = True
+        if not progressed:
+            break
     for index, item in enumerate(queue, start=1):
         item["_queue_position"] = index
         item["_queue_competition_bucket"] = "UNIFIED_OPPORTUNITY_RANKING"
         item["_unified_opportunity_rank"] = index
+        classes = set(item.get("_discovery_information_classes") or [])
+        if "ACTIVE_RECOVERY" in classes:
+            lane = "RECOVERY"
+        elif "ACTIVE_CONTINUATION" in classes:
+            lane = "CONTINUATION"
+        elif "ACTIVE_ROTATION_DIFFUSION" in classes:
+            lane = "ROTATION_DIFFUSION"
+        elif "NEW_RELATIVE_DIVERGENCE" in classes:
+            lane = "RELATIVE_DIVERGENCE"
+        elif "STRUCTURAL_CHANGE" in classes:
+            lane = "STRUCTURAL_CHANGE"
+        elif "SHORT_HISTORY_CURRENT_CHANGE" in classes:
+            lane = "SHORT_HISTORY_CURRENT_CHANGE"
+        else:
+            lane = "BASELINE_EXPLORATION"
+        item["_validation_competition_lane"] = lane
     return queue
 
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
@@ -1031,10 +1083,13 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
         route = "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"
         status = "ADMITTED"
         discovery_tier = "A"
-    elif "CONTRACTING" not in trend_values and bool(
-        {"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
-         "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY",
-         "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"} & set(info_classes)
+    elif "CONTRACTING" not in trend_values and (
+        "EXTERNAL_DRIVER_TRIGGER" in info_classes
+        or bool(state_names) and bool(
+            {"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
+             "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
+            & set(info_classes)
+        )
     ):
         route = "EARLY_OBSERVATION"
         status = "OBSERVATION_EARLY"
@@ -1104,9 +1159,13 @@ def _candidate_gate_audit(
     )
     early_route = (
         "CONTRACTING" not in trends
-        and bool({"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
-                  "EXTERNAL_DRIVER_TRIGGER", "ACTIVE_STARTUP", "ACTIVE_RECOVERY",
-                  "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"} & set(info_classes))
+        and (
+            "EXTERNAL_DRIVER_TRIGGER" in info_classes
+            or bool(state_names) and bool({"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE",
+                                           "SHORT_HISTORY_CURRENT_CHANGE", "ACTIVE_RECOVERY",
+                                           "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
+                                          & set(info_classes))
+        )
     )
     if not trend_route and not repair_route and not early_route:
         audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
@@ -1578,6 +1637,7 @@ def discover_formal_candidates(
                 "queue_position": row.get("_queue_position"),
                 "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
                 "competition_bucket": row.get("_queue_competition_bucket"),
+                "validation_competition_lane": row.get("_validation_competition_lane"),
                 "exposure_key": _exposure_key(row),
             })
             item = _candidate(
@@ -1767,6 +1827,15 @@ def discover_formal_candidates(
         path: sum(1 for item in prefiltered[history_attempted:] if path in (item.get("_discovery_information_classes") or []))
         for path in ("CONTINUATION_PATH", "RECOVERY_PATH", "ROTATION_DIFFUSION_PATH")
     }
+    validation_attempted_rows = prefiltered[:history_attempted]
+    validation_lane_counts = {
+        lane: sum(1 for item in validation_attempted_rows if item.get("_validation_competition_lane") == lane)
+        for lane in sorted({item.get("_validation_competition_lane") for item in prefiltered} - {None})
+    }
+    validation_theme_counts = {
+        tag: sum(1 for item in validation_attempted_rows if tag in _theme_audit_tags(item))
+        for tag in sorted({tag for item in prefiltered for tag in _theme_audit_tags(item)})
+    }
     return {
         "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and fallback_quote_coverage_complete else "DEGRADED",
         "generated_at_beijing": generated, "market_date": market_date,
@@ -1789,6 +1858,16 @@ def discover_formal_candidates(
         "history_validation_attempted_coverage_ratio": history_validation_attempted_coverage_ratio,
         "history_validation_coverage_ratio": history_validation_coverage_ratio,
         "history_validation_unattempted_count": history_validation_unattempted_count,
+        "validation_competition_audit": {
+            "semantics": "READ_ONLY_RESOURCE_ALLOCATION_AUDIT; NOT_A_SCORE_OR_TRADE_GATE",
+            "attempted_lane_counts": validation_lane_counts,
+            "attempted_theme_tag_counts": validation_theme_counts,
+            "attempted_objects": history_attempted,
+            "unattempted_objects": max(0, len(prefiltered) - history_attempted),
+            "lane_interleaving_enabled": True,
+            "exposure_proxy_interleaving_enabled": True,
+            "theme_competition_before_history_validation": "PARTIAL_EXPOSURE_PROXY_ONLY",
+        },
         "holding_history_success_budget": holding_history_success_budget,
         "holding_history_budget_semantics": "UNBOUNDED_BY_DISCOVERY_OPPORTUNITY_CAP; ALL_HELD_OBJECTS_INCLUDED",
         "holding_signal_reuse_semantics": "REUSE_SAME_NODE_HISTORY; NO_ADDITIONAL_MARKET_SNAPSHOT_REQUEST",
@@ -1821,6 +1900,7 @@ def discover_formal_candidates(
                 "queue_position": item.get("_queue_position"),
                 "unified_opportunity_rank": item.get("_unified_opportunity_rank"),
                 "competition_bucket": item.get("_queue_competition_bucket"),
+                "validation_competition_lane": item.get("_validation_competition_lane"),
                 "opportunity_quality_score": item.get("_unified_opportunity_quality_score"),
                 "exposure_key": _exposure_key(item),
             }

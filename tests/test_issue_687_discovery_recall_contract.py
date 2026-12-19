@@ -146,6 +146,44 @@ class DiscoveryRecallContractTests(unittest.TestCase):
         )
         self.assertEqual(len({item["code"] for item in first_twelve}), len(first_twelve))
 
+    def test_validation_prefix_interleaves_competition_lanes(self) -> None:
+        rows = [
+            row(f"560{i:03d}", 2.0, r60=0.0, name=f"恢复{i}ETF")
+            for i in range(20)
+        ]
+        rows += [
+            row(f"561{i:03d}", 0.1, r60=8.0, name=f"持续{i}ETF")
+            for i in range(4)
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        prefix = queue[:12]
+        lanes = {item["_validation_competition_lane"] for item in prefix}
+        self.assertGreater(len(lanes), 1)
+        self.assertIn("RECOVERY", lanes)
+        self.assertIn("CONTINUATION", lanes)
+
+    def test_exposure_proxy_is_spread_before_history_validation(self) -> None:
+        rows = [
+            row("570001", 2.0, r60=0.0, name="新能源ETF甲"),
+            row("570002", 2.0, r60=0.0, name="新能源ETF乙"),
+            row("570003", 2.0, r60=0.0, name="医药ETF甲"),
+            row("570004", 2.0, r60=0.0, name="医药ETF乙"),
+        ]
+        queue = discovery._bounded_prefilter(rows, set(), "2026-09-18")
+        exposures = [discovery._exposure_key(x) for x in queue[:4]]
+        self.assertEqual(set(exposures[:2]), {"新能源ETF", "医药ETF"})
+        self.assertEqual(set(exposures[2:4]), {"新能源ETF", "医药ETF"})
+
+    def test_validation_competition_audit_marks_proxy_boundary(self) -> None:
+        rows = [row("580001", 1.0, r60=0.0, name="测试ETF")]
+        result = discovery.discover_formal_candidates(
+            Path("."), market_date="2026-09-18", managed_codes=set(),
+            spot_rows=rows, history_by_code={"580001": hist(70)},
+        )
+        audit = result["validation_competition_audit"]
+        self.assertTrue(audit["exposure_proxy_interleaving_enabled"])
+        self.assertEqual(audit["theme_competition_before_history_validation"], "PARTIAL_EXPOSURE_PROXY_ONLY")
+
 
 if __name__ == "__main__":
     unittest.main()
