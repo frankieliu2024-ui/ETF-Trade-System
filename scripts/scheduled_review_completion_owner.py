@@ -19,6 +19,42 @@ from urllib.error import HTTPError
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 
 
+def validate_system_review_runtime_closure(payload: dict[str, object]) -> None:
+    """Reject a System Review completion whose audit points at an older run.
+
+    The review prose remains frozen.  This guard only checks the completion
+    envelope against the final runtime projections already present on main,
+    preventing a successful consistency run from being paired with a stale
+    maintenance/self-healing result.
+    """
+    if str(payload.get("report_type") or "").strip().upper() != "ETF_SYSTEM_REVIEW":
+        return
+    system_review = payload.get("system_review")
+    if not isinstance(system_review, dict):
+        return
+    audit = system_review.get("audit")
+    if not isinstance(audit, dict):
+        return
+    consistency = json.loads((ROOT / "data/state/system_consistency.json").read_text(encoding="utf-8"))
+    maintenance = json.loads((ROOT / "data/state/maintenance_health.json").read_text(encoding="utf-8"))
+    healing = json.loads((ROOT / "data/state/self_healing_status.json").read_text(encoding="utf-8"))
+    expected_run = str((consistency.get("repository") or {}).get("github_run_id") or "").strip()
+    expected_sha = str((consistency.get("repository") or {}).get("head_sha") or "").strip()
+    actual_run = str(audit.get("consistency_run_id") or "").strip()
+    actual_sha = str(audit.get("consistency_sha") or "").strip()
+    if expected_run and actual_run and actual_run != expected_run:
+        raise RuntimeError("System Review completion audit points to an older consistency run")
+    if expected_sha and actual_sha and actual_sha != expected_sha:
+        raise RuntimeError("System Review completion audit points to an older consistency commit")
+    if str(audit.get("maintenance_guard") or "").strip().upper() == "FAIL":
+        current = str(maintenance.get("status") or maintenance.get("global_health_status") or "").strip().upper()
+        if current == "PASS":
+            raise RuntimeError("System Review completion audit retains stale maintenance_guard=FAIL")
+    if str(audit.get("status") or "").strip().lower() == "completed":
+        if str(healing.get("classification") or "").strip().upper() not in {"HEALTHY", "DEGRADED"}:
+            raise RuntimeError("System Review completion audit has no final self-healing status")
+
+
 def _credentials() -> tuple[str, str]:
     token = (os.environ.get("ETF_GITHUB_PAT", "").strip() or os.environ.get("GITHUB_TOKEN", "").strip() or os.environ.get("GH_TOKEN", "").strip())
     repository = os.environ.get("GITHUB_REPOSITORY", "").strip() or "frankieliu2024-ui/ETF-Trade-System"
@@ -65,6 +101,7 @@ def persist_completion(target: Path) -> tuple[str, dict[str, object]]:
                             or str(payload.get("formal_fact_type") or "").upper() == "FORMAL_SCHEDULED_SYSTEM_REVIEW"):
         report_type = "ETF_SYSTEM_REVIEW"
     if report_type == "ETF_SYSTEM_REVIEW":
+        validate_system_review_runtime_closure(payload)
         request_id = str(payload.get("request_id") or "").strip()
         local_task_id = "ETF系统复核"
         if request_id:
