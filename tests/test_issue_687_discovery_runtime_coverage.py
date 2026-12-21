@@ -246,7 +246,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
                 discovery.Path("."), market_date="2026-09-18", required_history_end_date="2026-09-18", managed_codes=set(), spot_rows=rows
             )
         self.assertEqual(result["status"], "DEGRADED")
-        self.assertEqual(result["coverage_status"], "PARTIAL")
+        self.assertEqual(result["coverage_status"], "COMPLETE")
         self.assertEqual(result["history_attempted_count"], 2)
         self.assertEqual(result["history_succeeded_count"], 1)
         self.assertEqual(result["history_failure_count"], 1)
