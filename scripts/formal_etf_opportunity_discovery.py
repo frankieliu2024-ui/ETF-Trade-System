@@ -783,7 +783,10 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     if daily is None or price is None or price <= 0 or amount < MIN_AMOUNT:
         return []
     classes: list[str] = []
-    if daily > 0 and (r60 is None or r60 <= 15) and (volume_ratio is None or volume_ratio >= 1.0):
+    # A positive intraday move is only a discovery clue.  Do not label it as
+    # an active startup without an independent low-cost historical context;
+    # the object may still remain a structural-change/watch candidate below.
+    if daily > 0 and r20 is not None and r60 is not None and r60 <= 15 and (volume_ratio is None or volume_ratio >= 1.0):
         classes.append("ACTIVE_STARTUP")
     if daily > 0 and (r20 is not None and r20 <= 0 or r60 is not None and r60 <= 0) and (r5 is None or r5 > 0) and (volume_ratio is None or volume_ratio >= 0.9):
         classes.append("ACTIVE_RECOVERY")
