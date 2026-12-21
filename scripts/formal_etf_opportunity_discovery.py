@@ -786,7 +786,7 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     # A positive intraday move is only a discovery clue.  Do not label it as
     # an active startup without an independent low-cost historical context;
     # the object may still remain a structural-change/watch candidate below.
-    if daily > 0 and r20 is not None and r60 is not None and r60 <= 15 and (volume_ratio is None or volume_ratio >= 1.0):
+    if daily > 0 and r20 is not None and r60 is not None and (r20 != 0 or r60 != 0) and r60 <= 15 and (volume_ratio is None or volume_ratio >= 1.0):
         classes.append("ACTIVE_STARTUP")
     if daily > 0 and (r20 is not None and r20 <= 0 or r60 is not None and r60 <= 0) and (r5 is None or r5 > 0) and (volume_ratio is None or volume_ratio >= 0.9):
         classes.append("ACTIVE_RECOVERY")
@@ -797,7 +797,9 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     # NEW_RELATIVE_DIVERGENCE available for low-history candidates, but require
     # independent historical context before assigning the stronger path label.
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT and (
-        row.get("_low_cost_history_status") == "CACHED" or r20 is not None or r60 is not None
+        row.get("_low_cost_history_status") == "CACHED"
+        or (r20 is not None and r20 != 0)
+        or (r60 is not None and r60 != 0)
     ):
         classes.append("ACTIVE_ROTATION_DIFFUSION")
     return classes
@@ -1096,6 +1098,8 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
              "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
             & set(info_classes)
         )
+        or "ACTIVE_CONTINUATION" in info_classes
+        or ("ACTIVE_RECOVERY" in info_classes and _num(row.get("_low_cost_return_5d_pct")) is not None and _num(row.get("_low_cost_return_5d_pct")) > 0)
     ):
         route = "EARLY_OBSERVATION"
         status = "OBSERVATION_EARLY"
@@ -1171,6 +1175,8 @@ def _candidate_gate_audit(
                                            "SHORT_HISTORY_CURRENT_CHANGE", "ACTIVE_RECOVERY",
                                            "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
                                           & set(info_classes))
+            or "ACTIVE_CONTINUATION" in info_classes
+            or ("ACTIVE_RECOVERY" in info_classes and _num(row.get("_low_cost_return_5d_pct")) is not None and _num(row.get("_low_cost_return_5d_pct")) > 0)
         )
     )
     if not trend_route and not repair_route and not early_route:
