@@ -1844,15 +1844,21 @@ def discover_formal_candidates(
         round(history_attempted / len(prefiltered), 4) if prefiltered else 0.0
     )
     history_validation_unattempted_count = max(0, len(prefiltered) - history_attempted)
+    # PARTIAL describes an unfinished or degraded validation window, not the
+    # intentional bounded share of the full prefilter.  A finite-budget window
+    # is complete once its effective success budget and fallback rounds finish.
+    history_validation_window_complete = (
+        bool(prefiltered)
+        and history_succeeded >= effective_history_success_budget
+        and not failures
+        and fallback_quote_coverage_complete
+    )
     coverage_status = (
         "INCOMPLETE" if not prefiltered
         else (
             "UNAVAILABLE" if history_succeeded == 0
-            else (
-                "PARTIAL"
-                if failures or history_succeeded < len(prefiltered) or not fallback_quote_coverage_complete
-                else "COMPLETE"
-            )
+            else "COMPLETE" if history_validation_window_complete
+            else "PARTIAL"
         )
     )
     path_counts = {
