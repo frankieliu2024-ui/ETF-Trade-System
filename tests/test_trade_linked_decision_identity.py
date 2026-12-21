@@ -31,6 +31,15 @@ class TradeLinkedDecisionIdentityTests(unittest.TestCase):
         )
         self.assertEqual(linked, "persisted")
 
+    def test_explicit_link_survives_unresolved_human_reference(self):
+        linked = resolve_trade_linked_decision_id(
+            {
+                "decision_reference": "ETF正式决策 2026-12-21 14:30 正式判断",
+                "linked_decision_id": "FORMAL_COMPLETION:etf-formal-20261221-142937",
+            }
+        )
+        self.assertEqual(linked, "FORMAL_COMPLETION:etf-formal-20261221-142937")
+
     def test_legacy_decision_id_and_same_request_formal_decision_remain_compatible(self):
         self.assertEqual(
             resolve_trade_linked_decision_id({"decision_id": "legacy"}, decision_id="formal"),
