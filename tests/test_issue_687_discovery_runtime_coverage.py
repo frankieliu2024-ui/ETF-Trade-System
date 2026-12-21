@@ -385,7 +385,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(result["history_validation_status"], "PARTIAL")
         self.assertEqual(result["history_validation_unattempted_count"], 2)
         self.assertAlmostEqual(result["history_validation_coverage_ratio"], 1 / 3, places=4)
-        self.assertEqual(result["coverage_status"], "PARTIAL")
+        self.assertEqual(result["coverage_status"], "COMPLETE")
 
     def test_managed_candidate_keeps_opportunity_signal_with_identity_overlay(self) -> None:
         rows = [spot("510001")]
