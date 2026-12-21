@@ -3496,9 +3496,16 @@ def resolve_trade_linked_decision_id(
     completion_link = _completion_link_for_trade_reference(trade)
     if has_reference:
         # A supplied reference is authoritative for attribution intent. If it
-        # cannot be resolved to one immutable current completion, fail closed;
-        # never retain or invent an older decision association.
-        return completion_link
+        # resolves to one immutable current completion, prefer that canonical
+        # identity. If the human-readable reference cannot be resolved, retain
+        # an explicit machine-readable link from the same broker evidence
+        # instead of silently erasing it during an idempotent replay.
+        if completion_link:
+            return completion_link
+        explicit_link = str(trade.get("linked_decision_id") or "").strip()
+        if explicit_link:
+            return explicit_link
+        return ""
     for value in (
         existing_linked_decision_id,
         trade.get("linked_decision_id"),
