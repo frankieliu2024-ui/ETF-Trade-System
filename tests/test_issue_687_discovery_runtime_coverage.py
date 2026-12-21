@@ -387,6 +387,19 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertAlmostEqual(result["history_validation_coverage_ratio"], 1 / 3, places=4)
         self.assertEqual(result["coverage_status"], "COMPLETE")
 
+    def test_validation_window_completes_when_queue_is_exhausted_before_budget(self) -> None:
+        rows = [spot("510001")]
+        with patch.object(discovery, "MAX_HISTORY_SUCCESS_BUDGET", 5), patch.object(
+            discovery, "MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET", 5
+        ), patch.object(discovery, "fetch_daily_history", return_value=history()):
+            result = discovery.discover_formal_candidates(
+                discovery.Path("."), market_date="2026-12-17",
+                required_history_end_date="2026-12-16", managed_codes=set(), spot_rows=rows,
+            )
+        self.assertEqual(result["history_attempted_count"], 1)
+        self.assertEqual(result["history_succeeded_count"], 1)
+        self.assertEqual(result["coverage_status"], "COMPLETE")
+
     def test_managed_candidate_keeps_opportunity_signal_with_identity_overlay(self) -> None:
         rows = [spot("510001")]
         with patch.object(discovery, "fetch_daily_history", return_value=history()):
