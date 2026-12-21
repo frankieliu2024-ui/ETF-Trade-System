@@ -1,6 +1,10 @@
 import unittest
 
-from scripts.formal_etf_opportunity_discovery import _active_opportunity_classes
+from scripts.formal_etf_opportunity_discovery import (
+    _active_opportunity_classes,
+    _candidate_gate_audit,
+    _formal_admission_basis,
+)
 
 
 class DiscoveryActivePathTests(unittest.TestCase):
@@ -53,6 +57,24 @@ class DiscoveryActivePathTests(unittest.TestCase):
             "_low_cost_return_5d_pct": 0.8,
         }
         self.assertIn("ACTIVE_ROTATION_DIFFUSION", _active_opportunity_classes(row, broad_median=0.5))
+
+    def test_active_path_can_enter_early_observation_without_state_label(self):
+        row = {
+            "change_pct": 3.0,
+            "price": 1.0,
+            "amount": 20_000_000,
+            "return_60d_pct": 5.0,
+            "_low_cost_return_20d_pct": 1.0,
+            "_low_cost_return_5d_pct": 0.5,
+        }
+        history = [{"date": f"2026-01-{day:02d}", "close": 1.0, "volume": 100.0, "amount": 100.0} for day in range(1, 66)]
+        classes = ["ACTIVE_RECOVERY"]
+        basis = _formal_admission_basis(row, history, classes, [])
+        self.assertIsNotNone(basis)
+        self.assertEqual(basis["route"], "EARLY_OBSERVATION")
+
+        audit = _candidate_gate_audit(row | {"_discovery_information_classes": classes}, history, "2026-12-18")
+        self.assertEqual(audit["gate_status"], "ACCEPTED_EARLY_OBSERVATION_INPUT")
 
 
 if __name__ == "__main__":
