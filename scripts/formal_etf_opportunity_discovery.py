@@ -1849,7 +1849,10 @@ def discover_formal_candidates(
     # is complete once its effective success budget and fallback rounds finish.
     history_validation_window_complete = (
         bool(prefiltered)
-        and history_succeeded >= effective_history_success_budget
+        and (
+            history_succeeded >= effective_history_success_budget
+            or history_attempted >= len(prefiltered)
+        )
         and not failures
         and fallback_quote_coverage_complete
     )
