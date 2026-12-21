@@ -793,8 +793,11 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     if daily > 0 and (r20 is not None and r20 > 0 or r60 is not None and r60 > 0) and (r5 is None or r5 >= 0) and daily <= 3.0:
         classes.append("ACTIVE_CONTINUATION")
     broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
+    # Relative strength is a discovery clue, not diffusion by itself.  Keep
+    # NEW_RELATIVE_DIVERGENCE available for low-history candidates, but require
+    # independent historical context before assigning the stronger path label.
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT and (
-        row.get("_low_cost_history_status") == "CACHED" or volume_ratio is not None or r60 is not None
+        row.get("_low_cost_history_status") == "CACHED" or r20 is not None or r60 is not None
     ):
         classes.append("ACTIVE_ROTATION_DIFFUSION")
     return classes
