@@ -1562,6 +1562,13 @@ def discover_formal_candidates(
         )
     )
     max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
+    # If the bounded first validation window produces no opportunity
+    # candidate, production Discovery may inspect a limited number of
+    # subsequent queue objects.  This preserves the bounded resource contract
+    # while preventing an all-rejected first window from becoming a false
+    # market-wide zero. Injected test/replay runs keep the original budget.
+    effective_history_success_budget = history_success_budget
+    fallback_validation_rounds = 0
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
     failures = []
@@ -1599,8 +1606,25 @@ def discover_formal_candidates(
     # A batch is never wider than the remaining success seats, so concurrency
     # cannot over-consume the bounded success resource contract.
     queue_index = 0
-    while history_succeeded < history_success_budget and history_attempted < max_history_attempts and queue_index < len(prefiltered):
-        remaining_success = history_success_budget - history_succeeded
+    while queue_index < len(prefiltered):
+        if history_succeeded >= effective_history_success_budget:
+            if (
+                not candidates
+                and history_by_code is None
+                and fallback_validation_rounds < 2
+                and queue_index < len(prefiltered)
+            ):
+                fallback_validation_rounds += 1
+                effective_history_success_budget += opportunity_history_success_budget
+                max_history_attempts = min(
+                    len(prefiltered),
+                    effective_history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER,
+                )
+            else:
+                break
+        if history_attempted >= max_history_attempts:
+            break
+        remaining_success = effective_history_success_budget - history_succeeded
         remaining_attempts = max_history_attempts - history_attempted
         batch_size = min(MAX_HISTORY_FETCH_WORKERS, remaining_success, remaining_attempts, len(prefiltered) - queue_index)
         batch = prefiltered[queue_index:queue_index + batch_size]
@@ -1885,7 +1909,9 @@ def discover_formal_candidates(
         "holding_signal_reuse_semantics": "REUSE_SAME_NODE_HISTORY; NO_ADDITIONAL_MARKET_SNAPSHOT_REQUEST",
         "opportunity_history_success_budget": opportunity_history_success_budget,
         "opportunity_queue_excludes_holdings": True,
-        "history_success_budget": history_success_budget, "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
+        "history_success_budget": history_success_budget, "effective_history_success_budget": effective_history_success_budget,
+        "fallback_validation_rounds": fallback_validation_rounds,
+        "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,
         "history_failure_count": len(failures), "history_elapsed_seconds": elapsed,
