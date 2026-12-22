@@ -636,16 +636,6 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         if item["release"] != "未提供":
             funding = f"{funding}；释放{item['release']}"
         lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
-    lines += [
-        "",
-        "#### 结构化详情（辅助阅读）",
-        "",
-        "|时间|机会关系|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|",
-        "|-|-|-|-|-|-|-|",
-    ]
-    for item in records:
-        actions = item.get("structured_actions") or {}
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['opportunity_relation']}|{item['candidate']}|{actions.get('trial','无')}|{actions.get('confirm','无')}|{actions.get('exit','无')}；释放{item['release']}|{actions.get('hold','无')}|")
     return "\n".join(lines)
 
 
