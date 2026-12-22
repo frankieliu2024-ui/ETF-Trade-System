@@ -606,7 +606,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
         summary = str(item.get("action_summary") or "")
         content = str(item.get("_content") or "")
-        section = re.search(r"【最终管理动作】\\s*(.*?)(?=\\n【|\\Z)", content, re.S)
+        section = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", content, re.S)
         if section:
             summary = section.group(1).strip()
         # A decision may contain any number of numbered actions. Split both
