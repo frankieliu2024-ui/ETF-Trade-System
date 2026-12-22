@@ -507,7 +507,12 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                     action_lines = [line.strip() for line in fallback.group(1).splitlines() if re.match(r"^\\s*\\d+[）.)、]", line.strip())]
                     action_summary = "；".join(action_lines)
             if not action_summary:
-                action_summary = "未明确动作"
+                snippets = re.findall(
+                    r"[^。\\n]{0,80}(?:新建\\s*Trial|Trial上限|全部卖出|全部退出|继续持有|继续验证)[^。\\n]{0,80}",
+                    content,
+                    flags=re.IGNORECASE,
+                )
+                action_summary = "；".join(snippets) or "未明确动作"
             # Explicit management actions are valid opportunity evidence even
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
