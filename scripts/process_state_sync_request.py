@@ -3705,7 +3705,9 @@ def _apply_trade_to_account(prior: dict, trade: dict) -> dict:
 
 
 def _explicit_case_ids_from_text(value: object) -> list[str]:
-    return sorted(set(re.findall(r"CASE-\d{8}-\d{2}", str(value or ""))))
+    """Return CASE ids in one canonical form, including legacy date spelling."""
+    matches = re.findall(r"CASE-(\d{4}-\d{2}-\d{2}|\d{8})-(\d{2})(?!\d)", str(value or ""))
+    return sorted({f"CASE-{date_part.replace('-', '')}-{ordinal}" for date_part, ordinal in matches})
 
 
 def _review_case_ids_for_trade(event: dict) -> list[str]:
@@ -3798,7 +3800,7 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
             and any(token in section for token in date_time_tokens)
         )
         if (marker and marker in section) or (linked and linked in section) or exact_identity:
-            found.add(match.group(1))
+            found.update(_explicit_case_ids_from_text(match.group(1)))
     # An exact TRADE_EVENT row is the strongest existing ownership evidence.
     # The transaction table can sit between CASE headings, so scanning the
     # surrounding section may otherwise attribute the same event to a prior
