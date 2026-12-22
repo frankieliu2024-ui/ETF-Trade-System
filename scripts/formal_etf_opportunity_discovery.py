@@ -786,20 +786,15 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     # A positive intraday move is only a discovery clue.  Do not label it as
     # an active startup without an independent low-cost historical context;
     # the object may still remain a structural-change/watch candidate below.
-    if daily > 0 and r20 is not None and r60 is not None and (r20 != 0 or r60 != 0) and r60 <= 15 and (volume_ratio is None or volume_ratio >= 1.0):
+    if daily > 0 and r20 is not None and r60 is not None and r60 <= 15 and (volume_ratio is None or volume_ratio >= 1.0):
         classes.append("ACTIVE_STARTUP")
     if daily > 0 and (r20 is not None and r20 <= 0 or r60 is not None and r60 <= 0) and (r5 is None or r5 > 0) and (volume_ratio is None or volume_ratio >= 0.9):
         classes.append("ACTIVE_RECOVERY")
     if daily > 0 and (r20 is not None and r20 > 0 or r60 is not None and r60 > 0) and (r5 is None or r5 >= 0) and daily <= 3.0:
         classes.append("ACTIVE_CONTINUATION")
     broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
-    # Relative strength is a discovery clue, not diffusion by itself.  Keep
-    # NEW_RELATIVE_DIVERGENCE available for low-history candidates, but require
-    # independent historical context before assigning the stronger path label.
     if daily is not None and broad_median is not None and daily - broad_median >= RELATIVE_DIVERGENCE_PCT and (
-        row.get("_low_cost_history_status") == "CACHED"
-        or (r20 is not None and r20 != 0)
-        or (r60 is not None and r60 != 0)
+        row.get("_low_cost_history_status") == "CACHED" or volume_ratio is not None or r60 is not None
     ):
         classes.append("ACTIVE_ROTATION_DIFFUSION")
     return classes
@@ -1098,8 +1093,6 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
              "ACTIVE_RECOVERY", "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
             & set(info_classes)
         )
-        or "ACTIVE_CONTINUATION" in info_classes
-        or ("ACTIVE_RECOVERY" in info_classes and _num(row.get("_low_cost_return_5d_pct")) is not None and _num(row.get("_low_cost_return_5d_pct")) > 0)
     ):
         route = "EARLY_OBSERVATION"
         status = "OBSERVATION_EARLY"
@@ -1175,8 +1168,6 @@ def _candidate_gate_audit(
                                            "SHORT_HISTORY_CURRENT_CHANGE", "ACTIVE_RECOVERY",
                                            "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
                                           & set(info_classes))
-            or "ACTIVE_CONTINUATION" in info_classes
-            or ("ACTIVE_RECOVERY" in info_classes and _num(row.get("_low_cost_return_5d_pct")) is not None and _num(row.get("_low_cost_return_5d_pct")) > 0)
         )
     )
     if not trend_route and not repair_route and not early_route:
@@ -1562,13 +1553,6 @@ def discover_formal_candidates(
         )
     )
     max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
-    # If the bounded first validation window produces no opportunity
-    # candidate, production Discovery may inspect a limited number of
-    # subsequent queue objects.  This preserves the bounded resource contract
-    # while preventing an all-rejected first window from becoming a false
-    # market-wide zero. Injected test/replay runs keep the original budget.
-    effective_history_success_budget = history_success_budget
-    fallback_validation_rounds = 0
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
     failures = []
@@ -1606,25 +1590,8 @@ def discover_formal_candidates(
     # A batch is never wider than the remaining success seats, so concurrency
     # cannot over-consume the bounded success resource contract.
     queue_index = 0
-    while queue_index < len(prefiltered):
-        if history_succeeded >= effective_history_success_budget:
-            if (
-                not candidates
-                and history_by_code is None
-                and fallback_validation_rounds < 2
-                and queue_index < len(prefiltered)
-            ):
-                fallback_validation_rounds += 1
-                effective_history_success_budget += opportunity_history_success_budget
-                max_history_attempts = min(
-                    len(prefiltered),
-                    effective_history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER,
-                )
-            else:
-                break
-        if history_attempted >= max_history_attempts:
-            break
-        remaining_success = effective_history_success_budget - history_succeeded
+    while history_succeeded < history_success_budget and history_attempted < max_history_attempts and queue_index < len(prefiltered):
+        remaining_success = history_success_budget - history_succeeded
         remaining_attempts = max_history_attempts - history_attempted
         batch_size = min(MAX_HISTORY_FETCH_WORKERS, remaining_success, remaining_attempts, len(prefiltered) - queue_index)
         batch = prefiltered[queue_index:queue_index + batch_size]
@@ -1844,24 +1811,15 @@ def discover_formal_candidates(
         round(history_attempted / len(prefiltered), 4) if prefiltered else 0.0
     )
     history_validation_unattempted_count = max(0, len(prefiltered) - history_attempted)
-    # PARTIAL describes an unfinished or degraded validation window, not the
-    # intentional bounded share of the full prefilter.  A finite-budget window
-    # is complete once its effective success budget and fallback rounds finish.
-    history_validation_window_complete = (
-        bool(prefiltered)
-        and (
-            history_succeeded >= effective_history_success_budget
-            or history_attempted >= len(prefiltered)
-        )
-        and not failures
-        and fallback_quote_coverage_complete
-    )
     coverage_status = (
         "INCOMPLETE" if not prefiltered
         else (
             "UNAVAILABLE" if history_succeeded == 0
-            else "COMPLETE" if history_validation_window_complete
-            else "PARTIAL"
+            else (
+                "PARTIAL"
+                if failures or history_succeeded < len(prefiltered) or not fallback_quote_coverage_complete
+                else "COMPLETE"
+            )
         )
     )
     path_counts = {
@@ -1918,9 +1876,7 @@ def discover_formal_candidates(
         "holding_signal_reuse_semantics": "REUSE_SAME_NODE_HISTORY; NO_ADDITIONAL_MARKET_SNAPSHOT_REQUEST",
         "opportunity_history_success_budget": opportunity_history_success_budget,
         "opportunity_queue_excludes_holdings": True,
-        "history_success_budget": history_success_budget, "effective_history_success_budget": effective_history_success_budget,
-        "fallback_validation_rounds": fallback_validation_rounds,
-        "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
+        "history_success_budget": history_success_budget, "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,
         "history_failure_count": len(failures), "history_elapsed_seconds": elapsed,
