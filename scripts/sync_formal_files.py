@@ -513,13 +513,6 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                     flags=re.IGNORECASE,
                 )
                 action_summary = "；".join(snippets) or "未明确动作"
-            explicit_actions = re.findall(
-                r"[^。\\n]*(?:新建\\s*Trial|Trial上限|新建\\s*Confirm|升级[^。\\n]*Confirm|全部退出|全部卖出|继续持有|继续验证)[^。\\n]*",
-                content,
-                flags=re.IGNORECASE,
-            )
-            if len(explicit_actions) > 1:
-                action_summary = "；".join(x.strip() for x in explicit_actions if x.strip())
             # Explicit management actions are valid opportunity evidence even
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
@@ -610,26 +603,34 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         return fallback
 
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
-        actions = []
         summary = str(item.get("action_summary") or "")
-        target_opportunity = compact_target(summary, item.get("opportunity") or item.get("candidate") or "未提供")
-        holding_matches = re.findall(r"([^；。\\n]{0,40}（\\d{6}）)", summary)
-        target_holding = holding_matches[-1].strip() if holding_matches else (item.get("candidate") or "未提供")
-        if re.search(r"Trial", summary, re.I) and not re.search(r"Trial[^；。\\n]{0,20}(?:失败|退出)", summary, re.I):
-            actions.append(("新建 Trial", summary, target_opportunity))
-        if re.search(r"Confirm[^；。\\n]{0,30}(?:升级|继续)|(?:升级|提升)[^；。\\n]{0,20}Confirm", summary, re.I):
-            actions.append(("升级 Confirm", summary, target_opportunity))
-        elif re.search(r"(?:直接|新建|建立)[^；。\\n]{0,20}Confirm", summary, re.I):
-            actions.append(("直接 Confirm", summary, target_opportunity))
-        if re.search(r"全部(?:释放|减持|退出|卖出)|全部卖出", summary):
-            actions.append(("全部退出", summary, target_holding))
-        if re.search(r"继续持有", summary):
-            actions.append(("继续持有", summary, target_holding))
-        if re.search(r"Trial[^；。\\n]{0,20}(?:失败|退出)", summary, re.I):
-            actions.append(("失败并退出", summary, target_holding))
-        if re.search(r"继续验证", summary):
-            actions.append(("继续验证", summary, target_holding))
-        return actions
+        # A decision may contain any number of numbered actions. Split both
+        # semicolon-joined and inline numbered items before classifying.
+        chunks = [
+            chunk.strip(" ；")
+            for chunk in re.split(r"；|(?=\s*\d+[.）)])", summary)
+            if chunk.strip(" ；")
+        ]
+        rows = []
+        for chunk in chunks:
+            text = re.sub(r"^\s*\d+[.）)、]\s*", "", chunk).strip()
+            codes = re.findall(r"([^；。\n]{0,50}（\d{6}）)", text)
+            target = codes[0].strip() if codes else (item.get("candidate") or "未提供")
+            if re.search(r"新建\s*Trial|Trial上限", text, re.I):
+                rows.append(("新建 Trial", target, item.get("amount") or "未提供"))
+            elif re.search(r"(?:升级|提升)[^；。\n]{0,20}Confirm|Confirm[^；。\n]{0,20}(?:升级|继续)", text, re.I):
+                rows.append(("升级 Confirm", target, item.get("amount") or "未提供"))
+            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
+                rows.append(("直接 Confirm", target, item.get("amount") or "未提供"))
+            elif re.search(r"全部(?:退出|卖出|释放|减持)|全部卖出", text):
+                rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
+            elif re.search(r"Trial[^；。\n]{0,20}(?:失败|退出)", text, re.I):
+                rows.append(("失败并退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
+            elif re.search(r"继续持有", text):
+                rows.append(("继续持有", target, "不新增、不释放"))
+            elif re.search(r"继续验证", text):
+                rows.append(("继续验证", target, "不新增、不释放"))
+        return rows
 
     for item in records:
         linked = [trade for trade in trades if str(trade.get("decision_id") or trade.get("linked_decision_id") or "") == item["identity"]]
