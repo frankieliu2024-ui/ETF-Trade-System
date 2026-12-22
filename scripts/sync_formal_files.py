@@ -649,8 +649,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         rows = action_rows(item)
         if not rows:
             continue
-        for core_action, action_text, target in rows:
-            funding = item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"]
+        for core_action, target, action_funding in rows:
+            funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
             if funding == "未提供" and core_action == "全部退出":
                 funding = "建议卖出全部可卖份额；实际释放未确认"
             elif funding == "未提供":
