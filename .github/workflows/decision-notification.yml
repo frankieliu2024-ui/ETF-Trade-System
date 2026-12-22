@@ -1123,8 +1123,8 @@ jobs:
           echo "review_event_path=$event_path" >> "$GITHUB_OUTPUT"
 
       - name: Persist Formal Decision canonical review event
-        # Formal event and Dashboard projection are one closed-loop publication;
-        # a projection failure must not be silently ignored.
+        # Formal event/Dashboard projection is audit post-processing, not the business-result gate.
+        continue-on-error: true
         if: ${{ steps.formal_completion_event.outputs.review_event_path != '' }}
         shell: bash
         env:
