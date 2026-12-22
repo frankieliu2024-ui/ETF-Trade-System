@@ -49,7 +49,7 @@ jobs:
           if [ -n "$REQUEST_INPUT" ]; then
             request_path="$REQUEST_INPUT"
           else
-            request_path="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" -- 'requests/account_sync/*.json' | head -n 1 || true)"
+            request_path="$(git diff-tree -m --no-commit-id --name-only -r "$GITHUB_SHA" -- 'requests/account_sync/*.json' | sort -u | head -n 1 || true)"
           fi
           case "$request_path" in
             requests/account_sync/*.json) ;;
