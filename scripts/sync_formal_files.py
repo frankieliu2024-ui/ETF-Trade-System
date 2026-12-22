@@ -606,7 +606,10 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         if linked:
             execution = "已关联成交"
         elif same_day_object:
-            execution = "同日成交、对象匹配；归因未确认"
+            # A same-day code/object match is already execution evidence. Keep
+            # attribution uncertainty separate from the fact that the trade
+            # happened, so the index does not contradict the holdings projection.
+            execution = "已确认成交；归因未确认"
         else:
             execution = "未确认"
         lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['action_status']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
