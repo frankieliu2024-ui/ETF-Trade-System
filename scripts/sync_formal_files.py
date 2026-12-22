@@ -577,8 +577,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     lines += [
         "仅列当日【ETF正式决策】的紧凑摘要；正式判断、降级判断和超时判断均保留，重试不重复计数。",
         "",
-        "|时间|类型|机会ETF|与上一机会关系|主要对象/动作|Trial/Confirm|金额/释放|当日成交关联|状态|",
-        "|-|-|-|-|-|-|-|-|-|",
+        "|时间|类型|机会ETF|机会关系|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|部署金额|成交状态|记录状态|",
+        "|-|-|-|-|-|-|-|-|-|-|-|-|",
     ]
     trades = account.get("trades") or []
     canonical_trade_events = []
@@ -620,11 +620,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             execution = "已确认成交；归因未确认"
         else:
             execution = "未确认"
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['action_status']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
-    lines += ["", "#### 结构化动作明细", "", "|时间|机会ETF|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|部署金额|", "|-|-|-|-|-|-|-|-|"]
-    for item in records:
         actions = item.get("structured_actions") or {}
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['opportunity']}|{item['candidate']}|{actions.get('trial','无')}|{actions.get('confirm','无')}|{actions.get('exit','无')}；释放{item['release']}|{actions.get('hold','无')}|{item['amount']}|")
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['candidate']}|{actions.get('trial','无')}|{actions.get('confirm','无')}|{actions.get('exit','无')}；释放{item['release']}|{actions.get('hold','无')}|{item['amount']}|{execution}|{item['status']}|")
     return "\n".join(lines)
 
 
