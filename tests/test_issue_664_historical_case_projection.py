@@ -93,6 +93,7 @@ class Issue664HistoricalCaseProjectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             syncer._case_ids_from_existing_experience_for_trade(event, text, 0, len(text))
 
+
     def test_hyphenated_case_date_is_normalized_and_reused(self):
         event = self._event()
         text = (
