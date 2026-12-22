@@ -73,16 +73,22 @@ jobs:
                   raise SystemExit("trade-only request requires account_fact.confirmed_trades")
               print("validated trade-only request:", path)
           else:
-              positions = obj["account_fact"].get("positions")
-              if not isinstance(positions, list) or not positions:
-                  raise SystemExit("account_fact.positions is required")
-              codes = []
-              for item in positions:
-                  if not isinstance(item, dict) or not str(item.get("code") or "").isdigit():
-                      raise SystemExit("every position must be keyed by a security code")
-                  codes.append(str(item["code"]))
-              if len(codes) != len(set(codes)):
-                  raise SystemExit("duplicate security code in positions")
+              fact = obj["account_fact"]
+              positions = fact.get("positions")
+              has_positions = isinstance(positions, list)
+              has_summary = any(fact.get(key) is not None for key in
+                                ("total_asset", "total_assets", "cash", "available_cash",
+                                 "stock_market_value", "securities_market_value"))
+              if not has_positions and not has_summary:
+                  raise SystemExit("account-sync request has neither trades nor holdings/account-summary evidence")
+              if has_positions:
+                  codes = []
+                  for item in positions:
+                      if not isinstance(item, dict) or not str(item.get("code") or "").isdigit():
+                          raise SystemExit("every position must be keyed by a security code")
+                      codes.append(str(item["code"]))
+                  if len(codes) != len(set(codes)):
+                      raise SystemExit("duplicate security code in positions")
               print("validated request:", path)
           PY
           trade_only="$(python - "$request_path" <<'PY'
@@ -97,9 +103,30 @@ jobs:
           print(str(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("request_type") or "").upper())
           PY
           )"
+          evidence_path="$(python - "$request_path" <<'PY'
+          import json, sys
+          from pathlib import Path
+          obj = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          fact = obj.get("account_fact") or {}
+          has_trades = bool(fact.get("confirmed_trades"))
+          has_positions = isinstance(fact.get("positions"), list)
+          has_summary = any(fact.get(key) is not None for key in
+                            ("total_asset", "total_assets", "cash", "available_cash",
+                             "stock_market_value", "securities_market_value"))
+          if has_trades and has_positions and bool(fact.get("positions")):
+              print("TRADE_AND_ACCOUNT")
+          elif has_trades:
+              print("TRADE_ONLY")
+          elif has_positions or has_summary:
+              print("ACCOUNT_ONLY")
+          else:
+              print("NO_ACCOUNT_EVIDENCE")
+          PY
+          )"
           echo "request_path=$request_path" >> "$GITHUB_OUTPUT"
           echo "trade_only=$trade_only" >> "$GITHUB_OUTPUT"
           echo "request_type=$request_type" >> "$GITHUB_OUTPUT"
+          echo "evidence_path=$evidence_path" >> "$GITHUB_OUTPUT"
       - name: Apply canonical account fact
         id: sync
         shell: bash
@@ -304,7 +331,6 @@ jobs:
             --run-id "$RUN_ID"
       - name: Finalize maintenance health after account readback
         id: maintenance_guard
-        if: steps.request.outputs.trade_only != 'true'
         shell: bash
         env:
           ETF_CONSISTENCY_REPORT_PATH: ${{ runner.temp }}/account-fast-consistency.json
@@ -502,7 +528,7 @@ jobs:
           PY
 
       - name: Fail maintenance when account consistency guard failed
-        if: always() && (steps.fast_consistency.outcome != 'success' || (steps.request.outputs.trade_only != 'true' && steps.maintenance_guard.outcome != 'success') || steps.commit_derived.outcome != 'success')
+        if: always() && (steps.fast_consistency.outcome != 'success' || steps.maintenance_guard.outcome != 'success' || steps.commit_derived.outcome != 'success')
         shell: bash
         run: |
           set -euo pipefail

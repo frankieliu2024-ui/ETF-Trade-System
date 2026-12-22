@@ -4471,6 +4471,11 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     if not isinstance(positions, list) and request_type != "TRADE_FACT_REFRESH":
         return supplied, 0
     normalized = json.loads(json.dumps(supplied))
+    # A trade-only ingress is an event delta, never a complete account
+    # snapshot.  The request adapter may carry legacy account aliases, but an
+    # absent/empty positions list must not clear the prior canonical holdings.
+    if request_type == "TRADE_FACT_REFRESH":
+        normalized["_trade_only_ingress"] = True
     # Explicit screenshot-scoped fields are authoritative for this ingress.
     # Do not let stale uncertainty or timestamps survive a newer confirmed
     # screenshot when the request supplies the replacement value.
@@ -4640,6 +4645,8 @@ def validate_broker_account_fact_ingress(request: dict, supplied: object) -> str
 
 
 def _is_complete_account_snapshot(supplied: dict) -> bool:
+    if supplied.get("_trade_only_ingress") is True:
+        return False
     source = str(supplied.get("source") or "").upper()
     required = ("total_asset", "cash", "stock_market_value")
     has_core_summary = all(_snapshot_number(supplied.get(field)) is not None for field in required)
@@ -4823,7 +4830,7 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
     for field in clear_missing:
         merged[field] = None
     for key, value in (supplied or {}).items():
-        if key not in {"settlement_obligations", "_screenshot_clear_missing_fields"} and value is not None:
+        if key not in {"settlement_obligations", "_screenshot_clear_missing_fields", "_trade_only_ingress"} and value is not None:
             merged[key] = json.loads(json.dumps(value))
 
     if _is_complete_account_snapshot(supplied or {}):
@@ -5519,9 +5526,11 @@ def main() -> int:
             supplied_account = merge_account_fact(prior_account, supplied_account)
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
                 supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
+            # TRADE_FACT_REFRESH carries a confirmed-trade envelope, not an
+            # account snapshot status.  After deterministic derivation the
+            # resulting account fact is the canonical valid projection; do not
+            # let the transport marker CONFIRMED block persistence.
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
-                # The request envelope uses CONFIRMED for trades; the derived
-                # canonical account projection must satisfy the VALID gate.
                 supplied_account["status"] = "VALID"
             else:
                 supplied_account.setdefault("status", "VALID")
