@@ -604,7 +604,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
         actions = []
-        for raw in str(item.get("action_summary") or "").split("；"):
+        for raw in re.split(r"；|(?=\\s*\\d+[.）)])", str(item.get("action_summary") or "" ):
             text = raw.strip()
             if not text:
                 continue
