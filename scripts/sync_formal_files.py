@@ -603,7 +603,10 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             text = raw.strip()
             if not text:
                 continue
-            if re.search(r"新建[^；。\n]{0,30}Trial|Trial[^；。\n]{0,30}新建", text, re.I):
+            if (
+                re.search(r"新建[^；。\\n]{0,30}Trial|Trial[^；。\\n]{0,30}新建", text, re.I)
+                or (re.search(r"Trial", text, re.I) and not re.search(r"继续|失败|退出|不追加", text))
+            ):
                 actions.append(("新建 Trial", text, item.get("opportunity") or item.get("candidate") or "未提供"))
             elif re.search(r"Confirm[^；。\n]{0,30}(?:升级|继续)|(?:升级|提升)[^；。\n]{0,20}Confirm", text, re.I):
                 actions.append(("升级 Confirm", text, item.get("opportunity") or item.get("candidate") or "未提供"))
