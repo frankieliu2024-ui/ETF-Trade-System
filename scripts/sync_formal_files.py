@@ -491,12 +491,13 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 re.S,
             )
             if action_section:
-                action_lines = re.findall(
-                    r"(?:^|\\n)\\s*\\d+[）.)、]\\s*(.*?)(?=\\n\\s*\\d+[）.)、]|\\Z)",
-                    action_section.group(1),
-                    flags=re.S,
-                )
-                action_summary = "；".join(line.strip() for line in action_lines if line.strip())
+                section_text = action_section.group(1).strip()
+                action_lines = [
+                    re.sub(r"^\\s*\\d+[）.)、]\\s*", "", chunk).strip()
+                    for chunk in re.split(r"(?:(?<=\\n)|(?<=；))\\s*(?=\\d+[）.)、])", section_text)
+                    if re.sub(r"^\\s*\\d+[）.)、]\\s*", "", chunk).strip()
+                ]
+                action_summary = "；".join(action_lines)
             if not action_summary:
                 fallback = re.search(
                     r"【当前正式判断】\\s*(.*?)(?=\\n【|\\Z)",
