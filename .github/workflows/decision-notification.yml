@@ -1123,9 +1123,10 @@ jobs:
           echo "review_event_path=$event_path" >> "$GITHUB_OUTPUT"
 
       - name: Persist Formal Decision canonical review event
-        # Formal event/Dashboard projection is audit post-processing, not the business-result gate.
-        continue-on-error: true
-        if: ${{ steps.formal_completion_event.outputs.review_event_path != '' }}
+        # Formal event and Dashboard projection are one closed-loop publication.
+        # A projection failure must fail the run; otherwise notification can
+        # succeed while the structured index remains stale or partial.
+        if: ${{ github.event_name == 'workflow_dispatch' && steps.formal_completion_event.outputs.review_event_path != '' }}
         shell: bash
         env:
           EVENT_PATH: ${{ steps.formal_completion_event.outputs.review_event_path }}
@@ -1204,6 +1205,9 @@ jobs:
       - name: Persist direct Formal Decision Dashboard projection
         # Keep the canonical-event hard gate unchanged. This is a read-only
         # Dashboard projection for a direct completion carrying frozen body only.
+        # Audit/event/report projections are post-notification metadata for the
+        # direct fallback route; the canonical Formal Decision route above is
+        # the hard closed-loop gate.
         if: ${{ ((github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true')) && steps.formal_completion_event.outputs.review_event_path == '' }}
         shell: bash
         env:
