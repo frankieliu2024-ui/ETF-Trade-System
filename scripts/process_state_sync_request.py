@@ -3496,16 +3496,9 @@ def resolve_trade_linked_decision_id(
     completion_link = _completion_link_for_trade_reference(trade)
     if has_reference:
         # A supplied reference is authoritative for attribution intent. If it
-        # resolves to one immutable current completion, prefer that canonical
-        # identity. If the human-readable reference cannot be resolved, retain
-        # an explicit machine-readable link from the same broker evidence
-        # instead of silently erasing it during an idempotent replay.
-        if completion_link:
-            return completion_link
-        explicit_link = str(trade.get("linked_decision_id") or "").strip()
-        if explicit_link:
-            return explicit_link
-        return ""
+        # cannot be resolved to one immutable current completion, fail closed;
+        # never retain or invent an older decision association.
+        return completion_link
     for value in (
         existing_linked_decision_id,
         trade.get("linked_decision_id"),
@@ -4501,7 +4494,16 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     # derived aliases from this request instead of carrying stale metadata from
     # the prior account snapshot. Historical trade, lifecycle, and settlement
     # records remain preserved by merge_account_fact.
-    receipt_time = request.get("account_updated_at") or request.get("submitted_at_beijing")
+    # Trade-only ingress carries its authoritative observation time inside
+    # account_fact.updated_at.  Do not fall back to the request receipt time
+    # when that field is present: the latter can be equal to or earlier than
+    # the canonical account snapshot and makes a valid trade batch look stale.
+    supplied_updated_at = supplied.get("updated_at") if isinstance(supplied, dict) else None
+    receipt_time = (
+        supplied_updated_at
+        or request.get("account_updated_at")
+        or request.get("submitted_at_beijing")
+    )
     if receipt_time:
         normalized["updated_at"] = str(receipt_time)
     market_date = str(request.get("market_date") or "").strip()
