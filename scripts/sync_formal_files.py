@@ -618,7 +618,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         if section:
             summary = section.group(1).strip()
         chunks = [chunk.strip(" ；") for chunk in re.split(
-            r"(?m)(?=^\s*\d+[.）)])|；\s*(?=\d+[.）)])", summary
+            r"(?m)(?=^\s*[0-9]+[.）)])|[；;](?=\s*(?:[^；;。]*?[0-9]{6}|新建|升级|直接|全部|失败|继续|不新增|不追加|不释放|观察|验证))",
+            summary,
         ) if chunk.strip(" ；")]
         rows = []
         for chunk in chunks:
