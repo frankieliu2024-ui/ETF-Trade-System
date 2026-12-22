@@ -987,7 +987,7 @@ jobs:
         # Formal event projection is audit-only and must not turn a successful
         # notification into a failed business handoff.
         continue-on-error: true
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true') }}
         shell: bash
         env:
           COMPLETION_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path || steps.push_kind.outputs.formal_review_source_path || steps.workflow_review.outputs.formal_review_source_path }}
@@ -1204,7 +1204,7 @@ jobs:
       - name: Persist direct Formal Decision Dashboard projection
         # Keep the canonical-event hard gate unchanged. This is a read-only
         # Dashboard projection for a direct completion carrying frozen body only.
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true' && steps.formal_completion_event.outputs.review_event_path == '' }}
+        if: ${{ ((github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true')) && steps.formal_completion_event.outputs.review_event_path == '' }}
         shell: bash
         env:
           COMPLETION_PATH: ${{ inputs.scheduled_review_completion_path }}
@@ -1294,6 +1294,8 @@ jobs:
           # projection or audit validation. Those projections are strictly
           # post-notification metadata and must never gate this route.
           if [ -n "$SCHEDULED_REVIEW_COMPLETION_PATH" ]; then
+            # Scheduled Review completion is itself the canonical handoff;
+            # event/report projections remain post-notification metadata.
             direct_content_flag="--formal"
             direct_content_flag="${direct_content_flag}-content-file"
             python scripts/run_guarded_notification.py center --mode event "$direct_content_flag" "$SCHEDULED_REVIEW_COMPLETION_PATH"
