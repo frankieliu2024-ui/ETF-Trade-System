@@ -597,16 +597,24 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
     def compact_target(text: str, fallback: str) -> str:
         """Return only an explicit security identity; never use full prose as target."""
-        matches = re.findall(r"([^\n；。:：]{1,50})（(\d{6})）", str(text))
-        if not matches:
+        text = str(text)
+        matches = re.findall(r"([^\n；。:：]{1,50})（(\d{6})）", text)
+        if matches:
+            raw_name, code = matches[-1]
+            raw_name = re.split(r"[，,。；;\n]", raw_name)[-1]
+            raw_name = re.sub(r"^\s*\d+[.)、）:]\s*", "", raw_name)
+            raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|减持|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
+            raw_name = raw_name.strip(" ：:，,")
+            return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+        # Some formal bodies use a bare six-digit code, such as
+        # “新建159565汽车零部件ETF易方达Trial”. Keep the explicit identity.
+        bare = re.search(r"(\d{6})([^；。,，\n]+)", text)
+        if not bare:
             return ""
-        raw_name, code = matches[-1]
-        raw_name = re.split(r"[，,。；;\n]", raw_name)[-1]
-        raw_name = re.sub(r"^\s*\d+[.)、）:]\s*", "", raw_name)
-        raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
-        raw_name = raw_name.strip(" ：:，,")
-        return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
-
+        code, tail = bare.groups()
+        name = re.split(r"(?:全部|继续|新建|升级|直接|失败|退出|卖出|买入|Trial|Confirm)", tail, maxsplit=1, flags=re.I)[0]
+        name = re.sub(r"^[：:、)）\s]+|[：:、)）\s]+$", "", name)
+        return f"{name}（{code}）" if name else f"（{code}）"
     def action_amount(text: str, default: str) -> str:
         found = re.search(r"(?:新建|升级|直接|部署|买入)[^。；\n]{0,30}?([0-9][0-9,]*(?:\.\d+)?\s*元|[0-9][0-9,]*\s*份)", str(text), re.I)
         return found.group(1).replace(" ", "") if found else (default or "未提供")
