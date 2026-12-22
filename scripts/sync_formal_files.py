@@ -605,8 +605,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
         actions = []
         summary = str(item.get("action_summary") or "")
-        target_opportunity = item.get("opportunity") or item.get("candidate") or "未提供"
-        target_holding = compact_target(summary, item.get("candidate") or "未提供")
+        target_opportunity = compact_target(summary, item.get("opportunity") or item.get("candidate") or "未提供")
+        holding_matches = re.findall(r"([^；。\\n]{0,40}（\\d{6}）)", summary)
+        target_holding = holding_matches[-1].strip() if holding_matches else (item.get("candidate") or "未提供")
         if re.search(r"Trial", summary, re.I) and not re.search(r"Trial[^；。\\n]{0,20}(?:失败|退出)", summary, re.I):
             actions.append(("新建 Trial", summary, target_opportunity))
         if re.search(r"Confirm[^；。\\n]{0,30}(?:升级|继续)|(?:升级|提升)[^；。\\n]{0,20}Confirm", summary, re.I):
