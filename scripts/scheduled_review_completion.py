@@ -421,6 +421,9 @@ def build_formal_review_completion_request(
         "requested_at_beijing": str(requested_at_beijing or "").strip(),
         "market_date": effective_market_date,
         "formal_review": formal_review,
+        # The completion already carries the structured decision consumed by
+        # the canonical lifecycle/Dashboard projector. Preserve it under the
+        # projector's stable field name instead of guessing from frozen prose.
         "decision_response": formal_review,
         "presentation_binding": {
             "report_type": "ETF_FORMAL_DECISION",
