@@ -92,6 +92,12 @@ jobs:
                       raise SystemExit("duplicate security code in positions")
               print("validated request:", path)
           PY
+          state_only="$(python - "$request_path" <<'PY'
+          import json, sys
+          from pathlib import Path
+          print("true" if str(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("request_type") or "").upper() == "STATE_SYNC_ONLY" else "false")
+          PY
+          )"
           trade_only="$(python - "$request_path" <<'PY'
           import json, sys
           from pathlib import Path
