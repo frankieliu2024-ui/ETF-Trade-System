@@ -5519,7 +5519,12 @@ def main() -> int:
             supplied_account = merge_account_fact(prior_account, supplied_account)
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
                 supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
-            supplied_account.setdefault("status", "VALID")
+            if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
+                # The request envelope uses CONFIRMED for trades; the derived
+                # canonical account projection must satisfy the VALID gate.
+                supplied_account["status"] = "VALID"
+            else:
+                supplied_account.setdefault("status", "VALID")
             supplied_account.setdefault("validity_mode", "EVENT_DRIVEN_CARRY_FORWARD")
             if account_fact_is_older(prior_account, supplied_account):
                 account_sync_status = "STALE_ACCOUNT_FACT_IGNORED"
