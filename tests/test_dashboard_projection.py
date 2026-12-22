@@ -238,7 +238,8 @@ class DashboardProjectionTests(unittest.TestCase):
                 },
             }, ensure_ascii=False), encoding="utf-8")
             result = render_same_day_formal_decision_index(root, {})
-            row = next(line for line in result.splitlines() if line.startswith("|14:25|"))
+            rows = [line for line in result.splitlines() if line.startswith("|14:25|")]
+            row = next(line for line in rows if "510900" in line)
             self.assertIn("恒生中国企业ETF易方达（510900）", row.split("|")[3])
             self.assertIn("新建 Trial", row.split("|")[2])
             self.assertIn("未确认", row.split("|")[5])
