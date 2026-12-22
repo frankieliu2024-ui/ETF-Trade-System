@@ -616,7 +616,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         for chunk in chunks:
             text = re.sub(r"^\s*\d+[.）)、]\s*", "", chunk).strip()
             codes = re.findall(r"([^；。\n]{0,50}（\d{6}）)", text)
-            target = codes[0].strip() if codes else (item.get("opportunity") if item.get("opportunity") not in (None, "", "未形成/未结构化") else (item.get("candidate") or "未提供"))
+            target = codes[0].strip() if codes else (item.get("candidate") or (item.get("opportunity") if item.get("opportunity") not in (None, "", "未形成/未结构化") else "未提供"))
             if re.search(r"新建\s*Trial|Trial上限", text, re.I):
                 rows.append(("新建 Trial", target, item.get("amount") or "未提供"))
             elif re.search(r"(?:升级|提升)[^；。\n]{0,20}Confirm|Confirm[^；。\n]{0,20}(?:升级|继续)", text, re.I):
