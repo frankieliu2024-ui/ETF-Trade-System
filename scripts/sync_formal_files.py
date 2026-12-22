@@ -556,7 +556,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
-            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
+            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity, "_content": content})
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
     for index, item in enumerate(records):
         item["status"] = "当前判断" if index == len(records) - 1 else "已被后续判断覆盖"
@@ -605,6 +605,10 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
         summary = str(item.get("action_summary") or "")
+        content = str(item.get("_content") or "")
+        section = re.search(r"【最终管理动作】\\s*(.*?)(?=\\n【|\\Z)", content, re.S)
+        if section:
+            summary = section.group(1).strip()
         # A decision may contain any number of numbered actions. Split both
         # semicolon-joined and inline numbered items before classifying.
         chunks = [
