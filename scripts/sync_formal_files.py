@@ -604,27 +604,23 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
         actions = []
-        for raw in re.split(r"；|(?=\\s*\\d+[.）)])", str(item.get("action_summary") or "" )):
-            text = raw.strip()
-            if not text:
-                continue
-            if (
-                re.search(r"新建[^；。\\n]{0,30}Trial|Trial[^；。\\n]{0,30}新建", text, re.I)
-                or (re.search(r"Trial", text, re.I) and not re.search(r"继续|失败|退出|不追加", text))
-            ):
-                actions.append(("新建 Trial", text, item.get("opportunity") or item.get("candidate") or "未提供"))
-            elif re.search(r"Confirm[^；。\n]{0,30}(?:升级|继续)|(?:升级|提升)[^；。\n]{0,20}Confirm", text, re.I):
-                actions.append(("升级 Confirm", text, item.get("opportunity") or item.get("candidate") or "未提供"))
-            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
-                actions.append(("直接 Confirm", text, item.get("opportunity") or item.get("candidate") or "未提供"))
-            elif re.search(r"全部(?:释放|减持|退出|卖出)|全部卖出", text):
-                actions.append(("全部退出", text, compact_target(text, item.get("candidate") or "未提供")))
-            elif re.search(r"继续持有", text):
-                actions.append(("继续持有", text, compact_target(text, item.get("candidate") or "未提供")))
-            elif re.search(r"Trial[^；。\n]{0,20}(?:失败|退出)", text, re.I):
-                actions.append(("失败并退出", text, compact_target(text, item.get("candidate") or "未提供")))
-            elif re.search(r"继续验证", text):
-                actions.append(("继续验证", text, compact_target(text, item.get("candidate") or "未提供")))
+        summary = str(item.get("action_summary") or "")
+        target_opportunity = item.get("opportunity") or item.get("candidate") or "未提供"
+        target_holding = compact_target(summary, item.get("candidate") or "未提供")
+        if re.search(r"Trial", summary, re.I) and not re.search(r"Trial[^；。\\n]{0,20}(?:失败|退出)", summary, re.I):
+            actions.append(("新建 Trial", summary, target_opportunity))
+        if re.search(r"Confirm[^；。\\n]{0,30}(?:升级|继续)|(?:升级|提升)[^；。\\n]{0,20}Confirm", summary, re.I):
+            actions.append(("升级 Confirm", summary, target_opportunity))
+        elif re.search(r"(?:直接|新建|建立)[^；。\\n]{0,20}Confirm", summary, re.I):
+            actions.append(("直接 Confirm", summary, target_opportunity))
+        if re.search(r"全部(?:释放|减持|退出|卖出)|全部卖出", summary):
+            actions.append(("全部退出", summary, target_holding))
+        if re.search(r"继续持有", summary):
+            actions.append(("继续持有", summary, target_holding))
+        if re.search(r"Trial[^；。\\n]{0,20}(?:失败|退出)", summary, re.I):
+            actions.append(("失败并退出", summary, target_holding))
+        if re.search(r"继续验证", summary):
+            actions.append(("继续验证", summary, target_holding))
         return actions
 
     for item in records:
