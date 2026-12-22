@@ -642,7 +642,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             # omitted: the index is an attention summary of capital/lifecycle
             # changing actions, not a register of every reviewed holding.
             if re.search(r"继续持有|继续观察|继续验证|不追加|不新增|不释放|观察等待", text):
-                if not re.search(r"新建\s*Trial|(?:升级|提升|直接|新建)[^；。\n]{0,20}Confirm|全部(?:退出|卖出|释放|减持)|失败[^；。\n]{0,20}退出", text, re.I):
+                if not re.search(r"新建[^；。\n]{0,80}Trial|(?:升级|提升|直接|新建)[^；。\n]{0,80}Confirm|全部(?:退出|卖出|释放|减持)|失败[^；。\n]{0,20}退出", text, re.I):
                     continue
             target = compact_target(text, "")
             if not target:
@@ -651,9 +651,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
                 rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
             elif re.search(r"全部(?:退出|卖出|释放|减持)|全部卖出", text):
                 rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
-            elif re.search(r"升级[^；。\n]{0,20}Confirm|提升[^；。\n]{0,20}Confirm", text, re.I):
+            elif re.search(r"升级[^；。\n]{0,80}Confirm|提升[^；。\n]{0,80}Confirm", text, re.I):
                 rows.append(("升级 Confirm", target, action_amount(text, item.get("amount"))))
-            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
+            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,80}Confirm", text, re.I):
                 rows.append(("直接 Confirm", target, action_amount(text, item.get("amount"))))
             elif re.search(r"新建\s*Trial|Trial上限", text, re.I):
                 rows.append(("新建 Trial", target, action_amount(text, item.get("amount"))))
