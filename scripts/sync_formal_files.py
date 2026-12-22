@@ -606,15 +606,21 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|减持|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
             raw_name = raw_name.strip(" ：:，,")
             return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
-        # Some formal bodies use a bare six-digit code, such as
-        # “新建159565汽车零部件ETF易方达Trial”. Keep the explicit identity.
+        # Support code-before-name, name-before-code, and colon-delimited
+        # forms. These are all explicit text identities, not inferred holdings.
         bare = re.search(r"(\d{6})([^；。,，\n]+)", text)
-        if not bare:
-            return ""
-        code, tail = bare.groups()
-        name = re.split(r"(?:全部|继续|新建|升级|直接|失败|退出|卖出|买入|Trial|Confirm)", tail, maxsplit=1, flags=re.I)[0]
-        name = re.sub(r"^[：:、)）\s]+|[：:、)）\s]+$", "", name)
-        return f"{name}（{code}）" if name else f"（{code}）"
+        if bare:
+            code, tail = bare.groups()
+            name = re.split(r"(?:全部|继续|新建|升级|直接|失败|退出|卖出|买入|Trial|Confirm)", tail, maxsplit=1, flags=re.I)[0]
+            name = re.sub(r"^[：:、)）\s]+|[：:、)）\s]+$", "", name)
+            return f"{name}（{code}）" if name else f"（{code}）"
+        named = re.search(r"([^；。,，\n]{2,50})[：:、\s]+(\d{6})(?!\d)", text)
+        if named:
+            raw_name, code = named.groups()
+            raw_name = re.sub(r"^.*?(?:新建|升级|直接|全部|失败|继续|建议|卖出|买入|退出|释放|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
+            raw_name = raw_name.strip(" ：:，,、")
+            return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+        return ""
     def action_amount(text: str, default: str) -> str:
         found = re.search(r"(?:新建|升级|直接|部署|买入)[^。；\n]{0,30}?([0-9][0-9,]*(?:\.\d+)?\s*元|[0-9][0-9,]*\s*份)", str(text), re.I)
         return found.group(1).replace(" ", "") if found else (default or "未提供")
