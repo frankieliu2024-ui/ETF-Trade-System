@@ -596,12 +596,20 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             canonical_trade_events.append(event)
 
     def compact_target(text: str, fallback: str) -> str:
-        match = re.search(r"([^；。\n]{0,40}（\d{6}）)", str(text))
-        if match:
-            value = re.sub(r"^[0-9]+[.、）) ]*", "", match.group(1)).strip()
-            value = re.sub(r"^(?:新建|升级|继续|全部|建议|持有|退出|卖出|释放)+", "", value).strip()
-            return value
-        return fallback
+        """Return only an explicit security identity; never use full prose as target."""
+        matches = re.findall(r"([^\n；。:：]{1,50})（(\d{6})）", str(text))
+        if not matches:
+            return ""
+        raw_name, code = matches[-1]
+        raw_name = re.split(r"[，,。；;\n]", raw_name)[-1]
+        raw_name = re.sub(r"^\s*\d+[.)、）:]\s*", "", raw_name)
+        raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
+        raw_name = raw_name.strip(" ：:，,")
+        return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+
+    def action_amount(text: str, default: str) -> str:
+        found = re.search(r"(?:新建|升级|直接|部署|买入)[^。；\n]{0,30}?([0-9][0-9,]*(?:\.\d+)?\s*元|[0-9][0-9,]*\s*份)", str(text), re.I)
+        return found.group(1).replace(" ", "") if found else (default or "未提供")
 
     def action_rows(item: dict) -> list[tuple[str, str, str]]:
         summary = str(item.get("action_summary") or "")
@@ -609,32 +617,31 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         section = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", content, re.S)
         if section:
             summary = section.group(1).strip()
-        # A decision may contain any number of numbered actions. Split both
-        # semicolon-joined and inline numbered items before classifying.
-        chunks = [
-            chunk.strip(" ；")
-            for chunk in re.split(r"(?m)(?=^\s*\d+[.）)])|；\s*(?=\d+[.）)])", summary)
-            if chunk.strip(" ；")
-        ]
+        chunks = [chunk.strip(" ；") for chunk in re.split(
+            r"(?m)(?=^\s*\d+[.）)])|；\s*(?=\d+[.）)])", summary
+        ) if chunk.strip(" ；")]
         rows = []
         for chunk in chunks:
             text = re.sub(r"^\s*\d+[.）)、]\s*", "", chunk).strip()
-            codes = re.findall(r"([^；。\n]{0,50}（\d{6}）)", text)
-            target = codes[0].strip() if codes else (item.get("candidate") or (item.get("opportunity") if item.get("opportunity") not in (None, "", "未形成/未结构化") else "未提供"))
-            if re.search(r"新建\s*Trial|Trial上限", text, re.I):
-                rows.append(("新建 Trial", target, item.get("amount") or "未提供"))
-            elif re.search(r"(?:升级|提升)[^；。\n]{0,20}Confirm|Confirm[^；。\n]{0,20}(?:升级|继续)", text, re.I):
-                rows.append(("升级 Confirm", target, item.get("amount") or "未提供"))
-            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
-                rows.append(("直接 Confirm", target, item.get("amount") or "未提供"))
+            # Pure holding/observation/no-addition statements are deliberately
+            # omitted: the index is an attention summary of capital/lifecycle
+            # changing actions, not a register of every reviewed holding.
+            if re.search(r"继续持有|继续观察|继续验证|不追加|不新增|不释放|观察等待", text):
+                if not re.search(r"新建\s*Trial|(?:升级|提升|直接|新建)[^；。\n]{0,20}Confirm|全部(?:退出|卖出|释放|减持)|失败[^；。\n]{0,20}退出", text, re.I):
+                    continue
+            target = compact_target(text, "")
+            if not target:
+                continue
+            if re.search(r"失败[^；。\n]{0,20}退出|Trial[^；。\n]{0,20}(?:失败|退出)", text, re.I):
+                rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
             elif re.search(r"全部(?:退出|卖出|释放|减持)|全部卖出", text):
                 rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
-            elif re.search(r"Trial[^；。\n]{0,20}(?:失败|退出)", text, re.I):
-                rows.append(("失败并退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
-            elif re.search(r"继续持有", text):
-                rows.append(("继续持有", target, "不新增、不释放"))
-            elif re.search(r"继续验证", text):
-                rows.append(("继续验证", target, "不新增、不释放"))
+            elif re.search(r"升级[^；。\n]{0,20}Confirm|提升[^；。\n]{0,20}Confirm", text, re.I):
+                rows.append(("升级 Confirm", target, action_amount(text, item.get("amount"))))
+            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
+                rows.append(("直接 Confirm", target, action_amount(text, item.get("amount"))))
+            elif re.search(r"新建\s*Trial|Trial上限", text, re.I):
+                rows.append(("新建 Trial", target, action_amount(text, item.get("amount"))))
         return rows
 
     for item in records:
