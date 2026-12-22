@@ -497,7 +497,16 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 ]
                 action_summary = "；".join(action_lines)
             if not action_summary:
-                action_summary = "未结构化动作"
+                fallback = re.search(
+                    r"【当前正式判断】\\s*(.*?)(?=\\n【|\\Z)",
+                    content,
+                    re.S,
+                )
+                if fallback:
+                    action_lines = [line.strip() for line in fallback.group(1).splitlines() if re.match(r"^\\s*\\d+[）.)、]", line.strip())]
+                    action_summary = "；".join(action_lines)
+            if not action_summary:
+                action_summary = "未明确动作"
             # Explicit management actions are valid opportunity evidence even
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
@@ -529,7 +538,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 action_labels.append("部分释放建议")
             if re.search(r"全部(?:释放|减持|退出)|全部卖出", action_summary):
                 action_labels.append("全部退出建议")
-            action_status = "、".join(dict.fromkeys(action_labels)) or "未结构化动作"
+            action_status = "、".join(dict.fromkeys(action_labels)) or ("已提取明确动作" if action_summary != "未明确动作" else "未明确动作")
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
