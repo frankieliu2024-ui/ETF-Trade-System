@@ -477,15 +477,14 @@ def main() -> int:
         ("tests.test_production_reliability", "production_reliability"),
         ("tests.test_workflow_sha_snapshot", "workflow_sha_snapshot"),
     ]
-    # These suites use isolated fixtures and only produce captured evidence.
-    # Run them concurrently; production state validation and persistence remain
-    # strictly after this bounded non-production phase.
-    with ThreadPoolExecutor(max_workers=8, thread_name_prefix="consistency-test") as pool:
-        futures = {pool.submit(run_contract_test, module): label for module, label in test_modules}
-        for future in futures:
-            label = futures[future]
-            returncode, detail, duration = future.result()
-            check(f"tests:{label}", returncode == 0, f"{detail}; duration_seconds={duration}")
+    # Market-file suites resolve objects against the shared repository state.
+    # Running them concurrently can let a fixture mutation leak across suites
+    # (for example, turning an explicit MU query into SYSTEM_MONITORED).
+    # Keep this bounded acceptance phase deterministic; production validation and
+    # persistence still run strictly after all non-production tests complete.
+    for module, label in test_modules:
+        returncode, detail, duration = run_contract_test(module)
+        check(f"tests:{label}", returncode == 0, f"{detail}; duration_seconds={duration}")
 
     compile_proc = subprocess.run([os.environ.get("PYTHON", "python"), "-m", "py_compile", "scripts/rules_version.py", "scripts/market_data_guard.py", "scripts/market_quote_router.py", "scripts/cloud_runner_snapshot.py", "scripts/build_account_stock_market.py", "scripts/build_overseas_context.py", "scripts/build_overseas_runtime_health.py", "scripts/build_low_cost_alpha_evidence.py", "scripts/build_query_context.py", "scripts/state_manager.py", "scripts/process_state_sync_request.py", "scripts/review_prerequisite_lifecycle.py", "scripts/historical_market_fact_recovery.py", "scripts/sync_formal_files.py", "scripts/formal_file_mutation_gateway.py", "scripts/research_artifact_contract.py", "scripts/market_notification_common.py", "scripts/merge_notification_state.py", "scripts/notification_center.py", "scripts/query_market_object.py", "scripts/historical_market_fact_recovery.py", "scripts/review_prerequisite_lifecycle.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     check("tests:runtime_modules_compile", compile_proc.returncode == 0, _test_evidence_summary(compile_proc.stdout + compile_proc.stderr))
