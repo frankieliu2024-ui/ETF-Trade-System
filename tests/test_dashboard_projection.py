@@ -212,6 +212,31 @@ class DashboardProjectionTests(unittest.TestCase):
             self.assertIn("港股通恒生科技ETF华安（520840）", result)
             self.assertNotIn("中证银行（159253）、金融ETF（510230）、酒ETF（512690）、100红利（159307）、香港消费ETF鹏华（159265）", next(line for line in result.splitlines() if line.startswith("|10:58|")).split("|")[3])
 
+    def test_same_day_index_accepts_bare_code_action_formats(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events" / "decisions").mkdir(parents=True)
+            (root / "data" / "state").mkdir(parents=True)
+            (root / "data" / "state" / "CURRENT.json").write_text(json.dumps({
+                "generated_at_beijing": "2026-12-22T15:00:00+08:00"
+            }), encoding="utf-8")
+            (root / "events" / "decisions" / "bare.json").write_text(json.dumps({
+                "event_type": "FORMAL_DECISION",
+                "decision_id": "fd-bare",
+                "decision_time_beijing": "2026-12-22T14:27:00+08:00",
+                "presentation_binding": {
+                    "full_content": """【最终管理动作】
+1. 新建159565汽车零部件ETF易方达Trial 5,000元。
+2. 513630港股低波红利ETF摩根：新建Trial 5,000元；515880通信ETF国泰全部退出11,700份。"""
+                },
+            }, ensure_ascii=False), encoding="utf-8")
+            result = render_same_day_formal_decision_index(root, {})
+            self.assertIn("汽车零部件ETF易方达（159565）", result)
+            self.assertIn("港股低波红利ETF摩根（513630）", result)
+            self.assertIn("通信ETF国泰（515880）", result)
+            self.assertEqual(result.count("|新建 Trial|"), 2)
+            self.assertEqual(result.count("|全部退出|"), 1)
+
     def test_same_day_index_uses_final_management_actions_not_opportunity_candidate(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
