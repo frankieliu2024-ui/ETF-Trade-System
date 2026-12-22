@@ -66,6 +66,11 @@ jobs:
           state_only = request_type == "STATE_SYNC_ONLY"
           if request_type not in {"STATE_SYNC_ONLY", "ACCOUNT_FACT_REFRESH", "TRADE_FACT_REFRESH"}:
               raise SystemExit("unsupported account-sync request_type")
+          if request_type == "STATE_SYNC_ONLY" and isinstance(obj.get("account_fact"), dict):
+              positions = obj["account_fact"].get("positions")
+              completeness = str(obj["account_fact"].get("positions_completeness") or "").upper()
+              if isinstance(positions, list) and positions and completeness != "COMPLETE":
+                  raise SystemExit("STATE_SYNC_ONLY with positions requires account_fact.positions_completeness=COMPLETE; partial positions must not replace canonical holdings")
           if not isinstance(obj.get("account_fact"), dict):
               raise SystemExit("account_fact is required")
           if trade_only:
