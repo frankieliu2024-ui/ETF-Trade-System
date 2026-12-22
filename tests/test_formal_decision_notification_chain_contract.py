@@ -33,6 +33,11 @@ class FormalDecisionNotificationChainContractTests(unittest.TestCase):
         self.assertIn('completion_kind', workflow)
         self.assertIn("Scheduled Review completion is itself the canonical handoff", workflow)
 
+    def test_formal_event_persistence_is_shared_by_push_and_dispatch(self):
+        workflow = (ROOT / ".github" / "workflows" / "decision-notification.yml").read_text(encoding="utf-8")
+        self.assertIn("if: ${{ steps.formal_completion_event.outputs.review_event_path != '' }}", workflow)
+        self.assertNotIn("if: ${{ github.event_name == 'workflow_dispatch' && steps.formal_completion_event.outputs.review_event_path != '' }}", workflow)
+
     def test_formal_review_event_requires_identity_binding(self):
         writer = (ROOT / "scripts" / "process_state_sync_request.py").read_text(encoding="utf-8")
         center = (ROOT / "scripts" / "notification_center.py").read_text(encoding="utf-8")
