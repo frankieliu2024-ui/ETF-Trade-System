@@ -509,7 +509,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                     action_summary = "；".join(action_lines)
             if not action_summary:
                 snippets = re.findall(
-                    r"[^。\\n]{0,80}(?:新建\\s*Trial|Trial上限|全部卖出|全部退出|继续持有|继续验证)[^。\\n]{0,80}",
+                    r"[^。\\n]{0,80}(?:新建\[^；。\n]{0,80}Trial|Trial上限|全部卖出|全部退出|继续持有|继续验证)[^。\\n]{0,80}",
                     content,
                     flags=re.IGNORECASE,
                 )
@@ -518,7 +518,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
                 found = re.search(
-                    r"([^；。\n]*?(?:（\d{6}）|\b\d{6}\b))[^；。\n]{0,100}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?\s*Trial",
+                    r"([^；。\n]*?(?:（\d{6}）|\b\d{6}\b))[^；。\n]{0,100}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial",
                     action_summary,
                     flags=re.IGNORECASE,
                 )
@@ -529,7 +529,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # list marker; keep the canonical name(code) content unchanged.
             opportunity = re.sub(r"^\s*\d+\s*[.)、）:]\s*", "", opportunity).strip()
             action_labels = []
-            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Trial", action_summary, re.I):
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial", action_summary, re.I):
                 action_labels.append("新建Trial建议")
             if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", action_summary, re.I):
                 action_labels.append("新建Confirm建议")
@@ -655,7 +655,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
                 rows.append(("升级 Confirm", target, action_amount(text, item.get("amount"))))
             elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,80}Confirm", text, re.I):
                 rows.append(("直接 Confirm", target, action_amount(text, item.get("amount"))))
-            elif re.search(r"新建\s*Trial|Trial上限", text, re.I):
+            elif re.search(r"新建[^；。\n]{0,80}Trial|Trial上限", text, re.I):
                 rows.append(("新建 Trial", target, action_amount(text, item.get("amount"))))
         return rows
 
