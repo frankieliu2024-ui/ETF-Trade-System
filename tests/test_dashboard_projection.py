@@ -241,9 +241,9 @@ class DashboardProjectionTests(unittest.TestCase):
             }, ensure_ascii=False), encoding="utf-8")
             result = render_same_day_formal_decision_index(root, {})
             row = next(line for line in result.splitlines() if line.startswith("|14:25|"))
-            self.assertIn("恒生中国企业ETF易方达（510900）", row.split("|")[2])
-            self.assertIn("退出/释放", row.split("|")[1])
-            self.assertIn("未确认", row.split("|")[4])
+            self.assertIn("恒生中国企业ETF易方达（510900）", row.split("|")[3])
+            self.assertIn("退出/释放", row.split("|")[2])
+            self.assertIn("未确认", row.split("|")[5])
 
     def test_trade_correction_writer_has_no_dashboard_destination(self):
         source = (ROOT / "scripts/apply_trade_fact_correction.py").read_text(encoding="utf-8")
