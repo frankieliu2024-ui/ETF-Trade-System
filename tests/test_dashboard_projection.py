@@ -258,7 +258,7 @@ class DashboardProjectionTests(unittest.TestCase):
                 "decision_time_beijing": "2026-11-26T14:25:00+08:00",
                 "formal_decision": {"main_candidate": "恒生消费ETF景顺（513970）"},
                 "presentation_binding": {
-                    "full_content": "【最终管理动作】\\n1. 恒生消费ETF景顺（513970）：新建Trial 5,000元。\\n2. 半导体设备ETF万家（159327）：全部退出5,500份。"
+                    "full_content": "【最终管理动作】\\n1. 恒生消费ETF景顺（513970）：新建Trial 5,000元；2. 半导体设备ETF万家（159327）：全部退出5,500份。"
                 }
             }, ensure_ascii=False), encoding="utf-8")
             result = render_same_day_formal_decision_index(root, {})
