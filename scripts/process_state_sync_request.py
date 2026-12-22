@@ -4464,7 +4464,11 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     if not is_broker_screenshot_request(request) or not isinstance(supplied, dict):
         return supplied, 0
     positions = supplied.get("positions")
-    if not isinstance(positions, list):
+    request_type = str(request.get("request_type") or "").strip().upper()
+    # TRADE_FACT_REFRESH intentionally carries only confirmed_trades and
+    # derives positions from the prior canonical account fact. It still needs
+    # the broker-ingress timestamp normalization below.
+    if not isinstance(positions, list) and request_type != "TRADE_FACT_REFRESH":
         return supplied, 0
     normalized = json.loads(json.dumps(supplied))
     # Explicit screenshot-scoped fields are authoritative for this ingress.
