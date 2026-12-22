@@ -286,7 +286,6 @@ def build_trade_review_completion_request(
         "task_run_id": effective_task_run_id,
         "occurrence_id": effective_occurrence_id,
         "formal_review": formal_review,
-        "decision_response": formal_review,
         "formal_object_coverage": coverage,
         "presentation_binding": {
             "report_type": "ETF_TRADE_REVIEW",
@@ -422,6 +421,7 @@ def build_formal_review_completion_request(
         "requested_at_beijing": str(requested_at_beijing or "").strip(),
         "market_date": effective_market_date,
         "formal_review": formal_review,
+        "decision_response": formal_review,
         "presentation_binding": {
             "report_type": "ETF_FORMAL_DECISION",
             "task_id": "ETF正式决策",
