@@ -577,8 +577,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     lines += [
         "仅列当日【ETF正式决策】的紧凑摘要；正式判断、降级判断和超时判断均保留，重试不重复计数。",
         "",
-        "|时间|类型|机会ETF|机会关系|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|部署金额|成交状态|记录状态|",
-        "|-|-|-|-|-|-|-|-|-|-|-|-|",
+        "|时间|核心动作|主要标的|资金变化|成交状态|当前状态|",
+        "|-|-|-|-|-|-|",
     ]
     trades = account.get("trades") or []
     canonical_trade_events = []
@@ -621,7 +621,31 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         else:
             execution = "未确认"
         actions = item.get("structured_actions") or {}
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['candidate']}|{actions.get('trial','无')}|{actions.get('confirm','无')}|{actions.get('exit','无')}；释放{item['release']}|{actions.get('hold','无')}|{item['amount']}|{execution}|{item['status']}|")
+        if actions.get("exit", "无") != "无":
+            core_action = "退出/释放"
+        elif actions.get("confirm", "无") != "无":
+            core_action = "Confirm"
+        elif actions.get("trial", "无") != "无":
+            core_action = "Trial"
+        elif actions.get("hold", "无") != "无":
+            core_action = "继续/观察"
+        else:
+            core_action = "未明确动作"
+        target = item["opportunity"] if item["opportunity"] != "未形成/未结构化" else item["candidate"]
+        funding = item["amount"]
+        if item["release"] != "未提供":
+            funding = f"{funding}；释放{item['release']}"
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
+    lines += [
+        "",
+        "#### 结构化详情（辅助阅读）",
+        "",
+        "|时间|机会关系|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|",
+        "|-|-|-|-|-|-|-|",
+    ]
+    for item in records:
+        actions = item.get("structured_actions") or {}
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['opportunity_relation']}|{item['candidate']}|{actions.get('trial','无')}|{actions.get('confirm','无')}|{actions.get('exit','无')}；释放{item['release']}|{actions.get('hold','无')}|")
     return "\n".join(lines)
 
 
