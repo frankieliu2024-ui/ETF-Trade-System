@@ -22,10 +22,10 @@ class MarketObjectQueryTests(unittest.TestCase):
         self.assertEqual(obj["code"], "588000")
 
     def test_suffixed_held_etf_is_system_monitored(self):
-        obj, source_type = resolve_object(ROOT, "159981.SZ")
+        obj, source_type = resolve_object(ROOT, "588000.SZ")
         self.assertEqual(source_type, "SYSTEM_MONITORED")
         self.assertEqual(obj["code"], "588000")
-        self.assertEqual(obj["provider_symbol"], "159981.SZ")
+        self.assertEqual(obj["provider_symbol"], "588000.SZ")
 
     def test_output_contract_keeps_timestamp_and_source_type(self):
         obj = {"name": "美光科技", "code": "MU", "asset_type": "STOCK", "market": "US"}
