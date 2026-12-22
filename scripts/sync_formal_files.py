@@ -613,7 +613,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         # semicolon-joined and inline numbered items before classifying.
         chunks = [
             chunk.strip(" ；")
-            for chunk in re.split(r"；|(?=\s*\d+[.）)])", summary)
+            for chunk in re.split(r"(?m)(?=^\s*\d+[.）)])|；\s*(?=\d+[.）)])", summary)
             if chunk.strip(" ；")
         ]
         rows = []
