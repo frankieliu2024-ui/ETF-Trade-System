@@ -471,6 +471,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 r"机会ETF数量\s*\d+个?[：:]\s*([^，。；\n]+)",
                 r"机会ETF(?:继续保留|保留|为|是)\s*(?:\d+个?[：:]\s*)?([^，。；\n]+)",
                 r"机会ETF[：:]\s*([^，。；\n]+)",
+                r"([^，。；\n]+?)为当前机会ETF(?:，|,)",
             ):
                 found = re.search(pattern, content)
                 if found:
@@ -511,7 +512,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
                 found = re.search(
-                    r"([^；。\n]*?（\d{6}）)[：:]?[^；。\n]{0,80}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?\s*Trial",
+                    r"([^；。\n]*?(?:（\d{6}）|\b\d{6}\b))[^；。\n]{0,100}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?\s*Trial",
                     action_summary,
                     flags=re.IGNORECASE,
                 )
@@ -538,11 +539,18 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 action_labels.append("部分释放建议")
             if re.search(r"全部(?:释放|减持|退出)|全部卖出", action_summary):
                 action_labels.append("全部退出建议")
-            action_status = "、".join(dict.fromkeys(action_labels)) or ("已提取明确动作" if action_summary != "未明确动作" else "未明确动作")
+            action_status = "、".join(dict.fromkeys(action_labels)) or "未结构化动作"
+            action_items = [x.strip() for x in action_summary.split("；") if x.strip()]
+            structured_actions = {
+                "trial": "；".join(x for x in action_items if re.search(r"Trial", x, re.I)) or "无",
+                "confirm": "；".join(x for x in action_items if re.search(r"Confirm", x, re.I)) or "无",
+                "exit": "；".join(x for x in action_items if re.search(r"退出|卖出|释放|减持", x)) or "无",
+                "hold": "；".join(x for x in action_items if re.search(r"继续持有|继续验证|不追加|观察", x)) or "无",
+            }
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
-            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
+            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
     for index, item in enumerate(records):
         item["status"] = "当前判断" if index == len(records) - 1 else "已被后续判断覆盖"
@@ -569,8 +577,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     lines += [
         "仅列当日【ETF正式决策】的紧凑摘要；正式判断、降级判断和超时判断均保留，重试不重复计数。",
         "",
-        "|时间|类型|机会ETF|与上一机会关系|主要对象/动作|Trial/Confirm|金额/释放|当日成交关联|状态|",
-        "|-|-|-|-|-|-|-|-|-|",
+        "|时间|类型|机会ETF|机会关系|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|部署金额|成交状态|记录状态|",
+        "|-|-|-|-|-|-|-|-|-|-|-|-|",
     ]
     trades = account.get("trades") or []
     canonical_trade_events = []
@@ -612,7 +620,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             execution = "已确认成交；归因未确认"
         else:
             execution = "未确认"
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['action_summary']}|{item['action_status']}|{item['amount']}；释放{item['release']}|{execution}|{item['status']}|")
+        actions = item.get("structured_actions") or {}
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{item['judgment_kind']}|{item['opportunity']}|{item['opportunity_relation']}|{item['candidate']}|{actions.get('trial','无')}|{actions.get('confirm','无')}|{actions.get('exit','无')}；释放{item['release']}|{actions.get('hold','无')}|{item['amount']}|{execution}|{item['status']}|")
     return "\n".join(lines)
 
 
