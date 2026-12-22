@@ -509,7 +509,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                     action_summary = "；".join(action_lines)
             if not action_summary:
                 snippets = re.findall(
-                    r"[^。\\n]{0,80}(?:新建\\s*Trial|Trial上限|全部卖出|全部退出|继续持有|继续验证)[^。\\n]{0,80}",
+                    r"[^。\\n]{0,80}(?:新建\[^；。\n]{0,80}Trial|Trial上限|全部卖出|全部退出|继续持有|继续验证)[^。\\n]{0,80}",
                     content,
                     flags=re.IGNORECASE,
                 )
@@ -518,7 +518,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
                 found = re.search(
-                    r"([^；。\n]*?(?:（\d{6}）|\b\d{6}\b))[^；。\n]{0,100}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?\s*Trial",
+                    r"([^；。\n]*?(?:（\d{6}）|\b\d{6}\b))[^；。\n]{0,100}?(?:建议)?新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial",
                     action_summary,
                     flags=re.IGNORECASE,
                 )
@@ -529,7 +529,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # list marker; keep the canonical name(code) content unchanged.
             opportunity = re.sub(r"^\s*\d+\s*[.)、）:]\s*", "", opportunity).strip()
             action_labels = []
-            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Trial", action_summary, re.I):
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial", action_summary, re.I):
                 action_labels.append("新建Trial建议")
             if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", action_summary, re.I):
                 action_labels.append("新建Confirm建议")
@@ -597,16 +597,30 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
 
     def compact_target(text: str, fallback: str) -> str:
         """Return only an explicit security identity; never use full prose as target."""
-        matches = re.findall(r"([^\n；。:：]{1,50})（(\d{6})）", str(text))
-        if not matches:
-            return ""
-        raw_name, code = matches[-1]
-        raw_name = re.split(r"[，,。；;\n]", raw_name)[-1]
-        raw_name = re.sub(r"^\s*\d+[.)、）:]\s*", "", raw_name)
-        raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
-        raw_name = raw_name.strip(" ：:，,")
-        return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
-
+        text = str(text)
+        matches = re.findall(r"([^\n；。:：]{1,50})（(\d{6})）", text)
+        if matches:
+            raw_name, code = matches[-1]
+            raw_name = re.split(r"[，,。；;\n]", raw_name)[-1]
+            raw_name = re.sub(r"^\s*\d+[.)、）:]\s*", "", raw_name)
+            raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|减持|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
+            raw_name = raw_name.strip(" ：:，,")
+            return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+        # Support code-before-name, name-before-code, and colon-delimited
+        # forms. These are all explicit text identities, not inferred holdings.
+        bare = re.search(r"(\d{6})([^；。,，\n]+)", text)
+        if bare:
+            code, tail = bare.groups()
+            name = re.split(r"(?:全部|继续|新建|升级|直接|失败|退出|卖出|买入|Trial|Confirm)", tail, maxsplit=1, flags=re.I)[0]
+            name = re.sub(r"^[：:、)）\s]+|[：:、)）\s]+$", "", name)
+            return f"{name}（{code}）" if name else f"（{code}）"
+        named = re.search(r"([^；。,，\n]{2,50})[：:、\s]+(\d{6})(?!\d)", text)
+        if named:
+            raw_name, code = named.groups()
+            raw_name = re.sub(r"^.*?(?:新建|升级|直接|全部|失败|继续|建议|卖出|买入|退出|释放|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
+            raw_name = raw_name.strip(" ：:，,、")
+            return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+        return ""
     def action_amount(text: str, default: str) -> str:
         found = re.search(r"(?:新建|升级|直接|部署|买入)[^。；\n]{0,30}?([0-9][0-9,]*(?:\.\d+)?\s*元|[0-9][0-9,]*\s*份)", str(text), re.I)
         return found.group(1).replace(" ", "") if found else (default or "未提供")
@@ -628,7 +642,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             # omitted: the index is an attention summary of capital/lifecycle
             # changing actions, not a register of every reviewed holding.
             if re.search(r"继续持有|继续观察|继续验证|不追加|不新增|不释放|观察等待", text):
-                if not re.search(r"新建\s*Trial|(?:升级|提升|直接|新建)[^；。\n]{0,20}Confirm|全部(?:退出|卖出|释放|减持)|失败[^；。\n]{0,20}退出", text, re.I):
+                if not re.search(r"新建[^；。\n]{0,80}Trial|(?:升级|提升|直接|新建)[^；。\n]{0,80}Confirm|全部(?:退出|卖出|释放|减持)|失败[^；。\n]{0,20}退出", text, re.I):
                     continue
             target = compact_target(text, "")
             if not target:
@@ -637,11 +651,11 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
                 rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
             elif re.search(r"全部(?:退出|卖出|释放|减持)|全部卖出", text):
                 rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
-            elif re.search(r"升级[^；。\n]{0,20}Confirm|提升[^；。\n]{0,20}Confirm", text, re.I):
+            elif re.search(r"升级[^；。\n]{0,80}Confirm|提升[^；。\n]{0,80}Confirm", text, re.I):
                 rows.append(("升级 Confirm", target, action_amount(text, item.get("amount"))))
-            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
+            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,80}Confirm", text, re.I):
                 rows.append(("直接 Confirm", target, action_amount(text, item.get("amount"))))
-            elif re.search(r"新建\s*Trial|Trial上限", text, re.I):
+            elif re.search(r"新建[^；。\n]{0,80}Trial|Trial上限", text, re.I):
                 rows.append(("新建 Trial", target, action_amount(text, item.get("amount"))))
         return rows
 
