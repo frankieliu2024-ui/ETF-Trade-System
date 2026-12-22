@@ -74,6 +74,60 @@
       "name": "科创芯片ETF嘉实",
       "thscode": "588200.SH",
       "identity_role": "OBSERVATION"
+    },
+    {
+      "code": "159565",
+      "name": "汽车零部件ETF易方达",
+      "thscode": "159565.SZ",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "520720",
+      "name": "港股汽车ETF国泰",
+      "thscode": "520720.SH",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "560280",
+      "name": "工程机械ETF广发",
+      "thscode": "560280.SH",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "159699",
+      "name": "恒生消费ETF广发",
+      "thscode": "159699.SZ",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "159501",
+      "name": "纳指ETF嘉实",
+      "thscode": "159501.SZ",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "159307",
+      "name": "红利低波100ETF博时",
+      "thscode": "159307.SZ",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "562080",
+      "name": "300现金流ETF华宝",
+      "thscode": "562080.SH",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "159530",
+      "name": "机器人ETF易方达",
+      "thscode": "159530.SZ",
+      "identity_role": "HOLDING"
+    },
+    {
+      "code": "159327",
+      "name": "半导体设备ETF万家",
+      "thscode": "159327.SZ",
+      "identity_role": "HOLDING"
     }
   ],
   "maintenance_rule": "ETF持续采集集合只承载持仓ETF＋观察ETF两种正式身份。持仓ETF由canonical账户/成交事实决定且不占观察ETF容量；每个正式决策节点先对全市场非持仓ETF执行低成本机会发现，少量临时评估对象完成正式评估后，再以ADMIT/RETAIN/EXIT意图通过现有canonical state-sync/mutation链动态投影为观察ETF。本节点观察ETF允许0只，当前资源保护上限12只；不得由机会发现脚本、行情producer、排名或Dashboard自行授予身份，不得建立第三种持久ETF池。 本次迁移不把旧清单存在本身视为正式观察依据；未在current main正式记录中确认ADMIT/RETAIN的候选不继续投影为OBSERVATION，待后续正式决策节点重新评估。"
