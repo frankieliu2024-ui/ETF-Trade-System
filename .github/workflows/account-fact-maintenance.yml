@@ -237,7 +237,7 @@ jobs:
 
       - name: Refresh Dashboard after strategy risk rebuild
         id: dashboard_refresh
-        if: steps.projection.outcome == 'success'
+        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
