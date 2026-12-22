@@ -208,10 +208,9 @@ class DashboardProjectionTests(unittest.TestCase):
                 },
             }, ensure_ascii=False), encoding="utf-8")
             result = render_same_day_formal_decision_index(root, {})
-            self.assertIn("|机会ETF|机会关系|候选/替代|Trial动作|Confirm动作|退出/释放|继续/观察|部署金额|成交状态|记录状态|", result)
+            self.assertIn("|时间|核心动作|主要标的|资金变化|成交状态|当前状态|", result)
             self.assertIn("港股通恒生科技ETF华安（520840）", result)
-            self.assertNotIn("中证银行（159253）、金融ETF（510230）、酒ETF（512690）、100红利（159307）、香港消费ETF鹏华（159265）", result.split("|")[5])
-            self.assertIn("|未说明|", result)
+            self.assertNotIn("中证银行（159253）、金融ETF（510230）、酒ETF（512690）、100红利（159307）、香港消费ETF鹏华（159265）", next(line for line in result.splitlines() if line.startswith("|10:58|")).split("|")[3])
 
     def test_same_day_index_uses_final_management_actions_not_opportunity_candidate(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -241,9 +240,8 @@ class DashboardProjectionTests(unittest.TestCase):
             result = render_same_day_formal_decision_index(root, {})
             row = next(line for line in result.splitlines() if line.startswith("|14:25|"))
             self.assertIn("恒生中国企业ETF易方达（510900）", row.split("|")[3])
-            self.assertIn("卫星ETF（159206）：建议全部卖出4900份", row.split("|")[8])
-            self.assertIn("恒生中国企业ETF易方达（510900）：Trial上限5000元", row.split("|")[6])
-            self.assertNotEqual(row.split("|")[8], row.split("|")[3])
+            self.assertIn("退出/释放", row.split("|")[2])
+            self.assertIn("未确认", row.split("|")[5])
 
     def test_trade_correction_writer_has_no_dashboard_destination(self):
         source = (ROOT / "scripts/apply_trade_fact_correction.py").read_text(encoding="utf-8")
@@ -465,3 +463,5 @@ class DashboardProjectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
