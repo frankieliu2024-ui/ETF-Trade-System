@@ -1125,7 +1125,7 @@ jobs:
       - name: Persist Formal Decision canonical review event
         # Formal event/Dashboard projection is audit post-processing, not the business-result gate.
         continue-on-error: true
-        if: ${{ github.event_name == 'workflow_dispatch' && steps.formal_completion_event.outputs.review_event_path != '' }}
+        if: ${{ steps.formal_completion_event.outputs.review_event_path != '' }}
         shell: bash
         env:
           EVENT_PATH: ${{ steps.formal_completion_event.outputs.review_event_path }}
