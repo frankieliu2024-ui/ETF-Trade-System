@@ -63,6 +63,7 @@ jobs:
           obj = json.loads(path.read_text(encoding="utf-8"))
           request_type = str(obj.get("request_type") or "").upper()
           trade_only = request_type == "TRADE_FACT_REFRESH"
+          state_only = request_type == "STATE_SYNC_ONLY"
           if request_type not in {"STATE_SYNC_ONLY", "ACCOUNT_FACT_REFRESH", "TRADE_FACT_REFRESH"}:
               raise SystemExit("unsupported account-sync request_type")
           if not isinstance(obj.get("account_fact"), dict):
@@ -125,6 +126,7 @@ jobs:
           )"
           echo "request_path=$request_path" >> "$GITHUB_OUTPUT"
           echo "trade_only=$trade_only" >> "$GITHUB_OUTPUT"
+          echo "state_only=$state_only" >> "$GITHUB_OUTPUT"
           echo "request_type=$request_type" >> "$GITHUB_OUTPUT"
           echo "evidence_path=$evidence_path" >> "$GITHUB_OUTPUT"
       - name: Apply canonical account fact
@@ -187,7 +189,7 @@ jobs:
 
       - name: Rebuild execution quality projection
         id: execution_quality
-        if: steps.request.outputs.trade_only != 'true'
+        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -197,7 +199,7 @@ jobs:
 
       - name: Rebuild held-stock market projection
         id: stock_market
-        if: steps.request.outputs.trade_only != 'true'
+        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -209,7 +211,7 @@ jobs:
 
       - name: Rebuild required account projection
         id: projection
-        if: steps.request.outputs.trade_only != 'true'
+        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -280,7 +282,7 @@ jobs:
           ETF_CONSISTENCY_REPORT_PATH: ${{ runner.temp }}/account-fast-consistency.json
         run: |
           set -euo pipefail
-          if [ "${{ steps.request.outputs.trade_only }}" = "true" ]; then
+          if [ "${{ steps.request.outputs.trade_only }}" = "true" ] || [ "${{ steps.request.outputs.state_only }}" = "true" ]; then
             export REQUEST_PATH
             python - "$REQUEST_PATH" <<'PY'
           import json, sys
