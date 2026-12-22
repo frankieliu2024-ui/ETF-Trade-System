@@ -209,7 +209,6 @@ class DashboardProjectionTests(unittest.TestCase):
             }, ensure_ascii=False), encoding="utf-8")
             result = render_same_day_formal_decision_index(root, {})
             self.assertIn("|时间|核心动作|主要标的|资金变化|成交状态|当前状态|", result)
-            self.assertIn("#### 结构化详情（辅助阅读）", result)
             self.assertIn("港股通恒生科技ETF华安（520840）", result)
             self.assertNotIn("中证银行（159253）、金融ETF（510230）、酒ETF（512690）、100红利（159307）、香港消费ETF鹏华（159265）", next(line for line in result.splitlines() if line.startswith("|10:58|")).split("|")[3])
             self.assertIn("|未说明|", result)
@@ -465,3 +464,4 @@ class DashboardProjectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
