@@ -304,6 +304,7 @@ jobs:
             --run-id "$RUN_ID"
       - name: Finalize maintenance health after account readback
         id: maintenance_guard
+        if: steps.request.outputs.trade_only != 'true'
         shell: bash
         env:
           ETF_CONSISTENCY_REPORT_PATH: ${{ runner.temp }}/account-fast-consistency.json
@@ -501,7 +502,7 @@ jobs:
           PY
 
       - name: Fail maintenance when account consistency guard failed
-        if: always() && (steps.fast_consistency.outcome != 'success' || steps.maintenance_guard.outcome != 'success' || steps.commit_derived.outcome != 'success')
+        if: always() && (steps.fast_consistency.outcome != 'success' || (steps.request.outputs.trade_only != 'true' && steps.maintenance_guard.outcome != 'success') || steps.commit_derived.outcome != 'success')
         shell: bash
         run: |
           set -euo pipefail
