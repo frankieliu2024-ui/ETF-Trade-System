@@ -238,11 +238,36 @@ class DashboardProjectionTests(unittest.TestCase):
                 },
             }, ensure_ascii=False), encoding="utf-8")
             result = render_same_day_formal_decision_index(root, {})
-            row = next(line for line in result.splitlines() if line.startswith("|14:25|"))
+            rows = [line for line in result.splitlines() if line.startswith("|14:25|")]
+            row = next(line for line in rows if "510900" in line)
             self.assertIn("恒生中国企业ETF易方达（510900）", row.split("|")[3])
-            self.assertIn("退出/释放", row.split("|")[2])
+            self.assertIn("新建 Trial", row.split("|")[2])
             self.assertIn("未确认", row.split("|")[5])
 
+    def test_same_day_index_emits_separate_rows_for_mixed_core_actions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events" / "decisions").mkdir(parents=True)
+            (root / "data" / "state").mkdir(parents=True)
+            (root / "data" / "state" / "CURRENT.json").write_text(json.dumps({
+                "generated_at_beijing": "2026-11-26T14:30:00+08:00"
+            }), encoding="utf-8")
+            (root / "events" / "decisions" / "mixed.json").write_text(json.dumps({
+                "event_type": "FORMAL_DECISION",
+                "decision_id": "fd-mixed",
+                "decision_time_beijing": "2026-11-26T14:25:00+08:00",
+                "formal_decision": {"main_candidate": "恒生消费ETF景顺（513970）"},
+                "presentation_binding": {
+                    "full_content": "【最终管理动作】\\n1. 恒生消费ETF景顺（513970）：新建Trial 5,000元；2. 半导体设备ETF万家（159327）：全部退出5,500份。"
+                }
+            }, ensure_ascii=False), encoding="utf-8")
+            result = render_same_day_formal_decision_index(root, {})
+            rows = [line for line in result.splitlines() if line.startswith("|14:25|")]
+            self.assertEqual(len(rows), 2)
+            self.assertTrue(any("|新建 Trial|" in row and "513970" in row for row in rows))
+            self.assertTrue(any("|全部退出|" in row and "159327" in row for row in rows))
+            self.assertNotIn("退出/释放", result)
+            self.assertNotIn("部分释放", result)
     def test_trade_correction_writer_has_no_dashboard_destination(self):
         source = (ROOT / "scripts/apply_trade_fact_correction.py").read_text(encoding="utf-8")
         self.assertNotIn("upsert_formal_line(ROOT, DASHBOARD", source)

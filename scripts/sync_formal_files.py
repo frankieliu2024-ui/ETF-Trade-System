@@ -491,10 +491,11 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 re.S,
             )
             if action_section:
+                section_text = action_section.group(1).strip()
                 action_lines = [
-                    line.strip()
-                    for line in action_section.group(1).splitlines()
-                    if re.match(r"^\s*\d+[）.)、]", line.strip())
+                    re.sub(r"^\\s*\\d+[）.)、]\\s*", "", chunk).strip()
+                    for chunk in re.split(r"(?:(?<=\\n)|(?<=；))\\s*(?=\\d+[）.)、])", section_text)
+                    if re.sub(r"^\\s*\\d+[）.)、]\\s*", "", chunk).strip()
                 ]
                 action_summary = "；".join(action_lines)
             if not action_summary:
@@ -507,7 +508,12 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                     action_lines = [line.strip() for line in fallback.group(1).splitlines() if re.match(r"^\\s*\\d+[）.)、]", line.strip())]
                     action_summary = "；".join(action_lines)
             if not action_summary:
-                action_summary = "未明确动作"
+                snippets = re.findall(
+                    r"[^。\\n]{0,80}(?:新建\\s*Trial|Trial上限|全部卖出|全部退出|继续持有|继续验证)[^。\\n]{0,80}",
+                    content,
+                    flags=re.IGNORECASE,
+                )
+                action_summary = "；".join(snippets) or "未明确动作"
             # Explicit management actions are valid opportunity evidence even
             # when the report omits a separate opportunity heading.
             if opportunity in ("", "未形成/未结构化"):
@@ -550,7 +556,7 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
-            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity})
+            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity, "_content": content})
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
     for index, item in enumerate(records):
         item["status"] = "当前判断" if index == len(records) - 1 else "已被后续判断覆盖"
@@ -558,11 +564,9 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
 
 
 def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
+    """Render one compact row per structured core action, without inventing actions."""
     current_path = root / "data/state/CURRENT.json"
     current = load_json(current_path) if current_path.exists() else {}
-    # Use the current projection's decision calendar date first.  Account
-    # facts can legitimately remain at the prior close while a new intraday or
-    # pre-open Formal Decision is already complete.
     market_date = str(
         current.get("generated_at_beijing")
         or current.get("generated_at")
@@ -575,7 +579,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     if not records:
         return "\n".join(lines + ["- 当日尚未形成可回读的正式决策记录。"])
     lines += [
-        "仅列当日【ETF正式决策】的紧凑摘要；正式判断、降级判断和超时判断均保留，重试不重复计数。",
+        "仅列当日【ETF正式决策】的核心管理动作摘要；同一判断包含多个核心动作时分别列行，重试不重复计数。",
         "",
         "|时间|核心动作|主要标的|资金变化|成交状态|当前状态|",
         "|-|-|-|-|-|-|",
@@ -590,54 +594,69 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         attribution = event.get("execution_attribution") or {}
         if str(attribution.get("decision_id") or event.get("linked_decision_id") or ""):
             canonical_trade_events.append(event)
+
+    def compact_target(text: str, fallback: str) -> str:
+        match = re.search(r"([^；。\n]{0,40}（\d{6}）)", str(text))
+        if match:
+            value = re.sub(r"^[0-9]+[.、）) ]*", "", match.group(1)).strip()
+            value = re.sub(r"^(?:新建|升级|继续|全部|建议|持有|退出|卖出|释放)+", "", value).strip()
+            return value
+        return fallback
+
+    def action_rows(item: dict) -> list[tuple[str, str, str]]:
+        summary = str(item.get("action_summary") or "")
+        content = str(item.get("_content") or "").replace("\\n", "\n")
+        section = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", content, re.S)
+        if section:
+            summary = section.group(1).strip()
+        # A decision may contain any number of numbered actions. Split both
+        # semicolon-joined and inline numbered items before classifying.
+        chunks = [
+            chunk.strip(" ；")
+            for chunk in re.split(r"(?m)(?=^\s*\d+[.）)])|；\s*(?=\d+[.）)])", summary)
+            if chunk.strip(" ；")
+        ]
+        rows = []
+        for chunk in chunks:
+            text = re.sub(r"^\s*\d+[.）)、]\s*", "", chunk).strip()
+            codes = re.findall(r"([^；。\n]{0,50}（\d{6}）)", text)
+            target = codes[0].strip() if codes else (item.get("candidate") or (item.get("opportunity") if item.get("opportunity") not in (None, "", "未形成/未结构化") else "未提供"))
+            if re.search(r"新建\s*Trial|Trial上限", text, re.I):
+                rows.append(("新建 Trial", target, item.get("amount") or "未提供"))
+            elif re.search(r"(?:升级|提升)[^；。\n]{0,20}Confirm|Confirm[^；。\n]{0,20}(?:升级|继续)", text, re.I):
+                rows.append(("升级 Confirm", target, item.get("amount") or "未提供"))
+            elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,20}Confirm", text, re.I):
+                rows.append(("直接 Confirm", target, item.get("amount") or "未提供"))
+            elif re.search(r"全部(?:退出|卖出|释放|减持)|全部卖出", text):
+                rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
+            elif re.search(r"Trial[^；。\n]{0,20}(?:失败|退出)", text, re.I):
+                rows.append(("失败并退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
+            elif re.search(r"继续持有", text):
+                rows.append(("继续持有", target, "不新增、不释放"))
+            elif re.search(r"继续验证", text):
+                rows.append(("继续验证", target, "不新增、不释放"))
+        return rows
+
     for item in records:
         linked = [trade for trade in trades if str(trade.get("decision_id") or trade.get("linked_decision_id") or "") == item["identity"]]
         decision_stamp = item["stamp"].strftime("%Y-%m-%d %H:%M")
-        linked += [
-            trade for trade in trades
-            if any(decision_stamp in str(label) for label in (trade.get("linked_formal_decisions") or []))
-        ]
+        linked += [trade for trade in trades if any(decision_stamp in str(label) for label in (trade.get("linked_formal_decisions") or []))]
         linked += [event for event in canonical_trade_events if str((event.get("execution_attribution") or {}).get("decision_id") or event.get("linked_decision_id") or "") == item["identity"] and str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date]
         decision_text = f"{item['action_summary']} {item['release']}"
-        same_day_object = [
-            trade for trade in trades
-            if str(trade.get("trade_time") or "")[:10] == market_date
-            and str(trade.get("security_code") or trade.get("code") or "")
-            and str(trade.get("security_code") or trade.get("code") or "") in decision_text
-        ]
-        same_day_object += [
-            event for event in canonical_trade_events
-            if str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date
-            and str(event.get("code") or event.get("security_code") or "")
-            and str(event.get("code") or event.get("security_code") or "") in decision_text
-        ]
-        if linked:
-            execution = "已关联成交"
-        elif same_day_object:
-            # A same-day code/object match is already execution evidence. Keep
-            # attribution uncertainty separate from the fact that the trade
-            # happened, so the index does not contradict the holdings projection.
-            execution = "已确认成交；归因未确认"
-        else:
-            execution = "未确认"
-        actions = item.get("structured_actions") or {}
-        if actions.get("exit", "无") != "无":
-            core_action = "退出/释放"
-        elif actions.get("confirm", "无") != "无":
-            core_action = "Confirm"
-        elif actions.get("trial", "无") != "无":
-            core_action = "Trial"
-        elif actions.get("hold", "无") != "无":
-            core_action = "继续/观察"
-        else:
-            core_action = "未明确动作"
-        target = item["opportunity"] if item["opportunity"] != "未形成/未结构化" else item["candidate"]
-        funding = item["amount"]
-        if item["release"] != "未提供":
-            funding = f"{funding}；释放{item['release']}"
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
+        same_day_object = [trade for trade in trades if str(trade.get("trade_time") or "")[:10] == market_date and str(trade.get("security_code") or trade.get("code") or "") and str(trade.get("security_code") or trade.get("code") or "") in decision_text]
+        same_day_object += [event for event in canonical_trade_events if str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date and str(event.get("code") or event.get("security_code") or "") and str(event.get("code") or event.get("security_code") or "") in decision_text]
+        execution = "已关联成交" if linked else ("已确认成交；归因未确认" if same_day_object else "未确认")
+        rows = action_rows(item)
+        if not rows:
+            continue
+        for core_action, target, action_funding in rows:
+            funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
+            if funding == "未提供" and core_action == "全部退出":
+                funding = "建议卖出全部可卖份额；实际释放未确认"
+            elif funding == "未提供":
+                funding = "未提供"
+            lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
     return "\n".join(lines)
-
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
     """Render the read-only lifecycle projection consumed by the Dashboard."""
