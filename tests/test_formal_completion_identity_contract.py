@@ -58,6 +58,7 @@ class FormalCompletionIdentityContractTests(unittest.TestCase):
         self.assertEqual(binding["decision_id"], payload["decision_id"])
         self.assertEqual(binding["report_id"], payload["decision_id"])
         self.assertEqual(binding["content_hash"], hashlib.sha256(content.encode()).hexdigest())
+        self.assertIs(payload["decision_response"], review)
 
 
 if __name__ == "__main__":
