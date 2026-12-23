@@ -7,12 +7,12 @@
     "snapshot_commit": "40dfae104557c5916135177337944aa9d86438e2",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-23T07:13:09Z",
+      "state_builder_started_at": "2026-12-23T07:17:06Z",
       "current_published_at": "2026-12-23T15:12:37+08:00",
-      "market_regime_ready_at": "2026-12-23T07:13:20Z",
-      "market_structure_ready_at": "2026-12-23T07:13:21Z",
-      "full_state_context_observation_at": "2026-12-23T07:13:22Z",
-      "decision_context_written_at": "2026-12-23T07:14:13Z"
+      "market_regime_ready_at": "2026-12-23T07:17:13Z",
+      "market_structure_ready_at": "2026-12-23T07:17:14Z",
+      "full_state_context_observation_at": "2026-12-23T07:17:14Z",
+      "decision_context_written_at": "2026-12-23T07:17:56Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-23"
     }
   },
-  "generated_at": "2026-12-23T07:13:22Z",
+  "generated_at": "2026-12-23T07:17:14Z",
   "rules_version": "V2.2.37",
   "market_date": "2026-12-23",
   "latest_node": "close",
@@ -1811,7 +1811,9 @@
       "cash": null,
       "reserved_cash_for_settlement": 0,
       "deployable_cash": null,
-      "settlement_constraint_status": "NONE"
+      "settlement_constraint_status": "NONE",
+      "account_snapshot_id": "acctsnap-a4a4beca27ff4e284846",
+      "account_snapshot_version": "acctsnap-a4a4beca27ff4e284846"
     },
     "needs_account_update": false,
     "last_trade_event_id": "broker-trade-20261223-134235-159327-chatgpt",
@@ -2945,7 +2947,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 8.395,
-    "age_seconds": 45
+    "age_seconds": 277
   },
   "freshness_at_context_build": {
     "status": "FRESH",
@@ -2962,7 +2964,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 8.395,
-    "age_seconds": 45
+    "age_seconds": 277
   },
   "data_quality_summary": {
     "pass_count": 24,
@@ -3063,7 +3065,7 @@
     "account_fact_time": "2026-12-23T13:43:00+08:00",
     "market_snapshot_time": "2026-12-23T15:12:37+08:00",
     "market_phase": "POST_CLOSE_GRACE",
-    "context_generated_time": "2026-12-23T07:13:22Z",
+    "context_generated_time": "2026-12-23T07:17:14Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -3106,7 +3108,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-23T15:13:22+08:00",
+    "generated_at_beijing": "2026-12-23T15:17:14+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -3115,8 +3117,8 @@
       "captured_at": "2026-12-23T07:12:37+00:00",
       "provider_as_of": "2026-12-23T07:12:30+00:00",
       "effective_as_of": "2026-12-23T07:12:30+00:00",
-      "request_time": "2026-12-23T07:13:22.727326+00:00",
-      "age_seconds": 52,
+      "request_time": "2026-12-23T07:17:14.907458+00:00",
+      "age_seconds": 284,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -3843,7 +3845,7 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-23T15:01:00+08:00",
+        "data_time_beijing": "2026-12-23T15:15:00+08:00",
         "data_time_local": "",
         "market_phase": "OFF_SESSION",
         "market_status_cn": "韩股收盘",
@@ -3885,9 +3887,9 @@
       {
         "market": "HK",
         "market_name": "中国香港",
-        "symbol": "HSTECH.HK",
+        "symbol": "124.HSTECH",
         "name": "恒生科技指数",
-        "latest_price": 3592.989990234375,
+        "latest_price": 3599.71,
         "open": null,
         "high": null,
         "low": null,
@@ -3895,16 +3897,16 @@
         "volume": null,
         "amount": null,
         "turnover": null,
-        "data_time_beijing": "2026-12-23T14:47:06+08:00",
+        "data_time_beijing": "2026-12-23T15:16:06+08:00",
         "data_time_local": "",
         "market_phase": "REGULAR",
         "market_status_cn": "港股交易中",
         "data_nature_cn": "实时交易行情",
-        "source": "yahoo_chart_api",
-        "freshness": "STALE",
-        "freshness_cn": "时点过旧",
-        "quality_status": "DEGRADED",
-        "quality_status_cn": "数据受限",
+        "source": "eastmoney_push2",
+        "freshness": "FRESH",
+        "freshness_cn": "时点正常",
+        "quality_status": "PASS",
+        "quality_status_cn": "数据可用",
         "direct_quote": true,
         "route_rule": "按对象所在市场阶段返回最新有效行情；休市/开盘前使用最近正式收盘"
       }
@@ -4192,7 +4194,7 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-23T15:13:21+08:00",
+    "generated_at": "2026-12-23T15:17:14+08:00",
     "status": "NO_NEW_TRIGGER",
     "trigger_type": "",
     "triggered_at": "",
@@ -4222,7 +4224,7 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-23T15:13:21+08:00",
+    "generated_at": "2026-12-23T15:17:14+08:00",
     "as_of": "2026-12-23T15:12:37+08:00",
     "e2e_status": "DEGRADED",
     "risk_zone": "RISK_CONTROL",
@@ -6066,7 +6068,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-23T07:13:09Z",
+    "generated_at": "2026-12-23T07:17:06Z",
     "market_date": "2026-12-23",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -8249,7 +8251,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-23T07:13:21Z",
+      "generated_at": "2026-12-23T07:17:13Z",
       "market_date": "2026-12-23",
       "as_of_beijing": "2026-12-23T15:12:37+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-23_151237.json",
