@@ -1118,6 +1118,15 @@ def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]]
     }
 
 
+
+def _has_independent_candidate_basis(audit: dict[str, Any]) -> bool:
+    """Require non-intraday evidence before entering the formal candidate pool."""
+    confirmed_states = set(audit.get("state_confirmation") or [])
+    if confirmed_states & {"PERSISTENT_TREND", "TREND_CHANGE", "RECOVERY_BREAKOUT"}:
+        return True
+    return str(audit.get("gate_status") or "") in {"ACCEPTED_FULL_HISTORY_CANDIDATE", "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"}
+
+
 def _candidate_gate_audit(
     row: dict[str, Any],
     history: list[dict[str, Any]],
@@ -1688,6 +1697,10 @@ def discover_formal_candidates(
                     else audit["gate_status"]
                 )
             history_validation_audit.append(audit)
+            if item and code not in held_codes and not _has_independent_candidate_basis(audit):
+                item = None
+                audit["gate_status"] = "REJECTED_CURRENT_SIGNAL_ONLY"
+                audit["rejection_reason"] = "当日强势、轮动或恢复信号缺少独立历史/状态依据"
             if item:
                 item["history_source"] = history_source
                 if code not in held_codes:

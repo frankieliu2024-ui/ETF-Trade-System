@@ -4,6 +4,7 @@ from scripts.formal_etf_opportunity_discovery import (
     _active_opportunity_classes,
     _candidate_gate_audit,
     _formal_admission_basis,
+    _has_independent_candidate_basis,
 )
 
 
@@ -58,7 +59,7 @@ class DiscoveryActivePathTests(unittest.TestCase):
         }
         self.assertIn("ACTIVE_ROTATION_DIFFUSION", _active_opportunity_classes(row, broad_median=0.5))
 
-    def test_active_path_can_enter_early_observation_without_state_label(self):
+    def test_active_path_without_independent_state_is_rejected(self):
         row = {
             "change_pct": 3.0,
             "price": 1.0,
@@ -75,6 +76,7 @@ class DiscoveryActivePathTests(unittest.TestCase):
 
         audit = _candidate_gate_audit(row | {"_discovery_information_classes": classes}, history, "2026-12-18")
         self.assertEqual(audit["gate_status"], "ACCEPTED_EARLY_OBSERVATION_INPUT")
+        self.assertFalse(_has_independent_candidate_basis(audit))
 
 
 if __name__ == "__main__":
