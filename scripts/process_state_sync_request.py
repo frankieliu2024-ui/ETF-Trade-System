@@ -3874,6 +3874,13 @@ def _case_ids_for_transaction_projection(event: dict, text: str, table_start: in
     review_ids = _review_case_ids_for_trade(event)
     if review_ids:
         return review_ids
+    # A current broker-confirmed trade explicitly linked to the formal decision
+    # must not be re-attributed by scanning historical CASE prose. Historical
+    # code/quantity matches can belong to different lifecycle CASEs and turn a
+    # new execution into a false ownership conflict. Trial CASE creation remains
+    # handled by _ensure_executed_trial_case_owner below.
+    if str(event.get("linked_decision_id") or "").strip():
+        return []
     return _case_ids_from_existing_experience_for_trade(event, text, table_start, table_end)
 
 
