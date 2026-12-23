@@ -1,3 +1,4 @@
+
 import json
 import sys
 import tempfile
@@ -7,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from sync_formal_files import normalize_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, build_dashboard_block, render_decision_projection, render_same_day_formal_decision_index
+from sync_formal_files import normalize_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, build_dashboard_block, render_decision_projection, render_same_day_formal_decision_index, canonical_security_display
 from process_state_sync_request import latest_formal_review_decision
 
 
@@ -235,7 +236,33 @@ class DashboardProjectionTests(unittest.TestCase):
             self.assertIn("港股低波红利ETF摩根（513630）", result)
             self.assertIn("通信ETF国泰（515880）", result)
             self.assertEqual(result.count("|新建 Trial|"), 2)
-            self.assertEqual(result.count("|全部退出|"), 1)
+            self.assertEqual(sum("|全部退出|" in line for line in result.splitlines()), 1)
+
+    def test_same_day_index_resolves_code_only_target_and_compacts_exit_funding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events" / "decisions").mkdir(parents=True)
+            (root / "data" / "state").mkdir(parents=True)
+            (root / "config" / "market").mkdir(parents=True)
+            (root / "config/market/etf_monitor_universe.json").write_text(json.dumps({
+                "objects": [{"code": "159327", "name": "半导体设备ETF万家"}]
+            }, ensure_ascii=False), encoding="utf-8")
+            (root / "data/state/CURRENT.json").write_text(json.dumps({
+                "generated_at_beijing": "2026-12-23T11:00:00+08:00"
+            }), encoding="utf-8")
+            (root / "events/decisions/formal.json").write_text(json.dumps({
+                "event_type": "FORMAL_DECISION",
+                "decision_id": "fd-code-only",
+                "decision_time_beijing": "2026-12-23T10:58:00+08:00",
+                "presentation_binding": {
+                    "full_content": "【最终管理动作】\n1. 159327：全部退出。"
+                }
+            }, ensure_ascii=False), encoding="utf-8")
+            result = render_same_day_formal_decision_index(root, {})
+            row = next(line for line in result.splitlines() if line.startswith("|10:58|"))
+            self.assertIn("|全部退出|半导体设备ETF万家（159327）|全部退出|", row)
+            self.assertNotIn("建议卖出全部可卖份额", row)
+            self.assertNotEqual(canonical_security_display("159327", root), "（159327）")
 
     def test_same_day_index_uses_final_management_actions_not_opportunity_candidate(self):
         with tempfile.TemporaryDirectory() as tmp:

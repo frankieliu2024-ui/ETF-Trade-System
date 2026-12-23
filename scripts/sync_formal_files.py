@@ -79,6 +79,37 @@ def display_name(position: dict) -> str:
     return f"{position.get('name', '')}（{position.get('code', '')}）"
 
 
+def canonical_security_display(code: str, root: Path = ROOT, fallback_name: str = "") -> str:
+    """Resolve a user-facing security identity from the canonical code map.
+
+    Dashboard projection must not maintain a second hard-coded security list.
+    The monitored-universe mapping and current account facts are the existing
+    machine-readable sources; an explicit name from the formal text is only a
+    final fallback for newly discovered, not-yet-admitted candidates.
+    """
+    normalized = re.sub(r"\D", "", str(code or ""))[-6:]
+    if len(normalized) != 6:
+        return str(fallback_name or "").strip()
+    candidates: list[str] = []
+    universe_path = root / "config" / "market" / "etf_monitor_universe.json"
+    try:
+        universe = load_json(universe_path)
+        for item in universe.get("objects") or []:
+            if str(item.get("code") or "").strip() == normalized:
+                candidates.append(str(item.get("name") or "").strip())
+    except (OSError, json.JSONDecodeError, TypeError):
+        pass
+    try:
+        account = load_json(root / "data" / "state" / "account_fact.json")
+        for item in account.get("positions") or []:
+            if str(item.get("code") or "").strip() == normalized:
+                candidates.append(str(item.get("name") or "").strip())
+    except (OSError, json.JSONDecodeError, TypeError):
+        pass
+    name = next((item for item in candidates if item), str(fallback_name or "").strip())
+    return f"{name}（{normalized}）" if name else f"{normalized}（名称尚未确认）"
+
+
 
 def _structured_decision_from_report(event: dict) -> dict:
     """Recover Dashboard fields from the canonical frozen Formal Decision body.
@@ -605,7 +636,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             raw_name = re.sub(r"^\s*\d+[.)、）:]\s*", "", raw_name)
             raw_name = re.sub(r"^(?:新建|升级|直接|全部|失败并|继续|建议|卖出|买入|退出|释放|减持|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
             raw_name = raw_name.strip(" ：:，,")
-            return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+            return canonical_security_display(code, root, raw_name)
         # Support code-before-name, name-before-code, and colon-delimited
         # forms. These are all explicit text identities, not inferred holdings.
         bare = re.search(r"(\d{6})([^；。,，\n]+)", text)
@@ -613,13 +644,13 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             code, tail = bare.groups()
             name = re.split(r"(?:全部|继续|新建|升级|直接|失败|退出|卖出|买入|Trial|Confirm)", tail, maxsplit=1, flags=re.I)[0]
             name = re.sub(r"^[：:、)）\s]+|[：:、)）\s]+$", "", name)
-            return f"{name}（{code}）" if name else f"（{code}）"
+            return canonical_security_display(code, root, name)
         named = re.search(r"([^；。,，\n]{2,50})[：:、\s]+(\d{6})(?!\d)", text)
         if named:
             raw_name, code = named.groups()
             raw_name = re.sub(r"^.*?(?:新建|升级|直接|全部|失败|继续|建议|卖出|买入|退出|释放|持有|观察|验证|Trial|Confirm)\s*", "", raw_name, flags=re.I)
             raw_name = raw_name.strip(" ：:，,、")
-            return f"{raw_name}（{code}）" if raw_name else f"（{code}）"
+            return canonical_security_display(code, root, raw_name)
         return ""
     def action_amount(text: str, default: str) -> str:
         found = re.search(r"(?:新建|升级|直接|部署|买入)[^。；\n]{0,30}?([0-9][0-9,]*(?:\.\d+)?\s*元|[0-9][0-9,]*\s*份)", str(text), re.I)
@@ -648,9 +679,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             if not target:
                 continue
             if re.search(r"失败[^；。\n]{0,20}退出|Trial[^；。\n]{0,20}(?:失败|退出)", text, re.I):
-                rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
+                rows.append(("全部退出", target, "全部退出"))
             elif re.search(r"全部(?:退出|卖出|释放|减持)|全部卖出", text):
-                rows.append(("全部退出", target, item.get("release") or "建议卖出全部可卖份额；实际释放未确认"))
+                rows.append(("全部退出", target, "全部退出"))
             elif re.search(r"升级[^；。\n]{0,80}Confirm|提升[^；。\n]{0,80}Confirm", text, re.I):
                 rows.append(("升级 Confirm", target, action_amount(text, item.get("amount"))))
             elif re.search(r"(?:直接|新建|建立)[^；。\n]{0,80}Confirm", text, re.I):
@@ -674,7 +705,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         for core_action, target, action_funding in rows:
             funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
             if funding == "未提供" and core_action == "全部退出":
-                funding = "建议卖出全部可卖份额；实际释放未确认"
+                funding = "全部退出"
             elif funding == "未提供":
                 funding = "未提供"
             lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
