@@ -695,19 +695,25 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         decision_stamp = item["stamp"].strftime("%Y-%m-%d %H:%M")
         linked += [trade for trade in trades if any(decision_stamp in str(label) for label in (trade.get("linked_formal_decisions") or []))]
         linked += [event for event in canonical_trade_events if str((event.get("execution_attribution") or {}).get("decision_id") or event.get("linked_decision_id") or "") == item["identity"] and str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date]
-        decision_text = f"{item['action_summary']} {item['release']}"
-        same_day_object = [trade for trade in trades if str(trade.get("trade_time") or "")[:10] == market_date and str(trade.get("security_code") or trade.get("code") or "") and str(trade.get("security_code") or trade.get("code") or "") in decision_text]
-        same_day_object += [event for event in canonical_trade_events if str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date and str(event.get("code") or event.get("security_code") or "") and str(event.get("code") or event.get("security_code") or "") in decision_text]
-        execution = "已关联成交" if linked else ("已确认成交；归因未确认" if same_day_object else "未确认")
         rows = action_rows(item)
         if not rows:
             continue
+        # 成交状态必须在“正式判断 + 具体动作/标的”粒度匹配，避免同日同标的或同一判断中的其他动作被误标。
         for core_action, target, action_funding in rows:
             funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
             if funding == "未提供" and core_action == "全部退出":
                 funding = "全部退出"
             elif funding == "未提供":
                 funding = "未提供"
+            action_text = f"{core_action} {target} {funding}"
+            def matches_action(trade: dict) -> bool:
+                code = str(trade.get("security_code") or trade.get("code") or "")
+                name = str(trade.get("security_name") or trade.get("name") or "")
+                return bool((code and code in action_text) or (name and name in action_text))
+            action_linked = [trade for trade in linked if matches_action(trade)]
+            action_same_day = [trade for trade in trades if str(trade.get("trade_time") or "")[:10] == market_date and matches_action(trade)]
+            action_same_day += [event for event in canonical_trade_events if str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date and matches_action(event)]
+            execution = "已确认成交；归因已确认" if action_linked else ("已确认成交；归因未确认" if action_same_day else "未确认成交")
             lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
     return "\n".join(lines)
 
