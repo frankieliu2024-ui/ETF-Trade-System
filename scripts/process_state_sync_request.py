@@ -5113,6 +5113,24 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         result["trade_derived_state"] = {"status": "APPLIED", "applied_trade_ids": applied, "fields": ["positions.quantity", "positions.available_quantity", "positions.cost", "cash"], "market_fields_unchanged": True, "fee_status": "PENDING_CONFIRMATION" if fee_pending else "CONFIRMED", "cash_precision": "GROSS_BEFORE_UNCONFIRMED_FEES" if fee_pending else "NET_AFTER_CONFIRMED_FEES"}
     return result
 
+def write_intraday_trade_overlay(account: dict, request: dict, trades: list[dict]) -> None:
+    """Persist the current-position overlay produced by confirmed intraday trades."""
+    if str(request.get("request_type") or "").upper() != "TRADE_FACT_REFRESH":
+        return
+    path = ROOT / "data" / "state" / "intraday_trade_overlay.json"
+    atomic_json_write(path, {
+        "schema_version": "1.0",
+        "status": "ACTIVE",
+        "source": "BROKER_TRADE_SCREENSHOT",
+        "updated_at": datetime.now(SHANGHAI).isoformat(timespec="seconds"),
+        "base_account_updated_at": account.get("updated_at"),
+        "applied_trade_event_ids": [str(item.get("event_id") or "") for item in trades if isinstance(item, dict)],
+        "positions": json.loads(json.dumps(account.get("positions") or [])),
+        "cash_status": "UNKNOWN_OR_DERIVED_PENDING_FEES",
+        "account_summary_status": "NOT_CONFIRMED_BY_TRADE_SCREENSHOT",
+    })
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("request_path")
@@ -5535,6 +5553,7 @@ def main() -> int:
             supplied_account = merge_account_fact(prior_account, supplied_account)
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
                 supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
+                write_intraday_trade_overlay(supplied_account, request, trades)
             # TRADE_FACT_REFRESH carries a confirmed-trade envelope, not an
             # account snapshot status.  After deterministic derivation the
             # resulting account fact is the canonical valid projection; do not

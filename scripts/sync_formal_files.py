@@ -1360,9 +1360,27 @@ def sync_formal_files(
     }
 
 
+def load_intraday_trade_overlay(root: Path, account: dict) -> dict:
+    """Apply the protected intraday trade projection to Dashboard only."""
+    path = root / "data/state/intraday_trade_overlay.json"
+    try:
+        overlay = load_json(path)
+    except (OSError, json.JSONDecodeError, TypeError):
+        return account
+    if str(overlay.get("status") or "").upper() != "ACTIVE":
+        return account
+    projected = json.loads(json.dumps(account or {}))
+    if isinstance(overlay.get("positions"), list):
+        projected["positions"] = overlay["positions"]
+    projected["intraday_projection_mode"] = "TRADE_OVERLAY"
+    projected["intraday_projection_source"] = overlay.get("source") or "BROKER_TRADE_SCREENSHOT"
+    return projected
+
+
 def sync_dashboard_projection(root: Path = ROOT, account: dict | None = None) -> dict:
     """Maintain factual Dashboard projection without creating business actions."""
     account = account or load_json(root / "data/state/account_fact.json")
+    account = load_intraday_trade_overlay(root, account)
     equity_path = root / "data/state/etf_strategy_equity.json"
     equity = load_json(equity_path) if equity_path.exists() else {"summary": {}}
     dash_path = root / "ETF当前状态_DASHBOARD.md"
