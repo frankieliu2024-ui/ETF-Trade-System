@@ -1124,7 +1124,7 @@ def _has_independent_candidate_basis(audit: dict[str, Any]) -> bool:
     confirmed_states = set(audit.get("state_confirmation") or [])
     if confirmed_states & {"PERSISTENT_TREND", "TREND_CHANGE", "RECOVERY_BREAKOUT"}:
         return True
-    return str(audit.get("gate_status") or "") == "ACCEPTED_FULL_HISTORY_CANDIDATE"
+    return str(audit.get("gate_status") or "") in {"ACCEPTED_FULL_HISTORY_CANDIDATE", "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"}
 
 
 def _candidate_gate_audit(
