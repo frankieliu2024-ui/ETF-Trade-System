@@ -19,7 +19,7 @@
   "screenshot_market_time_beijing": "2026-12-23T13:42:35+08:00",
   "screenshot_captured_at_beijing": "2026-12-23T13:43:00+08:00",
   "broker": "中国银河证券",
-  "evidence_note": "仅登记截图明确显示的两笔成交；不推测完整账户持仓、现金、手续费、冻结资金、可卖数量或结算状态。",
+  "evidence_note": "本请求仍只有成交截图。positions仅用于从最近一次已确认完整账户事实恢复增量基线，不代表本次截图重新确认持仓；本次新增事实仅为confirmed_trades。",
   "idempotency_key": "broker-screenshot-20261223-1342-trades-v1",
   "account_fact": {
     "status": "VALID",
@@ -57,7 +57,104 @@
         "linked_decision_id": "FORMAL_COMPLETION:etf-formal-20261223-133126"
       }
     ],
-    "note": "仅登记截图明确显示的两笔成交；不推测完整账户持仓、现金、手续费、冻结资金、可卖数量或结算状态。"
+    "note": "仅登记截图明确显示的两笔成交；不推测完整账户持仓、现金、手续费、冻结资金、可卖数量或结算状态。",
+    "positions": [
+      {
+        "name": "红利低波100ETF博时",
+        "code": "159307",
+        "asset_type": "ETF",
+        "quantity": 14600,
+        "available_quantity": 14600,
+        "cost": 1.074,
+        "last_price": 1.068,
+        "market_value": 15592.8
+      },
+      {
+        "name": "纳指ETF嘉实",
+        "code": "159501",
+        "asset_type": "ETF",
+        "quantity": 2500,
+        "available_quantity": 2500,
+        "cost": 2.01,
+        "last_price": 2.055,
+        "market_value": 5137.5
+      },
+      {
+        "name": "工程机械ETF广发",
+        "code": "560280",
+        "asset_type": "ETF",
+        "quantity": 3800,
+        "available_quantity": 3800,
+        "cost": 1.348,
+        "last_price": 1.351,
+        "market_value": 5133.8
+      },
+      {
+        "name": "机器人ETF易方达",
+        "code": "159530",
+        "asset_type": "ETF",
+        "quantity": 3700,
+        "available_quantity": 3700,
+        "cost": 1.36,
+        "last_price": 1.385,
+        "market_value": 5124.5
+      },
+      {
+        "name": "汽车零部件ETF易方达",
+        "code": "159565",
+        "asset_type": "ETF",
+        "quantity": 4100,
+        "available_quantity": 4100,
+        "cost": 1.239,
+        "last_price": 1.242,
+        "market_value": 5092.2
+      },
+      {
+        "name": "300现金流ETF华宝",
+        "code": "562080",
+        "asset_type": "ETF",
+        "quantity": 8100,
+        "available_quantity": 8100,
+        "cost": 0.622,
+        "last_price": 0.624,
+        "market_value": 5054.4
+      },
+      {
+        "name": "港股汽车ETF国泰",
+        "code": "520720",
+        "asset_type": "ETF",
+        "quantity": 8700,
+        "available_quantity": 8700,
+        "cost": 0.579,
+        "last_price": 0.578,
+        "market_value": 5028.6
+      },
+      {
+        "name": "恒生消费ETF广发",
+        "code": "159699",
+        "asset_type": "ETF",
+        "quantity": 5600,
+        "available_quantity": 5600,
+        "cost": 0.896,
+        "last_price": 0.896,
+        "market_value": 5017.6
+      },
+      {
+        "name": "半导体设备ETF万家",
+        "code": "159327",
+        "asset_type": "ETF",
+        "quantity": 5500,
+        "available_quantity": 5500,
+        "cost": 0.922,
+        "last_price": 0.871,
+        "market_value": 4790.5
+      }
+    ],
+    "baseline_recovery": {
+      "source_request_id": "broker-screenshot-20261222-1749-account-close-holdings-trades-v1",
+      "reason": "恢复仅成交增量同步前被错误缩减的上一份完整账户事实；不把本次成交截图解释为持仓快照",
+      "positions_as_of": "2026-12-22"
+    }
   },
   "maintenance_retry_at_beijing": "2026-12-23T13:55:00+08:00"
 }
