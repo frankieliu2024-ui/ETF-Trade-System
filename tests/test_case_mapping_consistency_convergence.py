@@ -11,6 +11,35 @@ from scripts import process_state_sync_request as state_sync
 
 
 class CaseMappingConsistencyConvergenceTests(unittest.TestCase):
+    def test_full_exit_inherits_unique_prior_holding_case_with_current_decision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            trades = root / "events" / "trades"
+            trades.mkdir(parents=True)
+            (root / "events" / "reviews").mkdir(parents=True)
+            buy_id = "buy-159327"
+            sell_id = "sell-159327"
+            (trades / f"{buy_id}.json").write_text(json.dumps({
+                "event_id": buy_id, "execution_status": "EXECUTED", "side": "BUY",
+                "lifecycle": "Trial", "code": "159327",
+                "executed_at_beijing": "2026-12-18T14:50:35+08:00",
+                "linked_decision_id": "decision-buy",
+            }), encoding="utf-8")
+            (trades / f"{sell_id}.json").write_text(json.dumps({
+                "event_id": sell_id, "execution_status": "EXECUTED", "side": "SELL",
+                "lifecycle": "EXIT", "code": "159327",
+                "executed_at_beijing": "2026-12-23T13:42:35+08:00",
+                "linked_decision_id": "decision-exit",
+            }), encoding="utf-8")
+            (root / "ETF交易复盘与经验库_2026.md").write_text(
+                f"|2026-12-18 14:50:35|测试ETF|159327|买入|5500|0.921|5065.50|0|5065.50|CASE-20261214-01| <!-- TRADE_EVENT:{buy_id} -->\n",
+                encoding="utf-8",
+            )
+            with patch.object(consistency, "ROOT", root):
+                mappings = consistency._canonical_case_mappings()
+            self.assertEqual(mappings[sell_id][0]["case_id"], "CASE-20261214-01")
+            self.assertEqual(mappings[sell_id][0]["decision_id"], "decision-exit")
+
     def test_confirm_upgrade_inherits_unique_prior_trial_case(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
