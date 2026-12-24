@@ -5,25 +5,25 @@
   "latest_market_date": "2026-12-24",
   "latest": {
     "kind": "DISCOVERY",
-    "identity": "DISCOVERY:2026-12-24:live:99c37f10ee058a069932bd28cf3830a3fc3e77c98f8dac067e16e440bc331b22",
+    "identity": "DISCOVERY:2026-12-24:live:529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
     "context_id": "",
-    "formed_at_beijing": "2026-12-24T09:44:22+08:00",
+    "formed_at_beijing": "2026-12-24T09:53:55+08:00",
     "fact_time_beijing": "live",
     "source_path": "data/state/formal_discovery_current.json",
-    "status": "DEGRADED",
-    "quality_status": "DEGRADED",
-    "coverage_status": "PARTIAL",
+    "status": "READY",
+    "quality_status": "READY",
+    "coverage_status": "COMPLETE",
     "candidate_count": 1,
     "observation_count": null,
-    "latest_snapshot": "data/market/snapshots/2026-12-24_094421.json",
-    "source_snapshot_identity": "99c37f10ee058a069932bd28cf3830a3fc3e77c98f8dac067e16e440bc331b22",
-    "source_snapshot_as_of_beijing": "2026-12-24T09:44:21+08:00",
+    "latest_snapshot": "data/market/snapshots/2026-12-24_095354.json",
+    "source_snapshot_identity": "529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+    "source_snapshot_as_of_beijing": "2026-12-24T09:53:54+08:00",
     "node_evidence_binding": {
-      "binding_id": "2026-12-24:live:99c37f10ee058a069932bd28cf3830a3fc3e77c98f8dac067e16e440bc331b22",
-      "a_share_snapshot_identity": "99c37f10ee058a069932bd28cf3830a3fc3e77c98f8dac067e16e440bc331b22",
-      "a_share_snapshot_as_of_beijing": "2026-12-24T09:44:21+08:00",
-      "hyperliquid_collection_time_beijing": "2026-12-24T09:40:33+08:00",
-      "hyperliquid_context_id": "hl-1672f46c58817837",
+      "binding_id": "2026-12-24:live:529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+      "a_share_snapshot_identity": "529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+      "a_share_snapshot_as_of_beijing": "2026-12-24T09:53:54+08:00",
+      "hyperliquid_collection_time_beijing": "2026-12-24T09:51:51+08:00",
+      "hyperliquid_context_id": "hl-e386bffc23ef677f",
       "hyperliquid_quality_status": "PASS",
       "hyperliquid_observation_count": 26
     },
@@ -32,39 +32,47 @@
     "etf_bindings": null,
     "binding_candidates": null,
     "binding_status": "BOUND_TO_SAME_A_SHARE_SNAPSHOT",
-    "binding_generated_at_beijing": "2026-12-24T09:44:22+08:00",
-    "binding_source_discovery_generated_at_beijing": "2026-12-24T09:44:22+08:00",
+    "binding_generated_at_beijing": "2026-12-24T09:53:55+08:00",
+    "binding_source_discovery_generated_at_beijing": "2026-12-24T09:53:55+08:00",
     "candidates": [
       {
-        "candidate_signature": "159688::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
-        "code": "159688",
-        "name": "恒生互联网ETF华安",
-        "display_name": "恒生互联网ETF华安（159688）",
+        "candidate_signature": "511360::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
+        "code": "511360",
+        "name": "短融ETF海富通",
+        "display_name": "短融ETF海富通（511360）",
         "surfaced_states": [
           {
-            "state": "TREND_CHANGE",
+            "state": "PERSISTENT_TREND",
             "evidence": {
-              "direction": "STRENGTHENING",
-              "return_10": 0.046713,
-              "return_40": -0.056162,
-              "short_vs_long_normalized_gap": 0.060753
+              "window_returns": {
+                "5": 3.5e-05,
+                "20": 0.000928,
+                "40": 0.001797,
+                "60": 0.003221
+              },
+              "positive_windows": [
+                20,
+                40,
+                60
+              ],
+              "max_drawdown_60": 0.000245
             }
           }
         ],
         "discovery_spot": {
-          "price": 0.606,
-          "change_pct": 0.16528925619834212,
-          "amount": 16540000.0,
+          "price": 114.313,
+          "change_pct": 0.006998818949299768,
+          "amount": 8820990000.0,
           "amplitude_pct": null,
           "turnover_pct": null,
           "volume_ratio": null,
-          "high": 0.607,
-          "low": 0.602,
-          "open": 0.603,
-          "prev_close": 0.605,
+          "high": 114.315,
+          "low": 114.311,
+          "open": 114.315,
+          "prev_close": 114.305,
           "return_60d_pct": null,
           "return_ytd_pct": null,
-          "provider_timestamp": 1798076664000
+          "provider_timestamp": 1798077241000
         },
         "information_classes": [
           "ACTIVE_CONTINUATION",
@@ -82,6 +90,7 @@
         "active_return_status": "EMERGING",
         "active_return_paths": [
           "ACTIVE_CONTINUATION",
+          "PERSISTENT_TREND",
           "STRUCTURAL_CHANGE"
         ]
       }
@@ -822,6 +831,99 @@
             ]
           }
         ]
+      },
+      {
+        "kind": "DISCOVERY",
+        "identity": "DISCOVERY:2026-12-24:live:529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+        "context_id": "",
+        "formed_at_beijing": "2026-12-24T09:53:55+08:00",
+        "fact_time_beijing": "live",
+        "source_path": "data/state/formal_discovery_current.json",
+        "status": "READY",
+        "quality_status": "READY",
+        "coverage_status": "COMPLETE",
+        "candidate_count": 1,
+        "observation_count": null,
+        "latest_snapshot": "data/market/snapshots/2026-12-24_095354.json",
+        "source_snapshot_identity": "529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+        "source_snapshot_as_of_beijing": "2026-12-24T09:53:54+08:00",
+        "node_evidence_binding": {
+          "binding_id": "2026-12-24:live:529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+          "a_share_snapshot_identity": "529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+          "a_share_snapshot_as_of_beijing": "2026-12-24T09:53:54+08:00",
+          "hyperliquid_collection_time_beijing": "2026-12-24T09:51:51+08:00",
+          "hyperliquid_context_id": "hl-e386bffc23ef677f",
+          "hyperliquid_quality_status": "PASS",
+          "hyperliquid_observation_count": 26
+        },
+        "observation_time_basis": "",
+        "mapping": null,
+        "etf_bindings": null,
+        "binding_candidates": null,
+        "binding_status": "BOUND_TO_SAME_A_SHARE_SNAPSHOT",
+        "binding_generated_at_beijing": "2026-12-24T09:53:55+08:00",
+        "binding_source_discovery_generated_at_beijing": "2026-12-24T09:53:55+08:00",
+        "candidates": [
+          {
+            "candidate_signature": "511360::OBSERVATION_EVALUATION_INPUT:OBSERVATION_FULL_EVALUATION",
+            "code": "511360",
+            "name": "短融ETF海富通",
+            "display_name": "短融ETF海富通（511360）",
+            "surfaced_states": [
+              {
+                "state": "PERSISTENT_TREND",
+                "evidence": {
+                  "window_returns": {
+                    "5": 3.5e-05,
+                    "20": 0.000928,
+                    "40": 0.001797,
+                    "60": 0.003221
+                  },
+                  "positive_windows": [
+                    20,
+                    40,
+                    60
+                  ],
+                  "max_drawdown_60": 0.000245
+                }
+              }
+            ],
+            "discovery_spot": {
+              "price": 114.313,
+              "change_pct": 0.006998818949299768,
+              "amount": 8820990000.0,
+              "amplitude_pct": null,
+              "turnover_pct": null,
+              "volume_ratio": null,
+              "high": 114.315,
+              "low": 114.311,
+              "open": 114.315,
+              "prev_close": 114.305,
+              "return_60d_pct": null,
+              "return_ytd_pct": null,
+              "provider_timestamp": 1798077241000
+            },
+            "information_classes": [
+              "ACTIVE_CONTINUATION",
+              "CONTINUATION_PATH",
+              "STRUCTURAL_CHANGE"
+            ],
+            "comparison_basis": [
+              "历史趋势/状态变化",
+              "当前相对结构",
+              "成交与可执行性",
+              "风险收益",
+              "资本效率"
+            ],
+            "candidate_selection_tier": "EARLY",
+            "active_return_status": "EMERGING",
+            "active_return_paths": [
+              "ACTIVE_CONTINUATION",
+              "PERSISTENT_TREND",
+              "STRUCTURAL_CHANGE"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -830,8 +932,8 @@
   "history_storage_mode": "RECENT_DETAIL_PLUS_COMPACT_SUMMARY",
   "continuity": {
     "status": "READY",
-    "latest_identity": "DISCOVERY:2026-12-24:live:99c37f10ee058a069932bd28cf3830a3fc3e77c98f8dac067e16e440bc331b22",
-    "latest_formed_at_beijing": "2026-12-24T09:44:22+08:00",
+    "latest_identity": "DISCOVERY:2026-12-24:live:529c428df61a88fa54c09ee7716161f3a5fa80b4a2164fbe20a321af9b2b21e0",
+    "latest_formed_at_beijing": "2026-12-24T09:53:55+08:00",
     "latest_observation_count": 0,
     "latest_candidate_count": 1,
     "rule": "正式判断只消费具有identity且含实际对象证据的最新合法脉冲；历史摘要只用于审计，不作为事实补齐来源。"
