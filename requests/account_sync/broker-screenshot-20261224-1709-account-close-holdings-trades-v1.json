@@ -26,8 +26,8 @@
     "account_screenshot_captured_at_beijing": "2026-12-24T17:09:00+08:00",
     "last_confirmed_market_date": "2026-12-24",
     "total_asset": 163799.27,
-    "stock_market_value": 57802.2,
-    "cash": 105997.07,
+    "stock_market_value": 56802.2,
+    "cash": 106997.07,
     "available_cash": 105997.07,
     "trades": [],
     "positions": [
@@ -120,46 +120,15 @@
         "cost": 0.896,
         "last_price": 0.898,
         "market_value": 5028.8
-      },
-      {
-        "name": "智领转债",
-        "code": "783717",
-        "asset_type": "OTHER",
-        "security_type": "CONVERTIBLE_BOND",
-        "quantity": 10,
-        "available_quantity": 0,
-        "cost": 100,
-        "last_price": 100,
-        "market_value": 1000,
-        "status": "PENDING_LISTING",
-        "listing_status": "PENDING_ALLOTMENT",
-        "subscription_code": "783717",
-        "winning_date": "2026-12-23",
-        "settlement_date": "2026-12-23",
-        "source_trade_time": "2026-12-23T21:10:57+08:00"
       }
     ],
-    "confirmed_trades": [
-      {
-        "event_id": "broker-trade-20261223-211057-783717-chatgpt",
-        "code": "783717",
-        "name": "智领转债",
-        "asset_type": "OTHER",
-        "security_type": "CONVERTIBLE_BOND",
-        "side": "BUY",
-        "quantity": 10,
-        "price": 100,
-        "amount": 1000,
-        "executed_at_beijing": "2026-12-23T21:10:57+08:00",
-        "trade_type": "中签缴款",
-        "role": "CONVERTIBLE_BOND_ALLOTMENT",
-        "source": "CHATGPT_USER_BROKER_SCREENSHOT"
-      }
-    ],
-    "note": "券商截图显示9只ETF总市值为56802.20元；智领转债中签缴款资产1000元单独作为OTHER/CONVERTIBLE_BOND计入证券总资产口径，因此account_fact.stock_market_value=57802.20元用于与总资产勾稽。今日ETF及个股成交截图为空，确认2026-12-24无证券成交。智领转债783717为可转债中签缴款记录，不纳入ETF持仓、个股持仓、Discovery、观察ETF或机会ETF。截图未显示其上市交易状态，不推测可卖数量和上市日期。",
-    "etf_market_value": 56802.2
+    "confirmed_trades": [],
+    "note": "今日ETF及个股成交截图为空，确认2026-12-24无证券成交。智领转债（783717）为2026-12-23中签并已缴款1000元的可转债事项；因尚未上市且当前持仓截图未显示该证券，不进入positions，不创建trade event。1000元纳入reserved_cash_for_settlement，available_cash为105997.07元；待上市/结算后再由新的券商账户事实截图确认是否进入持仓。",
+    "etf_market_value": 56802.2,
+    "reserved_cash_for_settlement": 1000,
+    "settlement_constraint_status": "PENDING_CONVERTIBLE_BOND_ALLOTMENT"
   },
   "trades": [],
-  "evidence_note": "用户提供中国银河证券收盘后账户持仓、当日成交及智领转债中签缴款截图；本请求只登记截图明确的账户事实，不创建ETF交易。",
+  "evidence_note": "用户提供中国银河证券收盘后账户持仓、当日成交及智领转债中签缴款截图；本请求登记9只ETF账户事实、无当日证券成交及1000元待结算锁定资金，不创建可转债成交事件。",
   "idempotency_key": "broker-screenshot-20261224-1709-account-close-holdings-trades-v1"
 }
