@@ -105,6 +105,30 @@ def position_metric(position: dict, current_key: str, legacy_key: str, default: 
     return default if parsed is None else parsed
 
 
+def _canonical_market_quotes(root: Path) -> tuple[str, dict[str, dict], dict]:
+    """Read the single current market snapshot for derived position views.
+
+    Account facts own quantity/cost/cash.  They do not own the current intraday
+    price.  Keeping this lookup here gives every managed-position consumer the
+    same price source without mutating account_fact.json.
+    """
+    current_path = root / "data" / "state" / "CURRENT.json"
+    current = read_json(current_path, {})
+    snapshot_ref = str(current.get("latest_snapshot") or "").strip()
+    if not snapshot_ref:
+        return "", {}, {}
+    snapshot = read_json(root / snapshot_ref, {})
+    quality = str(snapshot.get("quality_status") or "").upper()
+    if quality not in {"PASS", "DEGRADED"}:
+        return snapshot_ref, {}, snapshot
+    rows = {
+        str(row.get("symbol") or "").strip(): row
+        for row in (snapshot.get("rows") or [])
+        if isinstance(row, dict) and str(row.get("symbol") or "").strip()
+    }
+    return snapshot_ref, rows, snapshot
+
+
 def build_managed_position_projection(root: Path | None = None, account: dict | None = None) -> dict:
     """Build the single managed-position set used by sell/lifecycle review.
 
@@ -115,6 +139,7 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
     root = root or ROOT
     account = account if account is not None else read_account_fact(root)
     etf_codes = load_etf_codes(root)
+    snapshot_ref, market_rows, market_snapshot = _canonical_market_quotes(root)
     positions = []
     seen_codes: set[str] = set()
     for position in account.get("positions") or []:
@@ -126,6 +151,31 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
             continue
         seen_codes.add(code)
         is_etf = looks_like_etf(position, code, etf_codes)
+        code_price = market_rows.get(code)
+        if isinstance(code_price, dict) and code_price.get("close") is not None:
+            current_price = numeric(code_price.get("close"))
+            price_source = "CURRENT.latest_snapshot"
+            price_as_of = str(code_price.get("as_of_beijing") or market_snapshot.get("captured_at_beijing") or "")
+            price_quality = str(code_price.get("quality_status") or market_snapshot.get("quality_status") or "")
+        elif is_etf and snapshot_ref:
+            current_price = None
+            price_source = "CURRENT.latest_snapshot_MISSING_OBJECT"
+            price_as_of = ""
+            price_quality = str(market_snapshot.get("quality_status") or "")
+        else:
+            current_price = position_metric(position, "current_price", "last_price")
+            price_source = "ACCOUNT_FACT_FALLBACK_NO_CURRENT_QUOTE"
+            price_as_of = ""
+            price_quality = ""
+        market_value = numeric(first(position, "market_value", "value", "position_value"))
+        pnl = position_metric(position, "pnl", "holding_pnl")
+        pnl_pct = position_metric(position, "pnl_pct", "holding_pnl_pct")
+        if current_price is not None:
+            market_value = current_price * quantity
+            cost = numeric(first(position, "cost", "cost_price"))
+            if cost is not None and cost > 0:
+                pnl = (current_price - cost) * quantity
+                pnl_pct = (current_price - cost) / cost * 100
         positions.append({
             "code": code,
             "name": str(first(position, "name", "security_name", "instrument_name") or code),
@@ -135,11 +185,15 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
             "management_scope": "HELD_ETF" if is_etf else "ACCOUNT_STOCK",
             "role": str(first(position, "role", "asset_role") or ""),
             "origin": str(first(position, "origin", "origin_type", "source_origin") or ""),
-            "current_price": position_metric(position, "current_price", "last_price"),
-            "market_value": numeric(first(position, "market_value", "value", "position_value")),
-            "pnl": position_metric(position, "pnl", "holding_pnl"),
-            "pnl_pct": position_metric(position, "pnl_pct", "holding_pnl_pct"),
-            "source": "account_fact.positions",
+            "current_price": current_price,
+            "market_value": market_value,
+            "pnl": pnl,
+            "pnl_pct": pnl_pct,
+            "market_snapshot": snapshot_ref,
+            "market_as_of_beijing": price_as_of,
+            "market_quality_status": price_quality,
+            "price_source": price_source,
+            "source": "account_fact.positions+CURRENT.latest_snapshot" if price_source == "CURRENT.latest_snapshot" else "account_fact.positions",
         })
     return {
         "status": str(account.get("status") or "MISSING"),
@@ -147,8 +201,21 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
         "positions": positions,
         "codes": [item["code"] for item in positions],
         "opportunity_scope": "ETF_UNIVERSE_ONLY",
+        "market_snapshot": snapshot_ref,
+        "market_snapshot_quality_status": str(market_snapshot.get("quality_status") or "") if isinstance(market_snapshot, dict) else "",
         "decision_boundary": "仅用于当前持仓生命周期、持仓管理、降低风险、退出和资本效率比较；非ETF账户资产不得进入观察/Trial/Confirm候选。",
     }
+
+
+def validate_managed_position_market_alignment(projection: dict) -> list[str]:
+    """Return ETF holdings that lack a quote from the bound current snapshot."""
+    errors = []
+    for position in projection.get("positions") or []:
+        if str(position.get("asset_class") or "").upper() != "ETF":
+            continue
+        if position.get("price_source") != "CURRENT.latest_snapshot":
+            errors.append(str(position.get("code") or "UNKNOWN"))
+    return errors
 
 
 def build() -> dict:

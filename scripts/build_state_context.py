@@ -19,7 +19,7 @@ from build_low_cost_alpha_evidence import build as build_low_cost_alpha_evidence
 from build_active_return_evidence import build as build_active_return_evidence
 from build_research_execution_bridge import build as build_research_execution_bridge
 from build_phase4_automation import build as build_phase4_automation
-from build_stock_context import build_managed_position_projection
+from build_stock_context import build_managed_position_projection, validate_managed_position_market_alignment
 from state_manager import atomic_json_write, build_dashboard_candidate, build_decision_context, build_decision_trace, now_utc, read_current
 from sync_formal_files import sync_dashboard_projection
 
@@ -465,7 +465,15 @@ def main() -> None:
         **trigger_identity,
         "request_bound": bool(trigger_identity["request_id"]),
     }
-    context["managed_position_sell_review"] = build_managed_position_projection(ROOT)
+    managed_projection = build_managed_position_projection(ROOT)
+    if managed_projection.get("market_snapshot") and str(managed_projection.get("market_snapshot_quality_status") or "").upper() in {"PASS", "DEGRADED"}:
+        missing_quotes = validate_managed_position_market_alignment(managed_projection)
+        managed_projection["market_quote_alignment"] = {
+            "status": "PASS" if not missing_quotes else "PARTIAL",
+            "missing_etf_quotes": missing_quotes,
+            "decision_boundary": "仅限制受影响持仓的当前行情、收益和动作置信度；不得阻断核心市场快照合法时的FINAL_CONTENT、completion或通知主链。",
+        }
+    context["managed_position_sell_review"] = managed_projection
     # Carry the same-node Discovery evidence for every held ETF into the
     # existing Formal Decision context. This is a read-only evidence projection:
     # it does not turn holdings into Discovery candidates or create sell actions.
