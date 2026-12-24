@@ -96,7 +96,9 @@ def validate_files(root: Path) -> list[str]:
     current_etf_codes = {
         str(position.get("code"))
         for position in account.get("positions") or []
-        if position.get("asset_type") == "ETF" and position.get("code")
+        if position.get("asset_type") == "ETF"
+        and position.get("code")
+        and float(position.get("quantity") or 0) > 0
     }
     for code in sorted(current_etf_codes):
         if code not in auto_dash:
