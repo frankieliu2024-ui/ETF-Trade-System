@@ -7,12 +7,12 @@
     "snapshot_commit": "4b9f6b2ada9f6f8f748c902962052ca3d339289e",
     "boundary": "MINIMUM_DECISION_CONTEXT_READY_NOT_ESTABLISHED",
     "timing": {
-      "state_builder_started_at": "2026-12-24T09:33:59Z",
+      "state_builder_started_at": "2026-12-24T09:39:04Z",
       "current_published_at": "2026-12-24T17:33:45+08:00",
-      "market_regime_ready_at": "2026-12-24T09:34:05Z",
-      "market_structure_ready_at": "2026-12-24T09:34:06Z",
-      "full_state_context_observation_at": "2026-12-24T09:34:07Z",
-      "decision_context_written_at": "2026-12-24T09:34:56Z"
+      "market_regime_ready_at": "2026-12-24T09:39:11Z",
+      "market_structure_ready_at": "2026-12-24T09:39:12Z",
+      "full_state_context_observation_at": "2026-12-24T09:39:12Z",
+      "decision_context_written_at": "2026-12-24T09:39:46Z"
     },
     "trigger": {
       "request_id": "",
@@ -25,7 +25,7 @@
       "market_date": "2026-12-24"
     }
   },
-  "generated_at": "2026-12-24T09:34:07Z",
+  "generated_at": "2026-12-24T09:39:12Z",
   "rules_version": "V2.2.37",
   "market_date": "2026-12-24",
   "latest_node": "close",
@@ -1836,7 +1836,9 @@
       "cash": 106997.07,
       "reserved_cash_for_settlement": 0,
       "deployable_cash": 106997.07,
-      "settlement_constraint_status": "NONE"
+      "settlement_constraint_status": "NONE",
+      "account_snapshot_id": "acctsnap-7cfa57905acd93478e42",
+      "account_snapshot_version": "acctsnap-7cfa57905acd93478e42"
     },
     "needs_account_update": false,
     "last_trade_event_id": "broker-trade-20261223-134235-159327-chatgpt",
@@ -2707,7 +2709,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 16.758,
-    "age_seconds": 22
+    "age_seconds": 327
   },
   "freshness_at_context_build": {
     "status": "FRESH",
@@ -2724,7 +2726,7 @@
     "fresh_max_age_seconds": 900,
     "degraded_max_age_seconds": 1500,
     "acquisition_seconds": 16.758,
-    "age_seconds": 22
+    "age_seconds": 327
   },
   "data_quality_summary": {
     "pass_count": 25,
@@ -2825,7 +2827,7 @@
     "account_fact_time": "2026-12-24T17:09:00+08:00",
     "market_snapshot_time": "2026-12-24T17:33:45+08:00",
     "market_phase": "OUTSIDE_SESSION",
-    "context_generated_time": "2026-12-24T09:34:07Z",
+    "context_generated_time": "2026-12-24T09:39:12Z",
     "latest_formal_decision_time": "2026-09-29T09:04:12+08:00",
     "account_fact_decision_relation": "ACCOUNT_FACT_AFTER_FORMAL_DECISION_REQUIRES_REASSESSMENT",
     "account_fact_requires_formal_reassessment": true,
@@ -2845,7 +2847,7 @@
   "formal_action": {
     "action": "",
     "quantity": null,
-    "decision_id": "FORMAL_COMPLETION:etf-formal-20261223-133126",
+    "decision_id": "FORMAL_COMPLETION:etf-formal-20261222-105812",
     "decision_time": "2026-09-29T09:04:12+08:00",
     "source": "CHATGPT_FORMAL_DECISION",
     "lifecycle": {
@@ -2859,8 +2861,8 @@
     "applicable_object": "159992",
     "validity": "ACTIVE",
     "execution_status": "EXECUTED",
-    "execution_fact_ref": "events/trades/broker-trade-20261223-134235-159327-chatgpt.json",
-    "last_executed_event_id": "broker-trade-20261223-134235-159327-chatgpt",
+    "execution_fact_ref": "events/trades/broker-sell-20261222-515880-11700-0.401.json",
+    "last_executed_event_id": "broker-sell-20261222-515880-11700-0.401",
     "current_applicability": "NOT_CURRENT",
     "decision_status": "HISTORICAL",
     "superseded_by_account_fact_at": "2026-10-16T15:00:00+08:00",
@@ -2868,7 +2870,7 @@
     "read_only": true
   },
   "market_quote_router": {
-    "generated_at_beijing": "2026-12-24T17:34:07+08:00",
+    "generated_at_beijing": "2026-12-24T17:39:12+08:00",
     "refresh_mode": "CACHED_STATE",
     "refresh_failures": [],
     "decision_freshness": {
@@ -2877,8 +2879,8 @@
       "captured_at": "2026-12-24T09:33:45+00:00",
       "provider_as_of": "2026-12-24T09:33:45+00:00",
       "effective_as_of": "2026-12-24T09:33:45+00:00",
-      "request_time": "2026-12-24T09:34:07.291727+00:00",
-      "age_seconds": 22,
+      "request_time": "2026-12-24T09:39:12.944241+00:00",
+      "age_seconds": 327,
       "post_request": false,
       "preferred_max_age_seconds": 300,
       "fallback_max_age_seconds": 900,
@@ -3951,25 +3953,24 @@
   },
   "decision_trigger": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-24T17:34:06+08:00",
-    "status": "TRIGGERED",
-    "trigger_type": "ACCOUNT_STRUCTURE_CHANGED",
-    "triggered_at": "2026-12-24T17:34:06+08:00",
-    "applicable_object": "cash",
-    "previous_decision_id": "FORMAL_COMPLETION:etf-formal-20261223-133126",
-    "evidence_change": "cash变化 +1000.00",
-    "evidence_time": "2026-12-24T17:09:00+08:00",
+    "generated_at": "2026-12-24T17:39:12+08:00",
+    "status": "NO_NEW_TRIGGER",
+    "trigger_type": "",
+    "triggered_at": "",
+    "applicable_object": "",
+    "previous_decision_id": "FORMAL_COMPLETION:etf-formal-20261222-105812",
+    "evidence_change": "",
+    "evidence_time": "2026-12-24T17:33:45+08:00",
     "e2e_status": "DEGRADED",
-    "requires_formal_reassessment": true,
-    "pending_trigger": true,
-    "idempotency_key": "ACCOUNT_STRUCTURE_CHANGED|cash|2026-12-24T17:09|FORMAL_COMPLETION:etf-formal-20261223-133126|broker-trade-20261223-134235-159327-chatgpt",
+    "requires_formal_reassessment": false,
+    "pending_trigger": false,
+    "idempotency_key": "",
     "risk_zone": "RISK_CONTROL",
     "enhanced_risk_review_required": true,
     "risk_zone_semantics": "REVIEW_CONTEXT_ONLY_NOT_TRADING_PERMISSION",
     "last_trade_event_id": "broker-trade-20261223-134235-159327-chatgpt",
     "request_id": "",
     "safety_boundary": "确定性识别仅生成重评请求，不生成风险许可、金额、份额或交易动作。",
-    "cooldown_rule": "同一正式请求只触发一次；普通10分钟行情变化不触发。",
     "read_only": true,
     "parent_request_id": "",
     "task_run_id": "",
@@ -3982,7 +3983,7 @@
   },
   "capital_efficiency_ranking": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-24T17:34:06+08:00",
+    "generated_at": "2026-12-24T17:39:12+08:00",
     "as_of": "2026-12-24T17:33:45+08:00",
     "e2e_status": "DEGRADED",
     "risk_zone": "RISK_CONTROL",
@@ -5343,7 +5344,7 @@
     "read_only": true
   },
   "intraday_path_features": {
-    "generated_at": "2026-12-24T09:33:59Z",
+    "generated_at": "2026-12-24T09:39:04Z",
     "market_date": "2026-12-24",
     "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
     "read_only": true,
@@ -7721,7 +7722,7 @@
     },
     "market_structure_context": {
       "schema_version": "1.4",
-      "generated_at": "2026-12-24T09:34:05Z",
+      "generated_at": "2026-12-24T09:39:11Z",
       "market_date": "2026-12-24",
       "as_of_beijing": "2026-12-24T17:33:45+08:00",
       "source_snapshot": "data/market/snapshots/2026-12-24_173345.json",

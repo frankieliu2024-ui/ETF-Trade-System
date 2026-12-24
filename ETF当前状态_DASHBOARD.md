@@ -7,7 +7,7 @@
 
 > 账户事实更新时间：2026-12-24T17:09:00+08:00  
 > 账户事实来源：CHATGPT_USER_BROKER_SCREENSHOT_20261224_CLOSE_HOLDINGS_TRADES  
-> 账户快照批次：acctsnap-7cfa57905acd93478e42  
+> 账户快照批次：acctsnap-c4e5648f0c3fc15850cd  
 > 场景：账户事实维护  
 > 账户事实与ETF策略风险使用各自canonical provenance；本区块不推导交易权限或下单。
 
