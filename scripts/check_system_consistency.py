@@ -764,6 +764,66 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
             "confirmed lifecycle upgrade inherited from prior unique Trial",
             prior_mapping.get("allocation_quantity"),
         )
+
+    # A full exit closes the currently held lifecycle; it is not a new CASE.
+    # Resolve it only when the event has an explicit formal decision binding
+    # and exactly one prior BUY lifecycle for this code has a canonical CASE.
+    # This avoids code-only or date-only attribution across re-entries.
+    for current in trades:
+        current_id = str(current.get("event_id") or "")
+        if current_id in mappings or str(current.get("side") or "").upper() != "SELL":
+            continue
+        linked_decision = str(current.get("linked_decision_id") or "").strip()
+        if not linked_decision:
+            continue
+        code = str(current.get("code") or "")
+        prior_buys = [
+            trade for trade in trades
+            if str(trade.get("event_id") or "") != current_id
+            and str(trade.get("code") or "") == code
+            and str(trade.get("side") or "").upper() == "BUY"
+            and event_time(trade) and event_time(trade) < event_time(current)
+        ]
+        # Select the still-open lifecycle, rather than all historical CASEs
+        # for the code.  Re-entry creates multiple historical cases; only a
+        # CASE with positive mapped net quantity is eligible for closure.
+        net_by_case: dict[str, int] = {}
+        for trade in trades:
+            if str(trade.get("code") or "") != code or not event_time(trade) or event_time(trade) >= event_time(current):
+                continue
+            side = str(trade.get("side") or "").upper()
+            if side not in {"BUY", "SELL"}:
+                continue
+            trade_mappings = mappings.get(str(trade.get("event_id") or "")) or _transaction_index_mappings_for_event(trade)
+            for item in trade_mappings:
+                case_id = str(item.get("case_id") or "")
+                if not case_id:
+                    continue
+                quantity = item.get("allocation_quantity")
+                if not isinstance(quantity, int) or quantity <= 0:
+                    quantity = int(trade.get("quantity") or 0)
+                net_by_case[case_id] = net_by_case.get(case_id, 0) + (quantity if side == "BUY" else -quantity)
+        prior_cases = {case_id for case_id, quantity in net_by_case.items() if quantity > 0}
+        if len(prior_cases) == 1:
+            case_id = next(iter(prior_cases))
+        else:
+            # If legacy closure rows left stale positive net in an older CASE,
+            # the latest explicitly mapped BUY is the only safe lifecycle
+            # owner; never choose by code or calendar date alone.
+            latest_buy = max(prior_buys, key=event_time, default=None)
+            latest_mappings = (mappings.get(str(latest_buy.get("event_id") or "")) or _transaction_index_mappings_for_event(latest_buy)) if latest_buy else []
+            latest_cases = {str(item.get("case_id") or "") for item in latest_mappings if item.get("case_id")}
+            if len(latest_cases) != 1:
+                continue
+            case_id = next(iter(latest_cases))
+        add(
+            current_id,
+            linked_decision,
+            case_id,
+            code,
+            "PROJECTED_FORMAL_CASE",
+            "explicit formal exit bound to unique prior holding lifecycle",
+        )
     return mappings
 
 
