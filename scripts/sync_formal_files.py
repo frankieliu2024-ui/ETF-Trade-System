@@ -560,14 +560,30 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # list marker; keep the canonical name(code) content unchanged.
             opportunity = re.sub(r"^\s*\d+\s*[.)、）:]\s*", "", opportunity).strip()
             action_labels = []
+            def positive_confirm_upgrade(text: str) -> bool:
+                """Match an explicit Confirm upgrade, not a negated mention."""
+                for clause in re.split(r"[。；;\n]", text):
+                    if re.search(r"(?:升级\s*Confirm|Confirm\s*升级)", clause, re.I) and not re.search(
+                        r"(?:不|未|暂缓|取消|禁止|不得|尚未|没有|无须|无需)[^。；;\n]{0,8}(?:升级\s*Confirm|Confirm\s*升级)",
+                        clause,
+                        re.I,
+                    ):
+                        return True
+                return False
             if re.search(r"新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial", action_summary, re.I):
                 action_labels.append("新建Trial建议")
             if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", action_summary, re.I):
                 action_labels.append("新建Confirm建议")
             if re.search(r"Trial[^；。\n]{0,30}继续", action_summary, re.I):
                 action_labels.append("Trial继续")
-            if re.search(r"Confirm[^；。\n]{0,30}(?:继续|持有)", action_summary, re.I):
+            if re.search(r"Confirm[^；。\n]{0,30}(?:继续|持有)", action_summary, re.I) and not re.search(
+                r"(?:不|未|暂缓|取消|禁止|不得|尚未|没有|无须|无需)[^；。\n]{0,8}(?:升级\s*Confirm|Confirm\s*升级)",
+                action_summary,
+                re.I,
+            ):
                 action_labels.append("Confirm继续")
+            if positive_confirm_upgrade(action_summary):
+                action_labels.append("升级Confirm建议")
             if re.search(r"Trial[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
                 action_labels.append("Trial失败/退出建议")
             if re.search(r"Confirm[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
