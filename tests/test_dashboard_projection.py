@@ -8,11 +8,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from sync_formal_files import normalize_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, build_dashboard_block, render_decision_projection, render_same_day_formal_decision_index, canonical_security_display
+from sync_formal_files import normalize_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, build_dashboard_block, render_decision_projection, render_same_day_formal_decision_index, canonical_security_display, _formal_decision_index_records
 from process_state_sync_request import latest_formal_review_decision
 
 
 class DashboardProjectionTests(unittest.TestCase):
+    def test_confirm_upgrade_parser_ignores_negated_phrase_and_accepts_explicit_amount(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data/state").mkdir(parents=True)
+            (root / "requests/live_snapshot").mkdir(parents=True)
+            (root / "data/state/CURRENT.json").write_text(json.dumps({"market_date": "2026-12-24"}), encoding="utf-8")
+            def write_completion(name, content):
+                (root / "requests/live_snapshot" / name).write_text(json.dumps({
+                    "task_name": "ETF正式决策", "requested_at_beijing": "2026-12-24T10:57:00+08:00",
+                    "final_content": content,
+                }, ensure_ascii=False), encoding="utf-8")
+            write_completion("negative__scheduled_review_completion.json", "【最终管理动作】\n1. 港股低波红利ETF摩根（513630）：不升级Confirm，继续但不追加。")
+            self.assertEqual(_formal_decision_index_records(root, "2026-12-24")[0]["action_status"], "未结构化动作")
+            (root / "requests/live_snapshot" / "negative__scheduled_review_completion.json").unlink()
+            write_completion("positive__scheduled_review_completion.json", "【最终管理动作】\n1. 港股低波红利ETF摩根（513630）：升级Confirm，金额10,000元。")
+            self.assertIn("升级Confirm建议", _formal_decision_index_records(root, "2026-12-24")[0]["action_status"])
+
     def test_normalize_hides_historical_corrections_but_keeps_registered_anchors_and_derives_next_day(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

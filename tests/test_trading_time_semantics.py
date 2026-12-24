@@ -41,6 +41,16 @@ class TradingTimeSemanticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             next_a_share_trading_day(date(2026, 12, 31), self.calendar)
 
+    def test_2027_new_year_boundary_and_t3_after_december_30_entry(self):
+        calendar = {
+            "coverage_start": "2026-01-01",
+            "coverage_end": "2027-01-04",
+            "closed_dates": ["2027-01-01", "2027-01-02", "2027-01-03"],
+        }
+        self.assertEqual(next_a_share_trading_day(date(2026, 12, 31), calendar), date(2027, 1, 4))
+        from scripts.lifecycle_state import add_trading_days
+        self.assertEqual(add_trading_days(date(2026, 12, 30), 3, calendar), date(2027, 1, 5))
+
     def test_query_context_wires_user_visible_anchor(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "build_query_context.py").read_text(encoding="utf-8")
         self.assertIn(
