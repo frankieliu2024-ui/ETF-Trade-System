@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from scripts import process_state_sync_request as process_sync
 from scripts import sync_formal_files as formal_sync
-from scripts.build_stock_context import active_account_asset_codes, build_managed_position_projection
+from scripts.build_stock_context import active_account_asset_codes, build_managed_position_projection, validate_managed_position_market_alignment
 from scripts import build_stock_context as stock_context_builder
 from scripts import build_account_stock_market_legacy as stock_market_builder
 POSITIONS=[
@@ -197,6 +197,35 @@ class DashboardAccountProjectionTests(unittest.TestCase):
   self.assertEqual({x["code"] for x in rows if x["asset_class"]=="ACCOUNT_STOCK"}, {"300750","601138","301689"})
   self.assertEqual(len({x["code"] for x in rows}),9)
   self.assertEqual(projection["opportunity_scope"],"ETF_UNIVERSE_ONLY")
+
+ def test_managed_position_projection_uses_current_snapshot_not_account_price(self):
+  account={"status":"VALID","positions":[
+   {"code":"159565","name":"汽车零部件ETF","quantity":4100,"cost":1.239,"current_price":1.216},
+   {"code":"159530","name":"机器人ETF","quantity":3700,"cost":1.36,"current_price":1.339},
+  ]}
+  (self.root/"data/state").mkdir(parents=True)
+  (self.root/"data/state/CURRENT.json").write_text(json.dumps({"latest_snapshot":"data/market/snapshots/live.json"}),encoding="utf-8")
+  (self.root/"data/market/snapshots").mkdir(parents=True)
+  (self.root/"data/market/snapshots/live.json").write_text(json.dumps({"quality_status":"PASS","captured_at_beijing":"2026-12-24T10:54:20+08:00","rows":[
+   {"symbol":"159565","close":1.276,"as_of_beijing":"2026-12-24T10:54:12+08:00","quality_status":"PASS"},
+   {"symbol":"159530","close":1.436,"as_of_beijing":"2026-12-24T10:54:15+08:00","quality_status":"PASS"},
+  ]}),encoding="utf-8")
+  projection=build_managed_position_projection(self.root,account)
+  rows={x["code"]:x for x in projection["positions"]}
+  self.assertEqual(rows["159565"]["current_price"],1.276)
+  self.assertEqual(rows["159530"]["current_price"],1.436)
+  self.assertEqual(rows["159565"]["price_source"],"CURRENT.latest_snapshot")
+  self.assertEqual(validate_managed_position_market_alignment(projection),[])
+
+ def test_managed_position_projection_does_not_silently_fallback_missing_etf_quote(self):
+  account={"status":"VALID","positions":[{"code":"159565","name":"汽车零部件ETF","quantity":4100,"cost":1.239,"current_price":1.216}]}
+  (self.root/"data/state").mkdir(parents=True)
+  (self.root/"data/state/CURRENT.json").write_text(json.dumps({"latest_snapshot":"data/market/snapshots/live.json"}),encoding="utf-8")
+  (self.root/"data/market/snapshots").mkdir(parents=True)
+  (self.root/"data/market/snapshots/live.json").write_text(json.dumps({"quality_status":"PASS","rows":[]}),encoding="utf-8")
+  projection=build_managed_position_projection(self.root,account)
+  self.assertIsNone(projection["positions"][0]["current_price"])
+  self.assertEqual(validate_managed_position_market_alignment(projection),["159565"])
 
  def test_managed_position_lifecycle_requires_one_entry_per_current_holding(self):
   complete={f"{p['name']}（{p['code']}）":"持有管理；证据：当前账户事实；动作：继续管理" for p in POSITIONS}
