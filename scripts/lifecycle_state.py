@@ -402,12 +402,20 @@ def _resolution(
     if mandatory_date and as_of >= mandatory_date:
         explicit = []
         name = str(trial.get("candidate_name") or "").strip()
-        for path in sorted(directory.glob("*.json")) if directory.exists() else []:
+        completion_dir = root / "requests" / "live_snapshot"
+        source_paths = []
+        if directory.exists():
+            source_paths.extend(sorted(directory.glob("*.json")))
+        if completion_dir.exists():
+            source_paths.extend(sorted(completion_dir.glob("*__scheduled_review_completion.json")))
+        for path in source_paths:
             event = _load(path, {})
-            event_time = parse_time(event.get("decision_time_beijing"))
+            event_time = parse_time(event.get("decision_time_beijing") or event.get("requested_at_beijing"))
             if not event_time or event_time.date() < mandatory_date:
                 continue
             if event.get("decision_id") == trial.get("decision_id"):
+                continue
+            if path.parent == completion_dir and str(event.get("report_type") or "") != "ETF_FORMAL_DECISION":
                 continue
             formal = event.get("formal_decision") or {}
             binding = event.get("presentation_binding") or {}
