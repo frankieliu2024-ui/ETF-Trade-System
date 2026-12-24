@@ -598,6 +598,7 @@ jobs:
           # canonical account_fact.json is authoritative for these fields.
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
           current_path = Path("data/state/CURRENT.json")
           account = json.loads(Path("data/state/account_fact.json").read_text(encoding="utf-8"))
@@ -615,7 +616,14 @@ jobs:
           current["deployable_cash"] = account.get("deployable_cash", account.get("cash"))
           current["account_snapshot_id"] = account.get("account_snapshot_id", "")
           current["account_snapshot_version"] = account.get("account_snapshot_version", "")
-          current_path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          # CURRENT is a shared production pointer. Never rewrite it in place:
+          # cancellation or runner interruption must not leave a truncated JSON
+          # document for account maintenance or consistency checks.
+          temporary = current_path.with_name(current_path.name + ".tmp")
+          temporary.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          with temporary.open("rb") as handle:
+              os.fsync(handle.fileno())
+          os.replace(temporary, current_path)
           PY
           # Rebuild account-owned stock projections after rebasing onto the
           # latest main. The cached market batch may have been generated from
