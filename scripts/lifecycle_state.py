@@ -410,13 +410,16 @@ def _resolution(
             if event.get("decision_id") == trial.get("decision_id"):
                 continue
             formal = event.get("formal_decision") or {}
+            binding = event.get("presentation_binding") or {}
+            if not isinstance(binding, dict):
+                binding = {}
             text = " ".join(str(event.get(key) or "") for key in (
                 "candidate_code", "candidate_name", "lifecycle", "main_candidate",
-                "amount_action", "decisive_reason",
+                "amount_action", "decisive_reason", "final_content",
             )) + " " + " ".join(str(formal.get(key) or "") for key in (
                 "candidate_code", "candidate_name", "lifecycle", "main_candidate",
                 "amount_action", "decisive_reason",
-            ))
+            )) + " " + str(binding.get("full_content") or "")
             if code not in text and (not name or name not in text):
                 continue
             if not any(token in text for token in ("持有", "追加", "Trial", "Confirm", "退出", "减持", "卖出", "观察")):
