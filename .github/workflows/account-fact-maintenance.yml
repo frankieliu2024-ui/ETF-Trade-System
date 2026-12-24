@@ -253,6 +253,39 @@ jobs:
           print(sync_dashboard_projection(Path.cwd()))
           PY
 
+      - name: Ensure canonical trade events are published
+        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
+        shell: bash
+        env:
+          REQUEST_PATH: ${{ steps.request.outputs.request_path }}
+        run: |
+          set -euo pipefail
+          python - "$REQUEST_PATH" <<'PY'
+          import json
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          fact = request.get("account_fact") or {}
+          trades = fact.get("confirmed_trades") or fact.get("trades") or []
+          event_dir = Path("events/trades")
+          event_dir.mkdir(parents=True, exist_ok=True)
+          for trade in trades:
+              event_id = str(trade.get("event_id") or "").strip()
+              if not event_id:
+                  raise SystemExit("confirmed trade is missing event_id")
+              path = event_dir / f"{event_id}.json"
+              if path.exists():
+                  continue
+              executed_at = str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or trade.get("confirmed_at_beijing") or fact.get("updated_at") or "")
+              if not executed_at:
+                  raise SystemExit(f"confirmed trade is missing execution time: {event_id}")
+              event = {"event_id": event_id, "idempotency_key": "|".join(str(trade.get(k) or "") for k in ("code", "side", "quantity", "price")) + "|" + executed_at, "confirmed_at_beijing": str(trade.get("confirmed_at_beijing") or executed_at), "executed_at_beijing": executed_at, "execution_date": str(trade.get("execution_date") or executed_at[:10]), "confirmation_date": str(trade.get("confirmation_date") or executed_at[:10]), "name": trade.get("name"), "code": trade.get("code"), "side": trade.get("side"), "quantity": trade.get("quantity"), "price": trade.get("price"), "amount": trade.get("amount"), "lifecycle": trade.get("lifecycle"), "source": trade.get("source") or fact.get("source"), "execution_status": "EXECUTED", "linked_decision_id": trade.get("linked_decision_id") or trade.get("decision_id") or None, "recovered_from": "canonical_account_sync_request", "recovered_at_beijing": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")}
+              path.write_text(json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              print(f"published missing canonical trade event: {event_id}")
+          PY
+
       - name: Verify account fact by code
         shell: bash
         env:
