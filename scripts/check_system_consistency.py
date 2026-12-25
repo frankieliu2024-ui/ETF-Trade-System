@@ -100,21 +100,24 @@ def _normalize_us_phase_freshness(report: dict) -> None:
     if not target or target.get("status") != "FAIL":
         return
     detail = str(target.get("detail") or "")
-    # Scheduled-pulse cache age is observability only; decision-time PIT stays fail-closed.
+    # Only the existing pre/post-market reference and proxy-age cases are
+    # observational warnings. The core result owns the phase; a retry or a
+    # clock change cannot turn a failed active-session quote check into PASS.
+    if not detail.startswith(("phase=PRE_MARKET ", "phase=POST_MARKET ")):
+        return
     match = re.search(r"failures=\[(.*?)\]\s+limit=(\d+)", detail)
-    age_only = False
-    reference_only = False
-    proxy_stale_only = False
-    if match:
-        limit = int(match.group(2))
-        entries = re.findall(r"[^,\[]+?:[^,\[]+?:age=(\d+):freshness=([A-Z_]+)", match.group(1))
-        age_only = bool(entries) and all(int(age) > limit and freshness == "FRESH" for age, freshness in entries)
-        # Before a provider has produced the current extended-hours quote,
-        # QQQ/SOXX may legitimately remain a previous-session reference.
-        # This is an observability degradation, not a canonical-fact conflict.
-        reference_only = bool(entries) and all(freshness == "PREVIOUS_SESSION_REFERENCE" for _, freshness in entries)
-        proxy_stale_only = bool(entries) and all(freshness == "STALE" for _, freshness in entries) and all("_EXTENDED_HOURS_PROXY:" in entry for entry in match.group(1).split(", "))
-    if "max_age_seconds" in detail or age_only or reference_only or proxy_stale_only:
+    if not match:
+        return
+    limit = int(match.group(2))
+    entries = re.findall(r"[^,\[]+?:[^,\[]+?:age=(\d+):freshness=([A-Z_]+)", match.group(1))
+    if not entries or len(entries) != len(match.group(1).split(", ")):
+        return
+    age_only = all(int(age) > limit and freshness == "FRESH" for age, freshness in entries)
+    reference_only = all(freshness == "PREVIOUS_SESSION_REFERENCE" for _, freshness in entries)
+    proxy_stale_only = all(freshness == "STALE" for _, freshness in entries) and all(
+        "_EXTENDED_HOURS_PROXY:" in entry for entry in match.group(1).split(", ")
+    )
+    if age_only or reference_only or proxy_stale_only:
         target["status"] = "WARNING"
         reason = "previous_session_reference" if reference_only else ("proxy_stale_observation" if proxy_stale_only else "stale_observation")
         target["detail"] = f"observability_{reason} {detail} canonical_facts_unaffected"
@@ -123,46 +126,6 @@ def _normalize_us_phase_freshness(report: dict) -> None:
         if warning not in report.setdefault("warnings", []):
             report["warnings"].append(warning)
         _recount(report)
-        return
-    context = _read_json("data/state/us_extended_hours_context.json")
-    objects = context.get("objects") or {}
-    now_utc = datetime.now(timezone.utc)
-    now_et = now_utc.astimezone(ZoneInfo("America/New_York"))
-    minute = now_et.hour * 60 + now_et.minute
-    if now_et.weekday() >= 5:
-        phase = "OUTSIDE_SESSION"
-        symbols = ()
-    elif 4 * 60 <= minute < 9 * 60 + 30:
-        phase, symbols = "PRE_MARKET", ("QQQ", "SOXX")
-    elif 9 * 60 + 30 <= minute < 16 * 60:
-        phase, symbols = "REGULAR", ("NDX", "SOX")
-    elif 16 * 60 <= minute < 20 * 60:
-        phase, symbols = "POST_MARKET", ("QQQ", "SOXX")
-    else:
-        phase, symbols = "OUTSIDE_SESSION", ()
-    if phase == "OUTSIDE_SESSION":
-        target["status"] = "WARNING"
-        target["detail"] = f"off_window_observability_stale local_time={now_et.strftime('%H:%M')} active_market_facts_not_blocked"
-        _remove_error(report, "us_extended:live_freshness:")
-        warning = "us_extended:live_freshness: off-window observability stale"
-        if warning not in report.setdefault("warnings", []):
-            report["warnings"].append(warning)
-        _recount(report)
-        return
-    fresh_limit = int(_read_json("config/runtime_policy.json").get("fresh_max_age_seconds", 900))
-    ages = []
-    for symbol in symbols:
-        record = objects.get(symbol) or {}
-        latest = record.get("latest") or {}
-        stamp = latest.get("timestamp")
-        if stamp is None or str(record.get("current_market_phase") or "") != phase or str(record.get("quality_status") or "").upper() not in {"PASS", "FRESH"}:
-            return
-        ages.append(max(0, int((now_utc - datetime.fromtimestamp(int(stamp), timezone.utc)).total_seconds())))
-    if not ages or max(ages) > fresh_limit:
-        return
-    target["status"] = "PASS"
-    target["detail"] = f"phase_aware phase={phase} live_objects={list(symbols)} max_age_seconds={max(ages)} limit={fresh_limit}; cash indices are session references outside REGULAR"
-    _remove_error(report, "us_extended:live_freshness:")
 
 
 def _normalize_a_share_off_window_market_date(report: dict) -> None:

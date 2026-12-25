@@ -114,6 +114,26 @@ class RuntimeRecoveryConsistencyGateTests(unittest.TestCase):
         self.assertEqual(status["system_consistency_status"], "FAIL")
         self.assertFalse(status["market_recovery_consistency_gate"]["blocks_market_recovery"])
 
+    def test_verified_overseas_quote_failure_does_not_block_a_share_recovery(self):
+        detail = "phase=REGULAR required=['NDX', 'SOX'] failures=['SOX:FORMAL_US_CASH_INDEX:age=1800:freshness=STALE'] limit=900"
+        error = "us_extended:live_freshness: " + detail
+        check = {"name": "us_extended:live_freshness", "status": "FAIL", "detail": detail,
+                 "failure_scope": "US_LIVE_QUOTE_ONLY"}
+        report = {"status": "FAIL", "errors": [error], "checks": [check]}
+        healthy_recovery = self._assess(report)
+        self.assertEqual(healthy_recovery["system_consistency_status"], "FAIL")
+        self.assertEqual(healthy_recovery["recommended_action"], "REFRESH_SNAPSHOT")
+        for unsafe in (
+            {"status": "FAIL", "errors": [error]},
+            {**report, "checks": [{**check, "status": "WARNING"}]},
+            {**report, "checks": [{**check, "detail": detail + " different"}]},
+            {**report, "errors": [error, "a_share_runtime:market_date_alignment: wrong date"]},
+            {**report, "errors": [error, "account_fact:canonical_conflict"]},
+            {**report, "hard_error_count": 2},
+        ):
+            with self.subTest(unsafe=unsafe):
+                self.assertEqual(self._assess(unsafe)["recommended_action"], "ESCALATE")
+
     def test_unknown_global_fail_preempts_market_recovery(self):
         status = self._assess({
             "status": "FAIL",

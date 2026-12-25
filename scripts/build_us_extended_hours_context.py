@@ -13,6 +13,12 @@ try:
 except ModuleNotFoundError:
     from scripts.state_manager import atomic_json_write, now_utc
 
+try:
+    from us_equity_session import us_equity_phase
+except ModuleNotFoundError:
+    from scripts.us_equity_session import us_equity_phase
+
+
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 NEW_YORK = ZoneInfo("America/New_York")
 BEIJING = ZoneInfo("Asia/Shanghai")
@@ -51,14 +57,7 @@ def request_chart(symbol: str) -> dict:
 
 
 def session_for_et(dt_et: datetime) -> str:
-    minute = dt_et.hour * 60 + dt_et.minute
-    if 4 * 60 <= minute < 9 * 60 + 30:
-        return "PRE_MARKET"
-    if 9 * 60 + 30 <= minute < 16 * 60:
-        return "REGULAR"
-    if 16 * 60 <= minute <= 20 * 60:
-        return "POST_MARKET"
-    return "OFF_SESSION"
+    return us_equity_phase(dt_et, ROOT)
 
 
 def extract_rows(payload: dict) -> tuple[list[dict], dict]:
@@ -147,7 +146,12 @@ def classify_freshness(latest: dict, now: datetime, fresh_limit: int, degraded_l
     latest_session = latest["session"]
     latest_et = latest_dt.astimezone(NEW_YORK)
     freshness = "FRESH" if age_seconds <= fresh_limit else ("DEGRADED" if age_seconds <= degraded_limit else "STALE")
+    if current_phase == "UNKNOWN" or latest_session in {"UNKNOWN", "OFF_SESSION"} or latest_dt > now:
+        return "DEGRADED", "UNKNOWN", age_seconds
     if current_phase in {"PRE_MARKET", "REGULAR", "POST_MARKET"}:
+        if latest_session != current_phase or latest_et.date() != current_et.date():
+            label = "SESSION_REFERENCE" if latest_et.date() == current_et.date() else "PREVIOUS_SESSION_REFERENCE"
+            return "DEGRADED", label, age_seconds
         return freshness, freshness, age_seconds
     if latest_et.date() == current_et.date() and latest_session in {"REGULAR", "POST_MARKET"}:
         return "PASS", "SESSION_REFERENCE", age_seconds
@@ -186,10 +190,11 @@ def build_symbol(symbol: str, name: str, role: str, conditional: bool) -> dict:
     # completed REGULAR value as a session reference outside cash hours instead
     # of incorrectly degrading the whole US context. During REGULAR they remain
     # subject to the same freshness gate as every live object.
-    if role in {"FORMAL_US_CASH_INDEX", "FORMAL_US_RISK_INDEX"} and current_phase != "REGULAR" and latest.get("session") == "REGULAR":
+    if role in {"FORMAL_US_CASH_INDEX", "FORMAL_US_RISK_INDEX"} and current_phase in {"PRE_MARKET", "POST_MARKET", "OFF_SESSION"} and latest.get("session") == "REGULAR":
         latest_et = datetime.fromtimestamp(int(latest["timestamp"]), timezone.utc).astimezone(NEW_YORK)
-        quality_status = "PASS"
-        freshness_status = "SESSION_REFERENCE" if latest_et.date() == current_et.date() else "PREVIOUS_SESSION_REFERENCE"
+        if latest_et <= current_et:
+            quality_status = "PASS"
+            freshness_status = "SESSION_REFERENCE" if latest_et.date() == current_et.date() else "PREVIOUS_SESSION_REFERENCE"
 
     return {
         "symbol": symbol,

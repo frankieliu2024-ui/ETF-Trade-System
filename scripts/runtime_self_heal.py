@@ -11,6 +11,12 @@ try:
 except ModuleNotFoundError:
     from scripts.rules_version import parse_master_release_file
 
+try:
+    from us_equity_session import US_FRESHNESS_CHECK, US_QUOTE_RECOVERY_SCOPE
+except ModuleNotFoundError:
+    from scripts.us_equity_session import US_FRESHNESS_CHECK, US_QUOTE_RECOVERY_SCOPE
+
+
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / "config" / "runtime_policy.json"
 CALENDAR_PATH = ROOT / "config" / "market" / "a_share_trading_calendar_2026.json"
@@ -366,8 +372,21 @@ def consistency_market_recovery_gate(consistency: dict) -> dict:
             "classification": "NO_GLOBAL_HARD_FAIL",
             "errors": errors,
         }
-    if errors and all(
-        any(error.startswith(prefix) for prefix in NON_BLOCKING_MARKET_RECOVERY_CONSISTENCY_ERROR_PREFIXES)
+    # Only a hard error emitted and attributed by the US quote check is
+    # orthogonal to A-share recovery. A legacy prefix, unknown scope, or any
+    # mixed unclassified hard error cannot authorize recovery.
+    scoped_quote_errors = {
+        f"{US_FRESHNESS_CHECK}: {item['detail']}"
+        for item in consistency.get("checks", [])
+        if isinstance(item, dict) and item.get("name") == US_FRESHNESS_CHECK
+        and item.get("status") == "FAIL" and item.get("failure_scope") == US_QUOTE_RECOVERY_SCOPE
+        and isinstance(item.get("detail"), str)
+    }
+    declared_count = consistency.get("hard_error_count")
+    complete_attribution = declared_count is None or declared_count == len(errors)
+    if errors and complete_attribution and all(
+        error in scoped_quote_errors
+        or any(error.startswith(prefix) for prefix in NON_BLOCKING_MARKET_RECOVERY_CONSISTENCY_ERROR_PREFIXES)
         for error in errors
     ):
         return {

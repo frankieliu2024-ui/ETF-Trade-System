@@ -36,13 +36,19 @@ try:
 except ModuleNotFoundError:
     from scripts.lifecycle_state import build_lifecycle_projection
 
+try:
+    from us_equity_session import CALENDAR as US_CALENDAR, US_FRESHNESS_CHECK, US_QUOTE_RECOVERY_SCOPE, us_equity_phase
+except ModuleNotFoundError:
+    from scripts.us_equity_session import CALENDAR as US_CALENDAR, US_FRESHNESS_CHECK, US_QUOTE_RECOVERY_SCOPE, us_equity_phase
+
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = Path(os.environ.get("ETF_CONSISTENCY_REPORT_PATH", str(ROOT / "data" / "state" / "system_consistency.json"))).resolve()
 DATA_STANDARD = "ETF与市场监测数据接口使用规范.md"
 SHANGHAI = timezone(timedelta(hours=8), name="Asia/Shanghai")
 
 FORMAL_FILES = ["ETF规则_MASTER.md", "ETF当前状态_DASHBOARD.md", "ETF交易复盘与经验库_2026.md", "ETF市场行情档案_2026.md"]
-CORE_RUNTIME_FILES = ["data/state/CURRENT.json", "data/state/runtime_health.json", "data/state/overseas_runtime_health.json", "data/state/account_fact.json", "data/state/us_extended_hours_context.json", "config/runtime_policy.json", "config/market/market_monitor_config.json", "config/market/provider_priority.json", "config/market/etf_monitor_universe.json", "config/market/a_share_trading_calendar_2026.json"]
+CORE_RUNTIME_FILES = [US_CALENDAR.as_posix(), "data/state/CURRENT.json", "data/state/runtime_health.json", "data/state/overseas_runtime_health.json", "data/state/account_fact.json", "data/state/us_extended_hours_context.json", "config/runtime_policy.json", "config/market/market_monitor_config.json", "config/market/provider_priority.json", "config/market/etf_monitor_universe.json", "config/market/a_share_trading_calendar_2026.json"]
 CRITICAL_TRACKED_FILES = FORMAL_FILES + [DATA_STANDARD, "ETF_SYSTEM_INDEX.md", "scripts/rules_version.py", "scripts/check_system_consistency.py", "scripts/check_system_consistency_core.py", "scripts/semantic_latest_main.py", "tests/test_semantic_latest_main.py", "scripts/runtime_session_gate.py", "scripts/cloud_runner_snapshot.py", "scripts/build_stock_context.py", "scripts/build_account_stock_market.py", "scripts/market_data_guard.py", "tests/test_market_data_guard.py", "scripts/build_overseas_context.py", "scripts/build_us_extended_hours_context.py", "scripts/build_low_cost_alpha_evidence.py", "scripts/build_query_context.py", "scripts/market_quote_router.py", "scripts/sync_formal_files.py", "scripts/formal_file_mutation_gateway.py", "tests/test_formal_file_mutation_gateway.py", "scripts/market_notification_common.py", "scripts/merge_notification_state.py", "scripts/notification_center.py", "tests/test_production_reliability.py", "scripts/query_market_object.py", "config/market/market_quote_router.json", "tests/test_market_quote_router.py", "scripts/review_prerequisite_lifecycle.py", "scripts/historical_market_fact_recovery.py", ".github/workflows/market-snapshot.yml", ".github/workflows/on-demand-market-data.yml", ".github/workflows/overseas-preopen-pulse.yml", ".github/workflows/us-extended-hours-pulse.yml", ".github/workflows/decision-notification.yml", ".github/workflows/system-consistency.yml"] + CORE_RUNTIME_FILES
 
 
@@ -368,22 +374,26 @@ def _python_ast_ok(relative_path: str) -> bool:
 
 
 def validate_us_extended_live_freshness(us_live: dict, us_now: datetime, live_fresh_limit: int) -> tuple[bool, str]:
-    us_local = us_now.astimezone(ZoneInfo("America/New_York"))
-    us_minute = us_local.hour * 60 + us_local.minute
-    if us_local.weekday() >= 5:
-        us_phase = "OFF_SESSION"
-    elif 4 * 60 <= us_minute < 9 * 60 + 30:
-        us_phase = "PRE_MARKET"
-    elif 9 * 60 + 30 <= us_minute < 16 * 60:
-        us_phase = "REGULAR"
-    elif 16 * 60 <= us_minute < 20 * 60:
-        us_phase = "POST_MARKET"
-    else:
-        us_phase = "OFF_SESSION"
+    us_phase = us_equity_phase(us_now, ROOT)
+    if us_phase == "UNKNOWN":
+        return False, "phase=UNKNOWN | U.S. equity calendar missing, invalid, or outside verified coverage"
+    active_roles = {
+        "REGULAR": {"NDX": "FORMAL_US_CASH_INDEX", "SOX": "FORMAL_US_CASH_INDEX"},
+        "PRE_MARKET": {"QQQ": "NASDAQ100_EXTENDED_HOURS_PROXY", "SOXX": "SEMICONDUCTOR_EXTENDED_HOURS_PROXY"},
+        "POST_MARKET": {"QQQ": "NASDAQ100_EXTENDED_HOURS_PROXY", "SOXX": "SEMICONDUCTOR_EXTENDED_HOURS_PROXY"},
+    }.get(us_phase, {})
+    objects = us_live.get("objects")
+    if not isinstance(objects, dict):
+        objects = {}
+    if us_phase in {"REGULAR", "PRE_MARKET", "POST_MARKET"}:
+        missing = [symbol for symbol, role in active_roles.items()
+                   if not isinstance(objects.get(symbol), dict) or objects[symbol].get("reference_role") != role]
+        if missing:
+            return False, f"phase={us_phase} required={list(active_roles)} missing_or_wrong_role={missing} limit={live_fresh_limit}"
 
     failures = []
     required = []
-    for symbol, record in (us_live.get("objects") or {}).items():
+    for symbol, record in objects.items():
         if not isinstance(record, dict):
             continue
         role = str(record.get("reference_role") or "")
@@ -397,17 +407,27 @@ def validate_us_extended_live_freshness(us_live: dict, us_now: datetime, live_fr
         required.append(symbol)
         latest = record.get("latest") if isinstance(record.get("latest"), dict) else {}
         timestamp = latest.get("timestamp")
-        age = None if timestamp is None else max(
-            0, int((us_now - datetime.fromtimestamp(int(timestamp), timezone.utc)).total_seconds())
-        )
+        try:
+            observed_at = datetime.fromtimestamp(int(timestamp), timezone.utc)
+            age = int((us_now - observed_at).total_seconds())
+            same_session = (us_equity_phase(observed_at, ROOT) == us_phase
+                            and observed_at.astimezone(ZoneInfo("America/New_York")).date()
+                            == us_now.astimezone(ZoneInfo("America/New_York")).date())
+        except (TypeError, ValueError, OSError, OverflowError):
+            age, same_session = None, False
         if (
             timestamp is None
             or age is None
+            or age < 0
+            or not same_session
             or age > live_fresh_limit
             or str(record.get("quality_status", "")).upper() not in {"PASS", "FRESH"}
             or str(record.get("freshness_status", "")).upper() != "FRESH"
         ):
-            failures.append(f"{symbol}:{role}:age={age}:freshness={record.get('freshness_status')}")
+            freshness = record.get("freshness_status")
+            if freshness == "FRESH" and (not same_session or age is None or age < 0):
+                freshness = "INVALID_SESSION_OBSERVATION"
+            failures.append(f"{symbol}:{role}:age={age}:freshness={freshness}")
     ok = us_phase == "OFF_SESSION" or (bool(required) and not failures)
     return ok, f"phase={us_phase} required={required} failures={failures} limit={live_fresh_limit}"
 
@@ -821,7 +841,11 @@ def main() -> int:
     us_now = datetime.now(timezone.utc)
     live_fresh_limit = int(read_json("config/runtime_policy.json").get("fresh_max_age_seconds", 900))
     us_live_ok, us_live_detail = validate_us_extended_live_freshness(us_live, us_now, live_fresh_limit)
-    check("us_extended:live_freshness", us_live_ok, us_live_detail)
+    check(US_FRESHNESS_CHECK, us_live_ok, us_live_detail)
+    # This label is issued only by the domain-specific checker. Unknown
+    # session coverage is a configuration failure, not a quote outage.
+    if not us_live_ok and not us_live_detail.startswith("phase=UNKNOWN"):
+        checks[-1]["failure_scope"] = US_QUOTE_RECOVERY_SCOPE
 
     session_gate = read_text("scripts/runtime_session_gate.py")
     check("session_gate:calendar_read", "a_share_trading_calendar_2026.json" in session_gate, "session gate reads official exchange calendar")

@@ -8,6 +8,12 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 
+try:
+    from us_equity_session import us_equity_phase
+except ModuleNotFoundError:
+    from scripts.us_equity_session import us_equity_phase
+
+
 BEIJING = ZoneInfo("Asia/Shanghai")
 
 MARKET_ZONES = {
@@ -113,13 +119,7 @@ def market_phase(market: str, now: datetime | None = None, *, object_type: str =
             return "POST_MARKET"
         return "PRE_OPEN" if minute < 9 * 60 else "OFF_SESSION"
     if market == "US":
-        if _in_window(minute, 4 * 60, 9 * 60 + 30):
-            return "PRE_MARKET"
-        if _in_window(minute, 9 * 60 + 30, 16 * 60):
-            return "REGULAR"
-        if _in_window(minute, 16 * 60, 20 * 60):
-            return "POST_MARKET"
-        return "OFF_SESSION"
+        return us_equity_phase(local)
     return "UNKNOWN"
 
 
@@ -288,6 +288,13 @@ def _row_quote(row: dict[str, Any], market: str, route_info: MarketQuoteRoute, n
     name = str(_first_value(row.get("name"), row.get("display_name"), row.get("security_name"), "") or "")
     symbol = str(_first_value(row.get("symbol"), row.get("code"), row.get("thscode"), "") or "")
     source = str(_first_value(row.get("provider_used"), row.get("provider"), row.get("source"), "") or "")
+    freshness = _freshness(_beijing_time(timestamp), now, policy)
+    if market == "US":
+        reported = str(row.get("freshness_status") or "").upper()
+        if reported in {"STALE", "UNKNOWN", "MISSING", "SESSION_REFERENCE", "PREVIOUS_SESSION_REFERENCE"}:
+            freshness = reported
+        elif reported == "DEGRADED" and freshness == "FRESH":
+            freshness = "DEGRADED"
     return {
         "market": market,
         "market_name": MARKET_NAMES.get(market, "未知市场"),
@@ -313,8 +320,8 @@ def _row_quote(row: dict[str, Any], market: str, route_info: MarketQuoteRoute, n
             "最近正式收盘行情"
         ),
         "source": source or "state_context",
-        "freshness": _freshness(_beijing_time(timestamp), now, policy),
-        "freshness_cn": FRESHNESS_STATUS_CN.get(_freshness(_beijing_time(timestamp), now, policy), "时点待确认"),
+        "freshness": freshness,
+        "freshness_cn": FRESHNESS_STATUS_CN.get(freshness, "时点待确认"),
         "quality_status": str(row.get("quality_status") or row.get("status") or "UNKNOWN").upper(),
         "quality_status_cn": QUALITY_STATUS_CN.get(str(row.get("quality_status") or row.get("status") or "UNKNOWN").upper(), "状态待确认"),
         "direct_quote": not bool(row.get("proxy") or row.get("is_proxy") or row.get("reference_role", "").endswith("PROXY")),
@@ -327,7 +334,7 @@ def _latest_overseas_record(key: str, market: str, phase: str, overseas: dict, e
     proxy_key = {"NDX": "QQQ", "SOX": "SOXX"}.get(key, key)
     extended_record = (extended.get("objects") or {}).get(proxy_key)
     if market == "US" and phase in {"PRE_MARKET", "POST_MARKET"} and extended_record:
-        return {**extended_record, "symbol": key, "name": record.get("name", key), "reference_role": "EXTENDED_HOURS_PROXY"}
+        return {**extended_record, "symbol": key, "name": (record or {}).get("name", key), "reference_role": "EXTENDED_HOURS_PROXY"}
     return record or extended_record
 
 
