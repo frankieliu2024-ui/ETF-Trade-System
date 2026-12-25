@@ -22,6 +22,8 @@ try:
         trade_signature,
         confirmed_fee_amount,
         experience_etf_trade_index_facts,
+        _etf_universe_codes,
+        _is_etf_trade,
     )
 except ModuleNotFoundError:
     from scripts.query_time_market_refresh import _explicit_etf_session_reference, _policy
@@ -31,6 +33,8 @@ except ModuleNotFoundError:
         trade_signature,
         confirmed_fee_amount,
         experience_etf_trade_index_facts,
+        _etf_universe_codes,
+        _is_etf_trade,
     )
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -122,9 +126,7 @@ def _trade_day(t):
     return date.fromisoformat(stamp[:10])
 
 
-def replay(root: Path = ROOT, *, price_dir: Path | None = None, cutoff: str | None = None) -> dict:
-    state = json.loads((root / "data" / "state" / "etf_strategy_equity.json").read_text(encoding="utf-8"))
-    prices = _load_prices(root, price_dir)
+def _strategy_trade_facts(root: Path, state: dict) -> list[dict]:
     reconstructed = state.get("trades") or []
     summary = state.get("summary") or {}
     expected_count = int(summary.get("trade_fact_count") or summary.get("trade_count") or 0)
@@ -173,6 +175,41 @@ def replay(root: Path = ROOT, *, price_dir: Path | None = None, cutoff: str | No
     unique = {trade_signature(t) for t in facts}
     if len(unique) != len(facts):
         raise ValueError("duplicate canonical trade facts")
+    return facts
+
+
+def _apply_gross_fill(lots, trade):
+    code = str(trade.get("code") or "")
+    side = str(trade.get("side") or trade.get("action") or "").upper()
+    qty = _f(trade.get("quantity"), "quantity")
+    price = _f(trade.get("price"), "price")
+    if not code or qty <= 0 or price <= 0 or side not in {"BUY", "SELL"}:
+        raise ValueError("trade fact has invalid code, side, quantity or price")
+    gross = round(qty * price, 2)
+    if side == "BUY":
+        lots[code].append([qty, price])
+        return -gross, 0.0
+    realized = 0.0
+    remaining = qty
+    while remaining > 1e-9:
+        if not lots[code]:
+            raise ValueError(f"missing FIFO lot for SELL {code}")
+        lot_qty, lot_price = lots[code][0]
+        consumed = min(remaining, lot_qty)
+        realized += consumed * (price - lot_price)
+        lot_qty -= consumed
+        remaining -= consumed
+        if lot_qty <= 1e-9:
+            lots[code].pop(0)
+        else:
+            lots[code][0][0] = lot_qty
+    return gross, realized
+
+
+def replay(root: Path = ROOT, *, price_dir: Path | None = None, cutoff: str | None = None) -> dict:
+    state = json.loads((root / "data" / "state" / "etf_strategy_equity.json").read_text(encoding="utf-8"))
+    facts = _strategy_trade_facts(root, state)
+    prices = _load_prices(root, price_dir)
     dates = sorted(prices)
     if cutoff:
         dates = [d for d in dates if d <= cutoff]
@@ -189,32 +226,10 @@ def replay(root: Path = ROOT, *, price_dir: Path | None = None, cutoff: str | No
     for day in dates:
         while trade_index < len(facts) and _trade_day(facts[trade_index]) <= date.fromisoformat(day):
             t = facts[trade_index]
-            code = str(t.get("code") or "")
-            side = str(t.get("side") or t.get("action") or "").upper()
-            qty = _f(t.get("quantity"), "quantity")
-            price = _f(t.get("price"), "price")
-            if qty == 0 or side not in {"BUY", "SELL"}:
-                raise ValueError("trade fact has invalid side or zero quantity")
-            gross = round(qty * price, 2)
+            cash_delta, realized_delta = _apply_gross_fill(lots, t)
+            cash += cash_delta
+            realized += realized_delta
             fee_total += confirmed_fee_amount(t)
-            if side == "BUY":
-                cash -= gross
-                lots[code].append([qty, price])
-            else:
-                remaining = qty
-                while remaining > 1e-9:
-                    if not lots[code]:
-                        raise ValueError(f"missing FIFO lot for SELL {code}")
-                    lot_qty, lot_price = lots[code][0]
-                    consumed = min(remaining, lot_qty)
-                    realized += consumed * (price - lot_price)
-                    lot_qty -= consumed
-                    remaining -= consumed
-                    if lot_qty <= 1e-9:
-                        lots[code].pop(0)
-                    else:
-                        lots[code][0][0] = lot_qty
-                cash += gross
             trade_index += 1
         market_value = 0.0
         positions = {}
@@ -268,13 +283,40 @@ def _current_account_valuation(root: Path, base: dict) -> dict:
     if str(snapshot.get("market_date") or "") != market_date or str(snapshot.get("quality_status") or "").upper() != "PASS":
         raise ValueError("current account valuation requires a PASS snapshot for the current market date")
     snapshot_rows = {str(row.get("symbol") or "").strip(): row for row in (snapshot.get("rows") or []) if isinstance(row, dict) and str(row.get("quality_status") or "PASS").upper() == "PASS"}
-    universe = json.loads((root / "config" / "market" / "etf_monitor_universe.json").read_text(encoding="utf-8"))
-    etf_codes = {str(item.get("code") or "").strip() for item in (universe.get("objects") or []) if isinstance(item, dict) and item.get("code")}
-    held = {}
+    # Today's mark does not need every historical close. Reconstruct cash
+    # and lots from confirmed ETF fills from inception, never from an older
+    # fallback cash row or the broker's mixed-asset account cash.
+    market_day = date.fromisoformat(market_date)
+    facts = [trade for trade in base.get("trades") or [] if _trade_day(trade) <= market_day]
+    lots = defaultdict(list)
+    cash = STARTING_CAPITAL
+    realized = 0.0
+    for trade in sorted(facts, key=lambda t: (_stamp(t), trade_signature(t))):
+        cash_delta, realized_delta = _apply_gross_fill(lots, trade)
+        cash += cash_delta
+        realized += realized_delta
+    etf_codes = _etf_universe_codes(root) | set(lots)
+    broker_qty = {}
     for position in account.get("positions") or []:
         code = str(position.get("code") or "").strip()
-        if code not in etf_codes or float(position.get("quantity") or 0) <= 0:
+        if not code or not _is_etf_trade(position, etf_codes):
             continue
+        quantity = _f(position.get("quantity"), f"{code}/quantity")
+        if quantity <= 0:
+            continue
+        if code in broker_qty:
+            raise ValueError(f"duplicate broker position for ETF {code}")
+        broker_qty[code] = round(quantity, 6)
+    ledger_qty = {
+        code: round(sum(q for q, _ in code_lots), 6)
+        for code, code_lots in lots.items() if code_lots
+    }
+    if broker_qty != ledger_qty:
+        differences = sorted(code for code in broker_qty.keys() | ledger_qty.keys()
+                             if broker_qty.get(code) != ledger_qty.get(code))
+        raise ValueError("current ETF ledger does not reconcile to broker quantities: " + ",".join(differences))
+    held = {}
+    for code, quantity in sorted(ledger_qty.items()):
         row = snapshot_rows.get(code)
         quote_source = "current_valid_market_snapshot"
         if row is None or row.get("close") is None:
@@ -289,35 +331,39 @@ def _current_account_valuation(root: Path, base: dict) -> dict:
                 raise ValueError(f"current held ETF quote is not a valid completed-session reference for {code}")
             row = {"close": quote["latest_price"], "quality_status": "PASS"}
             quote_source = "current_held_object_direct_provider_refresh"
-        quantity = float(position.get("quantity") or 0)
         close = _f(row.get("close"), f"{market_date}/{code}/close")
-        held[code] = {"quantity": round(quantity, 6), "close": close, "market_value": round(quantity * close, 2), "cost_basis": round(quantity * float(position.get("cost") or 0), 2), "quote_source": quote_source}
-    if not held:
-        raise ValueError("current account valuation has no held ETF positions")
-    base_row = (base.get("series") or [])[-1]
-    cash = float(base_row.get("cash") or 0)
-    base_cutoff = str(base.get("replay_cutoff") or base_row.get("date") or "")
-    for trade in base.get("trades") or []:
-        stamp = _stamp(trade)
-        if stamp[:10] <= base_cutoff or stamp[:10] > market_date or str(trade.get("code") or "").strip() not in etf_codes:
-            continue
-        gross = float(trade.get("quantity") or 0) * float(trade.get("price") or 0)
-        fee = confirmed_fee_amount(trade)
-        if str(trade.get("side") or trade.get("action") or "").upper() == "BUY":
-            cash -= gross + fee
-        elif str(trade.get("side") or trade.get("action") or "").upper() == "SELL":
-            cash += gross - fee
+        if close <= 0:
+            raise ValueError(f"current ETF quote is not positive for {code}")
+        held[code] = {"quantity": quantity, "close": close, "market_value": round(quantity * close, 2),
+                      "cost_basis": round(sum(q * p for q, p in lots[code]), 2), "quote_source": quote_source}
+    # Do not use unverified legacy fallback rows to attest drawdown.
+    verified_series = [
+        row for row in base.get("series") or []
+        if str(row.get("date") or "") < market_date
+        and (row.get("quality_status") == "COMPLETE" or row.get("gross_ledger_reconciled") is True)
+    ]
+    base_cutoff = next((row["date"] for row in reversed(verified_series)
+                        if row.get("quality_status") == "COMPLETE"), None)
     market_value = round(sum(item["market_value"] for item in held.values()), 2)
     equity = round(cash + market_value, 2)
-    previous_high = max((float(row.get("strategy_equity_gross") or 0) for row in (base.get("series") or [])), default=STARTING_CAPITAL)
+    previous_high = max((float(row.get("strategy_equity_gross") or 0) for row in verified_series), default=STARTING_CAPITAL)
     high = max(previous_high, equity)
-    row = {"date": market_date, "cash": round(cash, 2), "market_value": market_value, "strategy_equity_gross": equity, "realized_pnl_gross": base_row.get("realized_pnl_gross", 0), "drawdown_amount": round(equity - high, 2), "drawdown_pct": round((equity / high - 1) * 100, 4) if high else 0, "positions": held, "quality_status": "CURRENT_ACCOUNT_SNAPSHOT", "valuation_source": "account_fact + current_valid_market_snapshot"}
+    row = {"date": market_date, "cash": round(cash, 2), "market_value": market_value, "strategy_equity_gross": equity, "realized_pnl_gross": round(realized, 2), "drawdown_amount": round(equity - high, 2), "drawdown_pct": round((equity / high - 1) * 100, 4) if high else 0, "positions": held, "quality_status": "CURRENT_ACCOUNT_SNAPSHOT", "gross_ledger_reconciled": True, "valuation_source": "account_fact + current_valid_market_snapshot"}
     result = dict(base)
     result["replay_cutoff"] = market_date
     result["as_of_transaction_date"] = market_date
-    result["series"] = list(base.get("series") or []) + [row]
+    result["series"] = verified_series + [row]
     summary = dict(base.get("summary") or {})
     summary.update({"current_gross_strategy_equity": equity, "current_strategy_return_pct_gross": round((equity / STARTING_CAPITAL - 1) * 100, 4), "current_cumulative_pnl_gross": round(equity - STARTING_CAPITAL, 2), "max_drawdown_amount": min(float(x.get("drawdown_amount") or 0) for x in result["series"]), "max_drawdown_pct": min(float(x.get("drawdown_pct") or 0) for x in result["series"]), "coverage_status": "CURRENT_ACCOUNT_SNAPSHOT_WITH_HISTORICAL_REPLAY_WARNING", "pending_latest_valuation": False, "current_valuation_market_date": market_date, "current_valuation_source": "account_fact + current_valid_market_snapshot", "historical_replay_status": "WARNING_HISTORICAL_DATE_ALIGNED_GAP", "historical_replay_cutoff": base_cutoff})
+    fee_total = round(sum(confirmed_fee_amount(trade) for trade in facts), 2)
+    pending_fees = sum(str(trade.get("fee_status") or "").upper() != "CONFIRMED" for trade in facts)
+    summary.update(
+        gross_realized_pnl=round(realized, 2), trade_fact_count=len(facts),
+        confirmed_fees_separate=fee_total, known_fees=fee_total,
+        pending_fee_count=pending_fees,
+        fee_status=(f"{pending_fees} RECORDED TRADE FEE(S) PENDING_OR_NOT_YET_DISPLAYED"
+                    if pending_fees else "ALL_RECORDED_TRADE_FEES_CONFIRMED"),
+    )
     result["summary"] = summary
     result["current_valuation_status"] = "PASS"
     result["current_valuation_market_date"] = market_date
@@ -334,23 +380,10 @@ def refresh_current_account_valuation_only(root: Path = ROOT) -> dict:
     current_date = str(current.get("market_date") or state.get("current_valuation_market_date") or state.get("replay_cutoff") or "")
     if not current_date:
         raise ValueError("current-only valuation requires a market date")
-    series = list(state.get("series") or [])
-    prior = [row for row in series if str(row.get("date") or "") < current_date]
-    same_day = [row for row in series if str(row.get("date") or "") == current_date]
-    base = dict(state)
-    if prior:
-        base["series"] = prior
-        base["replay_cutoff"] = str(prior[-1].get("date") or "")
-    elif same_day:
-        base["series"] = same_day[:1]
-        base["replay_cutoff"] = current_date
-    else:
-        raise ValueError("current-only valuation has no canonical base row")
+    base = dict(state, trades=_strategy_trade_facts(root, state))
     refreshed = _current_account_valuation(root, base)
-    refreshed["series"] = prior + [refreshed["series"][-1]] if prior else [refreshed["series"][-1]]
     refreshed["summary"]["historical_replay_status"] = "REUSED_ACCOUNT_MAINTENANCE_STATE"
     refreshed["summary"]["current_valuation_source"] = "account_fact + current_valid_market_snapshot"
-    state_path.write_text(json.dumps(refreshed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return refreshed
 
 
