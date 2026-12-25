@@ -22,6 +22,12 @@ except ModuleNotFoundError:
     from scripts.market_data_guard import classify_provider_failure, update_structural_health
     from scripts.hyperliquid_external_context import build as build_hyperliquid_context
 
+try:
+    from us_equity_session import us_equity_phase
+except ModuleNotFoundError:
+    from scripts.us_equity_session import us_equity_phase
+
+
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 BEIJING = ZoneInfo("Asia/Shanghai")
 
@@ -82,6 +88,10 @@ def _minutes(value: tuple[int, int]) -> int:
 
 def market_phase(timezone_name: str, now_utc: datetime) -> str:
     local = now_utc.astimezone(ZoneInfo(timezone_name))
+    if timezone_name == "America/New_York":
+        phase = us_equity_phase(local, ROOT)
+        return {"REGULAR": "OPEN", "PRE_MARKET": "PRE_OPEN", "POST_MARKET": "CLOSED",
+                "OFF_SESSION": "CLOSED", "UNKNOWN": "UNKNOWN"}[phase]
     if local.weekday() >= 5:
         return "CLOSED_NON_TRADING_DAY"
     minute = local.hour * 60 + local.minute
