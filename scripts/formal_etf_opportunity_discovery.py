@@ -1082,6 +1082,128 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         item["_validation_competition_lane"] = lane
     return queue
 
+def _pullback_history_dates(root: Path, market_date: str, history_end: str) -> list[str]:
+    """Require a complete canonical session window, ending before the pulse."""
+    try:
+        calendar = json.loads((root / "config/market/a_share_trading_calendar_2026.json").read_text(encoding="utf-8"))
+        day = datetime.fromisoformat(market_date).date() - timedelta(days=1)
+        closed = set(calendar["closed_dates"])
+        if market_date > calendar["coverage_end"]:
+            return []
+        dates = []
+        while len(dates) < MIN_HISTORY and day.isoformat() >= calendar["coverage_start"]:
+            iso = day.isoformat()
+            if day.weekday() < 5 and iso not in closed:
+                dates.append(iso)
+            day -= timedelta(days=1)
+    except (OSError, ValueError, TypeError, KeyError):
+        return []
+    return dates[::-1] if len(dates) == MIN_HISTORY and dates[0] == history_end else []
+
+
+def _continuation_pullback_evidence(
+    row: dict[str, Any], history: list[dict[str, Any]], market_date: str, dates: list[str]
+) -> dict[str, Any] | None:
+    """A verified pullback can compete for an existing trend-validation seat."""
+    if not dates or row.get("_product_evidence_guard"):
+        return None
+    change, price, low, prev_close = (_num(row.get(key)) for key in ("change_pct", "price", "low", "prev_close"))
+    if change is None or change >= 0 or None in (price, low, prev_close):
+        return None
+    if not 0 < low <= price < prev_close or (_num(row.get("amount")) or 0) < MIN_AMOUNT:
+        return None
+    if (spot_return := _num(row.get("return_60d_pct"))) is not None and spot_return <= 0:
+        return None
+    stamp = row.get("_pullback_quote_timestamp", row.get("provider_timestamp"))
+    try:
+        epoch = _num(stamp)
+        if epoch is not None:
+            quote_at = datetime.fromtimestamp(epoch / 1000 if epoch >= 10**12 else epoch, BEIJING)
+        else:
+            quote_at = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            if quote_at.tzinfo is None:
+                return None
+            quote_at = quote_at.astimezone(BEIJING)
+    except (ValueError, OSError, OverflowError):
+        return None
+    if quote_at.date().isoformat() != market_date:
+        return None
+
+    bars = [bar for bar in history if dates[0] <= str(bar.get("date") or "") <= dates[-1]]
+    if [bar["date"] for bar in bars] != dates:
+        return None
+    providers = {bar.get("_provider") for bar in bars}
+    if len(providers) != 1 or not next(iter(providers)):
+        return None
+    closes = [_num(bar.get("close")) for bar in bars]
+    if any(close is None or close <= 0 for close in closes) or not math.isclose(closes[-1], prev_close, abs_tol=1e-6):
+        return None
+    r60 = _ret(closes, 60)
+    if not r60 or r60 <= 0 or _ret(closes, 20) <= 0 or _ret(closes, 5) < 0:
+        return None
+    recent_lows = [_num(bar.get("low")) for bar in bars[-5:]]
+    if any(value is None or value <= 0 for value in recent_lows) or low < min(recent_lows):
+        return None
+    if "PERSISTENT_TREND" not in _state_names(bars):
+        return None
+    trends = _volume_amount_trend(bars)
+    if not all(trends[key]["status"] == "CONFIRMED" and trends[key]["trend"] != "CONTRACTING" for key in ("volume", "amount")):
+        return None
+    return {
+        "source": next(iter(providers)),
+        "history_through": dates[-1], "return_start_date": dates[-61],
+        "completed_return_60d_pct": r60 * 100,
+        "reference_low": min(recent_lows), "intraday_low": low,
+        "quote_at_beijing": quote_at.isoformat(timespec="seconds"),
+    }
+
+
+def _compete_for_continuation_seats(
+    queue: list[dict[str, Any]], history_by_code: dict[str, list[dict[str, Any]]],
+    held_codes: set[str], market_date: str, pulse_slot: int | None, dates: list[str],
+) -> list[dict[str, Any]]:
+    # Work after the existing global interleaving: adding a lane member before
+    # rotation can reorder unrelated lanes. Exchange identities, not capacity.
+    seats = [i for i, row in enumerate(queue) if row["code"] not in held_codes][:MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET]
+    if not dates or not any(queue[i]["_validation_competition_lane"] == "CONTINUATION" for i in seats):
+        return queue
+    seat_indices = set(seats)
+
+    def tie_break(row: dict[str, Any]) -> str:
+        return hashlib.sha256(f"{market_date}|{pulse_slot}|CONTINUATION_VALIDATION_ONLY|{row['code']}".encode()).hexdigest()
+
+    challengers = []
+    for i, row in enumerate(queue):
+        if i in seat_indices or row["code"] in held_codes or row["_validation_competition_lane"] != "BASELINE_EXPLORATION":
+            continue
+        history = history_by_code.get(row["code"])
+        if history and _continuation_pullback_evidence(row, history, market_date, dates):
+            challengers.append((tie_break(row), i))
+    queue = list(queue)
+    for i in seats:
+        incumbent = queue[i]
+        if incumbent["_validation_competition_lane"] != "CONTINUATION":
+            continue
+        occupied_elsewhere = {_exposure_key(queue[k]) for k in seats if k != i}
+        rival = min((
+            (key, j) for key, j in challengers
+            if _exposure_key(queue[j]) == _exposure_key(incumbent)
+            or _exposure_key(queue[j]) not in occupied_elsewhere
+        ), default=None)
+        if rival is None or rival[0] >= tie_break(incumbent):
+            continue
+        _, j = rival
+        challengers.remove(rival)
+        challenger = queue[j]
+        queue[i] = {**challenger, "_validation_competition_lane": "CONTINUATION",
+                    "_queue_position": incumbent["_queue_position"],
+                    "_unified_opportunity_rank": incumbent["_unified_opportunity_rank"],
+                    "_pullback_displaced_code": incumbent["code"]}
+        queue[j] = {**incumbent, "_queue_position": challenger["_queue_position"],
+                    "_unified_opportunity_rank": challenger["_unified_opportunity_rank"]}
+    return queue
+
+
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
     if code in held_codes:
         role = "HOLDING"
@@ -1542,6 +1664,10 @@ def discover_formal_candidates(
                     merged_row[target_key] = _num(verified.get(source_key))
             if verified.get("provider_name"):
                 merged_row["name"] = str(verified["provider_name"])
+            # Do not attach an unrelated broad-quote timestamp to overlaid
+            # prices for the new validation path.
+            if any(merged_row.get(key) != row.get(key) for key in ("price", "change_pct", "amount", "low", "prev_close")):
+                merged_row["_pullback_quote_timestamp"] = None
             merged_row["verified_spot_source"] = "A_SHARE_VERIFIED_SNAPSHOT"
             merged.append(merged_row)
         broad = merged
@@ -1579,6 +1705,13 @@ def discover_formal_candidates(
         broad, held_codes, market_date, pulse_slot=pulse_rotation_slot,
         unvalidated_codes=unvalidated_codes,
     )
+    pullback_dates = []
+    pullback_history = rolling_history if history_by_code is None else history_by_code
+    if not probe_held_only and pullback_history:
+        pullback_dates = _pullback_history_dates(root, market_date, required_history_end_date)
+        prefiltered = _compete_for_continuation_seats(
+            prefiltered, pullback_history, held_codes, market_date, pulse_rotation_slot, pullback_dates,
+        )
     broad_by_code_for_holdings = {str(item.get("code") or ""): item for item in broad if str(item.get("code") or "")}
     held_rows = [broad_by_code_for_holdings[code] for code in sorted(held_codes) if code in broad_by_code_for_holdings]
     held_row_codes = {str(item.get("code") or "") for item in held_rows}
@@ -1722,9 +1855,16 @@ def discover_formal_candidates(
                 node_history[code] = history
                 snapshot_dirty = True
             history_succeeded += 1
+            effective_row = row
+            displaced = row.get("_pullback_displaced_code")
+            pullback = _continuation_pullback_evidence(row, history, market_date, pullback_dates) if displaced else None
+            if pullback and _num(row.get("return_60d_pct")) is None:
+                effective_row = {**row, "return_60d_pct": pullback["completed_return_60d_pct"]}
             audit = _candidate_gate_audit(
-                row, history, required_history_end_date, review_only=code in held_codes
+                effective_row, history, required_history_end_date, review_only=code in held_codes
             )
+            if displaced:
+                audit["continuation_pullback_validation"] = {"displaced_code": displaced, "evidence": pullback}
             audit.update({
                 "queue_position": row.get("_queue_position"),
                 "unified_opportunity_rank": row.get("_unified_opportunity_rank"),
@@ -1733,7 +1873,7 @@ def discover_formal_candidates(
                 "exposure_key": _exposure_key(row),
             })
             item = _candidate(
-                row, history, required_history_end_date,
+                effective_row, history, required_history_end_date,
                 _management_review_contract(code, managed_codes, held_codes),
                 review_only=code in held_codes,
             )
@@ -1749,6 +1889,9 @@ def discover_formal_candidates(
                 audit["gate_status"] = "REJECTED_CURRENT_SIGNAL_ONLY"
                 audit["rejection_reason"] = "当日强势、轮动或恢复信号缺少独立历史/状态依据"
             if item:
+                if effective_row is not row:
+                    item["discovery_spot"]["return_60d_pct"] = row.get("return_60d_pct")
+                    item["admission_basis"]["completed_return_60d_evidence"] = pullback
                 item["history_source"] = history_source
                 if code not in held_codes:
                     states = set(audit.get("state_confirmation") or [])
