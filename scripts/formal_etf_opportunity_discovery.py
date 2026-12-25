@@ -1224,37 +1224,40 @@ def _management_review_contract(code: str, managed_codes: set[str], held_codes: 
     }
 
 
-def _formal_admission_basis(row: dict[str, Any], completed: list[dict[str, Any]], info_classes: list[str], current_states: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _full_history_active_route(
+    row: dict[str, Any], info_classes: list[str], state_names: set[str],
+) -> str | None:
+    r60 = _num(row.get("return_60d_pct"))
+    if r60 is not None and r60 > 0 and {"PERSISTENT_TREND", "TREND_CHANGE"} & state_names:
+        return "TREND_CONTINUATION"
+    if "NEW_RELATIVE_DIVERGENCE" in info_classes and (
+        {"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names
+    ):
+        return "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"
+    return None
+
+
+def _formal_admission_basis(
+    row: dict[str, Any], completed: list[dict[str, Any]], info_classes: list[str],
+    current_states: list[dict[str, Any]], *, volume_trend: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """Return an explicit admission basis; daily strength alone is only a lead."""
     if len(completed) < MIN_HISTORY:
         return None
     state_names = {str(item.get("state") or "") for item in current_states}
-    volume_trend = _volume_amount_trend(completed)
+    if volume_trend is None:
+        volume_trend = _volume_amount_trend(completed)
     trend_values = [
         (volume_trend.get("volume") or {}).get("trend"),
         (volume_trend.get("amount") or {}).get("trend"),
     ]
     if "CONTRACTING" in trend_values:
         return None
-    r60 = _num(row.get("return_60d_pct"))
-    trend_route = (
-        r60 is not None
-        and r60 > 0
-        and bool({"PERSISTENT_TREND", "TREND_CHANGE"} & state_names)
-    )
-    repair_route = (
-        "NEW_RELATIVE_DIVERGENCE" in info_classes
-        and bool({"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names)
-    )
-    if trend_route:
-        route = "TREND_CONTINUATION"
+    route = _full_history_active_route(row, info_classes, state_names)
+    if route:
         status = "ADMITTED"
         discovery_tier = "A"
-    elif repair_route:
-        route = "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"
-        status = "ADMITTED"
-        discovery_tier = "A"
-    elif "CONTRACTING" not in trend_values and (
+    elif (
         "EXTERNAL_DRIVER_TRIGGER" in info_classes
         or bool(state_names) and bool(
             {"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE", "SHORT_HISTORY_CURRENT_CHANGE",
@@ -1287,7 +1290,9 @@ def _has_independent_candidate_basis(audit: dict[str, Any]) -> bool:
     confirmed_states = set(audit.get("state_confirmation") or [])
     if confirmed_states & {"PERSISTENT_TREND", "TREND_CHANGE", "RECOVERY_BREAKOUT"}:
         return True
-    return str(audit.get("gate_status") or "") in {"ACCEPTED_FULL_HISTORY_CANDIDATE", "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"}
+    # An A route can now be reflected accurately even when only SHORT_TERM_CHANGE
+    # is present. It must not bypass the same independent-evidence veto.
+    return audit.get("gate_status") == "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"
 
 
 def _candidate_gate_audit(
@@ -1334,31 +1339,18 @@ def _candidate_gate_audit(
     }
     if "CONTRACTING" in trends:
         audit["rejection_reasons"].append("volume_or_amount_contracting")
-    r60 = _num(row.get("return_60d_pct"))
-    trend_route = r60 is not None and r60 > 0 and bool({"PERSISTENT_TREND", "TREND_CHANGE"} & state_names)
-    repair_route = "NEW_RELATIVE_DIVERGENCE" in info_classes and bool(
-        {"PERSISTENT_TREND", "TREND_CHANGE", "SHORT_TERM_CHANGE", "RECOVERY_BREAKOUT"} & state_names
-    )
-    early_route = (
-        "CONTRACTING" not in trends
-        and (
-            "EXTERNAL_DRIVER_TRIGGER" in info_classes
-            or bool(state_names) and bool({"STRUCTURAL_CHANGE", "NEW_RELATIVE_DIVERGENCE",
-                                           "SHORT_HISTORY_CURRENT_CHANGE", "ACTIVE_RECOVERY",
-                                           "ACTIVE_CONTINUATION", "ACTIVE_ROTATION_DIFFUSION"}
-                                          & set(info_classes))
-            or "ACTIVE_CONTINUATION" in info_classes
-            or ("ACTIVE_RECOVERY" in info_classes and _num(row.get("_low_cost_return_5d_pct")) is not None and _num(row.get("_low_cost_return_5d_pct")) > 0)
-        )
-    )
-    if not trend_route and not repair_route and not early_route:
+        if not _full_history_active_route(row, info_classes, state_names):
+            audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
+        return audit
+    basis = _formal_admission_basis(row, completed, info_classes, states, volume_trend=trend_values)
+    if not basis:
         audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
-    if early_route and not audit["rejection_reasons"]:
+    elif basis["status"] == "ADMITTED":
+        audit["gate_status"] = "ACCEPTED_FULL_HISTORY_CANDIDATE"
+        audit["discovery_tier"] = basis["discovery_tier"]
+    else:
         audit["gate_status"] = "ACCEPTED_EARLY_OBSERVATION_INPUT"
         audit["rejection_reasons"] = ["early_observation_limited_not_full_trend_evidence"]
-    elif not audit["rejection_reasons"]:
-        audit["gate_status"] = "ACCEPTED_FULL_HISTORY_CANDIDATE"
-        audit["discovery_tier"] = "A"
     return audit
 
 
