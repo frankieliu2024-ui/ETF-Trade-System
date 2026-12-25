@@ -5,7 +5,41 @@ import sys
 import unittest
 from pathlib import Path
 
-from scripts.process_state_sync_request import normalize_broker_account_fact_ingress
+from scripts.process_state_sync_request import normalize_broker_account_fact_ingress, resolve_published_broker_fill
+
+
+class PublishedBrokerFillTests(unittest.TestCase):
+    def setUp(self):
+        self.trade = {
+            "event_id": "screenshot-alias", "code": "159999", "side": "BUY",
+            "quantity": 100, "price": "1.230", "executed_at_beijing": "2026-12-22T13:06:35+08:00",
+        }
+        self.original = {
+            **self.trade, "event_id": "canonical-fill", "execution_status": "EXECUTED",
+            "price": 1.23, "executed_at_beijing": "2026-12-22T05:06:35Z",
+            "confirmed_at_beijing": "2026-12-24T17:09:00+08:00",
+            "linked_decision_id": "FORMAL_COMPLETION:original",
+        }
+
+    def test_alias_resolves_to_original_on_each_readback(self):
+        alias = {**self.trade, "execution_status": "SUPERSEDED"}
+        for _ in range(2):
+            self.assertEqual(resolve_published_broker_fill(self.trade, [alias, self.original]), "canonical-fill")
+
+    def test_confirmation_time_is_not_execution_evidence(self):
+        prior = {**self.original, "executed_at_beijing": self.original["confirmed_at_beijing"]}
+        with self.assertRaises(ValueError):
+            resolve_published_broker_fill(self.trade, [prior])
+
+    def test_different_amount_or_ambiguous_alias_fails_closed(self):
+        with self.assertRaises(ValueError):
+            resolve_published_broker_fill(self.trade, [{**self.original, "quantity": 200}])
+        with self.assertRaises(ValueError):
+            resolve_published_broker_fill(self.trade, [self.original, {**self.original, "event_id": "second-fill"}])
+
+    def test_explicit_active_id_cannot_hide_a_conflicting_fill(self):
+        with self.assertRaises(ValueError):
+            resolve_published_broker_fill(self.trade, [{**self.trade, "price": 9, "execution_status": "EXECUTED"}])
 
 
 class AccountFactConsumptionContractTests(unittest.TestCase):

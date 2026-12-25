@@ -3390,6 +3390,52 @@ def _trade_idempotency_key(trade: dict, confirmed_at: str) -> str:
     return "|".join(str(trade.get(key) or "") for key in ("code", "side", "quantity", "price")) + "|" + execution_time
 
 
+def _broker_fill_identity(trade: dict) -> tuple | None:
+    """Exact fill identity, independent of the screenshot's local event ID."""
+    from decimal import Decimal, InvalidOperation
+
+    code = str(trade.get("code") or "").strip()
+    side = str(trade.get("side") or "").strip().upper()
+    side = {"B": "BUY", "买": "BUY", "买入": "BUY", "S": "SELL", "卖": "SELL", "卖出": "SELL"}.get(side, side)
+    executed_at = (
+        trade.get("executed_at_beijing") or trade.get("executed_at")
+        or trade.get("trade_time_beijing") or trade.get("trade_time")
+    )
+    timestamp = parse_time(str(executed_at)) if executed_at else None
+    if not re.fullmatch(r"\d{6}", code) or side not in {"BUY", "SELL"} or timestamp is None:
+        return None
+    try:
+        qty, price = (Decimal(str(trade.get(key))) for key in ("quantity", "price"))
+    except InvalidOperation:
+        return None
+    if not all(value.is_finite() and value > 0 for value in (qty, price)):
+        return None
+    return (code, side, qty, price, timestamp)
+
+
+def resolve_published_broker_fill(trade: dict, events) -> str:
+    """Require an active, exact broker fill on the published tree; never write one here."""
+    event_id = str(trade.get("event_id") or "").strip()
+    identity = _broker_fill_identity(trade)
+    matches = []
+    for event in events:
+        if str(event.get("execution_status") or "").upper() != "EXECUTED":
+            continue
+        canonical_id = str(event.get("event_id") or "").strip()
+        if not canonical_id:
+            continue
+        same_fill = identity is not None and _broker_fill_identity(event) == identity
+        if canonical_id == event_id:
+            if not same_fill:
+                raise ValueError(f"confirmed trade payload conflicts with event ID: {event_id}")
+            return canonical_id
+        if same_fill:
+            matches.append(canonical_id)
+    if len(matches) != 1:
+        raise ValueError(f"confirmed trade requires one exact active fill: {event_id or identity}; matches={matches}")
+    return matches[0]
+
+
 def _find_existing_trade(trade: dict, confirmed_at: str, key: str) -> dict | None:
     directory = ROOT / "events" / "trades"
     execution_time = str(
@@ -3403,6 +3449,8 @@ def _find_existing_trade(trade: dict, confirmed_at: str, key: str) -> dict | Non
         try:
             prior = load_json(path)
         except Exception:
+            continue
+        if str(prior.get("execution_status") or "").upper() == "SUPERSEDED":
             continue
         if prior.get("idempotency_key") == key:
             return prior
@@ -5594,7 +5642,16 @@ def main() -> int:
             confirmed_at = trade.get("confirmed_at_beijing") or request.get("requested_at_beijing") or trade.get("executed_at") or account.get("updated_at")
             idempotency_key = _trade_idempotency_key(trade, confirmed_at)
             existing = existing_trades[trade_index] or _find_existing_trade(trade, confirmed_at, idempotency_key)
-            if existing:
+            incoming_id = str(trade.get("event_id") or "").strip()
+            if (
+                existing and incoming_id and incoming_id != existing.get("event_id")
+                and _broker_fill_identity(trade) is not None
+                and _broker_fill_identity(trade) == _broker_fill_identity(existing)
+            ):
+                # A screenshot-local alias is not new evidence for rewriting
+                # the original event's confirmation time or decision binding.
+                event, event_id, trade_event_recorded = existing, str(existing["event_id"]), True
+            elif existing:
                 event, event_id, trade_event_recorded = existing, str(existing.get("event_id") or ""), True
                 # A request-scoped replay may repair an earlier unlinked trade, but
                 # never by guessing from the latest account action.  The replay must
