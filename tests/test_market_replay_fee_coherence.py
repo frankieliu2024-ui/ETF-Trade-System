@@ -8,6 +8,44 @@ from scripts.rebuild_etf_strategy_equity import replay
 
 
 class ReplayFeeCoherenceTests(unittest.TestCase):
+    def test_saved_event_id_consumes_later_fee_without_adding_trade(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            events = root / "events/trades"
+            events.mkdir(parents=True)
+            row = {
+                "event_id": "existing-buy", "asset_type": "ETF",
+                "code": "159103", "side": "BUY", "quantity": 8000, "price": 0.624,
+                "datetime": "2026-12-03 14:36:47",
+            }
+            event = {
+                **{key: val for key, val in row.items() if key != "datetime"},
+                "execution_status": "EXECUTED",
+                "executed_at_beijing": "2026-12-03T14:36:47+08:00",
+                "confirmed_at_beijing": "2026-12-03T16:33:00+08:00",
+                "fee_status": "CONFIRMED", "fee_amount": 5, "cash_flow_amount": -4997,
+            }
+            path = events / "existing-buy.json"
+            path.write_text(json.dumps(event), encoding="utf-8")
+            projection = canonical_etf_fee_projection(root, [row])
+            self.assertEqual(projection["canonical_trade_count"], 1)
+            self.assertEqual(projection["effective_confirmed_fee_sum"], 5)
+            self.assertEqual(projection["pending_fee_count"], 0)
+            self.assertEqual(projection["canonical_trades"][0]["cash_flow_amount"], -4997)
+            self.assertNotIn("fee_amount", row)
+            # A reused ID on different economics, a shadow, or an already
+            # confirmed cached fee is not eligible for pending-row enrichment.
+            for change in ({"price": 0.625}, {"replay_semantics": "FACT_ENRICHMENT_ONLY"}, {"fee_amount": "invalid"}):
+                with self.subTest(change=change):
+                    path.write_text(json.dumps({**event, **change}), encoding="utf-8")
+                    result = canonical_etf_fee_projection(root, [row])
+                    self.assertEqual(result["effective_confirmed_fee_sum"], 0)
+                    self.assertEqual(result["canonical_trade_count"], 1)
+            path.write_text(json.dumps(event), encoding="utf-8")
+            result = canonical_etf_fee_projection(root, [{**row, "fee_status": "CONFIRMED", "fee_amount": 4.5}])
+            self.assertEqual(result["effective_confirmed_fee_sum"], 4.5)
+            self.assertEqual(result["canonical_trade_count"], 1)
+
     def test_declared_canonical_replay_count_recovers_fee_projection(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

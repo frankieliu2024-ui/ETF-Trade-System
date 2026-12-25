@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -250,11 +251,25 @@ def canonical_etf_trade_facts(root: Path, reconstructed_trades: list[dict]) -> l
     superseded_event_ids = set()
     superseded_signatures = set()
     superseded_cores = set()
+    fee_events_by_id = {}
     events_dir = root / "events" / "trades"
     if events_dir.exists():
         for event_path in events_dir.glob("*.json"):
             event = read_json(event_path, {}) or {}
-            if str(event.get("execution_status") or "").upper() == "SUPERSEDED":
+            status = str(event.get("execution_status") or "").upper()
+            event_id = str(event.get("event_id") or "").strip()
+            if (
+                status == "EXECUTED"
+                and event_id == event_path.stem
+                and str(event.get("fee_status") or "").upper() == "CONFIRMED"
+                and str(event.get("replay_semantics") or "").upper() != "FACT_ENRICHMENT_ONLY"
+            ):
+                fee = event.get("fee_amount")
+                if fee is None:
+                    fee = event.get("fee")
+                if type(fee) in {int, float} and math.isfinite(fee) and fee >= 0:
+                    fee_events_by_id[event_id] = event
+            if status == "SUPERSEDED":
                 event_id = str(event.get("event_id") or event_path.stem).strip()
                 if event_id:
                     superseded_event_ids.add(event_id)
@@ -301,6 +316,18 @@ def canonical_etf_trade_facts(root: Path, reconstructed_trades: list[dict]) -> l
             continue
         seen.add(signature)
         seen_execution_identities.add(_execution_identity(trade))
+        event = fee_events_by_id.get(str(trade.get("event_id") or "").strip())
+        if (
+            event
+            and str(trade.get("fee_status") or "").upper() != "CONFIRMED"
+            and _execution_identity(event) == _execution_identity(trade)
+        ):
+            # Overlay discovery skips an already integrated stable event ID,
+            # but a later confirmed fee must still enrich that one saved row.
+            trade = {**trade, "fee_amount": round(confirmed_fee_amount(event), 2), "fee_status": "CONFIRMED"}
+            for field in ("fee_confirmed_at_beijing", "fee_source", "fact_updated_at_beijing", "net_cash_effect", "cash_flow_amount"):
+                if field in event:
+                    trade[field] = event[field]
         facts.append(trade)
 
     for trade in overlays:
