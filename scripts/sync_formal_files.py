@@ -49,9 +49,9 @@ try:
 except ModuleNotFoundError:
     from scripts.research_artifact_contract import archive_completed_research
 try:
-    from lifecycle_state import build_lifecycle_projection
+    from lifecycle_state import build_lifecycle_projection, current_lifecycle_items
 except ModuleNotFoundError:
-    from scripts.lifecycle_state import build_lifecycle_projection
+    from scripts.lifecycle_state import build_lifecycle_projection, current_lifecycle_items
 
 
 SHANGHAI = timezone(timedelta(hours=8), name="Asia/Shanghai")
@@ -740,21 +740,7 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
     # legitimately remain at the prior close while the market has moved to a
     # new trading day; using account.updated_at here freezes T+ at T+0.
     projection = build_lifecycle_projection(root)
-    items = projection.get("active_lifecycles") or []
-    # One security has one user-visible lifecycle row.  Historical replay can
-    # legitimately contain multiple source lots for the same code; exposing
-    # those lots as duplicate Trial rows makes the Dashboard appear corrupted.
-    unique = {}
-    for item in items:
-        code = str(item.get("security_code") or "").strip()
-        if not code:
-            continue
-        previous = unique.get(code)
-        if previous is None or (
-            str(item.get("start_market_date") or "") > str(previous.get("start_market_date") or "")
-        ):
-            unique[code] = item
-    items = list(unique.values())
+    items = current_lifecycle_items(projection.get("active_lifecycles") or [])
     active_trials = [item for item in items if item.get("lifecycle_status") == "ACTIVE_TRIAL"]
     confirms = [item for item in items if item.get("lifecycle_status") == "ACTIVE_CONFIRM"]
     due_trials = [item for item in active_trials if item.get("decision_due") or item.get("overdue")]
