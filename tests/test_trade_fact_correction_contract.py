@@ -188,7 +188,7 @@ class TradeFactCorrectionContractTests(unittest.TestCase):
             events = root / "events/trades"
             events.mkdir(parents=True)
             (events / "overlay.json").write_text(
-                '{"event_id":"overlay","execution_status":"EXECUTED","code":"515880","side":"BUY","quantity":7400,"price":0.671,"confirmed_at_beijing":"2026-08-27T10:08:43+08:00","fee":5,"fee_status":"CONFIRMED"}',
+                '{"event_id":"overlay","execution_status":"EXECUTED","asset_type":"ETF","code":"515880","side":"BUY","quantity":7400,"price":0.671,"confirmed_at_beijing":"2026-08-27T10:08:43+08:00","fee":5,"fee_status":"CONFIRMED"}',
                 encoding="utf-8",
             )
             reconstructed = [{"code": "561980", "side": "BUY", "quantity": 100, "price": 1, "datetime": "2026-08-01 10:00:00", "fee_amount": 5, "fee_status": "CONFIRMED"}]
@@ -196,8 +196,8 @@ class TradeFactCorrectionContractTests(unittest.TestCase):
             self.assertEqual(projection["effective_confirmed_fee_sum"], 10)
             self.assertEqual(projection["canonical_trade_count"], 2)
 
-    def test_fee_correction_updates_recovery_row_by_trade_signature(self):
-        """A human-index recovery row must not remain PENDING after event correction."""
+    def test_fee_only_correction_preserves_account_file(self):
+        """Fee-only correction must enrich the trade, never a same-time account cash row."""
         from scripts import apply_trade_fact_correction as correction
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -218,6 +218,16 @@ class TradeFactCorrectionContractTests(unittest.TestCase):
                 "fee_status": "PENDING",
             }
             (root / "events/trades/sig-match.json").write_text(json.dumps(event), encoding="utf-8")
+            account_path = root / "data/state/account_fact.json"
+            account = {
+                "cash": 60000, "deployable_cash": 59000,
+                "account_change_events_after_confirmed_at": [
+                    {"object": "cash", "event_time": event["confirmed_at_beijing"], "amount_delta": -20126.97},
+                ],
+            }
+            account_path.write_text(json.dumps(account), encoding="utf-8")
+            original = account_path.read_bytes()
+
             equity = {
                 "trades": [{
                     "datetime": "2026-09-11 15:47:00", "name": "黄金ETF（518880）",
@@ -232,7 +242,12 @@ class TradeFactCorrectionContractTests(unittest.TestCase):
                 },
             }
             (root / "data/state/etf_strategy_equity.json").write_text(json.dumps(equity), encoding="utf-8")
-            (root / "ETF交易复盘与经验库_2026.md").write_text("", encoding="utf-8")
+            experience = root / "ETF交易复盘与经验库_2026.md"
+            experience.write_text(
+                "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                "|2026-09-11 15:47:00|黄金ETF（518880）|518880|卖出|500|8.938|4,469.00|待确认|4,469.00（未含待确认费用）|CASE-20260911-01；保留原备注| <!-- TRADE_EVENT:sig-match -->\n"
+                "### 2.2 银证转账与非交易现金流水\n", encoding="utf-8",
+            )
             (root / "ETF市场行情档案_2026.md").write_text("", encoding="utf-8")
             (root / "ETF当前状态_DASHBOARD.md").write_text("", encoding="utf-8")
             request = root / "request.json"
@@ -240,6 +255,7 @@ class TradeFactCorrectionContractTests(unittest.TestCase):
                 "request_id": "correction-test",
                 "trade_event_id": "sig-match",
                 "fee_amount": 4.47,
+                "fee_only": True,
                 "requested_at_beijing": "2026-09-29T09:00:00+08:00",
                 "evidence_time_beijing": "2026-09-29T09:00:00+08:00",
                 "source": "TEST",
@@ -248,13 +264,21 @@ class TradeFactCorrectionContractTests(unittest.TestCase):
                  patch.object(correction, "EQUITY", root / "data/state/etf_strategy_equity.json"), \
                  patch.object(correction, "EXPERIENCE", root / "ETF交易复盘与经验库_2026.md"), \
                  patch.object(correction, "ARCHIVE", root / "ETF市场行情档案_2026.md"), \
-                 patch.object(correction, "DASHBOARD", root / "ETF当前状态_DASHBOARD.md"):
-                correction.main = correction.main
+                 patch.object(sync, "ROOT", root), patch.object(sync, "EXPERIENCE", experience), \
+                 patch.object(correction, "sync_experience_transaction_index", sync.sync_experience_transaction_index):
                 with patch("sys.argv", ["apply_trade_fact_correction.py", "request.json"]):
                     self.assertEqual(correction.main(), 0)
             updated = json.loads((root / "data/state/etf_strategy_equity.json").read_text(encoding="utf-8"))
             self.assertEqual(updated["trades"][0]["fee_status"], "CONFIRMED")
             self.assertEqual(updated["trades"][0]["fee_amount"], 4.47)
+            self.assertEqual(updated["summary"]["confirmed_fees_separate"], 4.47)
+            self.assertEqual(updated["summary"]["current_gross_strategy_equity"], 100000)
+            self.assertEqual(len(updated["trades"]), 1)
+            self.assertEqual(account_path.read_bytes(), original)
+            self.assertIn("|4.47|4,464.53|CASE-20260911-01；保留原备注|", experience.read_text())
+            result = json.loads((root / "data/state/trade_fact_correction_receipt.json").read_text())
+            self.assertFalse(result["account_fact_updated"])
+            self.assertEqual(result["account_cash_projection"]["reason"], "fee_only")
 
     def test_historical_pit_pending_wording_is_not_globally_rewritten(self):
         with tempfile.TemporaryDirectory() as tmp:

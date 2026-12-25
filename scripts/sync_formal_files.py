@@ -1076,7 +1076,7 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         f"|账户总风险暴露率|约{exposure:.2f}%|",
         f"|ETF策略风险率|约{risk:.4f}%（Gross）|" if risk is not None else "|ETF策略风险率|当前canonical策略权益状态缺失|",
         f"|累计已知ETF费用（有效事实）|{money(known_fees)}；已执行成交overlay {money(overlay_fees)}；待确认费用状态：{'存在' if pending else '无'}|",
-        f"|账户事实内已确认费用记录合计|{money(confirmed_account_fees)}（仅统计account_fact中明确标记CONFIRMED的记录；不代表历史累计ETF费用）|",
+        f"|账户成交列表已确认费用|{money(confirmed_account_fees)}（不含单列费用凭证；未确认不等于零费用，也不代表历史累计ETF费用）|",
         "", "### 当前持仓事实", "",
         "|标的|数量|成本|现价|市值|浮动盈亏|当前收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
     ]
