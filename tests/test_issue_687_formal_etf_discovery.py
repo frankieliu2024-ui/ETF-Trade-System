@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts import formal_etf_opportunity_discovery as discovery
@@ -128,6 +130,102 @@ class FormalEtfOpportunityDiscoveryTest(unittest.TestCase):
         self.assertEqual(out["comparison_universe"], base["comparison_universe"])
         self.assertTrue(out["formal_discovery_included"])
         self.assertEqual(out["formal_discovery_ingress_status"], "FORMAL_EVALUATION_INPUT")
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DAY, END = "2026-12-24", "2026-12-23"
+
+
+class PullbackValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.dates = discovery._pullback_history_dates(ROOT, DAY, END)
+        self.assertEqual(len(self.dates), discovery.MIN_HISTORY)
+        self.history = []
+        for i, date in enumerate(self.dates):
+            close = 1 + i / 1000
+            self.history.append({
+                "date": date, "close": close, "low": close - .01,
+                "volume": 20_000_000, "amount": 20_000_000, "_provider": "tencent_qq_history",
+            })
+        self.pullback = {"code": "159930", "name": "能源ETF", "market_id": 0,
+                         "price": 1.062, "prev_close": 1.064, "low": 1.06, "change_pct": -.19,
+                         "amount": 20_000_000, "provider_timestamp": DAY + "T15:00:00+08:00"}
+
+    def proof(self, row=None, bars=None):
+        return discovery._continuation_pullback_evidence(
+            self.pullback if row is None else row, self.history if bars is None else bars, DAY, self.dates,
+        )
+
+    def test_proof_uses_last_completed_session_never_current_price(self):
+        proof = self.proof(bars=self.history + [{"date": DAY, "close": 25}])
+        self.assertAlmostEqual(proof["completed_return_60d_pct"], (1.064 / 1.004 - 1) * 100)
+        self.assertEqual(proof["history_through"], END)
+        self.assertEqual(proof["return_start_date"], self.dates[-61])
+        self.assertEqual(discovery._pullback_history_dates(ROOT, DAY, DAY), [])
+
+    def test_inadequate_or_conflicting_evidence_does_not_open_route(self):
+        for changes in ({"low": 1.0}, {"change_pct": 0}, {"amount": 50}, {"prev_close": 1.07},
+                        {"provider_timestamp": END + "T15:00:00+08:00"}, {"_pullback_quote_timestamp": None},
+                        {"_product_evidence_guard": {"status": "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED"}},
+                        {"_product_evidence_guard": {"status": "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE"}},
+                        {"return_60d_pct": -3.0}, {"return_60d_pct": 0}):
+            with self.subTest(changes=changes):
+                self.assertIsNone(self.proof(row={**self.pullback, **changes}))
+        for bars in (self.history[:24] + self.history[25:],
+                     self.history[:24] + [self.history[24]] + self.history[24:],
+                     self.history[:-1] + [{**self.history[-1], "_provider": "eastmoney_push2his"}],
+                     self.history[:-1] + [{**self.history[-1], "close": float("nan")}],
+                     self.history[:4] + [{**self.history[4], "close": 1.09}] + self.history[5:],
+                     self.history[:-5] + [{**bar, "amount": 10} for bar in self.history[-5:]]):
+            self.assertIsNone(self.proof(bars=bars))
+
+    def fixture_queue(self):
+        lanes = ("RECOVERY", "CONTINUATION", "ROTATION_DIFFUSION", "RELATIVE_DIVERGENCE", "STRUCTURAL_CHANGE")
+        def key(code):
+            return hashlib.sha256(f"{DAY}|10|CONTINUATION_VALIDATION_ONLY|{code}".encode()).hexdigest()
+        incumbent = max((str(i) for i in range(510100, 510900)), key=key)
+        queue = [
+            {"code": incumbent if i == 1 else str(520100 + i), "name": f"样例{i}ETF",
+             "_validation_competition_lane": lanes[i % 5] if i < 5 else "BASELINE_EXPLORATION",
+             "_queue_position": i + 1, "_unified_opportunity_rank": i + 1}
+            for i in range(12)
+        ]
+        queue.append({**self.pullback, "_validation_competition_lane": "BASELINE_EXPLORATION",
+                      "_queue_position": 13, "_unified_opportunity_rank": 13})
+        return queue
+
+    def test_swap_only_existing_continuation_seat_and_keep_holding_out(self):
+        queue = self.fixture_queue()
+        hist = {self.pullback["code"]: self.history}
+        with patch.object(discovery, "_exposure_key", side_effect=lambda r: r["code"]):
+            current = discovery._compete_for_continuation_seats(queue, hist, set(), DAY, 10, self.dates)
+            self.assertEqual(discovery._compete_for_continuation_seats(queue, hist, {"159930"}, DAY, 10, self.dates), queue)
+        self.assertEqual(current[1]["code"], "159930")
+        self.assertEqual(current[1]["_pullback_displaced_code"], queue[1]["code"])
+        self.assertEqual(current[-1]["code"], queue[1]["code"])
+        self.assertEqual(current[1]["_queue_position"], 2)
+        self.assertEqual(current[:1] + current[2:-1], queue[:1] + queue[2:-1])
+        self.assertEqual(sorted(row["code"] for row in current), sorted(row["code"] for row in queue))
+
+    def test_discovery_reuses_existing_gate_without_fabricating_spot_return_or_permissions(self):
+        queue = self.fixture_queue()
+        histories = {row["code"]: self.history for row in queue}
+        supplied = {**self.pullback, "return_60d_pct": 8.25}
+        for lead, expected in ((self.pullback, None), (supplied, 8.25)):
+            with self.subTest(spot_return=expected):
+                queue[-1] = {**queue[-1], **lead}
+                with patch.object(discovery, "_bounded_prefilter", return_value=queue), patch.object(discovery, "_exposure_key", side_effect=lambda r: r["code"]):
+                    result = discovery.discover_formal_candidates(
+                        ROOT, market_date=DAY, required_history_end_date=END, managed_codes=set(),
+                        spot_rows=queue, history_by_code=histories, pulse_rotation_slot=10,
+                    )
+                item = next(x for x in result["candidates"] if x["code"] == "159930")
+                self.assertEqual(item["opportunity_path"], "TREND_CONTINUATION")
+                self.assertEqual(item["discovery_spot"]["return_60d_pct"], expected)
+                self.assertEqual("completed_return_60d_evidence" in item["admission_basis"], expected is None)
+                self.assertFalse(item["trial_confirm_permission"])
+                self.assertIsNone(item["trade_signal"])
+                self.assertEqual(result["opportunity_history_success_budget"], 12)
 
 
 if __name__ == "__main__":
