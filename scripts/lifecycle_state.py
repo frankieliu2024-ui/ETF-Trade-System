@@ -593,6 +593,19 @@ def _completion_followup_resolution(root: Path, trial: dict[str, Any]) -> dict[s
             "decision_time_beijing": event.get("decision_time_beijing", "")}
 
 
+def current_lifecycle_items(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Choose one current row per security; keep historical lots separately."""
+    by_code = {}
+    for row in rows:
+        code = str(row.get("security_code") or "").strip()
+        if not code:
+            continue
+        previous = by_code.get(code)
+        if previous is None or str(row.get("start_market_date") or "") > str(previous.get("start_market_date") or ""):
+            by_code[code] = row
+    return list(by_code.values())
+
+
 def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None) -> dict[str, Any]:
     calendar = _load(root / "config" / "market" / "a_share_trading_calendar_2026.json", {})
     current = _load(root / "data" / "state" / "CURRENT.json", {})
@@ -723,8 +736,15 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
         position = position_by_code.get(code, {})
         if not when or when.date() > as_of or position.get("asset_type") not in {"ETF", "ETF_FUND"}:
             continue
-        candidates = [row for row in trials if row["security_code"] == code
-                      and row["lifecycle_status"] == "ACTIVE_TRIAL"]
+        # Decision coverage ends the Trial decision obligation, not the lot.
+        # Allow a proven upgrade to that still-held lot, never an explicit exit.
+        candidates = [
+            row for row in trials if row["security_code"] == code
+            and (
+                row["lifecycle_status"] == "ACTIVE_TRIAL"
+                or (row.get("resolution") or {}).get("resolution_reason") == "LATEST_FORMAL_DECISION_COVERAGE"
+            )
+        ]
         if len(candidates) != 1:
             continue
         row = candidates[0]
@@ -751,17 +771,21 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
             source_trade_event_id=buy["event_id"], source_decision_id=buy["linked_decision_id"],
             start_market_date=when.date().isoformat(), current_t_plus=trading_day_offset(when.date(), as_of, calendar),
             mandatory_decision_market_date=None, decision_due=False, overdue=False,
+            resolution=None, hypothesis_status="OPEN",
             next_lifecycle_node="CONFIRM_REVIEW", decision_coverage_status="CONFIRMED_BY_EXECUTION",
             lifecycle_status_explanation="原Trial已由正式升级决议与追加成交确认，保留原始来源。",
         )
-    due = [x for x in trials if x["decision_due"]]
+    current_items = current_lifecycle_items(trials)
+    active_trials = [x for x in current_items if x["lifecycle_status"] == "ACTIVE_TRIAL"]
+    due = [x for x in active_trials if x["decision_due"]]
     return {
         "schema_version": "1.0",
         "status": "READY",
         "as_of_market_date": market_date,
         "active_lifecycles": trials,
-        "active_confirm_count": sum(x["lifecycle_status"] == "ACTIVE_CONFIRM" for x in trials),
-        "active_trial_count": sum(x["lifecycle_status"] == "ACTIVE_TRIAL" for x in trials),
+        "active_confirm_count": sum(x["lifecycle_status"] == "ACTIVE_CONFIRM" for x in current_items),
+        "active_trial_count": len(active_trials),
+        "valid_trial_count": len(active_trials) - len(due),
         "decision_due_count": len(due),
         "overdue_count": sum(x["overdue"] for x in due),
         "next_mandatory_node": min((x["mandatory_decision_market_date"] for x in due), default=""),

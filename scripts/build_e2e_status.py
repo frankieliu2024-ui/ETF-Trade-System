@@ -713,6 +713,9 @@ def lifecycle_component(current: dict) -> dict:
     return {
         "status": "READY",
         "reason": f"canonical lifecycle projection available; mandatory_due={due}",
+        "as_of_market_date": projection.get("as_of_market_date", ""),
+        "valid_trial_count": projection.get("valid_trial_count", 0),
+        "active_confirm_count": projection.get("active_confirm_count", 0),
         "active_trial_count": projection.get("active_trial_count", 0),
         "decision_due_count": due,
         "overdue_count": projection.get("overdue_count", 0),

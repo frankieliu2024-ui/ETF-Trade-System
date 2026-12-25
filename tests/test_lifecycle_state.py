@@ -65,6 +65,58 @@ class LifecycleStateTests(unittest.TestCase):
         self.assertEqual(row["source_trade_event_id"], "add-buy")
         self.assertEqual(result, build_lifecycle_projection(self.root))
 
+    def test_later_trial_coverage_does_not_retire_executed_confirm(self):
+        self.add_upgrade()
+        write(self.root, "data/state/CURRENT.json", {"market_date": "2026-09-08"})
+        write(self.root, "requests/live_snapshot/later__scheduled_review_completion.json", {
+            "report_type": "ETF_FORMAL_DECISION",
+            "requested_at_beijing": "2026-09-08T10:00:00+08:00",
+            "final_content": "通信ETF（515880）继续持有，不追加。159307仍在观察。",
+        })
+        position = {"code": "515880", "asset_type": "ETF", "quantity": 300}
+        for updated_at in ("2026-09-08T11:00:00+08:00", "2026-09-08T17:00:00+08:00"):
+            write(self.root, "data/state/account_fact.json", {"updated_at": updated_at, "positions": [position]})
+            result = build_lifecycle_projection(self.root)
+            row, = result["active_lifecycles"]
+            self.assertEqual(row["lifecycle_status"], "ACTIVE_CONFIRM")
+            self.assertEqual(row["trial_source_trade_event_id"], "trade-H1")
+            self.assertEqual(row["source_trade_event_id"], "add-buy")
+            self.assertIsNone(row["resolution"])
+            self.assertEqual((result["active_trial_count"], result["active_confirm_count"]), (0, 1))
+
+        # Even with a later coverage summary, a full sell then re-entry is
+        # not continuity of the original Confirm.
+        for event_id, side, quantity, day in (
+            ("full-sale", "SELL", 300, "2026-09-03"),
+            ("new-lot", "BUY", 300, "2026-09-07"),
+        ):
+            write(self.root, f"events/trades/{event_id}.json", {
+                "event_id": event_id, "execution_status": "EXECUTED", "code": "515880",
+                "execution_date": day, "executed_at_beijing": f"{day}T10:00:00+08:00",
+                "side": side, "quantity": quantity,
+            })
+        self.assertEqual(build_lifecycle_projection(self.root)["active_confirm_count"], 0)
+
+    def test_trial_counts_use_same_latest_security_row_as_dashboard(self):
+        self.add_trial(hypothesis="older")
+        self.add_trial(decision_date="2026-08-31", trade_date="2026-08-31", hypothesis="newer")
+        result = build_lifecycle_projection(self.root)
+        self.assertEqual(len(result["active_lifecycles"]), 2)
+        self.assertEqual(result["active_trial_count"], 1)
+        self.assertEqual(result["decision_due_count"], 0)
+        self.assertEqual(result["valid_trial_count"], 1)
+        from unittest.mock import patch
+        from scripts.sync_formal_files import render_lifecycle_projection
+        with patch("scripts.sync_formal_files.build_lifecycle_projection", return_value=result):
+            dashboard = render_lifecycle_projection(self.root, {})
+        self.assertIn("有效Trial：1个", dashboard)
+        self.assertIn("到期/逾期待正式决议：0个", dashboard)
+        from scripts import build_e2e_status as e2e
+        with patch.object(e2e, "build_lifecycle_projection", return_value=result):
+            component = e2e.lifecycle_component({})
+        self.assertEqual(component["active_trial_count"], component["valid_trial_count"] + component["decision_due_count"])
+        self.assertEqual(component["as_of_market_date"], "2026-09-01")
+
     def test_account_closure_includes_confirm_but_rejects_missing_upgrade(self):
         from unittest.mock import patch
         import sys
