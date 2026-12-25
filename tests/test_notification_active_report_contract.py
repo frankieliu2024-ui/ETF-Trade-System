@@ -18,6 +18,16 @@ import notification_center as center
 
 
 class NotificationActiveReportContractTests(unittest.TestCase):
+    def test_optional_completion_path_never_exposes_boolean_false_to_shell(self) -> None:
+        workflow = (ROOT / ".github/workflows/decision-notification.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Send material user-action notification\n", 1)[1]
+        step = step.split("\n      - name:", 1)[0]
+        binding = next(line.strip() for line in step.splitlines() if line.strip().startswith("SCHEDULED_REVIEW_COMPLETION_PATH:"))
+        self.assertTrue(binding.endswith(" || '' }}"), binding)
+        self.assertIn("inputs.scheduled_review_completion_path", binding)
+        self.assertIn("steps.push_kind.outputs.trade_review_recovery_path", binding)
+        self.assertIn("steps.push_kind.outputs.scheduled_review_completion_path", binding)
+
     def test_push_notification_only_accepts_canonical_main(self) -> None:
         workflow = (ROOT / ".github/workflows/decision-notification.yml").read_text(encoding="utf-8")
         push = workflow.split("\n  push:\n", 1)[1].split("\n  schedule:", 1)[0]
