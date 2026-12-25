@@ -812,6 +812,10 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
     r60 = _num(row.get("return_60d_pct"))
     r20 = _num(row.get("_low_cost_return_20d_pct"))
     r5 = _num(row.get("_low_cost_return_5d_pct"))
+    # Keep the traded price in the packet, but not as directional evidence
+    # when official sources establish this exact local-only market event.
+    if (row.get("_product_evidence_guard") or {}).get("status") == "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED":
+        row = {**row, "change_pct": None}
     daily = _num(row.get("change_pct"))
     vr = _num(row.get("volume_ratio"))
     classes: list[str] = list(_active_opportunity_classes(row, broad_median))
@@ -866,8 +870,45 @@ def _exposure_key(row: dict[str, Any]) -> str:
     return name or str(row.get("code") or "")
 
 
+def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, market_date: str) -> dict[str, Any]:
+    """Identify a quote's economic scope without changing the raw market fact."""
+    product = products.get(str(row.get("code") or ""))
+    if not product or not product.get("source"):
+        return row
+    if str(product.get("effective_from") or "") > market_date:
+        return row
+    tagged = dict(row)
+    if product.get("economic_exposure") == "SHORT_FINANCING_CARRY":
+        swing = product.get("independent_swing_evidence") or {}
+        if not (swing.get("market_date") == market_date and
+                all(str(swing.get(key) or "").strip() for key in ("source", "hypothesis", "falsifier"))):
+            tagged["_product_evidence_guard"] = {
+                "status": "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE",
+                "source": product["source"],
+            }
+    for event in product.get("cross_market_events") or []:
+        if (
+            event.get("market_date") == market_date
+            and event.get("underlying_session") == "CLOSED"
+            and event.get("primary_market") == "SUBSCRIPTION_REDEMPTION_SUSPENDED"
+            and event.get("issuer_premium_alert") is True
+            and all(event.get(key) for key in ("market_calendar_source", "primary_market_source", "premium_alert_source"))
+        ):
+            tagged["_product_evidence_guard"] = {
+                "status": "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED",
+                "market_date": market_date,
+                "market_calendar_source": event["market_calendar_source"],
+                "primary_market_source": event["primary_market_source"],
+                "premium_alert_source": event["premium_alert_source"],
+            }
+            break
+    return tagged
+
+
 def _opportunity_eligible(row: dict[str, Any]) -> bool:
     """Cheap economic gate before scarce history work; never grants trade authority."""
+    if (row.get("_product_evidence_guard") or {}).get("status") == "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE":
+        return False
     name = "".join(str(row.get("name") or "").upper().split())
     # Cash-management ETFs are designed to preserve near-cash value rather than
     # express a swing-price hypothesis. This narrow semantic exclusion is
@@ -1512,6 +1553,12 @@ def discover_formal_candidates(
     hyperliquid_contribution = build_contribution(context=external_driver_context or {}, task="DISCOVERY")
     prefilter_started = time.monotonic()
     held_codes = {str(x) for x in (held_codes or set())}
+    try:
+        monitor_config = json.loads((root / "config/market/market_monitor_config.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        monitor_config = {}
+    products = (monitor_config.get("discovery_product_evidence") or {}).get("products") or {}
+    broad = [_apply_discovery_product_evidence(row, products, market_date) for row in broad]
     broad_median = _broad_return_median(broad)
     rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
     broad = [
@@ -1717,6 +1764,12 @@ def discover_formal_candidates(
                     item["validation_quality_score"] = item["candidate_quality_score"]
                     item["candidate_quality_basis"] = "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability"
                 item_code = str(item.get("code") or "")
+                guard = row.get("_product_evidence_guard") or {}
+                if guard.get("status") == "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED" and item_code not in held_codes:
+                    item["price_evidence"] = guard
+                    item["default_recommendation"] = None
+                    item["recommendation_status"] = "OBSERVATION_ONLY"
+                    item["recommendation_boundary"] = "场内价格可观测，但底层资产反馈未确认；不得将场内涨幅作为机会确认。"
                 item["management_identity"] = "MANAGED" if item_code in managed_codes else None
                 classes = set(audit.get("information_classes") or [])
                 active_paths = sorted(classes & {
@@ -1900,6 +1953,10 @@ def discover_formal_candidates(
         "required_history_end_date": required_history_end_date,
         "source": "HITHINK_PRIMARY_TENCENT_QUOTES_EASTMONEY_SUPPLEMENTAL_VALIDATION_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
         "broad_source_reconciliation": broad_source_meta,
+        "product_evidence_audit": [
+            {"code": row["code"], "holding_review_preserved": row["code"] in held_codes, **row["_product_evidence_guard"]}
+            for row in broad if row.get("_product_evidence_guard")
+        ],
         "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
         "probe_held_only": probe_held_only,
         "broad_universe_count": len(broad),
