@@ -44,6 +44,8 @@ on:
         required: false
         default: "false"
   push:
+    # Candidate branches must not enter the production notification writer.
+    branches: [main]
     paths:
       # Formal Decision notifications are authorized only by events/reviews/formal_*.json.
       - "requests/live_snapshot/*__scheduled_review_completion.json"

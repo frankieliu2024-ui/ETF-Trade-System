@@ -18,6 +18,14 @@ import notification_center as center
 
 
 class NotificationActiveReportContractTests(unittest.TestCase):
+    def test_push_notification_only_accepts_canonical_main(self) -> None:
+        workflow = (ROOT / ".github/workflows/decision-notification.yml").read_text(encoding="utf-8")
+        push = workflow.split("\n  push:\n", 1)[1].split("\n  schedule:", 1)[0]
+        branches = [line.strip() for line in push.splitlines() if line.strip().startswith("branches:")]
+        self.assertEqual(branches, ["branches: [main]"])
+        for path in ("events/trades/*.json", "events/reviews/*.json", "data/state/CURRENT.json"):
+            self.assertIn(f'- "{path}"', push)
+
     def _request(self, report_type: str) -> dict:
         body = f"full report for {report_type}"
         return {
