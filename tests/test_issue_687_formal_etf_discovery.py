@@ -228,5 +228,65 @@ class PullbackValidationTests(unittest.TestCase):
                 self.assertEqual(result["opportunity_history_success_budget"], 12)
 
 
+class CandidateAdmissionTierAlignmentTests(unittest.TestCase):
+    def test_sort_and_audit_reuse_formal_admission_without_expanding_qualification(self):
+        market_date, end_date = "2026-09-19", "2026-09-18"
+        specs = {
+            # A repair and A continuation can both simultaneously be EARLY leads.
+            "510001": (["NEW_RELATIVE_DIVERGENCE", "STRUCTURAL_CHANGE"], None, ["TREND_CHANGE"]),
+            "510002": (["ACTIVE_CONTINUATION", "STRUCTURAL_CHANGE"], 10, ["PERSISTENT_TREND"]),
+            # Valid early observation, ranked earlier in the validation queue.
+            "510003": (["STRUCTURAL_CHANGE"], None, ["PERSISTENT_TREND"]),
+            # A short-term change alone has never passed the independent evidence gate.
+            "510004": (["NEW_RELATIVE_DIVERGENCE"], None, ["SHORT_TERM_CHANGE"]),
+            # Positive 60-day returns alone do not establish a state.
+            "510005": (["NEW_RELATIVE_DIVERGENCE"], 10, []),
+        }
+        observations, histories = {}, {}
+        for code, (classes, r60, states) in specs.items():
+            observations[code] = {
+                "code": code, "name": code + "ETF", "market_id": 1, "price": 1.3,
+                "change_pct": 1, "amount": 30_000_000, "return_60d_pct": r60,
+                "_discovery_information_classes": classes,
+            }
+            histories[code] = [{**bar, "_fixture_states": states} for bar in history()]
+        order = ("510003", "510001", "510002", "510004", "510005")
+        lanes = ("STRUCTURAL_CHANGE", "RELATIVE_DIVERGENCE", "CONTINUATION", "RELATIVE_DIVERGENCE", "RELATIVE_DIVERGENCE")
+        queue = [
+            {**observations[code], "_queue_position": i, "_validation_competition_lane": lane}
+            for i, (code, lane) in enumerate(zip(order, lanes), 1)
+        ]
+
+        def states_for_fixture(bars):
+            return [{"state": state, "evidence": {}} for state in bars[0]["_fixture_states"]]
+
+        with patch.object(discovery, "classify_states", side_effect=states_for_fixture), patch.object(
+            discovery, "_bounded_prefilter", return_value=queue,
+        ):
+            packet = discovery.discover_formal_candidates(
+                ROOT, market_date=market_date, required_history_end_date=end_date,
+                managed_codes=set(), spot_rows=list(observations.values()), history_by_code=histories,
+            )
+
+        self.assertEqual([x["code"] for x in packet["candidates"]], ["510001", "510002", "510003"])
+        for item, (tier, route) in zip(packet["candidates"], [
+            ("QUALIFIED", "STRUCTURAL_REPAIR_RELATIVE_DIVERGENCE"),
+            ("QUALIFIED", "TREND_CONTINUATION"),
+            ("EARLY", "EARLY_OBSERVATION"),
+        ]):
+            self.assertEqual(item["candidate_selection_tier"], tier)
+            self.assertEqual(item["opportunity_path"], route)
+            self.assertFalse(item["trial_confirm_permission"])
+            self.assertIsNone(item["trade_signal"])
+        self.assertIsNone(packet["candidates"][2]["default_recommendation"])
+        audits = {item["code"]: item for item in packet["history_validation_audit"]}
+        for code in ("510001", "510002"):
+            self.assertEqual(audits[code]["gate_status"], "ACCEPTED_FULL_HISTORY_CANDIDATE")
+            self.assertEqual(audits[code]["rejection_reasons"], [])
+        self.assertEqual(audits["510003"]["gate_status"], "ACCEPTED_EARLY_OBSERVATION_INPUT")
+        self.assertEqual(audits["510004"]["gate_status"], "REJECTED_CURRENT_SIGNAL_ONLY")
+        self.assertEqual(audits["510005"]["rejection_reasons"], ["no_trend_continuation_or_repair_route"])
+
+
 if __name__ == "__main__":
     unittest.main()
