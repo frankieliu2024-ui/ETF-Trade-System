@@ -279,6 +279,7 @@ def rebuild_known_net(equity: dict, root: Path | None = None) -> None:
     fee_summary["etf_confirmed_fees"] = confirmed_fees
     fee_summary["etf_pending_fees"] = pending
     fee_summary["pending_note"] = "canonical ETF fee projection"
+    summary["confirmed_fees_separate"] = confirmed_fees
     summary["known_fees"] = confirmed_fees
     summary["pending_fee_count"] = pending
     summary["unknown_fee_flag"] = pending > 0
@@ -374,6 +375,9 @@ def main() -> int:
         return _apply_execution_metadata_correction(req)
     if str(req.get("correction_type") or "").upper() == "DECISION_ATTRIBUTION":
         return _apply_attribution_request(req)
+    fee_only = req.get("fee_only", False)
+    if not isinstance(fee_only, bool) or (fee_only and "statement_scope" in req):
+        raise RuntimeError("fee_only must be boolean and cannot be combined with statement_scope")
     event_id = str(req.get("trade_event_id") or "").strip()
     fee = safe_float(req.get("fee_amount"))
     if not event_id or fee is None or fee < 0:
@@ -394,17 +398,6 @@ def main() -> int:
         raise RuntimeError("existing confirmed fee differs; explicit correction conflict requires manual review")
 
     stamp = str(req.get("requested_at_beijing") or event.get("fee_confirmed_at_beijing") or datetime.now(TZ).isoformat(timespec="seconds"))
-    if not already_confirmed_same:
-        event["fee_amount"] = round(fee, 2)
-        event["fee_status"] = "CONFIRMED"
-        event["fee_confirmed_at_beijing"] = str(req.get("evidence_time_beijing") or stamp)
-        event["fee_source"] = str(req.get("source") or "BROKER_SCREENSHOT_CONFIRMED")
-        event["fact_updated_at_beijing"] = stamp
-        if expected_net is not None:
-            event["net_cash_effect"] = expected_net
-            event["cash_flow_amount"] = expected_net
-        write_json(event_path, event)
-
     equity = read_json(EQUITY, {}) or {}
     equity_before = json.dumps(equity, ensure_ascii=False, sort_keys=True)
     trades = equity.get("trades") or []
@@ -422,8 +415,24 @@ def main() -> int:
             or trade_signature(t) == event_signature
         )
     ]
-    if len(matches) > 1:
+    if fee_only:
+        economic = trade_signature({**event, "event_id": None})
+        matches = [t for t in trades if trade_signature({**t, "event_id": None}) == economic]
+        if len(matches) != 1 or str(matches[0].get("event_id") or event_id) != event_id:
+            raise RuntimeError("fee-only correction requires exactly one matching economic execution")
+    elif len(matches) > 1:
         raise RuntimeError("strategy equity does not contain exactly one matching trade; refuse partial correction")
+    if not already_confirmed_same:
+        event["fee_amount"] = round(fee, 2)
+        event["fee_status"] = "CONFIRMED"
+        event["fee_confirmed_at_beijing"] = str(req.get("evidence_time_beijing") or stamp)
+        event["fee_source"] = str(req.get("source") or "BROKER_SCREENSHOT_CONFIRMED")
+        event["fact_updated_at_beijing"] = stamp
+        if expected_net is not None:
+            event["net_cash_effect"] = expected_net
+            event["cash_flow_amount"] = expected_net
+        write_json(event_path, event)
+
     if matches:
         row = matches[0]
         row["fee_amount"] = round(fee, 2)
@@ -443,9 +452,16 @@ def main() -> int:
     # Reconcile the canonical transaction index by the existing trade event.
     # This updates both marker-based rows and legacy rows that predate the
     # TRADE_EVENT marker; it never creates a second trade or CASE.
-    sync_experience_transaction_index(event)
-    account_cash_projection = reconcile_account_cash_projection(event, fee, req, stamp)
-    statement_scope_projection = persist_statement_scope(req, stamp)
+    if fee_only:
+        sync_experience_transaction_index(event, fee_only=True)
+        # Historical fee evidence names the execution, not an account cash row.
+        # A shared screenshot timestamp can identify several trades at once.
+        account_cash_projection = {"status": "NOT_APPLIED", "reason": "fee_only"}
+        statement_scope_projection = {"status": "NOT_APPLICABLE", "reason": "fee_only"}
+    else:
+        sync_experience_transaction_index(event)
+        account_cash_projection = reconcile_account_cash_projection(event, fee, req, stamp)
+        statement_scope_projection = persist_statement_scope(req, stamp)
 
     target = f"{event.get('name') or ''}（{event.get('code') or ''}）"
     correction_key = f"FEE_{event_id}"

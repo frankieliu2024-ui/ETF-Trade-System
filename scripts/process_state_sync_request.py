@@ -3968,7 +3968,7 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
     return case_id, text
 
 
-def sync_experience_transaction_index(event: dict) -> None:
+def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) -> None:
     """Upsert a confirmed trade into Experience §2.1 and keep its counts aligned.
 
     This is fact synchronization only. It never evaluates trade quality, changes
@@ -4017,6 +4017,26 @@ def sync_experience_transaction_index(event: dict) -> None:
     else:
         cash = 0.0
     cash_text = f"{cash:,.2f}" if fee_confirmed else f"{cash:,.2f}（未含待确认费用）"
+    if fee_only:
+        header = "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|"
+        start = text.index(header)
+        end = text.index(section_end, start)
+        rows = text[start:end].splitlines(keepends=True)
+        matches = [i for i, row in enumerate(rows) if row.rstrip().endswith(f"<!-- {marker} -->")]
+        if len(matches) != 1 or not fee_confirmed or side_cn not in {"买入", "卖出"}:
+            raise RuntimeError("fee-only update requires one existing marked transaction row and a confirmed fee")
+        index = matches[0]
+        cells = rows[index].split("|")
+        if (len(cells) != 12 or cells[1] != dt or cells[3:8] !=
+                [code, side_cn, f"{qty:,}", f"{price:.3f}", f"{gross:,.2f}"]):
+            raise RuntimeError("fee-only update transaction row does not match source execution")
+        cells[8:10] = [fee_text, cash_text]
+        rows[index] = "|".join(cells)
+        table = "".join(rows)
+        updated = text[:start] + table + text[end:]
+        updated = _refresh_current_fee_projection(updated, start, start + len(table))
+        write_formal_text_if_changed(ROOT, EXPERIENCE.name, updated)
+        return
     lifecycle = str(event.get("lifecycle") or "").strip()
     if lifecycle in {"待确认", "UNKNOWN", "未提供"}:
         lifecycle = ""
