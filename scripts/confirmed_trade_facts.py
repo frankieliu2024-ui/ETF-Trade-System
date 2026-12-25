@@ -263,11 +263,36 @@ def canonical_etf_trade_facts(root: Path, reconstructed_trades: list[dict]) -> l
                     superseded_signatures.add(signature)
                     superseded_cores.add(_economic_trade_core(event))
 
-    for trade in reconstructed_trades:
+    def retired(trade: dict) -> bool:
         event_id = str(trade.get("event_id") or "").strip()
-        # Historical reconstruction rows may omit event_id. Retire the same
-        # economic execution by signature after a user-confirmed correction.
-        if (event_id and event_id in superseded_event_ids) or trade_signature(trade) in superseded_signatures or _economic_trade_core(trade) in superseded_cores:
+        return (
+            event_id in superseded_event_ids
+            or trade_signature(trade) in superseded_signatures
+            or _economic_trade_core(trade) in superseded_cores
+        )
+
+    overlays = unintegrated_executed_trade_events(root, reconstructed_trades)
+    # A broker alias is not an asset type. The same security code in another
+    # accepted execution can establish ETF identity even after it leaves the
+    # monitoring universe. Neither retired executions nor metadata shadows
+    # can establish that identity; explicit non-ETF types still take priority.
+    for rows, classify, seed in (
+        (reconstructed_trades, _is_reconstructed_etf_trade, True),
+        (overlays, _is_etf_trade, False),
+    ):
+        proven_codes = {
+            str(trade.get("code") or "").strip()
+            for trade in rows
+            if (not seed or not retired(trade))
+            and str(trade.get("replay_semantics") or "").upper() != "FACT_ENRICHMENT_ONLY"
+            and trade_signature(trade) not in adoption_shadows
+            and classify(trade, universe_codes)
+        }
+        universe_codes.update(proven_codes - {""})
+
+    for trade in reconstructed_trades:
+        # Never re-adopt the original economic execution of a correction.
+        if retired(trade):
             continue
         if not _is_reconstructed_etf_trade(trade, universe_codes):
             continue
@@ -278,7 +303,7 @@ def canonical_etf_trade_facts(root: Path, reconstructed_trades: list[dict]) -> l
         seen_execution_identities.add(_execution_identity(trade))
         facts.append(trade)
 
-    for trade in unintegrated_executed_trade_events(root, reconstructed_trades):
+    for trade in overlays:
         if not _is_etf_trade(trade, universe_codes):
             continue
         if str(trade.get("replay_semantics") or "").upper() == "FACT_ENRICHMENT_ONLY":
