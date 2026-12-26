@@ -18,6 +18,8 @@ try:
     from trading_time_semantics import user_visible_trading_time_anchor
     from pulse_history import read_pulse_projection, summarize_hyperliquid_layers
     from hyperliquid_contribution import build_contribution
+    from build_post_market_review import build_close_data_contract
+    from build_weekly_return_attribution import project as project_weekly_return
 except ModuleNotFoundError:
     from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
     from scripts.build_stock_context import active_account_asset_codes
@@ -26,6 +28,8 @@ except ModuleNotFoundError:
     from scripts.trading_time_semantics import user_visible_trading_time_anchor
     from scripts.pulse_history import read_pulse_projection, summarize_hyperliquid_layers
     from scripts.hyperliquid_contribution import build_contribution
+    from scripts.build_post_market_review import build_close_data_contract
+    from scripts.build_weekly_return_attribution import project as project_weekly_return
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 SHANGHAI = timezone(timedelta(hours=8), name="Asia/Shanghai")
@@ -2117,16 +2121,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
     )
     held_etf_codes = {str(x) for x in active_account_asset_codes(root, account).get("etf", set())}
     formal_discovery = _same_node_persisted_formal_discovery(root, current, universe_identity) or {"status": "NOT_REQUESTED", "candidates": []}
-    weekly_return_attribution = read_json(
-        root / "data" / "state" / "weekly_return_attribution.json",
-        {
-            "schema_version": "1.0",
-            "layer": "WEEKLY_RETURN_ATTRIBUTION",
-            "status": "NOT_AVAILABLE",
-            "strict_decomposition_status": "NOT_COMPLETE",
-            "read_only": True,
-        },
-    )
+    weekly_return_attribution = project_weekly_return(root, current, build_close_data_contract(root, current))
     request_source = str(request_payload.get("source") or request_payload.get("requested_by") or "").strip().upper()
     request_intent = _request_query_intent(request_payload)
     manual_formal_sources = {
