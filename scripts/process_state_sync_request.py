@@ -5199,6 +5199,21 @@ def write_intraday_trade_overlay(account: dict, request: dict, trades: list[dict
     })
 
 
+def archive_trade_timing(event: dict) -> str:
+    """Display execution and confirmation as separate human-readable facts."""
+    execution = next(
+        (str(event[key]).strip() for key in
+         ("executed_at_beijing", "executed_at", "trade_time_beijing", "trade_time")
+         if event.get(key) and str(event[key]).strip()),
+        "",
+    )
+    confirmation = str(event.get("confirmed_at_beijing") or "").strip()
+    # Legacy ingress can copy confirmation into the execution field. Without
+    # independent evidence, equality does not establish an exact fill time.
+    execution_label = execution if execution and execution != confirmation else "未独立确认"
+    return f"成交时间 {execution_label}（确认时间 {confirmation or '未记录'}）"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("request_path")
@@ -5734,7 +5749,7 @@ def main() -> int:
             validate_trade_cross_chain(event)
             # Always reconcile event-backed human-readable records, including idempotent replay.
             # This repairs a missing archive/CASE line without creating a second trade event.
-            archive_line = f"- {event['confirmed_at_beijing']}：{event.get('name')}（{event.get('code')}）{event.get('side')} {int(event.get('quantity') or 0):,}份/股，成交价{event.get('price')}，成交本金{float(event.get('amount') or 0):,.2f}元；来源：{event.get('source')}。"
+            archive_line = f"- {archive_trade_timing(event)}：{event.get('name')}（{event.get('code')}）{event.get('side')} {int(event.get('quantity') or 0):,}份/股，成交价{event.get('price')}，成交本金{float(event.get('amount') or 0):,.2f}元；来源：{event.get('source')}。"
             case_line = f"- 待复盘CASE｜{event['confirmed_at_beijing']}｜{event.get('name')}（{event.get('code')}）｜{event.get('side')} {int(event.get('quantity') or 0):,}份/股｜生命周期：{event.get('lifecycle') or '待确认'}｜仅登记真实成交，复盘结论留待盘后形成。"
             upsert_formal_line(ROOT, ARCHIVE.name, TRADE_START, TRADE_END, event_id, archive_line, before_heading="## 6. 历史Excel与专项数据来源")
             upsert_formal_line(ROOT, EXPERIENCE.name, CASE_START, CASE_END, event_id, case_line, before_heading="## 3. 历史研究与专项回测")
