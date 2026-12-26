@@ -15,6 +15,17 @@ ARCHIVE = "ETF市场行情档案_2026.md"
 DASHBOARD = "ETF当前状态_DASHBOARD.md"
 
 
+CASE_OWNERSHIP_PENDING = "CASE归属待核验（下列为历史标注）；"
+CASE_OWNERSHIP_UNASSIGNED = "CASE归属待核验（无已核实编号）；"
+
+
+def case_ownership_is_pending(row_or_remark: str) -> bool:
+    """The human-readable uncertainty marker must also bind machine readers."""
+    cells = row_or_remark.split("|") if row_or_remark.startswith("|") else []
+    remark = cells[10] if len(cells) >= 11 else row_or_remark
+    return remark.strip().startswith((CASE_OWNERSHIP_PENDING, CASE_OWNERSHIP_UNASSIGNED))
+
+
 def is_transaction_index_row(line: str) -> bool:
     """Recognize dated transaction rows without using the archive filename year."""
     return bool(re.match(r"^\|20\d{2}-\d{2}-\d{2}(?=[ T|])", line))

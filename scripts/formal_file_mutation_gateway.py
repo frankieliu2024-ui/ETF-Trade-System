@@ -12,6 +12,11 @@ from pathlib import Path
 import re
 from typing import Callable
 
+try:
+    from formal_document_structure import CASE_OWNERSHIP_PENDING
+except ModuleNotFoundError:
+    from scripts.formal_document_structure import CASE_OWNERSHIP_PENDING
+
 ALLOWED_FORMAL_FACT_FILES = frozenset(
     {
         "ETF当前状态_DASHBOARD.md",
@@ -194,7 +199,7 @@ def _normalize_experience(root: Path, text: str) -> str:
     literal_case = re.compile(r"\bCASE-\d{8}-\d{2}\b")
     heading_ids = {m.group(1) for line in text.splitlines() if (m := heading.match(line))}
     evidence = _experience_case_evidence(root, text, heading)
-    pending_case = "CASE归属待核验（下列为历史标注）；"
+    pending_case = CASE_OWNERSHIP_PENDING
     lines: list[str] = []
     in_index = False
     for line in text.splitlines():

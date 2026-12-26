@@ -83,8 +83,10 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
     try:
         try:
             from process_state_sync_request import sync_experience_transaction_index
+            from formal_document_structure import case_ownership_is_pending
         except ModuleNotFoundError:
             from scripts.process_state_sync_request import sync_experience_transaction_index
+            from scripts.formal_document_structure import case_ownership_is_pending
         trade_dir = root / "events" / "trades"
         experience_path = root / "ETF交易复盘与经验库_2026.md"
         experience = experience_path.read_text(encoding="utf-8") if experience_path.exists() else ""
@@ -97,7 +99,7 @@ def ensure_account_fact_current(root: Path, market_date: str | None = None) -> d
                 continue
             marker = f"TRADE_EVENT:{event_id}"
             row = next((line for line in experience.splitlines() if marker in line), "")
-            if not row or "CASE-" in row:
+            if not row or "CASE-" in row or case_ownership_is_pending(row):
                 continue
             before = experience
             sync_experience_transaction_index(trade)
