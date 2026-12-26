@@ -46,6 +46,20 @@ class DashboardProjectionTests(unittest.TestCase):
             self.assertIn("未回读到该市场日", output)
             self.assertNotIn("已回读正式决策", output)
 
+    def test_moved_lifecycle_block_does_not_erase_following_state_sections(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            text = ("<!-- AUTO_STATE_SYNC_START -->\n### 当日正式决策索引\ndecision\n"
+                    "### 当前有效生命周期\nlegacy\n### 账户资金与风险\naccounts\n"
+                    "### 当前持仓事实\nholdings\n### 观察ETF\nwatch\n"
+                    "<!-- AUTO_STATE_SYNC_END -->\n")
+            result = normalize_dashboard_projection(text, root, {})
+            self.assertNotIn("legacy", result)
+            for token in ("decision", "accounts", "holdings", "watch"):
+                self.assertIn(token, result)
+            self.assertEqual(result, normalize_dashboard_projection(result, root, {}))
+            self.assertLess(result.index("### 当前有效生命周期"), result.index("### 当前持仓事实"))
+
     def test_normalize_hides_historical_corrections_but_keeps_registered_anchors_and_derives_next_day(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

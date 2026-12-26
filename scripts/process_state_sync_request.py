@@ -2217,6 +2217,7 @@ def _case_detail_projection_entry(case_entry: str, case_id: str) -> str:
     body_lines = [
         line for line in body_lines
         if not re.match(r"^\d{8}[_-].*｜- 已归入CASE-", line.strip())
+        and not re.fullmatch(r'<a name="case-\d{8}-\d{2}"></a>', line.strip())
     ]
     body = "\n".join(body_lines).strip()
     body = re.sub(r"^### (?:2\.\d+ )?", "", body, count=1)

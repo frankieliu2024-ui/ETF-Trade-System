@@ -139,19 +139,46 @@ def _normalize_dashboard(root: Path, text: str) -> str:
 
 
 def _normalize_experience(text: str) -> str:
-    # AUTO_CASE_INTAKE is routing metadata only. Canonical trade/review events
-    # remain machine facts; the human experience file shows completed CASE prose.
+    # Routing stays in machine facts. Links are derived only from existing
+    # assignments and existing CASE heading IDs; never guess a missing owner.
     text = _empty_managed_block(text, _CASE_INTAKE_START, _CASE_INTAKE_END)
+    heading = re.compile(r"^### 2\.\d+ (CASE-\d{8}-\d{2})[:：]")
+    existing_anchor = re.compile(r'^<a name="case-\d{8}-\d{2}"></a>$')
+    rendered_link = re.compile(r"\[(CASE-\d{8}-\d{2})\]\(#case-\d{8}-\d{2}\)")
+    literal_case = re.compile(r"\bCASE-\d{8}-\d{2}\b")
+    heading_ids = {m.group(1) for line in text.splitlines() if (m := heading.match(line))}
     lines: list[str] = []
+    in_index = False
     for line in text.splitlines():
-        match = _COMPACT_CASE_HEADING.match(line)
-        if not match:
-            lines.append(line)
+        if existing_anchor.fullmatch(line):
             continue
-        summary_parts = [part.strip() for part in match.group(2).split("｜") if part.strip()]
-        lines.append(match.group(1).rstrip())
-        if summary_parts:
-            lines.append(f"- 摘要：{'；'.join(summary_parts)}")
+        if line.startswith("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|"):
+            in_index = True
+        elif line.startswith("### 2.2 银证转账与非交易现金流水"):
+            in_index = False
+        if in_index and re.match(r"^\|20\d{2}-\d{2}-\d{2} ", line):
+            cells = line.split("|")
+            if len(cells) >= 11:
+                remark, marker, metadata = cells[10].partition("<!--")
+                # Remove a previous presentation link if its owner disappeared.
+                # Preserve event/allocation comments byte for byte.
+                remark = rendered_link.sub(r"\1", remark)
+                remark = literal_case.sub(
+                    lambda m: f"[{m[0]}](#{m[0].lower()})" if m[0] in heading_ids else m[0],
+                    remark,
+                )
+                cells[10] = remark + marker + metadata
+                line = "|".join(cells)
+        match = _COMPACT_CASE_HEADING.match(line)
+        if match:
+            line = match.group(1).rstrip()
+        lines.append(line)
+        if case := heading.match(line):
+            lines.append(f'<a name="{case[1].lower()}"></a>')
+        if match:
+            summary_parts = [part.strip() for part in match.group(2).split("｜") if part.strip()]
+            if summary_parts:
+                lines.append(f"- 摘要：{'；'.join(summary_parts)}")
     result = "\n".join(lines)
     return result + ("\n" if text.endswith("\n") else "")
 
