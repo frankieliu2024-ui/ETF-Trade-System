@@ -12,6 +12,77 @@ from scripts import process_state_sync_request as state_sync
 
 
 class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
+    def test_unverified_opening_trade_cannot_supply_case_to_later_confirm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events/trades").mkdir(parents=True)
+            (root / "events/reviews").mkdir(parents=True)
+            exp = root / "ETF交易复盘与经验库_2026.md"
+            exp.write_text(
+                "### 2.1 2026-07-13以来完整证券成交索引\n"
+                "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                "|2026-11-18 14:40:03|红利ETF|159307|买入|4,600|1.076|4,949.60|待确认|-4,949.60|"
+                "CASE归属待核验（下列为历史标注）；CASE-20261113-04；Trial| <!-- TRADE_EVENT:old -->\n"
+                "### 2.2 银证转账与非交易现金流水\n"
+                "<!-- AUTO_CASE_DETAILS_START -->\n### 2.3 CASE-20261113-04：银行ETF（159253）\n"
+                "- 成交事件：other\n<!-- AUTO_CASE_DETAILS_END -->\n## 3. 历史研究与专项回测\n",
+                encoding="utf-8",
+            )
+            old = {"event_id":"old","code":"159307","name":"红利ETF","side":"BUY","lifecycle":"Trial",
+                   "quantity":4600,"price":1.076,"amount":4949.6,"confirmed_at_beijing":"2026-11-18T14:40:03+08:00",
+                   "executed_at_beijing":"2026-11-18T14:40:03+08:00","linked_decision_id":"FORMAL_COMPLETION:old",
+                   "execution_status":"EXECUTED"}
+            later = {**old, "event_id":"new","lifecycle":"Confirm","confirmed_at_beijing":"2026-12-17T10:03:50+08:00",
+                     "executed_at_beijing":"2026-12-17T10:03:50+08:00","linked_decision_id":"FORMAL_COMPLETION:new"}
+            for x in (old, later):
+                (root / "events/trades" / f"{x['event_id']}.json").write_text(json.dumps(x),encoding="utf-8")
+            with patch.object(state_sync,"ROOT",root), patch.object(state_sync,"EXPERIENCE",exp), patch.object(consistency,"ROOT",root):
+                self.assertEqual(consistency._transaction_index_mappings_for_event(old), [])
+                self.assertNotIn("new",consistency._canonical_case_mappings())
+                self.assertEqual(state_sync._normalize_executed_trade_case_mapping({}, "2026-12-17")["case_mapping"]["existing_case_updates"],[])
+                before=exp.read_text()
+                state_sync.sync_experience_transaction_index(old)
+                first=exp.read_text()
+                state_sync.sync_experience_transaction_index(old)
+                self.assertEqual(first,exp.read_text())
+                self.assertIn("CASE归属待核验",first)
+                self.assertEqual(first.count("TRADE_EVENT:old"),1)
+                self.assertEqual(first.count("### 2.3 CASE-20261113-04"),1)
+                self.assertNotIn("CASE-20261118-01", first)
+                self.assertIn("TRADE_EVENT:old",before)
+
+    def test_historical_pending_requires_exact_fill_before_cutoff(self):
+        event = {"event_id":"x","code":"159307","side":"BUY","quantity":10000,"price":1.077,
+                 "execution_status":"EXECUTED","execution_date":"2026-12-17","confirmed_at_beijing":"2026-12-17T11:54:00+08:00"}
+        row="|2026-12-17 10:03:50|测试ETF|159307|买入|10,000|1.077|10,770.00|待确认|-10,770.00|CASE归属待核验（无已核实编号）；Confirm| <!-- TRADE_EVENT:x -->"
+        indexed = consistency._pending_case_rows(row)
+        self.assertTrue(consistency._is_verified_legacy_case_gap(event,indexed["x"]))
+        self.assertFalse(consistency._is_verified_legacy_case_gap({**event,"quantity":9999},indexed["x"]))
+        self.assertFalse(consistency._is_verified_legacy_case_gap({**event,"confirmed_at_beijing":"2027-01-04T11:54:00+08:00"},indexed["x"]))
+        self.assertEqual(consistency._pending_case_rows(row+"\n"+row),{})
+
+    def test_exact_review_replaces_stale_historical_case_claim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exp = root/"ETF交易复盘与经验库_2026.md"
+            data = {"existing_case_updates":[{"trade_event_id":"x","case_id":"CASE-20261217-01"}]}
+            (root/"events/reviews").mkdir(parents=True)
+            (root/"events/reviews/2026-12-17.json").write_text(json.dumps({"review":{"case_mapping":data}}),encoding="utf-8")
+            exp.write_text(
+                "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                "|2026-12-17 10:03:50|ETF|159307|买入|100|1.077|107.70|待确认|-107.70|CASE归属待核验（下列为历史标注）；CASE-20261113-04；Confirm| <!-- TRADE_EVENT:x -->\n"
+                "### 2.2 银证转账与非交易现金流水\n### 2.3 CASE-20261217-01：正式归属\n",
+                encoding="utf-8",
+            )
+            with patch.object(state_sync,"ROOT",root),patch.object(state_sync,"EXPERIENCE",exp):
+                state_sync.sync_experience_case_mapping_index({"case_mapping":data})
+                once=exp.read_text()
+                state_sync.sync_experience_case_mapping_index({"case_mapping":data})
+            self.assertEqual(once,exp.read_text())
+            self.assertIn("[CASE-20261217-01](#case-20261217-01)",once)
+            self.assertNotIn("CASE-20261113-04",once)
+            self.assertEqual(once.count("TRADE_EVENT:x"),1)
+
     def test_archived_index_cross_year_continuation_replays_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

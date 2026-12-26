@@ -16,7 +16,7 @@ except ModuleNotFoundError:
     from scripts.trade_review_semantic_guard import normalize_verified_close_data_time, validate_trade_review_presentation_semantics
 from statistics import median
 
-from formal_document_structure import is_transaction_index_row
+from formal_document_structure import case_ownership_is_pending, is_transaction_index_row
 from state_manager import atomic_json_write, build_etf_strategy_risk_metrics, formal_discovery_candidates
 try:
     from emergency_market_evidence import validate_external_market_evidence
@@ -2142,7 +2142,15 @@ def sync_experience_case_mapping_index(review: dict) -> None:
             if len(normalized_parts) < 10:
                 continue
             remark = normalized_parts[9].strip()
-            if case_id not in remark:
+            if case_ownership_is_pending(line):
+                owners = {owner for trade, owner in mappings if trade == event_id}
+                if owners != {case_id} or "CASE_ALLOCATIONS:" in line:
+                    continue
+                kept = [part.strip() for part in remark.split("；")
+                        if part.strip() and not part.startswith("CASE归属待核验")
+                        and not re.search(r"\bCASE-\d{8}-\d{2}\b", part)]
+                normalized_parts[9] = "；".join([case_id, *kept])
+            elif case_id not in remark:
                 normalized_parts[9] = f"{case_id}；{remark}" if remark else case_id
             normalized_line = "|" + "|".join(normalized_parts) + f" {marker}"
             if normalized_line != line:
@@ -2388,6 +2396,8 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
     # for the same security code; never infer one from conflicting owners.
     prior_index_cases: dict[str, set[str]] = {}
     prior_index_dates: dict[str, str] = {}
+    pending_trade_ids: set[str] = set()
+    prior_pending_dates: dict[str, str] = {}
     if EXPERIENCE.exists():
         try:
             experience = EXPERIENCE.read_text(encoding="utf-8")
@@ -2400,6 +2410,13 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
             if len(columns) < 10 or not re.match(r"^\d{6}$", columns[2]):
                 continue
             trade_date = columns[0][:10]
+            if case_ownership_is_pending(line):
+                marker = re.search(r"<!--\s*TRADE_EVENT:([^\s>]+)\s*-->", line)
+                if marker:
+                    pending_trade_ids.add(marker[1])
+                    code = columns[2]
+                    prior_pending_dates[code] = min(prior_pending_dates.get(code, trade_date), trade_date)
+                continue
             case_ids = _explicit_case_ids_from_text(columns[9])
             if not case_ids:
                 continue
@@ -2420,7 +2437,8 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
             continue
         event_id = str(trade.get("event_id") or "")
         trade_date = str(trade.get("confirmed_at_beijing") or trade.get("executed_at_beijing") or "")[:10]
-        if not event_id or trade_date > market_date or event_id in mapped_ids or event_id in ineligible_ids:
+        if (not event_id or trade_date > market_date or event_id in mapped_ids or event_id in ineligible_ids
+                or event_id in pending_trade_ids):
             continue
         code = str(trade.get("code") or "")
         case = prior_cases.get(code)
@@ -2450,7 +2468,11 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
                 "mapping_reason": "正式复盘后按authoritative trade event身份补齐该证券既有CASE归属；不重新推断交易判断。",
             })
             mapped_ids.add(event_id)
-        elif trade_date == market_date:
+        elif trade_date == market_date and not (
+                effective_id and code in prior_pending_dates and prior_pending_dates[code] < trade_date):
+            # An explicitly linked continuation whose only prior owner is
+            # pending is unresolved. Do not turn missing ownership evidence
+            # into a terminal ineligibility for this otherwise valid fill.
             ineligible.append({
                 "trade_event_id": event_id,
                 "decision_id": effective_id,
@@ -3822,10 +3844,12 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
     # for locating an explicitly marked transaction row.
     if marker:
         for line in text.splitlines():
-            if marker in line:
+            if marker in line and not case_ownership_is_pending(line):
                 old_case_ids.extend(_explicit_case_ids_from_text(line))
     table_text = text[table_start:table_end]
     for line in table_text.splitlines():
+        if case_ownership_is_pending(line):
+            continue
         if (marker and marker in line) or (
             trade_date and f"|{trade_date} " in line and f"|{code}|" in line
             and f"|{side_cn}|" in line and f"|{qty:,}|" in line and f"|{price:.3f}|" in line
@@ -3868,7 +3892,7 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
     # latest prior row's unique CASE; conflicting owners remain unresolved.
     prior_rows: list[tuple[str, set[str]]] = []
     for line in table_text.splitlines():
-        if not is_transaction_index_row(line) or "TRADE_EVENT:" not in line:
+        if not is_transaction_index_row(line) or "TRADE_EVENT:" not in line or case_ownership_is_pending(line):
             continue
         columns = [part.strip() for part in line.strip().strip("|").split("|")]
         if len(columns) < 10 or columns[2] != code or columns[0][:10] >= trade_date:
@@ -4073,10 +4097,14 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
     table_header = "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|"
     projection_table_start = text.index(table_header)
     projection_table_end = text.index(section_end, projection_table_start)
-    case_ids = _case_ids_for_transaction_projection(
+    # Preserve a historical claim as audit text on replay. It is not an
+    # existing owner and must not trigger creation of a new Trial CASE.
+    pending_row = next((row for row in text[projection_table_start:projection_table_end].splitlines()
+                        if f"<!-- {marker} -->" in row and case_ownership_is_pending(row)), "")
+    case_ids = (_review_case_ids_for_trade(event) if pending_row else _case_ids_for_transaction_projection(
         event, text, projection_table_start, projection_table_end
-    )
-    if not case_ids:
+    ))
+    if not case_ids and not pending_row:
         generated_case_id, text = _ensure_executed_trial_case_owner(event, text)
         if generated_case_id:
             case_ids = [generated_case_id]
@@ -4086,7 +4114,8 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
     if linked:
         note_parts.append(f"关联决策{linked}")
     note_parts.append("真实成交已执行")
-    note = "；".join(note_parts)
+    pending_remark = pending_row.split("|")[10].replace(f"<!-- {marker} -->", "").rstrip() if pending_row else ""
+    note = pending_remark if pending_remark and not case_ids else "；".join(note_parts)
     row = f"|{dt}|{name}（{code}）|{code}|{side_cn}|{qty:,}|{price:.3f}|{gross:,.2f}|{fee_text}|{cash_text}|{note}| <!-- {marker} -->"
 
     table_start = text.index("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|")
