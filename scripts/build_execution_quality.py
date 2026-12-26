@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
 try:
     from state_manager import atomic_json_write, now_utc
@@ -94,9 +94,13 @@ def canonical_ineligibility(root: Path, trade: dict) -> dict:
     return {}
 
 
-def execution_time_for_trade(root: Path, trade: dict) -> str | None:
+def execution_time_for_trade(root: Path, trade: dict, *, include_confirmation: bool = True) -> str | None:
     """Prefer the broker-confirmed execution timestamp over screenshot confirmation time."""
     event_id = str(trade.get("event_id") or "").strip()
+    if not include_confirmation:
+        explicit = trade.get("executed_at_beijing") or trade.get("executed_at")
+        if explicit:
+            return str(explicit)
     request_dir = root / "requests" / "live_snapshot"
     if event_id and request_dir.exists():
         for path in sorted(request_dir.glob("*.json")):
@@ -115,6 +119,8 @@ def execution_time_for_trade(root: Path, trade: dict) -> str | None:
     for fact in account.get("confirmed_trades") or []:
         if not isinstance(fact, dict):
             continue
+        if not include_confirmation and (not event_id or str(fact.get("event_id") or "").strip() != event_id):
+            continue
         if all(str(fact.get(key) or "") == str(trade.get(key) or "") for key in ("code", "side", "quantity", "price")):
             executed = fact.get("executed_at_beijing") or fact.get("executed_at")
             if executed:
@@ -122,7 +128,7 @@ def execution_time_for_trade(root: Path, trade: dict) -> str | None:
     return str(
         trade.get("executed_at")
         or trade.get("executed_at_beijing")
-        or trade.get("confirmed_at_beijing")
+        or (trade.get("confirmed_at_beijing") if include_confirmation else None)
         or ""
     ) or None
 
@@ -158,7 +164,7 @@ def build(root: Path = ROOT) -> dict:
                 })
             continue
 
-        decision_price = decision_price_for_trade(decision, trade)
+        decision_price = decision_price_for_trade(decision, trade, root)
         execution_price = safe_float(trade.get("price"))
         diff_pct = None
         if decision_price not in (None, 0.0) and execution_price is not None:
@@ -168,7 +174,13 @@ def build(root: Path = ROOT) -> dict:
         is_sell = side in {"SELL", "S", "卖", "卖出"} or "卖" in side
         adverse = diff_pct if is_buy else (-diff_pct if is_sell and diff_pct is not None else None)
         t0 = parse_time(decision.get("decision_effective_at_beijing") or decision.get("issued_at_beijing") or decision.get("decision_time_beijing"))
-        execution_time = execution_time_for_trade(root, trade)
+        broker_execution_time = execution_time_for_trade(root, trade, include_confirmation=False)
+        execution_time = broker_execution_time or execution_time_for_trade(root, trade)
+        time_provenance = (
+            "BROKER_EXECUTION" if broker_execution_time
+            else "CONFIRMATION_ONLY" if execution_time and execution_time == trade.get("confirmed_at_beijing")
+            else "LEGACY_UNVERIFIED" if execution_time else "MISSING"
+        )
         t1 = parse_time(execution_time)
         delay = (t1 - t0).total_seconds() if t0 and t1 else None
         ordering = str(decision.get("decision_effective_ordering") or "").upper()
@@ -191,6 +203,11 @@ def build(root: Path = ROOT) -> dict:
             "timing_quality": decision.get("timing_quality"),
             "timing_status": "EXACT" if delay is not None and delay >= 0 else "BOUNDED_BEFORE_EXECUTION" if bounded_before_execution else "UNAVAILABLE",
             "execution_time_beijing": execution_time,
+            "execution_time_provenance": time_provenance,
+            "decision_price_provenance": (
+                "EXPLICIT_VERIFIED_ACTION_SNAPSHOT" if decision.get("execution_price_references") is not None
+                else "LEGACY_EXPLICIT_ACTION_PRICE"
+            ) if decision_price is not None else "UNCONFIRMED",
             "decision_price": decision_price,
             "execution_price": execution_price,
             "decision_to_execution_seconds": round(delay, 1) if delay is not None and delay >= 0 else None,
@@ -205,6 +222,32 @@ def build(root: Path = ROOT) -> dict:
     delays = [safe_float(x.get("decision_to_execution_seconds")) for x in items]
     delays = [x for x in delays if x is not None and x >= 0]
     corrected_links = len([x for x in items if x.get("link_status") == "AUTO_PRIOR_MATCH"])
+    buckets: dict[str, list] = {"same_day_explicit": [], "cross_day_explicit": [], "inferred_or_unproven": []}
+    explicit_links = {"EXPLICIT_FORMAL_COMPLETION_PIT_VALID", "EXPLICIT_PIT_VALID"}
+    market_tz = timezone(timedelta(hours=8))
+    for item in items:
+        start = parse_time(item.get("decision_effective_at_beijing") or item.get("decision_time_beijing"))
+        finish = parse_time(item.get("execution_time_beijing"))
+        if (item.get("link_status") in explicit_links and item.get("execution_time_provenance") == "BROKER_EXECUTION"
+            and item.get("timing_status") == "EXACT" and start and finish and start.tzinfo and finish.tzinfo):
+            key = "same_day_explicit" if start.astimezone(market_tz).date() == finish.astimezone(market_tz).date() else "cross_day_explicit"
+        else:
+            key = "inferred_or_unproven"
+        buckets[key].append(item)
+    cohort_metrics = {}
+    for key, rows in buckets.items():
+        exact = [row["decision_to_execution_seconds"] for row in rows
+                 if row.get("execution_time_provenance") == "BROKER_EXECUTION" and row.get("decision_to_execution_seconds") is not None]
+        verified_prices = [row["adverse_execution_cost_pct"] for row in rows
+                           if row.get("decision_price_provenance") == "EXPLICIT_VERIFIED_ACTION_SNAPSHOT"
+                           and row.get("adverse_execution_cost_pct") is not None]
+        cohort_metrics[key] = {
+            "count": len(rows), "timed_count": len(exact),
+            "median_broker_delay_seconds": round(median(exact), 1) if exact and key != "inferred_or_unproven" else None,
+            "verified_price_sample_count": len(verified_prices),
+            "mean_verified_adverse_execution_cost_pct": round(mean(verified_prices), 4) if verified_prices and key != "inferred_or_unproven" else None,
+        }
+
     return {
         "schema_version": "1.1",
         "generated_at": now_utc(),
@@ -229,6 +272,8 @@ def build(root: Path = ROOT) -> dict:
         "mean_adverse_execution_cost_pct": round(mean(adverse), 4) if adverse else None,
         "delay_sample_count": len(delays),
         "mean_decision_to_execution_seconds": round(mean(delays), 1) if delays else None,
+        "cohort_metrics": cohort_metrics,
+        "aggregate_scope": "LEGACY_ALL_HISTORY_NOT_CURRENT_EXECUTION_METRIC; cohorts also span all dates; filter item timestamps for a reporting window",
         "items": items,
         "interpretation_rule": "成交只能归因到业务有效时间不晚于成交、或有明确用户确认有界先后关系的正式决策。canonical recorded_at可晚于成交，不用于制造负延迟；判断质量与执行质量分开评价。",
         "optimization_principle": "只分析能够帮助减少可避免执行损失或提高资本实现效率的差异；不追求零滑点、零延迟或完美执行。",

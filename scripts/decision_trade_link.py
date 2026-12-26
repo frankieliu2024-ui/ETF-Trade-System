@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
@@ -215,6 +217,7 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
                 "candidate_name": name,
                 "formal_decision": {"completion_request_id": completion_request_id, "final_content": content, "source": completion.get("source")},
                 "attribution_source": str(completion_path.relative_to(root)).replace("\\", "/"),
+                "execution_price_references": completion.get("execution_price_references"),
             }
             return requested_id, proxy, "EXPLICIT_FORMAL_COMPLETION_PIT_VALID"
     if requested_id:
@@ -252,8 +255,67 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
     return "", {}, "NO_PRIOR_MATCHING_DECISION"
 
 
-def decision_price_for_trade(event: dict, trade: dict):
+def _verified_execution_price(event: dict, trade: dict, root: Path) -> float | None:
+    """Only explicit, hash-bound action rows can supply a new benchmark."""
+    refs = event.get("execution_price_references")
+    side = {"B": "BUY", "S": "SELL", "买": "BUY", "买入": "BUY", "卖": "SELL", "卖出": "SELL"}.get(
+        str(trade.get("side") or "").upper(), str(trade.get("side") or "").upper()
+    )
+    code = str(trade.get("code") or "")
+    if not isinstance(refs, list) or side not in {"BUY", "SELL"} or not re.fullmatch(r"\d{6}", code):
+        return None
+    matches = [x for x in refs if isinstance(x, dict) and x.get("code") == code and x.get("side") == side]
+    if len(matches) != 1:
+        return None
+    ref = matches[0]
+    rel = str(ref.get("snapshot_path") or "")
+    checksum = str(ref.get("snapshot_sha256") or "")
+    if not re.fullmatch(r"data/market/snapshots/20\d{2}-\d{2}-\d{2}_\d{6}\.json", rel) or not re.fullmatch(r"[0-9a-f]{64}", checksum):
+        return None
+    try:
+        raw = (root / rel).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != checksum:
+            return None
+        payload = json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    if (not isinstance(payload, dict) or payload.get("quality_status") != "PASS"
+        or payload.get("market_phase") not in {"CONTINUOUS_MORNING", "CONTINUOUS_AFTERNOON"}):
+        return None
+    policy = _load(root / "config/market/runtime_policy.json")
+    limit = policy.get("fresh_max_age_seconds", 900) if isinstance(policy, dict) else 900
+    if not isinstance(limit, int) or not 0 < limit <= 900:
+        return None
+    cutoff = _effective_time(event)
+    captured = _time(payload.get("captured_at_beijing") or payload.get("captured_at"))
+    if not cutoff or not captured or captured > cutoff:
+        return None
+    if payload.get("market_date") != cutoff.astimezone(timezone(timedelta(hours=8))).date().isoformat():
+        return None
+    rows = payload.get("rows")
+    if not isinstance(rows, list):
+        return None
+    rows = [x for x in rows if isinstance(x, dict) and x.get("symbol") == code]
+    if len(rows) != 1 or rows[0].get("quality_status") != "PASS" or rows[0].get("tradable") is False:
+        return None
+    quote_at = _time(rows[0].get("as_of_beijing"))
+    if (not quote_at or quote_at > captured
+        or (cutoff - quote_at).total_seconds() > limit
+        or quote_at != _time(ref.get("quote_as_of_beijing"))):
+        return None
+    try:
+        price, claimed = float(rows[0]["close"]), float(ref["price"])
+        if math.isfinite(price) and price > 0 and price == claimed:
+            return price
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def decision_price_for_trade(event: dict, trade: dict, root: Path | None = None):
     """Return only an action-object price, never a comparison candidate price."""
+    if event.get("execution_price_references") is not None:
+        return _verified_execution_price(event, trade, root) if root is not None else None
     code = str(trade.get("code") or "")
     if str(event.get("candidate_code") or "") == code:
         price = event.get("price_at_decision")
