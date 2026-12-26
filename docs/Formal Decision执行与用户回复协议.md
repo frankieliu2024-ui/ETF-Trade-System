@@ -207,6 +207,8 @@ direct completion writer 不得创建第二请求、第二正文、第二完成�
 - 统一完成记录的请求类型固定为 `SCHEDULED_REVIEW_COMPLETION`；
 - 完整 FINAL_CONTENT 和 content_hash。
 
+若已从本次实际消费的正式行情取得拟执行动作的对象级参考价，在同一completion写可选 `execution_price_references`。每项仅对应正文中明确建议成交的一项动作：`code`、`side`（BUY/SELL）、`price`（该快照该标的的 `close` 字段）、`quote_as_of_beijing`、`snapshot_path`、`snapshot_sha256`（原始快照文件字节）。参考价不是委托价，不使用候选比较价、收盘后补录价或其他标的替代；无法校验则不填，不阻断正文、落库或通知，也不重写历史完成记录。
+
 完成记录形成不等于事件、报告、通知或用户收到形成。
 
 ## 七、事件、报告与通知回读

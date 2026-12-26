@@ -3185,6 +3185,8 @@ def record_formal_decision_report_event(request: dict, bds: dict | None = None) 
         "source_completion_path": str(source.get("_ingress_path") or "") if direct_completion else "",
         "source_bds_path": "" if direct_completion else str(source.get("target_path") or ""),
     }
+    if direct_completion and isinstance(source.get("execution_price_references"), list):
+        payload["execution_price_references"] = source["execution_price_references"]
     payload["fingerprint"] = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     event_path = ROOT / "events" / "reviews" / f"formal_{occurrence}.json"
     # The Formal Decision canonical owner must project the same frozen
@@ -3381,7 +3383,7 @@ def execution_attribution(trade: dict, linked_decision_id: str) -> dict:
         from scripts.decision_trade_link import decision_price_for_trade
     # Attribute price only to the actual traded object/action.  candidate_code
     # may describe a simultaneous observation or new opportunity.
-    dprice = safe_float(decision_price_for_trade(decision, trade))
+    dprice = safe_float(decision_price_for_trade(decision, trade, ROOT))
     eprice = safe_float(trade.get("price"))
     diff_pct = pct(eprice, dprice) if dprice not in (None, 0.0) and eprice is not None else None
     side = str(trade.get("side") or "").upper()
