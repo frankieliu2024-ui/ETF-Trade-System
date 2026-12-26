@@ -138,15 +138,63 @@ def _normalize_dashboard(root: Path, text: str) -> str:
     return result + ("\n" if text.endswith("\n") else "")
 
 
-def _normalize_experience(text: str) -> str:
-    # Routing stays in machine facts. Links are derived only from existing
-    # assignments and existing CASE heading IDs; never guess a missing owner.
+def _experience_case_evidence(root: Path, text: str, heading: re.Pattern[str]) -> dict[str, set[str]]:
+    """Read exact trade→CASE evidence, never infer ownership from title or code."""
+    details: dict[str, set[str]] = {}
+    current_case = ""
+    for line in text.splitlines():
+        if case := heading.match(line):
+            current_case = case[1]
+        elif line.startswith(("## ", "### ", "<!-- AUTO_CASE_DETAILS_END -->")):
+            current_case = ""
+        elif current_case and (m := re.fullmatch(r"- 成交事件：([^\s]+)\s*", line)):
+            details.setdefault(m[1], set()).add(current_case)
+
+    reviewed: dict[str, set[str]] = {}
+    excluded: set[str] = set()
+    def collect(value: object) -> None:
+        if isinstance(value, dict):
+            trade_id = str(value.get("trade_event_id") or "").strip()
+            case = str(value.get("case_id") or "").strip()
+            if trade_id and re.fullmatch(r"CASE-\d{8}-\d{2}", case):
+                reviewed.setdefault(trade_id, set()).add(case)
+            if trade_id and value.get("eligibility") == "EXPLICIT_CANONICAL_INELIGIBILITY":
+                excluded.add(trade_id)
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+
+    for path in sorted((root / "events" / "reviews").glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        review = data.get("review") or data
+        if isinstance(review, dict):
+            collect(review.get("case_mapping"))
+    result = {}
+    for trade_id in set(details) | set(reviewed):
+        direct, review = details.get(trade_id, set()), reviewed.get(trade_id, set())
+        if trade_id not in excluded and not (direct and review and direct != review):
+            result[trade_id] = review or direct
+    return result
+
+
+def _normalize_experience(root: Path, text: str) -> str:
+    # A navigable heading is not evidence of trade ownership. Keep legacy
+    # labels for audit, but link only independently supported associations.
     text = _empty_managed_block(text, _CASE_INTAKE_START, _CASE_INTAKE_END)
     heading = re.compile(r"^### 2\.\d+ (CASE-\d{8}-\d{2})[:：]")
     existing_anchor = re.compile(r'^<a name="case-\d{8}-\d{2}"></a>$')
     rendered_link = re.compile(r"\[(CASE-\d{8}-\d{2})\]\(#case-\d{8}-\d{2}\)")
     literal_case = re.compile(r"\bCASE-\d{8}-\d{2}\b")
     heading_ids = {m.group(1) for line in text.splitlines() if (m := heading.match(line))}
+    evidence = _experience_case_evidence(root, text, heading)
+    pending_case = "CASE归属待核验（下列为历史标注）；"
     lines: list[str] = []
     in_index = False
     for line in text.splitlines():
@@ -162,11 +210,14 @@ def _normalize_experience(text: str) -> str:
                 remark, marker, metadata = cells[10].partition("<!--")
                 # Remove a previous presentation link if its owner disappeared.
                 # Preserve event/allocation comments byte for byte.
-                remark = rendered_link.sub(r"\1", remark)
-                remark = literal_case.sub(
-                    lambda m: f"[{m[0]}](#{m[0].lower()})" if m[0] in heading_ids else m[0],
-                    remark,
-                )
+                remark = rendered_link.sub(r"\1", remark).removeprefix(pending_case)
+                trade = re.search(r"<!-- TRADE_EVENT:([^\s]+) -->", line)
+                claims = set(literal_case.findall(remark))
+                if claims:
+                    if trade and claims == evidence.get(trade[1]) and claims <= heading_ids:
+                        remark = literal_case.sub(lambda m: f"[{m[0]}](#{m[0].lower()})", remark)
+                    else:
+                        remark = pending_case + remark
                 cells[10] = remark + marker + metadata
                 line = "|".join(cells)
         match = _COMPACT_CASE_HEADING.match(line)
@@ -188,7 +239,7 @@ def normalize_human_readable_projection(root: Path, filename: str, text: str) ->
     if filename == DASHBOARD_FILE:
         return _normalize_dashboard(root, text)
     if filename == EXPERIENCE_FILE:
-        return _normalize_experience(text)
+        return _normalize_experience(root, text)
     return text
 
 

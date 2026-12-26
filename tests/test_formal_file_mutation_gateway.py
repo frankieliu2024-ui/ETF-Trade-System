@@ -159,16 +159,43 @@ class FormalFileMutationGatewayTests(unittest.TestCase):
         row = ("|2026-12-23 13:36:13|港股低波红利ETF|513630|买入|3,200|1.594|5,100.80|待确认|"
                "-5,100.80|CASE-20261223-01；CASE-20261223-02"
                "<!-- TRADE_EVENT:fill-a --><!-- CASE_ALLOCATIONS:CASE-20261223-01=3200 -->|")
-        text = f"{header}\n{row}\n### 2.2 银证转账与非交易现金流水\n### 2.33 CASE-20261223-01：案例\n"
+        text = f"{header}\n{row}\n### 2.2 银证转账与非交易现金流水\n### 2.33 CASE-20261223-01：案例\n- 成交事件：fill-a\n"
         name = "ETF交易复盘与经验库_2026.md"
         result = normalize_human_readable_projection(Path("."), name, text)
-        self.assertIn("[CASE-20261223-01](#case-20261223-01)；CASE-20261223-02", result)
+        # A mix of one proven owner and an unsupported historical claim is
+        # not a confirmed allocation; neither should appear as a trusted link.
+        self.assertIn("CASE归属待核验（下列为历史标注）；CASE-20261223-01；CASE-20261223-02", result)
+        self.assertNotIn("](#case-20261223-01)", result)
         self.assertNotIn("[CASE-20261223-02]", result)
+        proven = text.replace("；CASE-20261223-02", "")
+        self.assertIn("[CASE-20261223-01](#case-20261223-01)", normalize_human_readable_projection(Path("."), name, proven))
+        title_only = proven.replace("- 成交事件：fill-a", "- 成交事件：different-event")
+        self.assertIn("CASE归属待核验（下列为历史标注）；CASE-20261223-01", normalize_human_readable_projection(Path("."), name, title_only))
+
         self.assertEqual(result.count('<a name="case-20261223-01"></a>'), 1)
         self.assertIn("<!-- TRADE_EVENT:fill-a --><!-- CASE_ALLOCATIONS:CASE-20261223-01=3200 -->", result)
         self.assertEqual(result, normalize_human_readable_projection(Path("."), name, result))
         removed = result.replace("### 2.33 CASE-20261223-01：案例", "### 无已核实CASE")
         self.assertNotIn("](#case-20261223-01)", normalize_human_readable_projection(Path("."), name, removed))
+
+    def test_case_link_uses_explicit_review_and_suppresses_conflicting_detail(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            folder = root / "events/reviews"
+            folder.mkdir(parents=True)
+            (folder / "2026-12-23.json").write_text(json.dumps({"review":{"case_mapping":{"existing_case_updates":[
+                {"trade_event_id":"exact-event","case_id":"CASE-20261223-01"},
+            ]}}}),encoding="utf-8")
+            text = ("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                    "|2026-12-23 13:36:13|ETF|513630|买入|100|1.594|159.40|待确认|-159.40|CASE-20261223-01| <!-- TRADE_EVENT:exact-event -->\n"
+                    "### 2.2 银证转账与非交易现金流水\n### 2.33 CASE-20261223-01：正式复盘归属\n"
+                    "### 2.34 CASE-20261224-01：另一CASE\n")
+            name = "ETF交易复盘与经验库_2026.md"
+            self.assertIn("[CASE-20261223-01](#case-20261223-01)", normalize_human_readable_projection(root,name,text))
+            conflicting = text + "- 成交事件：exact-event\n"
+            result = normalize_human_readable_projection(root,name,conflicting)
+            self.assertIn("CASE归属待核验（下列为历史标注）；CASE-20261223-01", result)
+            self.assertNotIn("](#case-20261223-01)", result)
 
     def test_noop_write_still_repairs_existing_human_projection_drift(self):
         with tempfile.TemporaryDirectory() as td:
