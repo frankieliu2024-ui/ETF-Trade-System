@@ -615,16 +615,16 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     current_path = root / "data/state/CURRENT.json"
     current = load_json(current_path) if current_path.exists() else {}
     market_date = str(
-        current.get("generated_at_beijing")
+        current.get("market_date")
+        or current.get("generated_at_beijing")
         or current.get("generated_at")
-        or current.get("market_date")
         or account.get("updated_at")
         or ""
     )[:10]
     records = _formal_decision_index_records(root, market_date) if market_date else []
-    lines = ["### 当日正式决策索引", ""]
+    lines = ["### 当日正式决策索引", "", f"> 市场日期：{market_date or '未确认'}；这里只展示正式决策的可回读投影。", ""]
     if not records:
-        return "\n".join(lines + ["- 当日尚未形成可回读的正式决策记录。"])
+        return "\n".join(lines + ["- 未回读到该市场日的正式决策记录；不据此判断任务是否运行或当日是否成交。"])
     lines += [
         "仅列当日【ETF正式决策】的核心管理动作摘要；同一判断包含多个核心动作时分别列行，重试不重复计数。",
         "",
@@ -685,6 +685,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         rows = []
         for chunk in chunks:
             text = re.sub(r"^\s*\d+[.）)、]\s*", "", chunk).strip()
+            # The final prose may contain a negated action in bold. Do not
+            # make it a core action just because the same phrase occurs.
+            text = re.sub(r"(?:不建议|暂不|不予|无需|不|未)\s*(?:[＊*]+\s*)?(?:升级|提升|直接|新建|建立)\s*(?:[＊*]+\s*)?Confirm", "", text, flags=re.I)
             # Pure holding/observation/no-addition statements are deliberately
             # omitted: the index is an attention summary of capital/lifecycle
             # changing actions, not a register of every reviewed holding.
@@ -706,6 +709,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
                 rows.append(("新建 Trial", target, action_amount(text, item.get("amount"))))
         return rows
 
+    table_row_count = 0
     for item in records:
         linked = [trade for trade in trades if str(trade.get("decision_id") or trade.get("linked_decision_id") or "") == item["identity"]]
         decision_stamp = item["stamp"].strftime("%Y-%m-%d %H:%M")
@@ -731,6 +735,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             action_same_day += [event for event in canonical_trade_events if str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date and matches_action(event)]
             execution = "已确认成交；归因已确认" if action_linked else ("已确认成交；归因未确认" if action_same_day else "未确认成交")
             lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
+            table_row_count += 1
+    if not table_row_count:
+        return "\n".join(lines[:4] + ["- 已回读正式决策，未提取到可展示的核心动作。"])
     return "\n".join(lines)
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
@@ -921,7 +928,7 @@ def normalize_dashboard_projection(text: str, root: Path = ROOT, account: dict |
             heading, "",
             f"- 下一可交易节点：A股下一交易日 {next_day}（如相关动作只能在A股执行）；优先复核当前ACTIVE_TRIAL与正式行情/账户事实。",
             "- 已关闭Trial仅在下一可执行节点独立评估降低风险或退出；本投影不生成订单。",
-            "- 当前无待处理结算现金约束。",
+            "- 待结算锁定资金以当前账户事实表为准。",
         ]
     result = "\n".join(lines)
     lifecycle_heading = "### 当前有效生命周期"
@@ -1078,6 +1085,8 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         f"|累计已知ETF费用（有效事实）|{money(known_fees)}；已执行成交overlay {money(overlay_fees)}；待确认费用状态：{'存在' if pending else '无'}|",
         f"|账户成交列表已确认费用|{money(confirmed_account_fees)}（不含单列费用凭证；未确认不等于零费用，也不代表历史累计ETF费用）|",
         "", "### 当前持仓事实", "",
+        "数量、成本、市值和浮动盈亏取账户快照；现价优先取有效市场快照，收益率按该价格和成本计算。两种时点的盈亏不强行合并。",
+        "",
         "|标的|数量|成本|现价|市值|浮动盈亏|当前收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
     ]
     for p in positions:
@@ -1097,10 +1106,9 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
             f"{money(p.get('market_value'))}|{format_position_pnl(p)}|"
             f"{current_return}|{highest_return}|{drawdown}|{snapshot_time}|"
         )
-    etf_codes = {str(item.get('code')): str(item.get('name') or item.get('code')) for item in (load_json(root / "config/market/etf_monitor_universe.json").get("objects") or []) if item.get('code')}
     held_codes = membership["etf"]
     observed = [
-        f"{item.get('name') or item.get('code')}（{item.get('code')})"
+        f"{item.get('name') or item.get('code')}（{item.get('code')}）"
         for item in (load_json(root / "config/market/etf_monitor_universe.json").get("objects") or [])
         if str(item.get("identity_role") or "").upper() == "OBSERVATION"
         and str(item.get('code') or "") not in held_codes
@@ -1109,8 +1117,11 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         "", f"持仓ETF：{'、'.join(display_name(p) for p in etfs) or '无'}。",
         f"账户个股：{'、'.join(display_name(p) for p in stocks) or '无'}。",
         f"账户其他证券：{'、'.join(display_name(p) for p in others) or '无'}。",
+        "",
+        "### 观察ETF",
+        "",
         f"观察ETF：{'、'.join(observed) or '无'}。",
-        "观察ETF说明：仅展示经正式决策准入/保留、当前无持仓且仍值得跨节点持续监测的ETF；本节点池外发现对象不会因被发现而自动进入本列表。",
+        "观察ETF是跨节点监测角色，不是本节点机会排序，也不授予交易资格。",
     ]
     # The same-day index is the sole Dashboard decision view.  It is rebuilt
     # from canonical events for the account market date, so prior-day entries

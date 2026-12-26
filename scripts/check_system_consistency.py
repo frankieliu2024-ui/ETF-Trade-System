@@ -997,6 +997,8 @@ def _explicit_index_case_ids(remark: str) -> list[str]:
 
 
 def _validate_historical_trade_case_mapping(report: dict) -> None:
+    from formal_document_structure import is_transaction_index_row
+
     experience = (ROOT / "ETF交易复盘与经验库_2026.md").read_text(encoding="utf-8")
     start_token = "### 2.1 2026-07-13以来完整证券成交索引"
     end_token = "### 2.2 银证转账与非交易现金流水"
@@ -1009,7 +1011,7 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
         section = ""
         errors.append("transaction_index_section_missing")
     for line in section.splitlines():
-        if not line.startswith("|2026-"):
+        if not is_transaction_index_row(line):
             continue
         cols = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cols) < 10:

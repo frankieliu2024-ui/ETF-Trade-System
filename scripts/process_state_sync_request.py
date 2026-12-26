@@ -16,6 +16,7 @@ except ModuleNotFoundError:
     from scripts.trade_review_semantic_guard import normalize_verified_close_data_time, validate_trade_review_presentation_semantics
 from statistics import median
 
+from formal_document_structure import is_transaction_index_row
 from state_manager import atomic_json_write, build_etf_strategy_risk_metrics, formal_discovery_candidates
 try:
     from emergency_market_evidence import validate_external_market_evidence
@@ -2122,10 +2123,10 @@ def sync_experience_case_mapping_index(review: dict) -> None:
     lines = text.splitlines()
     changed = False
     for index, line in enumerate(lines):
-        if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
+        if not is_transaction_index_row(line) or "TRADE_EVENT:" not in line:
             continue
         for event_id, case_id in mappings:
-            if f"TRADE_EVENT:{event_id}" not in line:
+            if f"<!-- TRADE_EVENT:{event_id} -->" not in line:
                 continue
             parts = line.strip().strip("|").split("|")
             if len(parts) < 10:
@@ -2167,7 +2168,7 @@ def _purge_case_mapping_rows() -> None:
         stripped = line.strip()
         if (
             re.match(r"^\\d{8}[_-]", stripped)
-            or stripped.startswith("2026-") and "｜" in stripped
+            or re.match(r"^20\d{2}-\d{2}-\d{2}.*｜", stripped)
             or "TRADE_EVENT:" in stripped
             or "已归入CASE" in stripped
             or "待复盘CASE" in stripped
@@ -2392,7 +2393,7 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
         except OSError:
             experience = ""
         for line in experience.splitlines():
-            if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
+            if not is_transaction_index_row(line) or "TRADE_EVENT:" not in line:
                 continue
             columns = [part.strip() for part in line.strip().strip("|").split("|")]
             if len(columns) < 10 or not re.match(r"^\d{6}$", columns[2]):
@@ -3866,7 +3867,7 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
     # latest prior row's unique CASE; conflicting owners remain unresolved.
     prior_rows: list[tuple[str, set[str]]] = []
     for line in table_text.splitlines():
-        if not line.startswith("|2026-") or "TRADE_EVENT:" not in line:
+        if not is_transaction_index_row(line) or "TRADE_EVENT:" not in line:
             continue
         columns = [part.strip() for part in line.strip().strip("|").split("|")]
         if len(columns) < 10 or columns[2] != code or columns[0][:10] >= trade_date:
@@ -3949,23 +3950,48 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
     code = str(event.get("code") or "").strip()
     if not event_id or not code:
         return "", text
-    existing = _explicit_case_ids_from_text(text)
-    for case_id in existing:
-        if event_id in text and case_id in text:
-            return case_id, text
-    event_date = str(event.get("execution_date") or event.get("executed_at_beijing") or event.get("confirmed_at_beijing") or "")[:10]
-    if not event_date:
+    if str(event.get("side") or "").strip().upper() not in {"BUY", "B", "买入"}:
         return "", text
-    used = {int(match.group(1)) for case_id in existing if (match := re.match(rf"CASE-{re.escape(event_date)}-(\\d{{2}})$", case_id))}
-    ordinal = max(used or {0}) + 1
-    case_id = f"CASE-{event_date}-{ordinal:02d}"
-    heading = (f"### 2.1.{ordinal} {case_id}：已执行Trial成交归属（{code}）\\n\\n"
-               f"- 成交事件：{event_id}\\n- 关联正式决策：{linked}\\n"
-               "- 案例身份由已确认成交与显式正式决策关联生成；本节不新增交易判断。\\n")
-    marker = "## 3. 历史研究与专项回测"
-    if marker in text and case_id not in text:
-        text = text.replace(marker, heading + "\\n" + marker, 1)
-    return case_id, text
+    # A transaction-index mention elsewhere is not proof of CASE ownership.
+    # Require the exact opening trade ID inside that CASE's own detail.
+    headings = list(re.finditer(r"^### 2\.(\d+) (CASE-\d{8}-\d{2})[:：]", text, re.MULTILINE))
+    exact_event_line = re.compile(rf"^- 成交事件：{re.escape(event_id)}\s*$", re.MULTILINE)
+    owners = set()
+    for index, match in enumerate(headings):
+        next_section = re.search(r"^#{2,3} ", text[match.end():], re.MULTILINE)
+        stop = match.end() + next_section.start() if next_section else len(text)
+        if exact_event_line.search(text, match.end(), stop):
+            owners.add(match.group(2))
+    if len(owners) > 1:
+        raise ValueError(f"conflicting CASE detail ownership for {event_id}: {sorted(owners)}")
+    if owners:
+        return next(iter(owners)), text
+    event_date = str(event.get("execution_date") or event.get("executed_at_beijing") or event.get("executed_at") or event.get("trade_time") or "")[:10]
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", event_date):
+        return "", text
+    # Do not generate a second owner for a formally ineligible trade.
+    terminal_path = ROOT / "events" / "reviews" / f"{event_date}.json"
+    if terminal_path.exists():
+        from review_prerequisite_lifecycle import is_valid_unrecoverable_review_event
+        if is_valid_unrecoverable_review_event(load_json(terminal_path), event_id):
+            return "", text
+    used = {int(match.group(1)) for case_id in _explicit_case_ids_from_text(text)
+            if (match := re.fullmatch(rf"CASE-{event_date.replace('-', '')}-(\d{{2}})", case_id))}
+    daily_ordinal = max(used, default=0) + 1
+    if daily_ordinal > 99:
+        raise ValueError(f"CASE identity capacity exhausted for {event_date}")
+    case_id = f"CASE-{event_date.replace('-', '')}-{daily_ordinal:02d}"
+    document_ordinal = max((int(match.group(1)) for match in headings), default=2) + 1
+    body = (
+        f"### 2.{document_ordinal} {case_id}：已执行Trial成交归属（{code}）\n\n"
+        f"- 成交事件：{event_id}\n- 关联正式决策：{linked}\n"
+        "- 案例身份由已确认成交与显式正式决策关联生成；本节不新增交易判断。"
+    )
+    updated = upsert_managed_line(
+        text, CASE_DETAILS_START, CASE_DETAILS_END, case_id, body,
+        before_heading="## 3. 历史研究与专项回测",
+    )
+    return case_id, updated
 
 
 def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) -> None:
@@ -4094,7 +4120,7 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
     table_end = text.index(section_end, table_start)
     rows = []
     for line in text[table_start:table_end].splitlines():
-        if re.match(r"^\|20\d{2}-\d{2}-\d{2} ", line):
+        if is_transaction_index_row(line):
             rows.append(line)
     total = len(rows)
     etf_count = sum("ETF（" in line for line in rows)
@@ -4123,7 +4149,7 @@ def _refresh_current_fee_projection(text: str, table_start: int, table_end: int)
         projection = canonical_etf_fee_projection(ROOT, equity.get("trades") or [])
     except (OSError, ValueError, TypeError, ImportError):
         return text
-    rows = [line for line in text[table_start:table_end].splitlines() if re.match(r"^\|20\d{2}-\d{2}-\d{2} ", line)]
+    rows = [line for line in text[table_start:table_end].splitlines() if is_transaction_index_row(line)]
     dates = [line.split("|")[1][:10] for line in rows]
     last_date = max(dates) if dates else ""
     pending = "无" if projection["pending_fee_count"] == 0 else f"{projection['pending_fee_count']}笔"
@@ -5738,7 +5764,7 @@ def main() -> int:
                 link_trade = {**trade, "confirmed_at_beijing": confirmed_at}
                 linked_decision_id = resolve_trade_linked_decision_id(link_trade, decision_id)
                 attribution = execution_attribution(link_trade, linked_decision_id)
-                event = {"event_id": event_id, "idempotency_key": idempotency_key, "confirmed_at_beijing": confirmed_at, "executed_at_beijing": trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at, "account_confirmed_at_beijing": trade.get("account_confirmed_at_beijing"), "execution_date": trade.get("execution_date") or str(confirmed_at)[:10], "confirmation_date": trade.get("confirmation_date") or str(confirmed_at)[:10], "notification_id": trade.get("notification_id"), "name": trade.get("name"), "code": trade.get("code"), "side": trade.get("side"), "quantity": trade.get("quantity"), "price": trade.get("price"), "amount": trade.get("amount"), "lifecycle": trade.get("lifecycle"), "source": trade.get("source", account.get("source")), "source_confidence": trade.get("source_confidence"), "linked_decision_id": linked_decision_id or None, "hypothesis_id": trade.get("hypothesis_id") or attribution.get("hypothesis_id") or None, "execution_status": "EXECUTED", "execution_attribution": attribution}
+                event = {"event_id": event_id, "idempotency_key": idempotency_key, "confirmed_at_beijing": confirmed_at, "executed_at_beijing": trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at, "account_confirmed_at_beijing": trade.get("account_confirmed_at_beijing"), "execution_date": trade.get("execution_date") or str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at)[:10], "confirmation_date": trade.get("confirmation_date") or str(confirmed_at)[:10], "notification_id": trade.get("notification_id"), "name": trade.get("name"), "code": trade.get("code"), "side": trade.get("side"), "quantity": trade.get("quantity"), "price": trade.get("price"), "amount": trade.get("amount"), "lifecycle": trade.get("lifecycle"), "source": trade.get("source", account.get("source")), "source_confidence": trade.get("source_confidence"), "linked_decision_id": linked_decision_id or None, "hypothesis_id": trade.get("hypothesis_id") or attribution.get("hypothesis_id") or None, "execution_status": "EXECUTED", "execution_attribution": attribution}
                 normalize_trade_event_temporal_fields(event)
                 event_path = ROOT / "events" / "trades" / f"{event_id}.json"
                 event_path.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,11 @@ ARCHIVE = "ETF市场行情档案_2026.md"
 DASHBOARD = "ETF当前状态_DASHBOARD.md"
 
 
+def is_transaction_index_row(line: str) -> bool:
+    """Recognize dated transaction rows without using the archive filename year."""
+    return bool(re.match(r"^\|20\d{2}-\d{2}-\d{2}(?=[ T|])", line))
+
+
 def _between(text: str, start: str, end: str) -> str:
     if start not in text or end not in text:
         return ""
@@ -33,6 +38,21 @@ def validate_files(root: Path) -> list[str]:
     arc = (root / ARCHIVE).read_text(encoding="utf-8")
     dash = (root / DASHBOARD).read_text(encoding="utf-8")
 
+    for document, block in (
+        (dash, "STATE_SYNC"),
+        (exp, "CASE_DETAILS"), (exp, "POST_CLOSE_REVIEW_CASES"),
+        (arc, "POST_CLOSE_REVIEW_FACTS"), (arc, "TRADE_EVENTS"), (arc, "ACCOUNT_FACT_SYNC"),
+    ):
+        start, end = f"<!-- AUTO_{block}_START -->", f"<!-- AUTO_{block}_END -->"
+        if document.count(start) != 1 or document.count(end) != 1 or document.index(start) >= document.index(end):
+            errors.append(f"managed_block_pair_invalid={block}")
+
+    trade_index = _between(exp, "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|", "### 2.2 银证转账与非交易现金流水")
+    lines = trade_index.splitlines()
+    spans = [i for i, row in enumerate(lines) if is_transaction_index_row(row)]
+    if spans and spans[-1] - spans[0] + 1 != len(spans):
+        errors.append("experience_transaction_index_not_contiguous")
+
     if re.findall(r"^## ([0-6])\. ", exp, re.MULTILINE) != list("0123456"):
         errors.append("experience_top_level_order")
 
@@ -50,8 +70,8 @@ def validate_files(root: Path) -> list[str]:
         errors.append("experience_duplicate_case_identity")
     if ordinals != sorted(ordinals) or len(ordinals) != len(set(ordinals)):
         errors.append("experience_case_ordinal_order")
-    if case_ids != sorted(case_ids):
-        errors.append(f"experience_case_order={case_ids}")
+    # Chapter ordinal reflects publication order. A late confirmation can
+    # append a CASE whose execution date precedes an already published CASE.
     if "CASE目录与映射" in ch2 or "CASE详细记录" in ch2:
         errors.append("technical_case_navigation_heading_present")
     if not _inside(exp, ch2, "<!-- AUTO_CASE_INTAKE_START -->", "<!-- AUTO_CASE_INTAKE_END -->"):
@@ -64,8 +84,8 @@ def validate_files(root: Path) -> list[str]:
         errors.append("manual_case_contribution_index_present")
 
     ch3 = _between(exp, "## 3. 历史研究与专项回测", "## 4. OBS观察")
-    all_research = re.findall(r"^### (2026-\d{2}-\d{2}[^\n]*(?:专项|勾稽修正)[^\n]*)", exp, re.MULTILINE)
-    in_ch3 = re.findall(r"^### (2026-\d{2}-\d{2}[^\n]*(?:专项|勾稽修正)[^\n]*)", ch3, re.MULTILINE)
+    all_research = re.findall(r"^### (20\d{2}-\d{2}-\d{2}[^\n]*(?:专项|勾稽修正)[^\n]*)", exp, re.MULTILINE)
+    in_ch3 = re.findall(r"^### (20\d{2}-\d{2}-\d{2}[^\n]*(?:专项|勾稽修正)[^\n]*)", ch3, re.MULTILINE)
     if all_research != in_ch3:
         errors.append("experience_research_sections_outside_ch3")
 
