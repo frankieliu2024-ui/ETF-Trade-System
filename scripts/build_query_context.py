@@ -11,21 +11,25 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
+    from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from build_stock_context import active_account_asset_codes
     from market_quote_router import build_market_quote_context
     from formal_etf_opportunity_discovery import attach_formal_quotes
     from trading_time_semantics import user_visible_trading_time_anchor
     from pulse_history import read_pulse_projection, summarize_hyperliquid_layers
     from hyperliquid_contribution import build_contribution
+    from build_post_market_review import build_close_data_contract
+    from build_weekly_return_attribution import project as project_weekly_return
 except ModuleNotFoundError:
-    from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
+    from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from scripts.build_stock_context import active_account_asset_codes
     from scripts.market_quote_router import build_market_quote_context
     from scripts.formal_etf_opportunity_discovery import attach_formal_quotes
     from scripts.trading_time_semantics import user_visible_trading_time_anchor
     from scripts.pulse_history import read_pulse_projection, summarize_hyperliquid_layers
     from scripts.hyperliquid_contribution import build_contribution
+    from scripts.build_post_market_review import build_close_data_contract
+    from scripts.build_weekly_return_attribution import project as project_weekly_return
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 SHANGHAI = timezone(timedelta(hours=8), name="Asia/Shanghai")
@@ -2117,16 +2121,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
     )
     held_etf_codes = {str(x) for x in active_account_asset_codes(root, account).get("etf", set())}
     formal_discovery = _same_node_persisted_formal_discovery(root, current, universe_identity) or {"status": "NOT_REQUESTED", "candidates": []}
-    weekly_return_attribution = read_json(
-        root / "data" / "state" / "weekly_return_attribution.json",
-        {
-            "schema_version": "1.0",
-            "layer": "WEEKLY_RETURN_ATTRIBUTION",
-            "status": "NOT_AVAILABLE",
-            "strict_decomposition_status": "NOT_COMPLETE",
-            "read_only": True,
-        },
-    )
+    weekly_return_attribution = project_weekly_return(root, current, build_close_data_contract(root, current))
     request_source = str(request_payload.get("source") or request_payload.get("requested_by") or "").strip().upper()
     request_intent = _request_query_intent(request_payload)
     manual_formal_sources = {
@@ -2357,7 +2352,12 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
             "rule": "Formal Decision必须消费本对象包中的最新合法Discovery和Hyperliquid投影，并在数据与边界披露各自北京时间时点；不得仅凭正文概括替代来源身份。"
         },
         "weekly_return_attribution": weekly_return_attribution,
-        "canonical_files": CANONICAL_FILES, "data_status": {**(current.get("data_freshness") or {}), **freshness}, "freshness_at_context_build": freshness,
+        "canonical_files": CANONICAL_FILES,
+        "data_status": project_market_evidence_status(
+            root, current, {**(current.get("data_freshness") or {}), **freshness},
+            request_time or datetime.now(timezone.utc),
+        ),
+        "freshness_at_context_build": freshness,
         "interactive_decision_freshness": market_quote.get("decision_freshness", {}),
         "trading_day_status": trading_day_status, "user_visible_time_anchor": user_visible_time_anchor, "runtime_health": runtime_health,
         "system_consistency_status": consistency.get("status", "MISSING"), "system_consistency_hard_errors": consistency.get("hard_error_count", None),

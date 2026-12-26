@@ -279,7 +279,12 @@ def _verified_execution_price(event: dict, trade: dict, root: Path) -> float | N
         payload = json.loads(raw)
     except (OSError, ValueError):
         return None
-    if not isinstance(payload, dict) or payload.get("quality_status") != "PASS":
+    if (not isinstance(payload, dict) or payload.get("quality_status") != "PASS"
+        or payload.get("market_phase") not in {"CONTINUOUS_MORNING", "CONTINUOUS_AFTERNOON"}):
+        return None
+    policy = _load(root / "config/market/runtime_policy.json")
+    limit = policy.get("fresh_max_age_seconds", 900) if isinstance(policy, dict) else 900
+    if not isinstance(limit, int) or not 0 < limit <= 900:
         return None
     cutoff = _effective_time(event)
     captured = _time(payload.get("captured_at_beijing") or payload.get("captured_at"))
@@ -291,10 +296,12 @@ def _verified_execution_price(event: dict, trade: dict, root: Path) -> float | N
     if not isinstance(rows, list):
         return None
     rows = [x for x in rows if isinstance(x, dict) and x.get("symbol") == code]
-    if len(rows) != 1 or rows[0].get("quality_status") != "PASS":
+    if len(rows) != 1 or rows[0].get("quality_status") != "PASS" or rows[0].get("tradable") is False:
         return None
     quote_at = _time(rows[0].get("as_of_beijing"))
-    if not quote_at or quote_at > captured or quote_at != _time(ref.get("quote_as_of_beijing")):
+    if (not quote_at or quote_at > captured
+        or (cutoff - quote_at).total_seconds() > limit
+        or quote_at != _time(ref.get("quote_as_of_beijing"))):
         return None
     try:
         price, claimed = float(rows[0]["close"]), float(ref["price"])

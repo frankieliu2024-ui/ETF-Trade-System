@@ -97,6 +97,10 @@ def canonical_ineligibility(root: Path, trade: dict) -> dict:
 def execution_time_for_trade(root: Path, trade: dict, *, include_confirmation: bool = True) -> str | None:
     """Prefer the broker-confirmed execution timestamp over screenshot confirmation time."""
     event_id = str(trade.get("event_id") or "").strip()
+    if not include_confirmation:
+        explicit = trade.get("executed_at_beijing") or trade.get("executed_at")
+        if explicit:
+            return str(explicit)
     request_dir = root / "requests" / "live_snapshot"
     if event_id and request_dir.exists():
         for path in sorted(request_dir.glob("*.json")):
@@ -114,6 +118,8 @@ def execution_time_for_trade(root: Path, trade: dict, *, include_confirmation: b
     account = load_json(root / "data" / "state" / "account_fact.json", {})
     for fact in account.get("confirmed_trades") or []:
         if not isinstance(fact, dict):
+            continue
+        if not include_confirmation and (not event_id or str(fact.get("event_id") or "").strip() != event_id):
             continue
         if all(str(fact.get(key) or "") == str(trade.get(key) or "") for key in ("code", "side", "quantity", "price")):
             executed = fact.get("executed_at_beijing") or fact.get("executed_at")
@@ -169,7 +175,12 @@ def build(root: Path = ROOT) -> dict:
         adverse = diff_pct if is_buy else (-diff_pct if is_sell and diff_pct is not None else None)
         t0 = parse_time(decision.get("decision_effective_at_beijing") or decision.get("issued_at_beijing") or decision.get("decision_time_beijing"))
         broker_execution_time = execution_time_for_trade(root, trade, include_confirmation=False)
-        execution_time = broker_execution_time or str(trade.get("confirmed_at_beijing") or "") or None
+        execution_time = broker_execution_time or execution_time_for_trade(root, trade)
+        time_provenance = (
+            "BROKER_EXECUTION" if broker_execution_time
+            else "CONFIRMATION_ONLY" if execution_time and execution_time == trade.get("confirmed_at_beijing")
+            else "LEGACY_UNVERIFIED" if execution_time else "MISSING"
+        )
         t1 = parse_time(execution_time)
         delay = (t1 - t0).total_seconds() if t0 and t1 else None
         ordering = str(decision.get("decision_effective_ordering") or "").upper()
@@ -192,7 +203,7 @@ def build(root: Path = ROOT) -> dict:
             "timing_quality": decision.get("timing_quality"),
             "timing_status": "EXACT" if delay is not None and delay >= 0 else "BOUNDED_BEFORE_EXECUTION" if bounded_before_execution else "UNAVAILABLE",
             "execution_time_beijing": execution_time,
-            "execution_time_provenance": "BROKER_EXECUTION" if broker_execution_time else "CONFIRMATION_ONLY" if execution_time else "MISSING",
+            "execution_time_provenance": time_provenance,
             "decision_price_provenance": (
                 "EXPLICIT_VERIFIED_ACTION_SNAPSHOT" if decision.get("execution_price_references") is not None
                 else "LEGACY_EXPLICIT_ACTION_PRICE"
@@ -262,7 +273,7 @@ def build(root: Path = ROOT) -> dict:
         "delay_sample_count": len(delays),
         "mean_decision_to_execution_seconds": round(mean(delays), 1) if delays else None,
         "cohort_metrics": cohort_metrics,
-        "aggregate_scope": "LEGACY_ALL_HISTORY_NOT_CURRENT_EXECUTION_METRIC; use cohort_metrics for current evidence",
+        "aggregate_scope": "LEGACY_ALL_HISTORY_NOT_CURRENT_EXECUTION_METRIC; cohorts also span all dates; filter item timestamps for a reporting window",
         "items": items,
         "interpretation_rule": "成交只能归因到业务有效时间不晚于成交、或有明确用户确认有界先后关系的正式决策。canonical recorded_at可晚于成交，不用于制造负延迟；判断质量与执行质量分开评价。",
         "optimization_principle": "只分析能够帮助减少可避免执行损失或提高资本实现效率的差异；不追求零滑点、零延迟或完美执行。",

@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.build_execution_quality import build
+from scripts.build_execution_quality import build, execution_time_for_trade
 from scripts.decision_trade_link import decision_price_for_trade
 
 
@@ -16,7 +16,7 @@ class ExecutionPriceSnapshotReferenceTests(unittest.TestCase):
             snap = root / rel
             snap.parent.mkdir(parents=True)
             qtime = "2026-12-23T13:25:39+08:00"
-            payload = {"market_date": "2026-12-23", "quality_status": "PASS",
+            payload = {"market_date": "2026-12-23", "quality_status": "PASS", "market_phase": "CONTINUOUS_AFTERNOON",
                        "captured_at_beijing": "2026-12-23T13:25:40+08:00", "rows": [
                            {"symbol": "159307", "quality_status": "PASS", "as_of_beijing": qtime, "close": 2.0},
                        ]}
@@ -39,6 +39,12 @@ class ExecutionPriceSnapshotReferenceTests(unittest.TestCase):
             self.assertIsNone(decision_price_for_trade({**base, "execution_price_references": [ref, ref]}, trade, root))
             future = write_ref({**payload, "captured_at_beijing": "2026-12-23T15:00:00+08:00"})
             self.assertIsNone(decision_price_for_trade({**base, "execution_price_references": [future]}, trade, root))
+            stale = write_ref({**payload, "captured_at_beijing": "2026-12-23T13:01:00+08:00",
+                               "rows": [{**payload["rows"][0], "as_of_beijing": "2026-12-23T13:00:59+08:00"}]})
+            stale["quote_as_of_beijing"] = "2026-12-23T13:00:59+08:00"
+            self.assertIsNone(decision_price_for_trade({**base, "execution_price_references": [stale]}, trade, root))
+            close = write_ref({**payload, "market_phase": "OUTSIDE_SESSION"})
+            self.assertIsNone(decision_price_for_trade({**base, "execution_price_references": [close]}, trade, root))
             write_ref(payload)
 
             (root / "events/decisions").mkdir(parents=True)
@@ -56,3 +62,17 @@ class ExecutionPriceSnapshotReferenceTests(unittest.TestCase):
             self.assertEqual(result["cohort_metrics"]["same_day_explicit"]["median_broker_delay_seconds"], 669)
             self.assertEqual(result["cohort_metrics"]["same_day_explicit"]["mean_verified_adverse_execution_cost_pct"], 1.0)
             self.assertEqual(result["items"][0]["decision_price_provenance"], "EXPLICIT_VERIFIED_ACTION_SNAPSHOT")
+
+
+    def test_unrelated_fill_price_and_quantity_do_not_confirm_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data/state").mkdir(parents=True)
+            trade = {"event_id": "fill2", "side": "BUY", "code": "159307", "quantity": 10,
+                     "price": 1, "confirmed_at_beijing": "2026-12-23T16:00:00+08:00"}
+            same_price = {**trade, "event_id": "fill1", "executed_at_beijing": "2026-12-23T13:43:00+08:00"}
+            p = root / "data/state/account_fact.json"
+            p.write_text(json.dumps({"confirmed_trades": [same_price]}), encoding="utf-8")
+            self.assertIsNone(execution_time_for_trade(root, trade, include_confirmation=False))
+            p.write_text(json.dumps({"confirmed_trades": [{**same_price, "event_id": "fill2"}]}), encoding="utf-8")
+            self.assertEqual(execution_time_for_trade(root, trade, include_confirmation=False), same_price["executed_at_beijing"])

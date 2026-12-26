@@ -6,20 +6,12 @@ price attribution open until complete broker and date-aligned holdings data exis
 """
 from __future__ import annotations
 
-import glob
 import json
 import os
 from datetime import date, timedelta
 from pathlib import Path
 
-try:
-    from state_manager import atomic_json_write
-except ModuleNotFoundError:
-    from scripts.state_manager import atomic_json_write
-
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
-OUTPUT = ROOT / "data/state/weekly_return_attribution.json"
-CALENDAR = ROOT / "config/market/a_share_trading_calendar_2026.json"
 
 
 def load_json(path: Path, default):
@@ -92,25 +84,62 @@ def _non_security_value(account: dict) -> float:
     return round(total, 2)
 
 
-def _load_prior_account_snapshot(prior_market_date: str) -> dict:
+def _dated_close_account(root: Path, date_text: str) -> tuple[dict, str]:
+    """Use one exact, complete broker close; never a prior date or trade-only ingress."""
     candidates = []
-    for name in sorted(glob.glob(str(ROOT / "requests/live_snapshot/*.json"))):
-        payload = load_json(Path(name), {})
-        fact = payload.get("account_fact") if isinstance(payload.get("account_fact"), dict) else payload
-        if not isinstance(fact, dict) or not isinstance(fact.get("positions"), list):
+    for path in (root / "requests/account_sync").glob("*.json"):
+        req = load_json(path, {})
+        if (req.get("request_type") != "ACCOUNT_FACT_REFRESH"
+            or req.get("formal_fact_type") != "BROKER_SCREENSHOT_ACCOUNT_FACT"
+            or req.get("source") != "CHATGPT_USER_BROKER_SCREENSHOT"
+            or req.get("market_date") != date_text):
             continue
-        fact_date = str(
-            fact.get("last_confirmed_market_date")
-            or fact.get("market_date")
-            or payload.get("last_confirmed_market_date")
-            or ""
-        )[:10]
-        if fact_date and fact_date <= prior_market_date:
-            candidates.append((fact_date, str(name), fact))
+        fact = req.get("account_fact")
+        if not isinstance(fact, dict):
+            continue
+        if (fact.get("last_confirmed_market_date") != date_text
+            or fact.get("status") != "VALID"
+            or fact.get("positions_completeness", "COMPLETE") != "COMPLETE"
+            or not isinstance(fact.get("positions"), list)
+            or f(fact.get("total_asset")) is None):
+            continue
+        observed = str(req.get("screenshot_captured_at_beijing") or fact.get("account_screenshot_captured_at_beijing") or "")
+        if observed[:10] != date_text or not (f"{date_text}T15:00:00" <= observed[:19] <= f"{date_text}T23:59:59"):
+            continue
+        candidates.append((observed, path, fact))
     if not candidates:
-        return {}
-    candidates.sort()
-    return candidates[-1][2]
+        return {}, ""
+    newest = max(x[0] for x in candidates)
+    same_time = [(path, fact) for observed, path, fact in candidates if observed == newest]
+    if any(fact != same_time[0][1] for _, fact in same_time):
+        return {}, ""
+    path, fact = min(same_time, key=lambda x: x[0])
+    return fact, str(path.relative_to(root))
+
+
+def _weekly_days(current_date: str, calendar: dict) -> tuple[list[date], date | None]:
+    try:
+        end = date.fromisoformat(current_date)
+        first = date.fromisoformat(calendar["coverage_start"])
+        last = date.fromisoformat(calendar["coverage_end"])
+    except (KeyError, TypeError, ValueError):
+        return [], None
+    start = end - timedelta(days=end.weekday())
+    # Both the entire closing week and its preceding week must be covered.
+    if first > start - timedelta(days=7) or last < start + timedelta(days=4):
+        return [], None
+    closed = set(calendar.get("closed_dates") or [])
+    days = [start + timedelta(days=i) for i in range(5) if (start + timedelta(days=i)).isoformat() not in closed]
+    if not days or days[-1] != end:
+        return [], None
+    cursor = start - timedelta(days=1)
+    for _ in range(30):
+        if cursor < first:
+            break
+        if cursor.weekday() < 5 and cursor.isoformat() not in closed:
+            return days, cursor
+        cursor -= timedelta(days=1)
+    return days, None
 
 
 def _strict_decomposition(
@@ -235,162 +264,103 @@ def _strict_decomposition(
     return result
 
 
-def build() -> dict:
-    current = load_json(ROOT / "data/state/CURRENT.json", {})
-    market_date = str(current.get("market_date") or "").strip()
-    node = str(current.get("latest_valid_node") or "").strip().lower()
-    calendar = load_json(CALENDAR, {})
-    closed_dates = set(calendar.get("closed_dates") or [])
-
-    if not market_date or node != "close":
-        return {"status": "SKIPPED", "reason": "verified_close_not_current", "market_date": market_date, "latest_valid_node": node}
-    if not is_last_legal_day_of_week(market_date, closed_dates):
-        return {"status": "SKIPPED", "reason": "not_last_legal_day_of_week", "market_date": market_date, "latest_valid_node": node}
-
-    end = date.fromisoformat(market_date)
-    start = end - timedelta(days=4)
-    account = load_json(ROOT / "data/state/account_fact.json", {})
-    rows = [
-        row for row in (account.get("account_change_events_after_confirmed_at") or [])
-        if isinstance(row, dict) and str(row.get("event_time") or "")[:10] >= start.isoformat()
-        and str(row.get("event_time") or "")[:10] <= end.isoformat()
-    ]
-    total_rows = sorted(
-        [row for row in rows if str(row.get("object") or "") == "total_asset"],
-        key=lambda row: str(row.get("event_time") or ""),
-    )
-    daily_deltas = [
-        {
-            "event_time": row.get("event_time"),
-            "amount_delta": f(row.get("amount_delta")),
-            "reconciliation_status": row.get("reconciliation_status"),
-            "source": row.get("source"),
-        }
-        for row in total_rows
-    ]
-    starting_asset = f(total_rows[0].get("amount_before")) if total_rows else None
-    ending_asset = f(total_rows[-1].get("amount_after")) if total_rows else None
-    observed_change = round(ending_asset - starting_asset, 2) if starting_asset is not None and ending_asset is not None else None
-
+def project(root: Path, current: dict, close_contract: dict) -> dict:
+    """Read-only period evidence for the existing review, not another producer."""
+    date_text = str(current.get("market_date") or "")
+    base = {"schema_version": "1.0", "layer": "WEEKLY_RETURN_ATTRIBUTION",
+            "read_only": True, "market_date": date_text, "status": "NOT_AVAILABLE",
+            "strict_decomposition_status": "NOT_COMPLETE"}
+    if not close_contract.get("verified_session_close") or close_contract.get("market_date") != date_text:
+        return {**base, "reason": "VERIFIED_WEEK_END_CLOSE_REQUIRED"}
+    calendar = load_json(root / "config/market/a_share_trading_calendar_2026.json", {})
+    days, prior = _weekly_days(date_text, calendar)
+    if not days or prior is None:
+        return {**base, "reason": "VERIFIED_LAST_LEGAL_DAY_AND_PRIOR_SESSION_REQUIRED"}
+    start_account, start_path = _dated_close_account(root, prior.isoformat())
+    end_account, end_path = _dated_close_account(root, date_text)
     trade_rows = []
-    for name in sorted(glob.glob(str(ROOT / "events/trades/*.json"))):
-        trade = load_json(Path(name), {})
-        execution_date = str(trade.get("execution_date") or trade.get("confirmed_at_beijing") or "")[:10]
-        if start.isoformat() <= execution_date <= end.isoformat() and str(trade.get("execution_status") or "EXECUTED").upper() == "EXECUTED":
-            gross = f(trade.get("amount") or trade.get("gross_amount"))
-            fee = f(trade.get("fee_amount")) if str(trade.get("fee_status") or "").upper() == "CONFIRMED" else None
-            side = str(trade.get("side") or trade.get("action") or "").upper()
-            cash_flow = f(trade.get("cash_flow_amount") or trade.get("net_cash_effect"))
-            trade_rows.append({
-                "trade_event_id": trade.get("event_id"),
-                "code": trade.get("code"),
-                "name": trade.get("name") or trade.get("security_name"),
-                "side": side,
-                "quantity": f(trade.get("quantity") or trade.get("qty") or trade.get("executed_quantity")),
-                "price": f(trade.get("price") or trade.get("executed_price") or trade.get("execution_price")),
-                "execution_date": execution_date,
-                "gross_amount": gross,
-                "fee_amount": fee,
-                "cash_flow_amount": cash_flow,
-                "linked_decision_id": trade.get("linked_decision_id"),
-                "execution_attribution": trade.get("execution_attribution"),
-            })
-    trade_rows.sort(key=lambda row: (str(row.get("execution_date") or ""), str(row.get("trade_event_id") or "")))
-    confirmed_trade_cash_flow = round(sum(row["cash_flow_amount"] for row in trade_rows if row["cash_flow_amount"] is not None), 2)
-    confirmed_fees = round(sum(row["fee_amount"] for row in trade_rows if row["fee_amount"] is not None), 2)
-    cash_rows = [row for row in rows if str(row.get("object") or "").lower() == "cash"]
-    unreconciled_cash_deltas = [
-        {
-            "event_time": row.get("event_time"),
-            "observed_delta": f(row.get("amount_delta")),
-            "unreconciled_delta": f(row.get("unreconciled_delta")),
-            "status": row.get("reconciliation_status"),
-        }
-        for row in cash_rows
-        if f(row.get("unreconciled_delta")) not in (None, 0.0)
-    ]
-    statement_scope = account.get("broker_statement_reconciliation") if isinstance(account.get("broker_statement_reconciliation"), dict) else {}
-    statement_complete = str(statement_scope.get("statement_scope_status") or "").upper() == "COMPLETE_EXECUTED_TRANSACTION_SCOPE"
-    prior_account = _load_prior_account_snapshot((end - timedelta(days=7)).isoformat())
-    strict_decomposition = _strict_decomposition(
-        prior_account=prior_account,
-        current_account=account,
-        trade_rows=trade_rows,
-        statement_complete=statement_complete,
-        observed_change=observed_change,
-        confirmed_fees=confirmed_fees,
-    )
-    execution_reconciliation = {
-        "statement_scope_status": statement_scope.get("statement_scope_status") or "NOT_AVAILABLE",
-        "executed_transaction_scope_status": statement_scope.get("executed_transaction_scope_status") or "NOT_AVAILABLE",
-        "capital_release_status": statement_scope.get("capital_release_status") or "NOT_CONFIRMED",
-        "round_trip_status": statement_scope.get("round_trip_status") or "NOT_PROVEN",
-        "complete_statement_boundary": statement_scope.get("boundary") or "",
-    }
-    artifact = {
-        "schema_version": "1.0",
-        "layer": "WEEKLY_RETURN_ATTRIBUTION",
-        "status": (
-            "COMPLETE" if strict_decomposition["status"] == "COMPLETE"
-            else "PARTIAL" if observed_change is not None
-            else "UNAVAILABLE"
-        ),
-        "market_date": market_date,
-        "week_start": start.isoformat(),
-        "week_end": market_date,
-        "latest_valid_node": node,
+    seen = set()
+    allowed_dates = {x.isoformat() for x in days}
+    for path in sorted((root / "events/trades").glob("*.json")):
+        trade = load_json(path, {})
+        event_id = str(trade.get("event_id") or "")
+        execution_date = str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("execution_date") or "")[:10]
+        if (not event_id or event_id in seen or execution_date not in allowed_dates
+            or str(trade.get("execution_status") or "").upper() != "EXECUTED"
+            or str(trade.get("replay_semantics") or "").upper() == "FACT_ENRICHMENT_ONLY"):
+            continue
+        seen.add(event_id)
+        raw_fee = trade.get("fee_amount") if trade.get("fee_amount") is not None else trade.get("fee")
+        raw_flow = trade.get("cash_flow_amount") if trade.get("cash_flow_amount") is not None else trade.get("net_cash_effect")
+        trade_rows.append({
+            "trade_event_id": event_id,
+            "execution_date": execution_date,
+            "code": str(trade.get("code") or ""),
+            "side": str(trade.get("side") or "").upper(),
+            "quantity": f(trade.get("quantity")),
+            "price": f(trade.get("price")),
+            "fee_amount": f(raw_fee) if str(trade.get("fee_status") or "").upper() == "CONFIRMED" else None,
+            "cash_flow_amount": f(raw_flow),
+        })
+    starting_asset = f(start_account.get("total_asset"))
+    ending_asset = f(end_account.get("total_asset"))
+    observed = round(ending_asset - starting_asset, 2) if starting_asset is not None and ending_asset is not None else None
+    fee_values = [x["fee_amount"] for x in trade_rows if x["fee_amount"] is not None]
+    cash_values = [x["cash_flow_amount"] for x in trade_rows if x["cash_flow_amount"] is not None]
+    fee_unknown = len(trade_rows) - len(fee_values)
+    cash_unknown = len(trade_rows) - len(cash_values)
+    signed = {}
+    malformed = False
+    for row in trade_rows:
+        if not row["code"] or row["quantity"] is None or row["quantity"] <= 0 or row["side"] not in {"BUY", "SELL"}:
+            malformed = True
+            continue
+        code = row["code"]
+        signed[code] = signed.get(code, 0) + row["quantity"] * (1 if row["side"] == "BUY" else -1)
+    start_positions, end_positions = _account_positions(start_account), _account_positions(end_account)
+    mismatches = []
+    for code in sorted(start_positions.keys() | end_positions.keys() | signed.keys()):
+        before, after = start_positions.get(code, {}).get("quantity", 0), end_positions.get(code, {}).get("quantity", 0)
+        if before is None or after is None or abs(before + signed.get(code, 0) - after) > 0.01:
+            mismatches.append(code)
+    bridge = "MATCHED" if start_path and end_path and not malformed and not mismatches else "UNCONFIRMED"
+    return {
+        **base,
+        "status": "PARTIAL" if observed is not None else "NOT_AVAILABLE",
+        "week_start": days[0].isoformat(),
+        "week_end": date_text,
+        "opening_close_market_date": prior.isoformat(),
+        "opening_account_source": start_path,
+        "ending_account_source": end_path,
+        "close_snapshot": close_contract.get("latest_snapshot"),
         "starting_total_asset": starting_asset,
         "ending_total_asset": ending_asset,
-        "observed_total_asset_change": observed_change,
-        "daily_total_asset_deltas": daily_deltas,
+        "observed_total_asset_change": observed,
+        "position_quantity_bridge": {"status": bridge, "mismatched_codes": mismatches},
         "confirmed_trade_count": len(trade_rows),
         "confirmed_trades": trade_rows,
-        "confirmed_trade_cash_flow": confirmed_trade_cash_flow,
-        "confirmed_trade_fees": confirmed_fees,
-        "unreconciled_cash_deltas": unreconciled_cash_deltas,
-        "known_components": {
-            "account_total_asset_change": observed_change,
-            "confirmed_trade_cash_flow": confirmed_trade_cash_flow,
-            "confirmed_trade_fees": confirmed_fees,
-            "daily_account_delta_sum": round(sum(row["amount_delta"] or 0 for row in daily_deltas), 2),
+        "confirmed_trade_fees": round(sum(fee_values), 2) if fee_values else None,
+        "unknown_fee_count": fee_unknown,
+        "confirmed_trade_cash_flow": round(sum(cash_values), 2) if cash_values else None,
+        "unknown_trade_cash_flow_count": cash_unknown,
+        "strict_decomposition": {
+            "status": "NOT_COMPLETE",
+            "reason": "EVIDENCE_SCOPED_NET_RETURN_NOT_ESTABLISHED",
+            "realized_pnl": None,
+            "unrealized_pnl": None,
         },
-        "execution_reconciliation": execution_reconciliation,
-        "strict_decomposition": strict_decomposition,
-        "unresolved_components": {
-            "price_change_effect": (
-                "RECONCILED" if strict_decomposition["status"] == "COMPLETE"
-                else "NOT_SEPARATELY_RECONCILED"
-            ),
-            "realized_pnl": (
-                "RECONCILED" if strict_decomposition["status"] == "COMPLETE"
-                else "NOT_SEPARATELY_RECONCILED"
-            ),
-            "unrealized_pnl": (
-                "RECONCILED" if strict_decomposition["status"] == "COMPLETE"
-                else "NOT_SEPARATELY_RECONCILED"
-            ),
-            "complete_order_and_cancellation_flow": (
-                "OUT_OF_SCOPE_FOR_EXECUTED_TRANSACTION_RECONCILIATION"
-                if statement_complete else "NOT_AVAILABLE"
-            ),
-            "same_day_round_trip_or_net_zero_trades": (
-                "NO_EXECUTED_ROUND_TRIP_OR_NET_ZERO_TRADE_IDENTIFIED"
-                if statement_complete else "NOT_PROVEN"
-            ),
-        },
-        "strict_decomposition_status": strict_decomposition["status"],
-        "boundary": "具备日期对齐的周初/周末持仓、完整成交对账和可核对费用时，按端点持仓市值变动、成交后新增批次市值变动、已实现盈亏和费用严格闭合；缺失卖出成本基础、端点持仓或完整成交范围时自动保持未完成，不猜测拆分。",
-        "read_only": True,
+        "boundary": "账户端点差异不等于ETF收益。持仓数量勾稽不证明现金流完整或无往返成交。归因未独立勾稽的卖出成本、账户现金流及费用不得写零或估算。",
     }
-    atomic_json_write(OUTPUT, artifact)
-    return {
-        "status": artifact["status"],
-        "market_date": market_date,
-        "observed_total_asset_change": observed_change,
-        "confirmed_trade_count": len(trade_rows),
-        "strict_decomposition_status": artifact["strict_decomposition_status"],
-        "output": str(OUTPUT.relative_to(ROOT)),
-    }
+
+
+def build() -> dict:
+    try:
+        from build_post_market_review import build_close_data_contract
+    except ModuleNotFoundError:
+        from scripts.build_post_market_review import build_close_data_contract
+    current = load_json(ROOT / "data/state/CURRENT.json", {})
+    # The legacy CLI is now read-only, just like the two consumers.
+    return project(ROOT, current, build_close_data_contract(ROOT, current))
 
 
 if __name__ == "__main__":
