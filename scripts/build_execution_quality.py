@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -280,7 +282,33 @@ def build(root: Path = ROOT) -> dict:
     }
 
 
+def projection_digest(path: Path, require_current_cohorts: bool = False) -> str:
+    value = load_json(path)
+    if not isinstance(value, dict):
+        raise ValueError("invalid execution-quality projection")
+    rows = value.get("items")
+    if (value.get("mode") != "DECISION_EXECUTION_ATTRIBUTION" or not isinstance(rows, list)
+        or value.get("trade_event_count") != len(rows)):
+        raise ValueError("invalid execution-quality projection")
+    groups = value.get("cohort_metrics")
+    if require_current_cohorts and (not isinstance(groups, dict)
+        or set(groups) != {"same_day_explicit", "cross_day_explicit", "inferred_or_unproven"}
+        or any(not isinstance(group, dict) or not isinstance(group.get("count"), int)
+               for group in groups.values())
+        or sum(group["count"] for group in groups.values()) != len(rows)):
+        raise ValueError("current execution-quality cohort projection missing or incomplete")
+    semantic = {k: v for k, v in value.items() if k != "generated_at"}
+    return hashlib.sha256(json.dumps(semantic, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--projection-digest", type=Path)
+    parser.add_argument("--require-current-cohorts", action="store_true")
+    args = parser.parse_args()
+    if args.projection_digest is not None:
+        print(projection_digest(args.projection_digest, args.require_current_cohorts))
+        return
     result = build(ROOT)
     atomic_json_write(ROOT / "data/state/execution_quality.json", result)
     print(json.dumps({
