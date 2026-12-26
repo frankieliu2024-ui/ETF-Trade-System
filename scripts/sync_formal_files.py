@@ -956,6 +956,20 @@ def preserve_decision_block(existing: str) -> str:
     return block[start:end].strip()
 
 
+def _dashboard_fact_time(value: object, missing: str) -> str:
+    stamp = str(value or "").strip()
+    if not stamp:
+        return missing
+    try:
+        from datetime import datetime, timedelta, timezone
+        value = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return missing
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone(timedelta(hours=8)))
+    return value.strftime("%Y-%m-%d %H:%M")
+
+
 def fixed_ratio_metrics(position: dict, record: dict | None = None) -> tuple[str, str, str, str]:
     quantity = int(position.get("quantity") or 0)
     if quantity <= 0:
@@ -973,9 +987,7 @@ def fixed_ratio_metrics(position: dict, record: dict | None = None) -> tuple[str
     highest_pct = max(highest_pct, current_pct if record is None else highest_pct)
     drawdown = highest_pct - current_pct
     coverage_as_of = str(record.get("coverage_as_of") or "").strip() if isinstance(record, dict) else ""
-    if not coverage_as_of:
-        coverage_as_of = str(position.get("_market_snapshot_as_of") or "").strip()
-    snapshot_time = coverage_as_of.replace("T", " ").split("+", 1)[0][:16] if coverage_as_of else "未覆盖"
+    snapshot_time = _dashboard_fact_time(coverage_as_of, "未覆盖")
     return (
         f"{current_pct:+.2f}%",
         f"{highest_pct:+.2f}%",
@@ -1087,9 +1099,9 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         "### 账户资金与风险", "",
     ] + lines[table_start:] + [
         "", "### 当前持仓事实", "",
-        "券商浮盈按页首账户时点；行情收益率按本行行情与持仓成本计算。不同来源的盈亏不视为同一数值。",
+        "券商浮盈按页首账户时点。行情收益率按本行现价与成本计算；行情未覆盖时，现价回用账户值，不标成最新行情。报价时间和高水位覆盖时间均为北京时间，分别显示，不能互相补填。",
         "",
-        "|标的|数量|成本|现价|券商市值|券商浮动盈亏|行情收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
+        "|标的|数量|成本|现价|券商市值|券商浮动盈亏|现价较成本|最高收益率|回落幅度|报价时点|高水位覆盖时点|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
     ]
     for p in positions:
         if int(p.get("quantity") or 0) <= 0:
@@ -1098,6 +1110,7 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         current_return, highest_return, drawdown, snapshot_time = fixed_ratio_metrics(
             p, fixed_ratio_records.get(code)
         )
+        quote_time = _dashboard_fact_time(p.get("_market_snapshot_as_of"), "无行情报价")
         # Keep each column bound to its canonical semantic source.  In
         # particular, high-water return is never allowed to fall back to
         # account P&L or any monetary field.
@@ -1106,7 +1119,7 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
             f"{float(p.get('cost') or p.get('cost_price') or 0):.3f}|"
             f"{position_metric(p, 'current_price', 'last_price'):.3f}|"
             f"{money(p.get('market_value'))}|{format_position_pnl(p)}|"
-            f"{current_return}|{highest_return}|{drawdown}|{snapshot_time}|"
+            f"{current_return}|{highest_return}|{drawdown}|{quote_time}|{snapshot_time}|"
         )
     held_codes = membership["etf"]
     observed = [

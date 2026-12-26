@@ -46,6 +46,15 @@ class DashboardProjectionTests(unittest.TestCase):
             self.assertIn("未回读到该市场日", output)
             self.assertNotIn("已回读正式决策", output)
 
+    def test_quote_and_high_water_coverage_use_independent_clocks(self):
+        from sync_formal_files import _dashboard_fact_time, fixed_ratio_metrics
+        pos = {"quantity":100,"cost":1.0,"current_price":1.06,"_market_snapshot_as_of":"2026-12-25T07:00:00Z"}
+        covered = {"coverage_as_of":"2026-12-25T14:55:00+08:00","high_water_return_pct":8.0}
+        self.assertEqual(_dashboard_fact_time(pos["_market_snapshot_as_of"], "无行情报价"), "2026-12-25 15:00")
+        self.assertEqual(fixed_ratio_metrics(pos, covered), ("+6.00%","+8.00%","2.00%","2026-12-25 14:55"))
+        self.assertEqual(fixed_ratio_metrics(pos, {"high_water_return_pct":8.0})[-1],"未覆盖")
+        self.assertEqual(_dashboard_fact_time("", "无行情报价"),"无行情报价")
+
     def test_moved_lifecycle_block_does_not_erase_following_state_sections(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -206,7 +215,7 @@ class DashboardProjectionTests(unittest.TestCase):
                 "",
                 root,
             )
-            self.assertIn("|测试ETF（159999）|100|1.234|1.250|125.00元|—|+1.30%|+1.30%|0.00%|未覆盖|", rendered)
+            self.assertIn("|测试ETF（159999）|100|1.234|1.250|125.00元|—|+1.30%|+1.30%|0.00%|无行情报价|未覆盖|", rendered)
 
     def test_dashboard_builder_renders_selector_dict_as_markdown(self):
         with tempfile.TemporaryDirectory() as tmp:
