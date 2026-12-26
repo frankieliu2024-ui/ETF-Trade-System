@@ -26,9 +26,25 @@ class DashboardProjectionTests(unittest.TestCase):
                 }, ensure_ascii=False), encoding="utf-8")
             write_completion("negative__scheduled_review_completion.json", "【最终管理动作】\n1. 港股低波红利ETF摩根（513630）：不升级Confirm，继续但不追加。")
             self.assertEqual(_formal_decision_index_records(root, "2026-12-24")[0]["action_status"], "未结构化动作")
+            negative = render_same_day_formal_decision_index(root, {})
+            self.assertIn("已回读正式决策，未提取到可展示的核心动作", negative)
+            self.assertNotIn("|升级 Confirm|", negative)
             (root / "requests/live_snapshot" / "negative__scheduled_review_completion.json").unlink()
             write_completion("positive__scheduled_review_completion.json", "【最终管理动作】\n1. 港股低波红利ETF摩根（513630）：升级Confirm，金额10,000元。")
             self.assertIn("升级Confirm建议", _formal_decision_index_records(root, "2026-12-24")[0]["action_status"])
+            (root / "data/state/CURRENT.json").write_text(
+                json.dumps({"market_date": "2026-12-24", "generated_at_beijing": "2026-12-25T01:00:00+08:00"}),
+                encoding="utf-8",
+            )
+            positive = render_same_day_formal_decision_index(root, {})
+            self.assertEqual(positive.count("|升级 Confirm|"), 1)
+            self.assertIn("市场日期：2026-12-24", positive)
+
+    def test_unread_decision_does_not_look_like_confirmed_no_action(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = render_same_day_formal_decision_index(Path(tmp), {"updated_at": "2027-01-04T15:00:00+08:00"})
+            self.assertIn("未回读到该市场日", output)
+            self.assertNotIn("已回读正式决策", output)
 
     def test_normalize_hides_historical_corrections_but_keeps_registered_anchors_and_derives_next_day(self):
         with tempfile.TemporaryDirectory() as tmp:

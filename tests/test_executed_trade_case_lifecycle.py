@@ -12,6 +12,60 @@ from scripts import process_state_sync_request as state_sync
 
 
 class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
+    def test_archived_index_cross_year_continuation_replays_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "events/trades").mkdir(parents=True)
+            exp = root / "ETF交易复盘与经验库_2026.md"
+            exp.write_text(
+                "### 2.1 2026-07-13以来完整证券成交索引\n"
+                "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
+                "|2026-12-31 14:59:00|旧ETF|159307|买入|100|1.100|110.00|待确认|-110.00|CASE-20261231-01| <!-- TRADE_EVENT:old -->\n"
+                "|2027-01-04 10:03:00|测试ETF|159307|买入|100|1.100|110.00|待确认|-110.00|CASE-20270104-01| <!-- TRADE_EVENT:jan -->\n"
+                "|2027-01-05 10:03:00|测试ETF|159307|卖出|100|1.100|110.00|待确认|110.00|待确认| <!-- TRADE_EVENT:jan-cont -->\n"
+                "### 2.2 银证转账与非交易现金流水\n",
+                encoding="utf-8",
+            )
+            event = {
+                "event_id":"jan-cont", "execution_status":"EXECUTED", "code":"159307",
+                "executed_at_beijing":"2027-01-05T10:03:00+08:00", "confirmed_at_beijing":"2027-01-05T15:10:00+08:00",
+                "linked_decision_id":"FORMAL_COMPLETION:test", "side":"SELL",
+            }
+            path = root / "events/trades/jan-cont.json"
+            path.write_text(json.dumps(event), encoding="utf-8")
+            with patch.object(state_sync, "ROOT", root), patch.object(state_sync, "EXPERIENCE", exp):
+                review = state_sync._normalize_executed_trade_case_mapping({}, "2027-01-05")
+                case_updates = review["case_mapping"]["existing_case_updates"]
+                self.assertEqual([(x["trade_event_id"],x["case_id"]) for x in case_updates], [("jan-cont","CASE-20270104-01")])
+                state_sync.sync_experience_case_mapping_index(review)
+                once = exp.read_text()
+                state_sync.sync_experience_case_mapping_index(review)
+                self.assertEqual(once, exp.read_text())
+                row = next(l for l in once.splitlines() if "TRADE_EVENT:jan-cont " in l)
+                self.assertIn("CASE-20270104-01", row)
+                self.assertEqual(once.count("TRADE_EVENT:jan-cont "), 1)
+                self.assertEqual(json.loads(path.read_text()), event)
+
+    def test_late_confirmed_trial_never_reuses_unrelated_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            e = {"event_id":"late-2026", "code":"513630", "side":"BUY", "lifecycle":"Trial",
+                 "execution_status":"EXECUTED", "linked_decision_id":"FORMAL_COMPLETION:explicit",
+                 "executed_at_beijing":"2026-12-31T13:10:00+08:00", "confirmed_at_beijing":"2027-01-04T16:00:00+08:00"}
+            body = (
+                "示例 <!-- TRADE_EVENT:late-2026 -->\n"
+                "<!-- AUTO_CASE_DETAILS_START -->\n"
+                "### 2.3 CASE-20270104-01：其他对象\n- 成交事件：other\n"
+                "<!-- AUTO_CASE_DETAILS_END -->\n## 3. 历史研究与专项回测\n"
+            )
+            with patch.object(state_sync, "ROOT", root):
+                case, updated = state_sync._ensure_executed_trial_case_owner(e, body)
+                self.assertEqual(case, "CASE-20261231-01")
+                self.assertIn("### 2.4 CASE-20261231-01", updated)
+                self.assertEqual(state_sync._ensure_executed_trial_case_owner(e, updated), (case, updated))
+                self.assertEqual(state_sync._ensure_executed_trial_case_owner({**e, "linked_decision_id":""}, body), ("", body))
+                self.assertEqual(state_sync._ensure_executed_trial_case_owner({**e, "side":"SELL"}, body), ("", body))
+
     def test_formal_review_reconciles_later_continuation_trade_from_prior_index_case(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

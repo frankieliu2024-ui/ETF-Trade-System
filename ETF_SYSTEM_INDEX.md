@@ -2,16 +2,16 @@
 
 本文件是仓库**路由索引**，不是交易规则、数据规范、通知规范或生产治理规范。GitHub `main` 是云端唯一主版本；ChatGPT、Codex 和 GitHub Actions 均先从本索引确定正式读取路径，再到所属唯一规范或机器事实读取内容。
 
-## 1. 五个正式文件
+## 1. 四个核心文件与正式事实
 
 |职责|唯一路径|读取目的|
 |-|-|-|
 |交易规则|`ETF规则_MASTER.md`|系统允许什么；风险许可、Trial／Confirm、金额、卖出、研究正式转化边界|
-|当前状态|`ETF当前状态_DASHBOARD.md`|当前账户、生命周期和最近正式状态；规则不在此定义|
-|经验复盘|`ETF交易复盘与经验库_2026.md`|CASE、OBS、复盘与历史决策原因|
-|行情事实|`ETF市场行情档案_2026.md`|客观行情、成交、截图事实、来源与质量记录|
+|当前状态|`ETF当前状态_DASHBOARD.md`|账户、持仓、当日决策索引、生命周期的只读投影；不取代正式事实|
+|经验复盘|`ETF交易复盘与经验库_2026.md`|事前证据、决策、执行结果、CASE、OBS与复盘；不定义现行规则|
+|行情档案|`ETF市场行情档案_2026.md`|历史证据、原始入口、质量与更正；不替代当前快照和原始成交|
 
-正式优先级：MASTER > Dashboard > 当前有效行情与实际成交 > 经验库 > 行情档案 > 历史聊天。历史聊天不属于正式来源。
+**按问题选来源，不做跨域总排序。** 规则读MASTER；现行行情、账户、成交与生命周期读本索引登记的机器事实及所属owner，Dashboard仅作核对。出现不一致时，以同一决策截止下最新有效原始事实为准，另记录投影差异；已确认成交也不能反向改写冻结决策。历史证据不足时标记不可核实，不以历史聊天、旧投影或后到数据填补。两个带 `_2026` 的路径是现有系统入口，文件名不是读取年份过滤器。
 
 ## 2. 五个规范域
 
@@ -38,7 +38,9 @@
 
 ### 正式ETF分析
 
-Formal Decision通知交接使用统一 direct completion writer，并由该运行显式派发既有通知工作流；不使用Actor、BDS或独立completion owner作为生产入口。\n\nFormal Decision不是市场事实生产任务。它不为本次判断创建新的请求，不创建MARKET_QUOTE_REFRESH，不要求父请求、request-bound快照、formal_reply_gate、query_context或decision_context，也不等待新的市场快照。它只消费current main已经形成的最近合法固定时段事实。
+Formal Decision通知交接使用统一 direct completion writer，并由该运行显式派发既有通知工作流；不使用Actor、BDS或独立completion owner作为生产入口。
+
+Formal Decision不是市场事实生产任务。它不为本次判断创建新的请求，不创建MARKET_QUOTE_REFRESH，不要求父请求、request-bound快照、formal_reply_gate、query_context或decision_context，也不等待新的市场快照。它只消费current main已经形成的最近合法固定时段事实。
 
 每次运行只建立本次运行身份：task_id、task_run_id、occurrence_id、requested_at_beijing、runtime_now、source、entry_mode、interaction_scenario、market_date、market_phase和判断事实边界。真实入口映射为：普通对话使用CHATGPT_MANUAL_FORMAL_ANALYSIS/MANUAL_CONVERSATION；任务界面手动运行使用CHATGPT_MANUAL_SCHEDULED_FORMAL_ANALYSIS/MANUAL_SCHEDULED_TASK；系统自动运行使用CHATGPT_SCHEDULED_FORMAL_ANALYSIS/AUTOMATIC_SCHEDULED_TASK。平台未提供task_run_id或occurrence_id时，按本次运行身份生成，不得复用历史身份；这不单独阻断判断。
 
