@@ -154,6 +154,22 @@ class FormalFileMutationGatewayTests(unittest.TestCase):
         self.assertIn("### 2.18 CASE-20260909-01：煤炭ETF（515220）Trial执行复盘\n", normalized)
         self.assertIn("- 摘要：2026-09-09；13:24形成Trial决策，13:30真实买入。", normalized)
 
+    def test_case_lookup_links_existing_owner_only_and_preserves_machine_comments(self):
+        header = "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|"
+        row = ("|2026-12-23 13:36:13|港股低波红利ETF|513630|买入|3,200|1.594|5,100.80|待确认|"
+               "-5,100.80|CASE-20261223-01；CASE-20261223-02"
+               "<!-- TRADE_EVENT:fill-a --><!-- CASE_ALLOCATIONS:CASE-20261223-01=3200 -->|")
+        text = f"{header}\n{row}\n### 2.2 银证转账与非交易现金流水\n### 2.33 CASE-20261223-01：案例\n"
+        name = "ETF交易复盘与经验库_2026.md"
+        result = normalize_human_readable_projection(Path("."), name, text)
+        self.assertIn("[CASE-20261223-01](#case-20261223-01)；CASE-20261223-02", result)
+        self.assertNotIn("[CASE-20261223-02]", result)
+        self.assertEqual(result.count('<a name="case-20261223-01"></a>'), 1)
+        self.assertIn("<!-- TRADE_EVENT:fill-a --><!-- CASE_ALLOCATIONS:CASE-20261223-01=3200 -->", result)
+        self.assertEqual(result, normalize_human_readable_projection(Path("."), name, result))
+        removed = result.replace("### 2.33 CASE-20261223-01：案例", "### 无已核实CASE")
+        self.assertNotIn("](#case-20261223-01)", normalize_human_readable_projection(Path("."), name, removed))
+
     def test_noop_write_still_repairs_existing_human_projection_drift(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

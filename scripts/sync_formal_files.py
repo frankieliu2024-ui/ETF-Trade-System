@@ -769,7 +769,7 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
             )
     else:
         lines.append("|无|—|当前没有有效Trial或Confirm|—|—|")
-    lines += ["", "当前持仓的事实数量以上方‘当前持仓事实’为准；未被生命周期投影单独列出的持仓，不得据此推断为Trial或Confirm。"]
+    lines += ["", "当前持仓的事实数量以‘当前持仓事实’为准；未被生命周期投影单独列出的持仓，不得据此推断为Trial或Confirm。"]
     return "\n".join(lines)
 
 
@@ -894,13 +894,6 @@ def normalize_dashboard_projection(text: str, root: Path = ROOT, account: dict |
         if "|ETF层当前结构|" in line:
             lines[index] = replacement
             break
-    lifecycle_heading = "### 当前有效生命周期"
-    lifecycle_marker = "<!-- AUTO_STATE_SYNC_END -->"
-    if lifecycle_heading in lines and lifecycle_marker in lines:
-        lifecycle_start = lines.index(lifecycle_heading)
-        lifecycle_end = lines.index(lifecycle_marker, lifecycle_start)
-        canonical_lifecycle = render_lifecycle_projection(root, account or {})
-        lines[lifecycle_start:lifecycle_end] = canonical_lifecycle.splitlines()
     heading = "### 下一关键节点"
     if heading in lines:
         start = lines.index(heading)
@@ -930,14 +923,14 @@ def normalize_dashboard_projection(text: str, root: Path = ROOT, account: dict |
             "- 已关闭Trial仅在下一可执行节点独立评估降低风险或退出；本投影不生成订单。",
             "- 待结算锁定资金以当前账户事实表为准。",
         ]
-    result = "\n".join(lines)
     lifecycle_heading = "### 当前有效生命周期"
     lifecycle_marker = "<!-- AUTO_STATE_SYNC_END -->"
-    lifecycle_start = result.find(lifecycle_heading)
-    lifecycle_end = result.find(lifecycle_marker, lifecycle_start)
-    if lifecycle_start >= 0 and lifecycle_end >= 0:
-        canonical_lifecycle = render_lifecycle_projection(root, account or {})
-        result = result[:lifecycle_start] + canonical_lifecycle + "\\n\\n" + result[lifecycle_end:]
+    if lifecycle_heading in lines:
+        start = lines.index(lifecycle_heading)
+        end = next((i for i in range(start + 1, len(lines))
+                    if lines[i] == lifecycle_marker or lines[i].startswith(("## ", "### "))), len(lines))
+        lines[start:end] = render_lifecycle_projection(root, account or {}).splitlines() + [""]
+    result = "\n".join(lines)
     # Keep the registered correction block present even when the input
     # projection had no historical correction rows.
     if "<!-- AUTO_TRADE_FACT_CORRECTIONS_START -->" not in result:
@@ -1084,10 +1077,19 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         f"|ETF策略风险率|约{risk:.4f}%（Gross）|" if risk is not None else "|ETF策略风险率|当前canonical策略权益状态缺失|",
         f"|累计已知ETF费用（有效事实）|{money(known_fees)}；已执行成交overlay {money(overlay_fees)}；待确认费用状态：{'存在' if pending else '无'}|",
         f"|账户成交列表已确认费用|{money(confirmed_account_fees)}（不含单列费用凭证；未确认不等于零费用，也不代表历史累计ETF费用）|",
+    ]
+    # Lead with decisions and lifecycle obligations without duplicating their
+    # counts in a second "today" block. The formal six-column digest is intact.
+    table_start = lines.index("|项目|最新事实|")
+    lines = lines[:table_start] + [
+        render_same_day_formal_decision_index(root, account), "",
+        render_lifecycle_projection(root, account), "",
+        "### 账户资金与风险", "",
+    ] + lines[table_start:] + [
         "", "### 当前持仓事实", "",
-        "数量、成本、市值和浮动盈亏取账户快照；现价优先取有效市场快照，收益率按该价格和成本计算。两种时点的盈亏不强行合并。",
+        "券商浮盈按页首账户时点；行情收益率按本行行情与持仓成本计算。不同来源的盈亏不视为同一数值。",
         "",
-        "|标的|数量|成本|现价|市值|浮动盈亏|当前收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
+        "|标的|数量|成本|现价|券商市值|券商浮动盈亏|行情收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
     ]
     for p in positions:
         if int(p.get("quantity") or 0) <= 0:
@@ -1123,11 +1125,6 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         f"观察ETF：{'、'.join(observed) or '无'}。",
         "观察ETF是跨节点监测角色，不是本节点机会排序，也不授予交易资格。",
     ]
-    # The same-day index is the sole Dashboard decision view.  It is rebuilt
-    # from canonical events for the account market date, so prior-day entries
-    # naturally roll off and no separate "latest decision" projection can
-    # conflict with the index.
-    lines += ["", render_same_day_formal_decision_index(root, account), "", render_lifecycle_projection(root, account)]
     return "\n".join(lines)
 
 
@@ -1408,9 +1405,7 @@ def sync_dashboard_projection(root: Path = ROOT, account: dict | None = None) ->
     existing_dash = dash_path.read_text(encoding="utf-8")
     new_dash = replace_block(existing_dash, START_DASH, END_DASH, build_dashboard_block(account, equity, existing_dash, root), after_heading=True)
     new_dash = normalize_dashboard_projection(new_dash, root, account)
-    changed = new_dash != existing_dash
-    if changed:
-        write_formal_text_if_changed(root, dash_path.name, new_dash)
+    changed = write_formal_text_if_changed(root, dash_path.name, new_dash) if new_dash != existing_dash else False
     return {"dashboard_changed": changed, "projection_scope": "FACTUAL_STATE_ONLY", "trade_authority": False}
 
 
