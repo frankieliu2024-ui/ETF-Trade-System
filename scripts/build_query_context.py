@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
+    from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from build_stock_context import active_account_asset_codes
     from market_quote_router import build_market_quote_context
     from formal_etf_opportunity_discovery import attach_formal_quotes
@@ -19,7 +19,7 @@ try:
     from pulse_history import read_pulse_projection, summarize_hyperliquid_layers
     from hyperliquid_contribution import build_contribution
 except ModuleNotFoundError:
-    from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, read_account_fact, read_current, read_json
+    from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from scripts.build_stock_context import active_account_asset_codes
     from scripts.market_quote_router import build_market_quote_context
     from scripts.formal_etf_opportunity_discovery import attach_formal_quotes
@@ -2357,7 +2357,12 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
             "rule": "Formal Decision必须消费本对象包中的最新合法Discovery和Hyperliquid投影，并在数据与边界披露各自北京时间时点；不得仅凭正文概括替代来源身份。"
         },
         "weekly_return_attribution": weekly_return_attribution,
-        "canonical_files": CANONICAL_FILES, "data_status": {**(current.get("data_freshness") or {}), **freshness}, "freshness_at_context_build": freshness,
+        "canonical_files": CANONICAL_FILES,
+        "data_status": project_market_evidence_status(
+            root, current, {**(current.get("data_freshness") or {}), **freshness},
+            request_time or datetime.now(timezone.utc),
+        ),
+        "freshness_at_context_build": freshness,
         "interactive_decision_freshness": market_quote.get("decision_freshness", {}),
         "trading_day_status": trading_day_status, "user_visible_time_anchor": user_visible_time_anchor, "runtime_health": runtime_health,
         "system_consistency_status": consistency.get("status", "MISSING"), "system_consistency_hard_errors": consistency.get("hard_error_count", None),

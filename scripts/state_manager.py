@@ -256,6 +256,51 @@ def evaluate_context_freshness(root: Path, current: dict[str, Any]) -> dict[str,
     return freshness
 
 
+def project_market_evidence_status(
+    root: Path, current: dict[str, Any], freshness: dict[str, Any], as_of: datetime,
+) -> dict[str, Any]:
+    """A verified same-day A-share close is evidence, never a fresh live quote."""
+    if current.get("node_status") != "READY" or str(current.get("latest_valid_node") or "").lower() not in {"close", "1500"}:
+        return freshness
+    # The review builder calls state_manager; import its read-only close proof
+    # only here, after initialization, rather than copying the close contract.
+    try:
+        from build_post_market_review import build_close_data_contract
+    except ModuleNotFoundError:
+        from scripts.build_post_market_review import build_close_data_contract
+    if as_of.tzinfo is None:
+        return freshness
+    # Use market-local dates, not the runner's UTC date or a provider timestamp.
+    cutoff = as_of.astimezone(timezone(timedelta(hours=8)))
+    if current.get("market_date") != cutoff.date().isoformat():
+        return freshness
+    proof = build_close_data_contract(root, current)
+    if not proof["verified_session_close"]:
+        return freshness
+    try:
+        current_at, snapshot_at, effective_at, provider_at = (
+            datetime.fromisoformat(str(raw).replace("Z", "+00:00")) for raw in (
+                current.get("captured_at"),
+                proof["snapshot_captured_at_beijing"],
+                proof["effective_market_time_beijing"],
+                proof["provider_observation_time_max_beijing"],
+            )
+        )
+        if not (effective_at <= snapshot_at == current_at <= cutoff and provider_at <= cutoff):
+            return freshness
+    except (ValueError, TypeError):
+        return freshness
+    return {
+        **freshness,
+        "status": "VERIFIED_SESSION_CLOSE",
+        "capture_freshness_status": freshness.get("status"),
+        "effective_market_time_beijing": proof["effective_market_time_beijing"],
+        "snapshot_captured_at_beijing": proof["snapshot_captured_at_beijing"],
+        "close_evidence_snapshot": proof["latest_snapshot"],
+        "is_intraday_live_quote": False,
+    }
+
+
 def build_research_evidence_summary(root: Path) -> dict[str, Any]:
     research = read_json(root / "data" / "state" / "research_context.json", {"status": "MISSING", "read_only": True})
     relative = read_json(root / "data" / "state" / "relative_strength.json", {"items": [], "read_only": True})
@@ -666,6 +711,9 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
     snapshot = read_json(root / latest, {}) if latest else {}
     effective = evaluate_context_freshness(root, current)
     generated = now_utc()
+    evidence_status = project_market_evidence_status(
+        root, current, effective, decision_request_time or datetime.fromisoformat(generated.replace("Z", "+00:00")),
+    )
     quality = build_data_quality_summary(snapshot)
     trace = observability or build_decision_trace(root)
     analysis_coverage = _extend_analysis_coverage_with_discovery(
@@ -696,7 +744,7 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         "read_only": True,
     }
     return {
-        "observability": trace, "generated_at": generated, "rules_version": current_rule_version(root) or str(current.get("rules_version") or ""), "market_date": current.get("market_date", ""), "latest_node": current.get("latest_valid_node", ""), "current": current, "latest_snapshot": snapshot, "data_status": effective, "freshness_at_context_build": effective,
+        "observability": trace, "generated_at": generated, "rules_version": current_rule_version(root) or str(current.get("rules_version") or ""), "market_date": current.get("market_date", ""), "latest_node": current.get("latest_valid_node", ""), "current": current, "latest_snapshot": snapshot, "data_status": evidence_status, "freshness_at_context_build": effective,
         "data_quality_summary": quality, "account_funding": build_account_funding_summary(account), "etf_strategy_risk_metrics": build_etf_strategy_risk_metrics(root), "analysis_coverage": analysis_coverage, "point_in_time": build_point_in_time_summary(current, account, snapshot, generated), "scheduled_pulse_health": build_scheduled_pulse_health(root, current), "formal_action": build_formal_action_summary(account),
         # Query-time formal analysis already completed freshness assurance and
         # owns the request-bound quote snapshot. Reusing that exact context
