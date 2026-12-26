@@ -342,6 +342,10 @@ jobs:
           maintenance_guard_status=$?
           set -e
           cp data/state/maintenance_health.json "$locked_maintenance_health"
+          # The consistency job rebuilds for validation only; the account owner
+          # is responsible for publication. Preserve the audit digest before reset.
+          audited_execution_quality="$(python scripts/build_execution_quality.py --projection-digest data/state/execution_quality.json)"
+          export audited_execution_quality
           if [[ ! -s "$locked_maintenance_health" ]]; then
             echo "Maintenance health was not produced; cannot persist the consistency result." >&2
             exit 1
@@ -356,6 +360,9 @@ jobs:
             git fetch --no-tags origin main
             git reset --hard origin/main
             cp "$locked_maintenance_health" data/state/maintenance_health.json
+            published_execution_quality="$(python scripts/build_execution_quality.py --projection-digest data/state/execution_quality.json || echo UNAVAILABLE)"
+            export published_execution_quality
+            export execution_quality_readback_commit="$(git rev-parse HEAD)"
             python - <<PY
           import json
           import os
@@ -366,6 +373,14 @@ jobs:
           generated = Path(os.environ["ETF_CONSISTENCY_REPORT_PATH"])
           target = Path("data/state/system_consistency.json")
           candidate = json.loads(generated.read_text(encoding="utf-8"))
+          audited_projection = os.environ["audited_execution_quality"]
+          published_projection = os.environ["published_execution_quality"]
+          candidate["execution_quality_publish_readback"] = {
+              "status": "MATCHES_AUDIT_PROJECTION" if audited_projection == published_projection else "DIFFERS_FROM_AUDIT_PROJECTION",
+              "main_readback_commit": os.environ["execution_quality_readback_commit"],
+              "audit_projection_digest": audited_projection,
+              "main_projection_digest": published_projection,
+          }
           existing = json.loads(target.read_text(encoding="utf-8")) if target.exists() else None
 
           def semantic(value):
@@ -384,7 +399,7 @@ jobs:
             # re-running against moving origin/main would compare different contexts.
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/state/system_consistency.json data/state/maintenance_health.json data/state/execution_quality.json
+            git add data/state/system_consistency.json data/state/maintenance_health.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m "state: persist current system consistency report"
             if git push origin HEAD:main; then exit 0; fi

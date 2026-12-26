@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       request_path:
-        description: "Canonical account-sync request path under requests/account_sync/"
-        required: true
+        description: "Canonical account-sync request path (required for account sync; leave empty for execution-quality-only)"
+        required: false
         type: string
+      execution_quality_only:
+        description: "Rebuild and publish execution-quality projection only; never replay an account request"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -24,6 +28,7 @@ concurrency:
 
 jobs:
   account-fact-maintenance:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.execution_quality_only }}
     runs-on: ubuntu-latest
     # Fast account-derived lane; historical replay, discovery and research
     # remain asynchronous in their existing owners.
@@ -551,3 +556,67 @@ jobs:
           echo "account fact and account-derived projections were published, but fast account consistency acceptance failed; strategy risk reconstruction remains a non-blocking warning and is recorded in maintenance_health.json" >&2
           exit 1
 
+
+  execution-quality-only:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.execution_quality_only }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      REQUEST_INPUT: ${{ inputs.request_path || '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Publish and verify execution-quality only through the account owner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$REQUEST_INPUT" ]]; then
+            echo "Do not supply an account request in execution-quality-only mode." >&2
+            exit 1
+          fi
+          path=data/state/execution_quality.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git reset --hard origin/main
+            source_commit="$(git rev-parse HEAD)"
+            prior_digest="$(python scripts/build_execution_quality.py --projection-digest "$path" || echo UNAVAILABLE)"
+            python scripts/build_execution_quality.py
+            new_digest="$(python scripts/build_execution_quality.py --projection-digest "$path" --require-current-cohorts)"
+            writes="$(git diff --name-only)"
+            if [[ -n "$writes" && "$writes" != "$path" ]]; then
+              echo "Unexpected tracked write set; refusing publication." >&2
+              exit 1
+            fi
+            published_commit="$source_commit"
+            if [[ "$prior_digest" != "$new_digest" ]]; then
+              git add -- "$path"
+              git commit -m "state: publish canonical execution-quality projection"
+              published_commit="$(git rev-parse HEAD)"
+              if ! git push origin HEAD:main; then
+                continue
+              fi
+            fi
+            git fetch --no-tags origin main
+            remote_commit="$(git rev-parse origin/main)"
+            if [[ "$remote_commit" != "$published_commit" ]]; then
+              # A different writer advanced main; recompute against its inputs.
+              continue
+            fi
+            git show "origin/main:$path" > "$RUNNER_TEMP/execution_quality.readback.json"
+            observed="$(python scripts/build_execution_quality.py --projection-digest "$RUNNER_TEMP/execution_quality.readback.json" --require-current-cohorts)"
+            if [[ "$new_digest" == "$observed" ]]; then
+              echo "Execution quality verified on main: source_commit=$source_commit published_commit=$published_commit readback_commit=$remote_commit semantic_digest=$observed" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "Could not verify current projection on main after three attempts." >&2
+          exit 1
