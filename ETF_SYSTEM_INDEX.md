@@ -86,7 +86,7 @@ Codex协作交接说明：`docs/Codex协作执行说明.md`。它只负责CODEX_
 - 当前决策证据：`data/state/decision_context.json`
 - 固定比例持仓生命周期与最高收益率：`data/state/fixed_ratio_position_metrics.json`（唯一状态由既有行情快照维护链更新；Dashboard仅展示投影）
 - 查询上下文：`data/state/query_context.json`
-- 交易复盘上下文按交易复盘任务协议和当前运行请求读取，不再维护独立收盘复核上下文。
+- 交易复盘上下文按交易复盘任务协议和当前运行请求读取，不新设独立收盘复核上下文。周复盘从既有 `data/state/review_context.json` 或 `data/state/query_context.json` 的 `weekly_return_attribution` 读取与本次交易周末同日期、同收盘快照的只读归因；没有同批字段时明示未形成，不回退旧周静态归因，也不把账户总资产差当作ETF收益。
 - 实时相邻变化：`data/state/market_delta.json`
 - 日内路径：`data/state/intraday_path_features.json`、`scripts/build_intraday_path_features.py`
 - 海外／亚洲正式上下文：`data/state/overseas_context.json`

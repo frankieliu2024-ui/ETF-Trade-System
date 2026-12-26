@@ -12,6 +12,7 @@ try:
     from lifecycle_state import build_lifecycle_projection
     from pulse_history import read_pulse_projection
     from hyperliquid_contribution import build_contribution
+    from build_weekly_return_attribution import project as project_weekly_return
 except ModuleNotFoundError:
     from scripts.state_manager import atomic_json_write, build_decision_context, now_utc, read_account_fact, read_current
     from scripts.rules_version import current_rule_version
@@ -19,6 +20,7 @@ except ModuleNotFoundError:
     from scripts.lifecycle_state import build_lifecycle_projection
     from scripts.pulse_history import read_pulse_projection
     from scripts.hyperliquid_contribution import build_contribution
+    from scripts.build_weekly_return_attribution import project as project_weekly_return
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 CLOSE_NODES = {"1500", "close"}
@@ -210,6 +212,7 @@ def build(root: Path = ROOT) -> dict:
         "market_close": market_close,
         "market_phase": market_phase,
         "close_data_contract": close_contract,
+        "weekly_return_attribution": project_weekly_return(root, current, close_contract),
         "daily_market_summary": {
             "latest_valid_node": node,
             "data_status": data_status,
