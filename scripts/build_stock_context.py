@@ -140,8 +140,6 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
     account = account if account is not None else read_account_fact(root)
     etf_codes = load_etf_codes(root)
     snapshot_ref, market_rows, market_snapshot = _canonical_market_quotes(root)
-    fixed_metrics = read_json(root / "data" / "state" / "fixed_ratio_position_metrics.json", {})
-    fixed_positions = fixed_metrics.get("positions") if isinstance(fixed_metrics, dict) else {}
     positions = []
     seen_codes: set[str] = set()
     for position in account.get("positions") or []:
@@ -178,12 +176,6 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
             if cost is not None and cost > 0:
                 pnl = (current_price - cost) * quantity
                 pnl_pct = (current_price - cost) / cost * 100
-        fixed = fixed_positions.get(code) if isinstance(fixed_positions, dict) else {}
-        current_pct = pnl_pct if pnl_pct is not None else None
-        high_water = numeric(fixed.get("high_water_return_pct")) if isinstance(fixed, dict) else None
-        protection_started = high_water is not None and high_water >= 5.0
-        drawdown = (high_water - current_pct) if protection_started and current_pct is not None else None
-        threshold = 5.0 if protection_started and high_water >= 15.0 else (3.0 if protection_started else None)
         positions.append({
             "code": code,
             "name": str(first(position, "name", "security_name", "instrument_name") or code),
@@ -194,19 +186,11 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
             "role": str(first(position, "role", "asset_role") or ""),
             "origin": str(first(position, "origin", "origin_type", "source_origin") or ""),
             "current_price": current_price,
+            "cost": numeric(first(position, "cost", "cost_price")),
+            "cost_price": numeric(first(position, "cost", "cost_price")),
             "market_value": market_value,
             "pnl": pnl,
             "pnl_pct": pnl_pct,
-            "fixed_ratio_risk": {
-                "high_water_return_pct": high_water,
-                "high_water_at": fixed.get("high_water_at") if isinstance(fixed, dict) else "",
-                "protection_started": protection_started,
-                "drawdown_pct": drawdown,
-                "applicable_drawdown_threshold_pct": threshold,
-                "stop_loss_triggered": current_pct is not None and current_pct <= -5.0,
-                "profit_taking_triggered": bool(protection_started and drawdown is not None and threshold is not None and drawdown >= threshold),
-                "source": "data/state/fixed_ratio_position_metrics.json" if isinstance(fixed, dict) and fixed else "UNAVAILABLE",
-            },
             "market_snapshot": snapshot_ref,
             "market_as_of_beijing": price_as_of,
             "market_quality_status": price_quality,
