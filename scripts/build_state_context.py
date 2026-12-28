@@ -487,6 +487,31 @@ def main() -> None:
     context["holding_discovery_reviews"] = [
         item for item in discovery_reviews if isinstance(item, dict)
     ]
+    if not context["holding_discovery_reviews"]:
+        # Discovery may be degraded or empty; retain every actual holding as a
+        # read-only context object so Formal Decision can still consume current
+        # market and fixed-ratio risk facts without inventing Discovery evidence.
+        context["holding_discovery_reviews"] = [
+            {
+                "code": item.get("code"),
+                "name": item.get("name"),
+                "object_role": "HOLDING",
+                "evaluation_status": "DISCOVERY_EVIDENCE_UNAVAILABLE",
+                "data_availability": "NOT_CONFIRMED",
+                "current_market_evidence": {
+                    "current_price": item.get("current_price"),
+                    "pnl_pct": item.get("pnl_pct"),
+                    "market_as_of_beijing": item.get("market_as_of_beijing"),
+                    "market_quality_status": item.get("market_quality_status"),
+                    "market_snapshot": item.get("market_snapshot"),
+                },
+                "fixed_ratio_risk": item.get("fixed_ratio_risk") or {},
+                "sell_conclusion": "NO_SELL_CONCLUSION",
+                "reason": "同节点Discovery未提供持仓复核证据；保留当前行情与固定比例风控事实，Discovery历史/结构/成交证据标记为尚未确认。",
+                "holding_review_rule": "仅Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成最终继续持有或全部退出判断。",
+            }
+            for item in (managed_projection.get("positions") or [])
+        ]
     context["holding_discovery_review_contract"] = {
         "source": "SAME_NODE_FORMAL_DISCOVERY",
         "read_only": True,
