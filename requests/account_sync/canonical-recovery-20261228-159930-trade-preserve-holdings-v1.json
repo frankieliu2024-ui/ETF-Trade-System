@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "request_type": "STATE_SYNC_ONLY",
+  "request_id": "canonical-recovery-20261228-159930-trade-preserve-holdings-v1",
+  "idempotency_key": "canonical-recovery-20261228-159930-trade-preserve-holdings-v1",
+  "requested_at_beijing": "2026-12-28T14:05:00+08:00",
+  "submitted_at_beijing": "2026-12-28T14:05:00+08:00",
+  "market_date": "2026-12-28",
+  "interaction_scenario": "INTRADAY",
+  "source": "CANONICAL_FACT_RECOVERY_FROM_LAST_CONFIRMED_ACCOUNT",
+  "formal_fact_type": "CANONICAL_ACCOUNT_FACT_RECOVERY",
+  "account_fact": {
+    "status": "PARTIAL",
+    "updated_at": "2026-12-28T14:05:00+08:00",
+    "source": "CANONICAL_FACT_RECOVERY_FROM_LAST_CONFIRMED_ACCOUNT",
+    "last_confirmed_market_date": "2026-12-25",
+    "positions_completeness": "COMPLETE",
+    "positions": [
+      {
+        "code": "159307",
+        "name": "红利低波100ETF博时",
+        "asset_type": "ETF",
+        "quantity": 14600,
+        "available_quantity": 14600,
+        "cost": 1.074,
+        "last_price": 1.075,
+        "market_value": 15695,
+        "holding_pnl": 18.83,
+        "holding_pnl_pct": 0.12
+      },
+      {
+        "code": "159501",
+        "name": "纳指ETF嘉实",
+        "asset_type": "ETF",
+        "quantity": 2500,
+        "available_quantity": 2500,
+        "cost": 2.01,
+        "last_price": 2.085,
+        "market_value": 5212.5,
+        "holding_pnl": 187.5,
+        "holding_pnl_pct": 3.731
+      },
+      {
+        "code": "560280",
+        "name": "工程机械ETF广发",
+        "asset_type": "ETF",
+        "quantity": 3800,
+        "available_quantity": 3800,
+        "cost": 1.348,
+        "last_price": 1.35,
+        "market_value": 5130,
+        "holding_pnl": 6.4,
+        "holding_pnl_pct": 0.125
+      },
+      {
+        "code": "513630",
+        "name": "港股低波红利ETF摩根",
+        "asset_type": "ETF",
+        "quantity": 3200,
+        "available_quantity": 3200,
+        "cost": 1.594,
+        "last_price": 1.594,
+        "market_value": 5100.8,
+        "holding_pnl": -0.5,
+        "holding_pnl_pct": -0.01
+      },
+      {
+        "code": "520720",
+        "name": "港股汽车ETF国泰",
+        "asset_type": "ETF",
+        "quantity": 8700,
+        "available_quantity": 8700,
+        "cost": 0.579,
+        "last_price": 0.586,
+        "market_value": 5098.2,
+        "holding_pnl": 64.6,
+        "holding_pnl_pct": 1.283
+      },
+      {
+        "code": "159530",
+        "name": "机器人ETF易方达",
+        "asset_type": "ETF",
+        "quantity": 3700,
+        "available_quantity": 3700,
+        "cost": 1.36,
+        "last_price": 1.377,
+        "market_value": 5094.9,
+        "holding_pnl": 61.6,
+        "holding_pnl_pct": 1.224
+      },
+      {
+        "code": "562080",
+        "name": "300现金流ETF华宝",
+        "asset_type": "ETF",
+        "quantity": 8100,
+        "available_quantity": 8100,
+        "cost": 0.622,
+        "last_price": 0.626,
+        "market_value": 5070.6,
+        "holding_pnl": 35.5,
+        "holding_pnl_pct": 0.705
+      },
+      {
+        "code": "159565",
+        "name": "汽车零部件ETF易方达",
+        "asset_type": "ETF",
+        "quantity": 4100,
+        "available_quantity": 4100,
+        "cost": 1.239,
+        "last_price": 1.231,
+        "market_value": 5047.1,
+        "holding_pnl": -33.7,
+        "holding_pnl_pct": -0.663
+      },
+      {
+        "code": "159699",
+        "name": "恒生消费ETF广发",
+        "asset_type": "ETF",
+        "quantity": 5600,
+        "available_quantity": 5600,
+        "cost": 0.896,
+        "last_price": 0.898,
+        "market_value": 5028.8,
+        "holding_pnl": 11.8,
+        "holding_pnl_pct": 0.235
+      },
+      {
+        "code": "159930",
+        "name": "能源ETF汇添富",
+        "asset_type": "ETF",
+        "quantity": 2900,
+        "available_quantity": 0,
+        "cost": 1.735
+      }
+    ],
+    "recovery_basis": {
+      "baseline_request": "broker-screenshot-20261225-1641-account-close-holdings-trades-v1",
+      "baseline_market_date": "2026-12-25",
+      "overlay_trade_request": "broker-trade-20261228-133855-159930-buy-2900-v1",
+      "overlay_trade": {
+        "code": "159930",
+        "side": "BUY",
+        "quantity": 2900,
+        "price": 1.735,
+        "executed_at_beijing": "2026-12-28T13:38:55+08:00"
+      },
+      "note": "恢复完整持仓身份；不推断盘中现金、总资产、费用或其他未确认账户字段。"
+    }
+  }
+}
