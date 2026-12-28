@@ -714,7 +714,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     for item in records:
         linked = [trade for trade in trades if str(trade.get("decision_id") or trade.get("linked_decision_id") or "") == item["identity"]]
         decision_stamp = item["stamp"].strftime("%Y-%m-%d %H:%M")
-        linked += [trade for trade in trades if any(decision_stamp in str(label) for label in (trade.get("linked_formal_decisions") or []))]
+        linked += [trade for trade in trades if any(decision_stamp in str(label) for label in (trade.get("linked_formal_decisions") or [])) or decision_stamp in str(trade.get("linked_formal_decision") or "")]
         linked += [event for event in canonical_trade_events if str((event.get("execution_attribution") or {}).get("decision_id") or event.get("linked_decision_id") or "") == item["identity"] and str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date]
         rows = action_rows(item)
         if not rows:
