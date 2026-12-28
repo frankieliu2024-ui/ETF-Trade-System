@@ -753,20 +753,30 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
     confirms = [item for item in items if item.get("lifecycle_status") == "ACTIVE_CONFIRM"]
     due_trials = [item for item in active_trials if item.get("decision_due") or item.get("overdue")]
     valid_trials = [item for item in active_trials if item not in due_trials]
+    resolved_management = [
+        item for item in items
+        if item.get("lifecycle_status") == "RESOLVED"
+        and str((item.get("resolution") or {}).get("status") or "") in {"FAILED_EXIT_EVALUATION", "HOLDING_MANAGEMENT"}
+    ]
     lines = ["### 当前有效生命周期", "", "仅展示由正式决策与真实成交事实共同确认的只读生命周期投影；不产生交易权限或订单。", ""]
     lines += [
         f"- 有效Trial：{len(valid_trials)}个",
         f"- 到期/逾期待正式决议：{len(due_trials)}个",
+        f"- 已失败并转入持仓管理：{len(resolved_management)}个",
         f"- 有效Confirm：{len(confirms)}个",
     ]
     lines += ["", "|对象|生命周期|状态|形成日期|当前T+|", "|-|-|-|-:|-:|"]
-    if active_trials or confirms:
-        for item in active_trials + confirms:
+    if active_trials or confirms or resolved_management:
+        for item in active_trials + confirms + resolved_management:
+            resolution_status = str((item.get("resolution") or {}).get("status") or "")
+            state = (
+                "失败并转入持仓管理"
+                if resolution_status in {"FAILED_EXIT_EVALUATION", "HOLDING_MANAGEMENT"}
+                else ("逾期" if item.get("overdue") else ("待决议" if item.get("decision_due") else "有效"))
+            )
             lines.append(
                 f"|{item.get('security_name') or item.get('security_code')}（{item.get('security_code')}）|{item.get('lifecycle')}|"
-                f"{'逾期' if item.get('overdue') else ('待决议' if item.get('decision_due') else '有效')}|"
-                f"{item.get('start_market_date') or '未提供'}|T+{item.get('current_t_plus') if item.get('current_t_plus') is not None else '未计算'}|"
-                
+                f"{state}|{item.get('start_market_date') or '未提供'}|T+{item.get('current_t_plus') if item.get('current_t_plus') is not None else '未计算'}|"
             )
     else:
         lines.append("|无|—|当前没有有效Trial或Confirm|—|—|")
