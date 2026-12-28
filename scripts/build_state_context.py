@@ -22,6 +22,7 @@ from build_phase4_automation import build as build_phase4_automation
 from build_stock_context import build_managed_position_projection, validate_managed_position_market_alignment
 from state_manager import atomic_json_write, build_dashboard_candidate, build_decision_context, build_decision_trace, now_utc, read_current
 from sync_formal_files import sync_dashboard_projection
+from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
 
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -123,6 +124,46 @@ def load_json(path: Path, fallback):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return fallback
+
+
+def build_holding_risk_reviews(root: Path, projection: dict) -> list[dict]:
+    """Publish deterministic, read-only fixed-ratio facts for formal decisions."""
+    positions = [p for p in (projection.get("positions") or []) if isinstance(p, dict)]
+    account = {"positions": positions, "trades": [], "updated_at": projection.get("account_updated_at")}
+    records = refresh_fixed_ratio_metrics(root, account)
+    reviews = []
+    for position in positions:
+        code = str(position.get("code") or "").strip()
+        if not code:
+            continue
+        record = records.get(code) if isinstance(records.get(code), dict) else {}
+        try:
+            cost = float(position.get("cost") or 0)
+            current = float(position.get("current_price") or 0)
+            current_pct = (current - cost) / cost * 100 if cost > 0 and current else None
+        except (TypeError, ValueError, ZeroDivisionError):
+            current_pct = None
+        try:
+            highest = float(record.get("high_water_return_pct"))
+        except (TypeError, ValueError):
+            highest = None
+        drawdown = highest - current_pct if highest is not None and current_pct is not None else None
+        threshold = 5.0 if highest is not None and highest >= 15.0 else 3.0 if highest is not None and highest >= 5.0 else None
+        stop_loss = current_pct is not None and current_pct <= -5.0
+        take_profit = threshold is not None and drawdown is not None and drawdown >= threshold
+        reviews.append({
+            "code": code, "name": position.get("name") or code,
+            "current_price": position.get("current_price"), "cost": position.get("cost"),
+            "current_return_pct": current_pct, "highest_return_pct": highest,
+            "drawdown_pct": drawdown, "applicable_drawdown_threshold_pct": threshold,
+            "stop_loss_triggered": stop_loss, "take_profit_triggered": take_profit,
+            "fixed_ratio_triggered": bool(stop_loss or take_profit),
+            "forced_management_action": "全部退出" if stop_loss or take_profit else "未触发",
+            "quote_as_of_beijing": position.get("market_as_of_beijing") or "",
+            "quote_quality": position.get("market_quality_status") or "",
+            "source": "account_fact.positions+CURRENT.latest_snapshot+fixed_ratio_position_metrics",
+        })
+    return reviews
 
 
 def compact_contribution_audit(audit: dict) -> dict:
@@ -474,6 +515,12 @@ def main() -> None:
             "decision_boundary": "仅限制受影响持仓的当前行情、收益和动作置信度；不得阻断核心市场快照合法时的FINAL_CONTENT、completion或通知主链。",
         }
     context["managed_position_sell_review"] = managed_projection
+    context["holding_risk_reviews"] = build_holding_risk_reviews(ROOT, managed_projection)
+    context["holding_risk_review_contract"] = {
+        "read_only": True,
+        "purpose": "为正式决策提供逐持仓固定比例止盈止损的确定性事实，不自动下单、不阻断正文。",
+        "missing_fact_policy": "仅限制受影响对象的判断置信度，不将缺失改写为未触发。",
+    }
     # Carry the same-node Discovery evidence for every held ETF into the
     # existing Formal Decision context. This is a read-only evidence projection:
     # it does not turn holdings into Discovery candidates or create sell actions.
@@ -487,31 +534,6 @@ def main() -> None:
     context["holding_discovery_reviews"] = [
         item for item in discovery_reviews if isinstance(item, dict)
     ]
-    if not context["holding_discovery_reviews"]:
-        # Discovery may be degraded or empty; retain every actual holding as a
-        # read-only context object so Formal Decision can still consume current
-        # market and fixed-ratio risk facts without inventing Discovery evidence.
-        context["holding_discovery_reviews"] = [
-            {
-                "code": item.get("code"),
-                "name": item.get("name"),
-                "object_role": "HOLDING",
-                "evaluation_status": "DISCOVERY_EVIDENCE_UNAVAILABLE",
-                "data_availability": "NOT_CONFIRMED",
-                "current_market_evidence": {
-                    "current_price": item.get("current_price"),
-                    "pnl_pct": item.get("pnl_pct"),
-                    "market_as_of_beijing": item.get("market_as_of_beijing"),
-                    "market_quality_status": item.get("market_quality_status"),
-                    "market_snapshot": item.get("market_snapshot"),
-                },
-                "fixed_ratio_risk": item.get("fixed_ratio_risk") or {},
-                "sell_conclusion": "NO_SELL_CONCLUSION",
-                "reason": "同节点Discovery未提供持仓复核证据；保留当前行情与固定比例风控事实，Discovery历史/结构/成交证据标记为尚未确认。",
-                "holding_review_rule": "仅Formal Decision可结合持仓事实、固定止盈止损和资本竞争形成最终继续持有或全部退出判断。",
-            }
-            for item in (managed_projection.get("positions") or [])
-        ]
     context["holding_discovery_review_contract"] = {
         "source": "SAME_NODE_FORMAL_DISCOVERY",
         "read_only": True,
