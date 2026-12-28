@@ -317,7 +317,7 @@ def latest_canonical_formal_decision(root: Path = ROOT) -> dict:
                 "lifecycle": "；".join(lifecycle),
                 "data_as_of_beijing": event.get("reviewed_at_beijing") or event.get("market_date"),
             }
-        stamp = event.get("decision_time_beijing") or event.get("decision_effective_at_beijing") or decision.get("decision_time") or decision.get("decision_effective_at_beijing") or event.get("reviewed_at_beijing") or event.get("recorded_at_beijing")
+        stamp = event.get("decision_time_beijing") or event.get("decision_effective_at_beijing") or decision.get("decision_time") or decision.get("decision_effective_at_beijing") or event.get("reviewed_at_beijing") or event.get("recorded_at_beijing")\n        if not stamp and is_scheduled_formal_completion:\n            title_match = re.search(r"【ETF正式决策】\\s*(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2})\\s+正式判断", str(event.get("final_content") or ""))\n            if title_match:\n                stamp = title_match.group(1) + ":00+08:00"
         try:
             from datetime import datetime
             parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
