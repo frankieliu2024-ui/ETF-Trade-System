@@ -631,7 +631,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         "|时间|核心动作|主要标的|资金变化|成交状态|当前状态|",
         "|-|-|-|-|-|-|",
     ]
-    # Confirmed account facts are canonical; retain legacy ``trades`` only as a compatibility fallback.\n    trades = account.get("confirmed_trades") or account.get("trades") or []\n    canonical_trade_events = []
+    # Confirmed account facts are canonical; retain legacy ``trades`` only as a compatibility fallback.
+    trades = account.get("confirmed_trades") or account.get("trades") or []
+    canonical_trade_events = []
     for event_path in sorted((root / "events/trades").glob("*.json")):
         try:
             event = load_json(event_path)
