@@ -273,8 +273,19 @@ def latest_canonical_formal_decision(root: Path = ROOT) -> dict:
         except (OSError, json.JSONDecodeError, TypeError):
             continue
         event_type = str(event.get("event_type") or "").upper()
-        if event_type not in {"FORMAL_DECISION", "FORMAL_DECISION_REPORT"}:
+        # Scheduled Review completions are canonical frozen Formal Decision
+        # bodies, but their completion contract intentionally does not require
+        # an event_type field. Accept only the explicit report type and the
+        # unique user-visible body; never infer a decision from arbitrary JSON.
+        is_scheduled_formal_completion = (
+            str(event.get("report_type") or "").upper() == "ETF_FORMAL_DECISION"
+            and bool(event.get("final_content"))
+            and "【ETF正式决策】" in str(event.get("final_content"))
+        )
+        if event_type not in {"FORMAL_DECISION", "FORMAL_DECISION_REPORT"} and not is_scheduled_formal_completion:
             continue
+        if is_scheduled_formal_completion:
+            event_type = "FORMAL_DECISION_REPORT"
         decision = event.get("formal_decision") or event.get("decision") or {}
         if event_type == "FORMAL_DECISION_REPORT" and not decision:
             decision = event.get("decision_response") or {}
