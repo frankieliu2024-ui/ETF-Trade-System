@@ -1,4 +1,226 @@
-  File "<string>", line 1
-    import json\np={"schema_version":"1.0","request_id":"broker-screenshot-20261228-1528-account-close-holdings-trades-v1","request_type":"ACCOUNT_FACT_REFRESH","requested_at_beijing":"2026-12-28T15:30:00+08:00","submitted_at_beijing":"2026-12-28T15:30:00+08:00","market_date":"2026-12-28","interaction_scenario":"CLOSE","source":"CHATGPT_USER_BROKER_SCREENSHOT","formal_fact_type":"BROKER_SCREENSHOT_ACCOUNT_FACT","screenshot":{"file_name":"image(20261228-072433).webp and closing screenshots","captured_at_beijing":"2026-12-28T15:28:00+08:00","broker":"中国银河证券","account_suffix":"1636","evidence_scope":"收盘持仓页、当日成交页及账户总览","user_statement":"依据2026-12-28 13:32正式判断执行159930 Trial；依据2026-12-28 14:27正式判断执行513630 Confirm。"},"screenshot_market_time_beijing":"2026-12-28T15:28:00+08:00","screenshot_captured_at_beijing":"2026-12-28T15:28:00+08:00","broker":"中国银河证券","broker_displayed_account_summary":{"total_asset":163102.46,"available_cash":90820.56,"total_market_value":72280.90,"day_pnl":-372.0,"day_pnl_pct":-0.23}}\nnames=[("159307","红利低波100ETF博时",14600,14600,1.074,1.076,15709.6,33.43,.213),("513630","港股低波红利ETF摩根",9500,9500,1.605,1.607,15266.5,21.69,.142),("560280","工程机械ETF广发",3800,3800,1.348,1.363,5179.4,55.8,1.089),("159501","纳指ETF嘉实",2500,2500,2.01,2.047,5117.5,92.5,1.841),("562080","300现金流ETF华宝",8100,8100,.622,.630,5103,67.9,1.349),("159930","能源ETF汇添富",2900,0,1.735,1.739,5043.1,11.1,.221),("159699","恒生消费ETF广发",5600,5600,.896,.893,5000.8,-16.2,-.323),("159530","机器人ETF易方达",3700,3700,1.36,1.348,4987.6,-45.7,-.908),("159565","汽车零部件ETF易方达",4100,4100,1.239,1.205,4940.5,-140.3,-2.761),("520720","港股汽车ETF国泰",8700,8700,.579,.567,4932.9,-100.7,-2.001)]\np["account_fact"]={"status":"VALID","updated_at":"2026-12-28T15:28:00+08:00","source":"CHATGPT_USER_BROKER_SCREENSHOT","account_screenshot_captured_at_beijing":"2026-12-28T15:28:00+08:00","last_confirmed_market_date":"2026-12-28","total_asset":163102.46,"stock_market_value":72280.9,"total_market_value":72280.9,"cash":90820.56,"available_cash":90820.56,"daily_pnl":-372.0,"daily_pnl_pct":-.23,"holding_pnl":-20.48,"positions":[{"code":c,"name":n,"asset_type":"ETF","quantity":q,"available_quantity":a,"cost":co,"last_price":lp,"market_value":mv,"holding_pnl":pn,"holding_pnl_pct":pp} for c,n,q,a,co,lp,mv,pn,pp in names]}\np["account_fact"]["trades"]=[{"event_id":"broker-trade-20261228-133855-159930-buy-2900-v1","code":"159930","name":"能源ETF汇添富","broker_display_name":"能源ETF","side":"BUY","quantity":2900,"price":1.735,"amount":5031.5,"executed_at_beijing":"2026-12-28T13:38:55+08:00","role":"ETF_TRIAL_EXECUTION","lifecycle":"Trial","source":"CHATGPT_USER_BROKER_SCREENSHOT","decision_reference":"【ETF正式决策】2026-12-28 13:32 正式判断"},{"event_id":"broker-trade-20261228-144400-513630-buy-6300-v1","code":"513630","name":"港股低波红利ETF摩根","broker_display_name":"香港红利","side":"BUY","quantity":6300,"price":1.610,"amount":10143.0,"executed_at_beijing":"2026-12-28T14:44:00+08:00","role":"ETF_CONFIRM_EXECUTION","lifecycle":"Confirm","source":"CHATGPT_USER_BROKER_SCREENSHOT","decision_reference":"【ETF正式决策】2026-12-28 14:27 正式判断"}]\np["account_fact"]["confirmed_trades"]=[{"code":"159930","name":"能源ETF汇添富","side":"BUY","quantity":2900,"price":1.735,"gross_amount":5031.5,"trade_time_beijing":"2026-12-28T13:38:55+08:00","execution_status":"CONFIRMED_EXECUTED","source":"CHATGPT_USER_BROKER_SCREENSHOT","linked_formal_decision":"【ETF正式决策】2026-12-28 13:32 正式判断"},{"code":"513630","name":"港股低波红利ETF摩根","side":"BUY","quantity":6300,"price":1.610,"gross_amount":10143.0,"trade_time_beijing":"2026-12-28T14:44:00+08:00","execution_status":"CONFIRMED_EXECUTED","source":"CHATGPT_USER_BROKER_SCREENSHOT","linked_formal_decision":"【ETF正式决策】2026-12-28 14:27 正式判断"}]\np["submission_mode"]="CANONICAL_IDEMPOTENT_REPLAY";p["replay_reason"]="收盘账户持仓与当日成交截图同步，以完整持仓事实覆盖旧的滞后账户摘要，并保留两笔成交的正式决策归因。"\nprint(json.dumps(p,ensure_ascii=False,indent=2))
-                ^
-SyntaxError: unexpected character after line continuation character
+{
+  "schema_version": "1.0",
+  "request_id": "broker-screenshot-20261228-1528-account-close-holdings-trades-v2",
+  "request_type": "ACCOUNT_FACT_REFRESH",
+  "requested_at_beijing": "2026-12-28T15:30:00+08:00",
+  "submitted_at_beijing": "2026-12-28T15:30:00+08:00",
+  "market_date": "2026-12-28",
+  "interaction_scenario": "CLOSE",
+  "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+  "formal_fact_type": "BROKER_SCREENSHOT_ACCOUNT_FACT",
+  "screenshot": {
+    "file_name": "image(20261228-072433).webp",
+    "captured_at_beijing": "2026-12-28T15:28:00+08:00",
+    "broker": "中国银河证券",
+    "account_suffix": "1636",
+    "evidence_scope": "收盘持仓页、当日成交页及账户总览",
+    "user_statement": "确认159930 Trial与513630 Confirm均已成交。"
+  },
+  "screenshot_market_time_beijing": "2026-12-28T15:28:00+08:00",
+  "screenshot_captured_at_beijing": "2026-12-28T15:28:00+08:00",
+  "broker": "中国银河证券",
+  "broker_displayed_account_summary": {
+    "total_asset": 163102.46,
+    "available_cash": 90820.56,
+    "total_market_value": 72280.9,
+    "day_pnl": -372,
+    "day_pnl_pct": -0.23
+  },
+  "account_fact": {
+    "status": "VALID",
+    "updated_at": "2026-12-28T15:28:00+08:00",
+    "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+    "account_screenshot_captured_at_beijing": "2026-12-28T15:28:00+08:00",
+    "last_confirmed_market_date": "2026-12-28",
+    "total_asset": 163102.46,
+    "stock_market_value": 72280.9,
+    "total_market_value": 72280.9,
+    "cash": 90820.56,
+    "available_cash": 90820.56,
+    "daily_pnl": -372,
+    "daily_pnl_pct": -0.23,
+    "holding_pnl": -20.48,
+    "positions": [
+      {
+        "code": "159307",
+        "name": "红利低波100ETF博时",
+        "asset_type": "ETF",
+        "quantity": 14600,
+        "available_quantity": 14600,
+        "cost": 1.074,
+        "last_price": 1.076,
+        "market_value": 15709.6,
+        "holding_pnl": 33.43,
+        "holding_pnl_pct": 0.213
+      },
+      {
+        "code": "513630",
+        "name": "港股低波红利ETF摩根",
+        "asset_type": "ETF",
+        "quantity": 9500,
+        "available_quantity": 9500,
+        "cost": 1.605,
+        "last_price": 1.607,
+        "market_value": 15266.5,
+        "holding_pnl": 21.69,
+        "holding_pnl_pct": 0.142
+      },
+      {
+        "code": "560280",
+        "name": "工程机械ETF广发",
+        "asset_type": "ETF",
+        "quantity": 3800,
+        "available_quantity": 3800,
+        "cost": 1.348,
+        "last_price": 1.363,
+        "market_value": 5179.4,
+        "holding_pnl": 55.8,
+        "holding_pnl_pct": 1.089
+      },
+      {
+        "code": "159501",
+        "name": "纳指ETF嘉实",
+        "asset_type": "ETF",
+        "quantity": 2500,
+        "available_quantity": 2500,
+        "cost": 2.01,
+        "last_price": 2.047,
+        "market_value": 5117.5,
+        "holding_pnl": 92.5,
+        "holding_pnl_pct": 1.841
+      },
+      {
+        "code": "562080",
+        "name": "300现金流ETF华宝",
+        "asset_type": "ETF",
+        "quantity": 8100,
+        "available_quantity": 8100,
+        "cost": 0.622,
+        "last_price": 0.63,
+        "market_value": 5103,
+        "holding_pnl": 67.9,
+        "holding_pnl_pct": 1.349
+      },
+      {
+        "code": "159930",
+        "name": "能源ETF汇添富",
+        "asset_type": "ETF",
+        "quantity": 2900,
+        "available_quantity": 0,
+        "cost": 1.735,
+        "last_price": 1.739,
+        "market_value": 5043.1,
+        "holding_pnl": 11.1,
+        "holding_pnl_pct": 0.221
+      },
+      {
+        "code": "159699",
+        "name": "恒生消费ETF广发",
+        "asset_type": "ETF",
+        "quantity": 5600,
+        "available_quantity": 5600,
+        "cost": 0.896,
+        "last_price": 0.893,
+        "market_value": 5000.8,
+        "holding_pnl": -16.2,
+        "holding_pnl_pct": -0.323
+      },
+      {
+        "code": "159530",
+        "name": "机器人ETF易方达",
+        "asset_type": "ETF",
+        "quantity": 3700,
+        "available_quantity": 3700,
+        "cost": 1.36,
+        "last_price": 1.348,
+        "market_value": 4987.6,
+        "holding_pnl": -45.7,
+        "holding_pnl_pct": -0.908
+      },
+      {
+        "code": "159565",
+        "name": "汽车零部件ETF易方达",
+        "asset_type": "ETF",
+        "quantity": 4100,
+        "available_quantity": 4100,
+        "cost": 1.239,
+        "last_price": 1.205,
+        "market_value": 4940.5,
+        "holding_pnl": -140.3,
+        "holding_pnl_pct": -2.761
+      },
+      {
+        "code": "520720",
+        "name": "港股汽车ETF国泰",
+        "asset_type": "ETF",
+        "quantity": 8700,
+        "available_quantity": 8700,
+        "cost": 0.579,
+        "last_price": 0.567,
+        "market_value": 4932.9,
+        "holding_pnl": -100.7,
+        "holding_pnl_pct": -2.001
+      }
+    ],
+    "trades": [
+      {
+        "event_id": "broker-trade-20261228-133855-159930-buy-2900-v2",
+        "code": "159930",
+        "name": "能源ETF汇添富",
+        "broker_display_name": "能源ETF",
+        "side": "BUY",
+        "quantity": 2900,
+        "price": 1.735,
+        "amount": 5031.5,
+        "executed_at_beijing": "2026-12-28T13:38:55+08:00",
+        "role": "ETF_TRIAL_EXECUTION",
+        "lifecycle": "Trial",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "decision_reference": "【ETF正式决策】2026-12-28 13:32 正式判断"
+      },
+      {
+        "event_id": "broker-trade-20261228-144400-513630-buy-6300-v2",
+        "code": "513630",
+        "name": "港股低波红利ETF摩根",
+        "broker_display_name": "香港红利",
+        "side": "BUY",
+        "quantity": 6300,
+        "price": 1.61,
+        "amount": 10143,
+        "executed_at_beijing": "2026-12-28T14:44:00+08:00",
+        "role": "ETF_CONFIRM_EXECUTION",
+        "lifecycle": "Confirm",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "decision_reference": "【ETF正式决策】2026-12-28 14:27 正式判断"
+      }
+    ],
+    "confirmed_trades": [
+      {
+        "code": "159930",
+        "name": "能源ETF汇添富",
+        "side": "BUY",
+        "quantity": 2900,
+        "price": 1.735,
+        "gross_amount": 5031.5,
+        "trade_time_beijing": "2026-12-28T13:38:55+08:00",
+        "execution_status": "CONFIRMED_EXECUTED",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "linked_formal_decision": "【ETF正式决策】2026-12-28 13:32 正式判断"
+      },
+      {
+        "code": "513630",
+        "name": "港股低波红利ETF摩根",
+        "side": "BUY",
+        "quantity": 6300,
+        "price": 1.61,
+        "gross_amount": 10143,
+        "trade_time_beijing": "2026-12-28T14:44:00+08:00",
+        "execution_status": "CONFIRMED_EXECUTED",
+        "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+        "linked_formal_decision": "【ETF正式决策】2026-12-28 14:27 正式判断"
+      }
+    ]
+  },
+  "submission_mode": "CANONICAL_IDEMPOTENT_REPLAY",
+  "replay_reason": "修正上一请求格式错误，提交收盘完整持仓及两笔确认成交。"
+}
