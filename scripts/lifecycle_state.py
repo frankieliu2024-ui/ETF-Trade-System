@@ -338,6 +338,46 @@ def _executions(root: Path) -> list[dict[str, Any]]:
                         for clause in re.split(r"[。；;\n]", content)
                     )
             result.append(projected)
+
+    # Account maintenance canonicalizes confirmed trades in account_fact.json.
+    # Use those facts as a read-only fallback when the immutable trade event is
+    # absent, so lifecycle projection remains continuous.
+    known_ids = {str(item.get("event_id") or "") for item in result}
+    account = _load(root / "data" / "state" / "account_fact.json", {})
+    trade_facts = account.get("confirmed_trades") or []
+    rich_trades = {str(item.get("event_id") or ""): item for item in (account.get("trades") or []) if isinstance(item, dict) and item.get("event_id")}
+    decisions = _formal_decisions(root)
+    for fact in trade_facts:
+        if not isinstance(fact, dict):
+            continue
+        event_id = str(fact.get("event_id") or "").strip()
+        if not event_id or event_id in known_ids:
+            continue
+        rich = rich_trades.get(event_id, {})
+        code = str(fact.get("code") or rich.get("code") or "").strip()
+        if not code:
+            continue
+        linked_text = str(fact.get("linked_formal_decision") or rich.get("decision_reference") or "").strip()
+        linked_id = ""
+        for decision in decisions:
+            content = str(decision.get("final_content") or (decision.get("formal_decision") or {}).get("final_content") or "")
+            if linked_text and linked_text in content:
+                linked_id = str(decision.get("decision_id") or "")
+                break
+        lifecycle = str(rich.get("lifecycle") or ("Confirm" if "Confirm" in str(rich.get("role") or "") else "Trial"))
+        result.append({
+            "event_id": event_id, "idempotency_key": event_id, "event_type": "BROKER_TRADE",
+            "execution_status": "EXECUTED", "source": fact.get("source") or rich.get("source") or "CHATGPT_USER_BROKER_SCREENSHOT",
+            "code": code, "name": fact.get("name") or rich.get("name") or code,
+            "side": str(fact.get("side") or rich.get("side") or "").upper(),
+            "quantity": fact.get("quantity") or rich.get("quantity"), "price": fact.get("price") or rich.get("price"),
+            "amount": fact.get("gross_amount") or rich.get("amount"),
+            "executed_at_beijing": fact.get("trade_time_beijing") or rich.get("executed_at_beijing"),
+            "confirmed_at_beijing": fact.get("trade_time_beijing") or rich.get("confirmed_at_beijing"),
+            "execution_date": str(fact.get("trade_time_beijing") or rich.get("executed_at_beijing") or "")[:10],
+            "lifecycle": lifecycle, "linked_decision_id": linked_id,
+        })
+        known_ids.add(event_id)
     return result
 
 
