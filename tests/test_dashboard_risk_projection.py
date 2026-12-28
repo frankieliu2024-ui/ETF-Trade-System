@@ -12,9 +12,40 @@ if str(SCRIPTS) not in sys.path:
 
 from rebuild_etf_strategy_equity import replay  # noqa: E402
 from sync_formal_files import build_dashboard_block, canonical_risk_identity  # noqa: E402
+from build_state_context import build_holding_risk_reviews  # noqa: E402
 
 
 class DashboardRiskProjectionTests(unittest.TestCase):
+    def test_holding_risk_review_forces_robot_etf_exit(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "data/state").mkdir(parents=True)
+            (root / "data/state/fixed_ratio_position_metrics.json").write_text(
+                '{"schema_version":2,"positions":{"159530":{"high_water_return_pct":5.59,"last_quantity":3700,"lifecycle_status":"ACTIVE"}}}',
+                encoding="utf-8",
+            )
+            reviews = build_holding_risk_reviews(root, {"account_updated_at":"2026-12-28T14:44:00+08:00", "positions":[{
+                "code":"159530","name":"机器人ETF易方达","quantity":3700,"cost":1.360,
+                "current_price":1.344,"market_as_of_beijing":"2026-12-28T14:44:00+08:00",
+                "market_quality_status":"PASS"}]})
+        self.assertEqual(len(reviews), 1)
+        self.assertTrue(reviews[0]["fixed_ratio_triggered"])
+        self.assertEqual(reviews[0]["forced_management_action"], "全部退出")
+        self.assertAlmostEqual(reviews[0]["drawdown_pct"], 6.77, places=2)
+
+    def test_holding_risk_review_does_not_turn_missing_quote_into_no_trigger(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "data/state").mkdir(parents=True)
+            reviews = build_holding_risk_reviews(root, {"account_updated_at":"2026-12-28T14:44:00+08:00", "positions":[{
+                "code":"159930","name":"能源ETF汇添富","quantity":2900,"cost":1.735,
+                "current_price":None,"market_as_of_beijing":"","market_quality_status":""}]})
+        self.assertEqual(len(reviews), 1)
+        self.assertIsNone(reviews[0]["current_return_pct"])
+        self.assertIsNone(reviews[0]["drawdown_pct"])
+        self.assertFalse(reviews[0]["fixed_ratio_triggered"])
+        self.assertEqual(reviews[0]["quote_quality"], "")
+
     def test_account_and_formal_risk_keep_independent_provenance(self):
         account = {
             "updated_at": "2026-09-14T16:43:00+08:00",
