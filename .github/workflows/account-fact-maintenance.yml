@@ -162,12 +162,19 @@ jobs:
           fact = request.setdefault("account_fact", {})
           if not isinstance(fact.get("confirmed_trades"), list) or not fact["confirmed_trades"]:
               raise SystemExit("trade-only request requires confirmed_trades")
-          prior_positions = canonical.get("positions")
-          if not isinstance(prior_positions, list) or not prior_positions:
-              raise SystemExit("trade-only request cannot proceed without a non-empty prior canonical holdings set")
-          fact["positions"] = json.loads(json.dumps(prior_positions))
-          fact["positions_completeness"] = "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA"
-          fact["account_fact_derivation_note"] = "Trade-only screenshot carries forward the latest canonical holdings; only confirmed trade delta is new evidence."
+          # A request carrying a complete broker holdings snapshot is authoritative;
+          # do not replace it with a polluted prior canonical snapshot. Only
+          # trade-only requests without positions may carry forward prior holdings.
+          if isinstance(fact.get("positions"), list) and fact["positions"]:
+              fact["positions_completeness"] = "COMPLETE"
+              fact["account_fact_derivation_note"] = "Complete broker holdings snapshot is authoritative; confirmed trades are recorded but not re-applied to quantities."
+          else:
+              prior_positions = canonical.get("positions")
+              if not isinstance(prior_positions, list) or not prior_positions:
+                  raise SystemExit("trade-only request cannot proceed without a non-empty prior canonical holdings set")
+              fact["positions"] = json.loads(json.dumps(prior_positions))
+              fact["positions_completeness"] = "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA"
+              fact["account_fact_derivation_note"] = "Trade-only screenshot carries forward the latest canonical holdings; only confirmed trade delta is new evidence."
           request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
       - name: Apply canonical account fact
