@@ -5749,6 +5749,12 @@ def main() -> int:
                 new_events = _account_change_events(prior_account, supplied_account, request, trades)
                 known = {str(x.get("idempotency_key") or x.get("event_id") or "") for x in prior_events}
                 supplied_account["account_change_events_after_confirmed_at"] = prior_events + [x for x in new_events if str(x.get("idempotency_key")) not in known]
+                # Final invariant: when the request carries a complete broker
+                # holdings snapshot, re-assert those quantities immediately
+                # before persistence so no downstream overlay or merge can
+                # resurrect a stale canonical quantity.
+                if isinstance(supplied_positions, list) and supplied_positions:
+                    supplied_account["positions"] = json.loads(json.dumps(supplied_positions))
                 if supplied_account == prior_account:
                     account_sync_status = "ACCOUNT_SYNC_IDEMPOTENT_NOOP"
                 else:
