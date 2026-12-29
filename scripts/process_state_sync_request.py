@@ -4670,7 +4670,10 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
         "total_asset", "stock_market_value", "cash",
         "holding_pnl", "daily_pnl", "daily_pnl_pct",
     )
-    normalized["_screenshot_clear_missing_fields"] = [
+    # Trade-only screenshots are event deltas, not account-summary snapshots.
+    # Preserve the last confirmed account totals so a trade refresh cannot
+    # turn valid asset data into an artificial unknown value.
+    normalized["_screenshot_clear_missing_fields"] = [] if request_type == "TRADE_FACT_REFRESH" else [
         field for field in summary_fields
         if field not in supplied and not (
             field == "total_asset" and "total_assets" in supplied
@@ -4948,7 +4951,7 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
     # request adapters may omit the internal marker, but an explicit broker
     # screenshot source still makes absent summary fields unknown.
     source = str(supplied.get("source") or "").upper()
-    if not clear_missing and ("BROKER" in source or "SCREENSHOT" in source):
+    if not clear_missing and not supplied.get("_trade_only_ingress") and ("BROKER" in source or "SCREENSHOT" in source):
         aliases = {
             "total_asset": "total_assets",
             "stock_market_value": "securities_market_value",
