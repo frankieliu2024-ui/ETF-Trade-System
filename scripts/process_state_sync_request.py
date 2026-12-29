@@ -5714,7 +5714,14 @@ def main() -> int:
         if isinstance(supplied_account, dict):
             supplied_account = merge_account_fact(prior_account, supplied_account)
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
-                supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
+                # When broker evidence already contains the final visible
+                # holdings snapshot, record confirmed fills but do not replay
+                # them as an additional position/cash delta. Replay is only
+                # valid for trade-only requests without a holdings snapshot.
+                supplied_fact = request.get("account_fact") if isinstance(request.get("account_fact"), dict) else {}
+                has_final_positions = isinstance(supplied_fact.get("positions"), list) and bool(supplied_fact.get("positions"))
+                if not has_final_positions:
+                    supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
                 write_intraday_trade_overlay(supplied_account, request, trades)
             # TRADE_FACT_REFRESH carries a confirmed-trade envelope, not an
             # account snapshot status.  After deterministic derivation the
