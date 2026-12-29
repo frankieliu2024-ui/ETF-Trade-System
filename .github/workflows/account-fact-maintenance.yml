@@ -240,7 +240,7 @@ jobs:
 
       - name: Rebuild held-stock market projection
         id: stock_market
-        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
+        if: steps.request.outputs.state_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -252,7 +252,7 @@ jobs:
 
       - name: Rebuild required account projection
         id: projection
-        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
+        if: steps.request.outputs.state_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -267,7 +267,7 @@ jobs:
 
       - name: Refresh Dashboard after strategy risk rebuild
         id: dashboard_refresh
-        if: steps.request.outputs.trade_only != 'true' && steps.request.outputs.state_only != 'true'
+        if: steps.request.outputs.state_only != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -387,6 +387,7 @@ jobs:
 
       - name: Commit derived account projections
         id: commit_derived
+        if: always() && (steps.canonical_publish.outcome == 'success' || steps.canonical_publish.outcome == 'skipped')
         env:
           REQUEST_PATH: ${{ steps.request.outputs.request_path }}
         shell: bash
