@@ -771,7 +771,7 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
     resolved_management = [
         item for item in items
         if item.get("lifecycle_status") == "RESOLVED"
-        and str((item.get("resolution") or {}).get("status") or "") in {"FAILED_EXIT_EVALUATION", "HOLDING_MANAGEMENT"}
+        and str((item.get("resolution") or {}).get("status") or "") == "HOLDING_MANAGEMENT"
     ]
     lines = ["### 当前有效生命周期", "", "仅展示由正式决策与真实成交事实共同确认的只读生命周期投影；不产生交易权限或订单。", ""]
     lines += [
@@ -786,7 +786,7 @@ def render_lifecycle_projection(root: Path, account: dict) -> str:
             resolution_status = str((item.get("resolution") or {}).get("status") or "")
             state = (
                 "失败并转入持仓管理"
-                if resolution_status in {"FAILED_EXIT_EVALUATION", "HOLDING_MANAGEMENT"}
+                if resolution_status == "HOLDING_MANAGEMENT"
                 else ("逾期" if item.get("overdue") else ("待决议" if item.get("decision_due") else "有效"))
             )
             lines.append(
@@ -1460,4 +1460,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
