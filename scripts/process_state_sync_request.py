@@ -5712,7 +5712,15 @@ def main() -> int:
             return 1
 
         if isinstance(supplied_account, dict):
+            supplied_fact = request.get("account_fact") if isinstance(request.get("account_fact"), dict) else {}
+            supplied_positions = supplied_fact.get("positions")
             supplied_account = merge_account_fact(prior_account, supplied_account)
+            # A broker holdings snapshot is the authoritative final position
+            # state for the securities it contains. Preserve merged account
+            # metadata, but never let a previously polluted position ledger
+            # override the newly supplied snapshot quantities.
+            if isinstance(supplied_positions, list) and supplied_positions:
+                supplied_account["positions"] = json.loads(json.dumps(supplied_positions))
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
                 # When broker evidence already contains the final visible
                 # holdings snapshot, record confirmed fills but do not replay
