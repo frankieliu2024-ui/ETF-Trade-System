@@ -1,5 +1,6 @@
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -592,6 +593,89 @@ class DashboardProjectionTests(unittest.TestCase):
             decision = latest_canonical_formal_decision(root)
             self.assertEqual(decision["_event_market_date"], "2026-11-04")
             self.assertEqual(decision["_current_applicability"], "CURRENT")
+
+
+
+class DashboardExecutionAttributionRegressionTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.write("data/state/CURRENT.json", {"market_date": "2026-12-29"})
+
+    def write(self, relative, data):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def completion(self, node, lines, prefix="etf-formal"):
+        stem = f"{prefix}-20261229-{node}"
+        self.write(f"requests/live_snapshot/{stem}__scheduled_review_completion.json", {
+            "task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+            "final_content": "【最终管理动作】\n" + "\n".join(lines) + "\n【执行边界】",
+        })
+        return stem
+
+    def fill(self, name, code, side, stem="", time="14:33:49", path=None, status="EXECUTED"):
+        decision = "FORMAL_COMPLETION:" + stem if stem else ""
+        self.write(f"events/trades/{path or name}.json", {
+            "event_id": name, "code": code, "side": side, "execution_status": status,
+            "execution_date": "2026-12-29", "executed_at_beijing": f"2026-12-29T{time}+08:00",
+            "linked_decision_id": decision,
+            "execution_attribution": {"status": "READY", "decision_id": decision} if decision else {},
+        })
+
+    def render(self):
+        return render_same_day_formal_decision_index(self.root, {})
+
+    def test_three_earlier_exits_do_not_inherit_the_one_executed_sell(self):
+        for node in ("085713", "100013", "110434", "133250"):
+            sell = self.completion(node, ["1. 机器人ETF易方达（159530）：全部退出。"])
+        buy = self.completion("142713", ["1. 300自由现金流ETF摩根（563900）：新建 Trial，5,000元。"])
+        self.fill("sale", "159530", "SELL", sell, "13:42:35")
+        self.fill("buy", "563900", "BUY", buy)
+        rows = [line for line in self.render().splitlines() if re.match(r"\|\d\d:\d\d\|", line)]
+        confirmed = [line.split("|")[1] for line in rows if "归因已确认" in line]
+        self.assertEqual(confirmed, ["13:32", "14:27"])
+        self.assertEqual(len(rows), 5)
+        self.assertTrue(all("本判断未确认成交" in row for row in rows[:3]))
+
+    def test_unlinked_and_wrong_side_are_separate_and_duplicates_do_not_count(self):
+        stem = self.completion("133250", [
+            "1. 机器人ETF易方达（159530）：全部退出。",
+            "2. 300自由现金流ETF摩根（563900）：新建 Trial，5,000元。",
+        ])
+        self.fill("opposite", "159530", "BUY", stem)
+        self.fill("unbound", "563900", "BUY")
+        self.fill("unbound", "563900", "BUY", path="stale-copy")
+        self.fill("retired", "563900", "BUY", stem, status="SUPERSEDED")
+        output = self.render()
+        self.assertNotIn("归因已确认", output)
+        self.assertIn("未关联到唯一正式动作：2 笔", output)
+
+    def test_explicit_canonical_event_and_its_frozen_body_are_one_decision(self):
+        lines = ["1. 机器人ETF易方达（159530）：全部退出。"]
+        stem = self.completion("133250", lines)
+        self.write("events/reviews/formal_example.json", {
+            "event_type": "FORMAL_DECISION_REPORT", "decision_id": "canonical-event",
+            "decision_time_beijing": "2026-12-29T13:32:50+08:00",
+            "source_completion_path": f"requests/live_snapshot/{stem}__scheduled_review_completion.json",
+            "final_content": "【最终管理动作】\n" + "\n".join(lines) + "\n【执行边界】",
+        })
+        self.fill("sale", "159530", "SELL", stem)
+        self.assertEqual(self.render().count("|13:32|"), 1)
+        self.assertEqual(self.render().count("归因已确认"), 1)
+
+    def test_fill_cannot_be_attributed_to_future_decision_or_two_candidate_actions(self):
+        stem = self.completion("133250", [
+            "1. 300自由现金流ETF摩根（563900）：新建 Trial，5,000元。",
+            "2. 300自由现金流ETF摩根（563900）：升级 Confirm，10,000元。",
+            "3. 机器人ETF易方达（159530）：全部退出。",
+        ])
+        self.fill("ambiguous", "563900", "BUY", stem)
+        self.fill("future_link", "159530", "SELL", stem, "11:30:00")
+        self.assertNotIn("归因已确认", self.render())
+        self.assertIn("未关联到唯一正式动作：2 笔", self.render())
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ import argparse
 import json
 import os
 import re
-from datetime import timezone, timedelta
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 try:
@@ -420,10 +420,65 @@ def latest_canonical_formal_decision(root: Path = ROOT) -> dict:
     }
 
 
+def _dashboard_completion_identity(value: object) -> str:
+    """Accept only an explicit completion path or namespaced completion ID."""
+    text = str(value or "")
+    match = re.fullmatch(
+        r"(?:requests/live_snapshot/|.*/requests/live_snapshot/)([A-Za-z0-9_.+:-]+)__scheduled_review_completion\.json",
+        text,
+    )
+    if not match:
+        match = re.fullmatch(r"FORMAL_COMPLETION:([A-Za-z0-9_.+:-]+)", text)
+    return f"FORMAL_COMPLETION:{match.group(1)}" if match else ""
+
+
+def _dashboard_executed_fills(root: Path, market_date: str) -> list[dict]:
+    """Read unique executed event facts, never copy a same-day fill onto decisions."""
+    fills = []
+    for path in sorted((root / "events/trades").glob("*.json")):
+        try:
+            event = load_json(path)
+        except (OSError, ValueError, TypeError):
+            continue
+        if (
+            str(event.get("execution_status") or "").upper() != "EXECUTED"
+            or str(event.get("event_id") or "") != path.stem
+            or str(event.get("replay_semantics") or "").upper() == "FACT_ENRICHMENT_ONLY"
+        ):
+            continue
+        code = str(event.get("code") or event.get("security_code") or "").strip()
+        raw_side = str(event.get("side") or "").strip().upper()
+        side = ({"B": "BUY", "买": "BUY", "买入": "BUY", "S": "SELL", "卖": "SELL", "卖出": "SELL"}
+                .get(raw_side, raw_side))
+        if not re.fullmatch(r"\d{6}", code) or side not in {"BUY", "SELL"}:
+            continue
+        raw_time = event.get("executed_at_beijing") or event.get("executed_at") or event.get("execution_time_beijing")
+        try:
+            executed = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
+            if executed.tzinfo is None:
+                executed = executed.replace(tzinfo=SHANGHAI)
+            executed = executed.astimezone(SHANGHAI)
+        except (TypeError, ValueError):
+            executed = None
+        day = str(event.get("execution_date") or (executed.date().isoformat() if executed else ""))
+        if day != market_date or (executed and executed.date().isoformat() != day):
+            continue
+        attribution = event.get("execution_attribution") or {}
+        linked = str(event.get("linked_decision_id") or "")
+        verified = str(attribution.get("decision_id") or "")
+        linked = _dashboard_completion_identity(linked) or linked
+        verified = _dashboard_completion_identity(verified) or verified
+        decision = verified if str(attribution.get("status") or "").upper() == "READY" and (
+            not linked or verified == linked
+        ) else ""
+        fills.append({"id": path.stem, "code": code, "side": side, "executed": executed, "decision": decision})
+    return fills
+
+
 def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
     """Read compact same-day Formal Decision records from canonical events."""
     records: list[dict] = []
-    seen: set[str] = set()
+    seen: dict[str, dict] = {}
     for directory in (root / "events" / "reviews", root / "events" / "decisions", root / "requests" / "live_snapshot"):
         if not directory.exists():
             continue
@@ -455,7 +510,6 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 if match:
                     stamp = f"{match.group(1)[:4]}-{match.group(1)[4:6]}-{match.group(1)[6:]}T{match.group(2)[:2]}:{match.group(2)[2:4]}:{match.group(2)[4:]}+08:00"
             try:
-                from datetime import datetime
                 parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
                 if parsed.tzinfo is None:
                     parsed = parsed.replace(tzinfo=SHANGHAI)
@@ -470,9 +524,18 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             if event_date != market_date:
                 continue
             identity = str(event.get("decision_id") or event.get("report_id") or event.get("task_run_id") or event.get("source_completion_path") or event.get("content_hash") or path)
-            if identity in seen:
+            completion_identity = (
+                _dashboard_completion_identity(event.get("source_completion_path"))
+                or _dashboard_completion_identity(path.relative_to(root))
+                or _dashboard_completion_identity(identity)
+            )
+            aliases = {identity}
+            if completion_identity:
+                aliases.add(completion_identity)
+            key = completion_identity or identity
+            if key in seen:
+                seen[key]["attribution_aliases"] = sorted(set(seen[key]["attribution_aliases"]) | aliases)
                 continue
-            seen.add(identity)
             binding = event.get("presentation_binding") or {}
             content = str(binding.get("full_content") or event.get("final_content") or "")
             decision = event.get("formal_decision") or event.get("decision") or event.get("decision_response") or {}
@@ -618,7 +681,9 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             judgment_kind = str(event.get("judgment_kind") or event.get("decision_status") or event.get("assessment_status") or "").strip()
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
-            records.append({"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity, "_content": content})
+            record = {"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity, "_content": content, "attribution_aliases": sorted(aliases)}
+            seen[key] = record
+            records.append(record)
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
     for index, item in enumerate(records):
         item["status"] = "当前判断" if index == len(records) - 1 else "已被后续判断覆盖"
@@ -638,26 +703,23 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     )[:10]
     records = _formal_decision_index_records(root, market_date) if market_date else []
     lines = ["### 当日正式决策索引", "", f"> 市场日期：{market_date or '未确认'}；这里只展示正式决策的可回读投影。", ""]
+    fills = _dashboard_executed_fills(root, market_date) if market_date else []
+
+    def unresolved_note(matched: set[str]) -> list[str]:
+        unmatched = [fill for fill in fills if fill["id"] not in matched]
+        if not unmatched:
+            return []
+        labels = "、".join(sorted({f'{fill["code"]}{"买入" if fill["side"] == "BUY" else "卖出"}' for fill in unmatched}))
+        return ["", f"- 当日已确认成交但未关联到唯一正式动作：{len(unmatched)} 笔（{labels}）。不归入任何判断行。"]
+
     if not records:
-        return "\n".join(lines + ["- 未回读到该市场日的正式决策记录；不据此判断任务是否运行或当日是否成交。"])
+        return "\n".join(lines + ["- 未回读到该市场日的正式决策记录；不据此判断任务是否运行或当日是否成交。"] + unresolved_note(set()))
     lines += [
         "仅列当日【ETF正式决策】的核心管理动作摘要；同一判断包含多个核心动作时分别列行，重试不重复计数。",
         "",
         "|时间|核心动作|主要标的|资金变化|成交状态|当前状态|",
         "|-|-|-|-|-|-|",
     ]
-    # Confirmed account facts are canonical; retain legacy ``trades`` only as a compatibility fallback.
-    trades = account.get("confirmed_trades") or account.get("trades") or []
-    canonical_trade_events = []
-    for event_path in sorted((root / "events/trades").glob("*.json")):
-        try:
-            event = load_json(event_path)
-        except Exception:
-            continue
-        attribution = event.get("execution_attribution") or {}
-        if str(attribution.get("decision_id") or event.get("linked_decision_id") or ""):
-            canonical_trade_events.append(event)
-
     def compact_target(text: str, fallback: str) -> str:
         """Return only an explicit security identity; never use full prose as target."""
         text = str(text)
@@ -725,36 +787,39 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
                 rows.append(("新建 Trial", target, action_amount(text, item.get("amount"))))
         return rows
 
-    table_row_count = 0
+    rows = []
+    actions_by_identity: dict[tuple[str, str, str], set[int]] = {}
     for item in records:
-        linked = [trade for trade in trades if str(trade.get("decision_id") or trade.get("linked_decision_id") or "") == item["identity"]]
-        decision_stamp = item["stamp"].strftime("%Y-%m-%d %H:%M")
-        linked += [trade for trade in trades if any(decision_stamp in str(label) for label in (trade.get("linked_formal_decisions") or [])) or decision_stamp in str(trade.get("linked_formal_decision") or "")]
-        linked += [event for event in canonical_trade_events if str((event.get("execution_attribution") or {}).get("decision_id") or event.get("linked_decision_id") or "") == item["identity"] and str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date]
-        rows = action_rows(item)
-        if not rows:
+        for core_action, target, action_funding in dict.fromkeys(action_rows(item)):
+            side = "SELL" if core_action == "全部退出" else "BUY"
+            code_match = re.search(r"（(\d{6})）", target)
+            if code_match:
+                code = code_match.group(1)
+                for alias in item["attribution_aliases"]:
+                    actions_by_identity.setdefault((alias, code, side), set()).add(len(rows))
+            rows.append((item, core_action, target, action_funding))
+
+    attributed = set()
+    confirmed_rows = set()
+    for fill in fills:
+        candidates = actions_by_identity.get((fill["decision"], fill["code"], fill["side"]), set())
+        if len(candidates) != 1 or fill["executed"] is None:
             continue
-        # 成交状态必须在“正式判断 + 具体动作/标的”粒度匹配，避免同日同标的或同一判断中的其他动作被误标。
-        for core_action, target, action_funding in rows:
-            funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
-            if funding == "未提供" and core_action == "全部退出":
-                funding = "全部退出"
-            elif funding == "未提供":
-                funding = "未提供"
-            action_text = f"{core_action} {target} {funding}"
-            def matches_action(trade: dict) -> bool:
-                code = str(trade.get("security_code") or trade.get("code") or "")
-                name = str(trade.get("security_name") or trade.get("name") or "")
-                return bool((code and code in action_text) or (name and name in action_text))
-            action_linked = [trade for trade in linked if matches_action(trade)]
-            action_same_day = [trade for trade in trades if str(trade.get("trade_time") or "")[:10] == market_date and matches_action(trade)]
-            action_same_day += [event for event in canonical_trade_events if str(event.get("execution_date") or event.get("confirmed_at_beijing") or "")[:10] == market_date and matches_action(event)]
-            execution = "已确认成交；归因已确认" if action_linked else ("已确认成交；归因未确认" if action_same_day else "未确认成交")
-            lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
-            table_row_count += 1
-    if not table_row_count:
-        return "\n".join(lines[:4] + ["- 已回读正式决策，未提取到可展示的核心动作。"])
-    return "\n".join(lines)
+        row_idx = next(iter(candidates))
+        if fill["executed"] <= rows[row_idx][0]["stamp"]:
+            continue
+        confirmed_rows.add(row_idx)
+        attributed.add(fill["id"])
+
+    for index, (item, core_action, target, action_funding) in enumerate(rows):
+        funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
+        if funding == "未提供" and core_action == "全部退出":
+            funding = "全部退出"
+        execution = "已确认成交；归因已确认" if index in confirmed_rows else "本判断未确认成交"
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
+    if not rows:
+        lines = lines[:4] + ["- 已回读正式决策，未提取到可展示的核心动作。"]
+    return "\n".join(lines + unresolved_note(attributed))
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
     """Render the read-only lifecycle projection consumed by the Dashboard."""
