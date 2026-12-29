@@ -1,29 +1,29 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-29T16:19:33+08:00",
+  "generated_at": "2026-12-29T19:40:26+08:00",
   "projection_identity": {
-    "account_updated_at": "2026-12-29T13:45:00+08:00",
+    "account_updated_at": "2026-12-29T17:05:00+08:00",
     "risk_as_of_transaction_date": "2026-12-29",
-    "market_snapshot": "data/market/snapshots/2026-12-29_155812.json"
+    "market_snapshot": "data/market/snapshots/2026-12-29_191936.json"
   },
-  "status": "READY",
+  "status": "DEGRADED",
   "purpose": "TOP_LEVEL_SYSTEM_USABILITY_ONLY_NOT_A_TRADING_PERMISSION",
   "decision_rule": "READY=all critical components usable; DEGRADED=analysis possible with explicit caveat; BLOCKED=missing critical fact prevents formal amount/share decision",
   "components": {
     "market": {
       "status": "READY",
       "reason": "latest market snapshot is valid",
-      "snapshot": "data/market/snapshots/2026-12-29_155812.json",
-      "captured_at": "2026-12-29T15:58:12+08:00",
+      "snapshot": "data/market/snapshots/2026-12-29_191936.json",
+      "captured_at": "2026-12-29T19:19:36+08:00",
       "market_phase": "OUTSIDE_SESSION"
     },
     "account": {
       "status": "READY",
       "reason": "confirmed account facts remain valid; historical audit deltas are not pending updates",
-      "updated_at": "2026-12-29T13:45:00+08:00",
+      "updated_at": "2026-12-29T17:05:00+08:00",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
       "pending_change_events": [],
-      "historical_audit_event_count": 362,
+      "historical_audit_event_count": 363,
       "cash": null,
       "reserved_cash_for_settlement": 1000.0,
       "deployable_cash": null,
@@ -32,7 +32,7 @@
     "risk": {
       "status": "READY",
       "reason": "formal ETF strategy risk metric is available from a fresh canonical reconstruction",
-      "etf_strategy_risk_pct": -15.7057,
+      "etf_strategy_risk_pct": -15.71,
       "source": "data/state/etf_strategy_equity.json",
       "source_updated_at": null,
       "reconstruction_as_of_transaction_date": "2026-12-29",
@@ -55,8 +55,8 @@
         "query_context": {
           "status": "READ_OK",
           "path": "data/state/query_context.json",
-          "byte_count": 10107325,
-          "sha256": "301c987e789e52418f5a19d056dc887685c7c462f9d5c4401828b29810fe4aa8",
+          "byte_count": 15897554,
+          "sha256": "4e22b775e5b609c01e5d7574bdaef2ac88ce056591868a5354247d33a205ba56",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -64,8 +64,8 @@
         "decision_context": {
           "status": "READ_OK",
           "path": "data/state/decision_context.json",
-          "byte_count": 1881814,
-          "sha256": "69aad7095188043dcfca945e6cfb952cc0c7a78b5779f88fc8b9aea30433e1c6",
+          "byte_count": 1908037,
+          "sha256": "0a05bb634c41ce7b31fa8b7a3d99cbeee63a3c9f7a16425eb0ac91afe881e708",
           "parsed_object": true,
           "retry_attempts": 1,
           "retry_required": false
@@ -77,21 +77,23 @@
       "status": "READY",
       "reason": "canonical lifecycle projection available; mandatory_due=0",
       "as_of_market_date": "2026-12-29",
-      "valid_trial_count": 1,
+      "valid_trial_count": 2,
       "active_confirm_count": 2,
-      "active_trial_count": 1,
+      "active_trial_count": 2,
       "decision_due_count": 0,
       "overdue_count": 0,
       "next_mandatory_node": "",
       "source": "formal decision + executed trade facts"
     },
     "maintenance": {
-      "status": "READY",
-      "reason": "maintenance guard passed",
-      "checked_at": "2026-12-29T15:51:40+08:00"
+      "status": "BLOCKED",
+      "reason": "maintenance blocker reflects a canonical consistency or reconciliation failure",
+      "checked_at": "2026-12-29T19:17:41+08:00"
     }
   },
-  "blockers": [],
+  "blockers": [
+    "maintenance"
+  ],
   "degradations": [],
   "task_continuation": {
     "status": "CONTINUE",
@@ -108,8 +110,8 @@
     "query_context": {
       "status": "READ_OK",
       "path": "data/state/query_context.json",
-      "byte_count": 10107325,
-      "sha256": "301c987e789e52418f5a19d056dc887685c7c462f9d5c4401828b29810fe4aa8",
+      "byte_count": 15897554,
+      "sha256": "4e22b775e5b609c01e5d7574bdaef2ac88ce056591868a5354247d33a205ba56",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
@@ -117,8 +119,8 @@
     "decision_context": {
       "status": "READ_OK",
       "path": "data/state/decision_context.json",
-      "byte_count": 1881814,
-      "sha256": "69aad7095188043dcfca945e6cfb952cc0c7a78b5779f88fc8b9aea30433e1c6",
+      "byte_count": 1908037,
+      "sha256": "0a05bb634c41ce7b31fa8b7a3d99cbeee63a3c9f7a16425eb0ac91afe881e708",
       "parsed_object": true,
       "retry_attempts": 1,
       "retry_required": false
