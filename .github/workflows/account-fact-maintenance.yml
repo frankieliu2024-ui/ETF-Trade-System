@@ -165,8 +165,11 @@ jobs:
           # A request carrying a complete broker holdings snapshot is authoritative;
           # do not replace it with a polluted prior canonical snapshot. Only
           # trade-only requests without positions may carry forward prior holdings.
-          if isinstance(fact.get("positions"), list) and fact["positions"]:
-              fact["positions_completeness"] = "COMPLETE"
+          if isinstance(fact.get("positions"), list) and (
+              fact.get("positions_completeness") == "COMPLETE"
+              or (not fact.get("positions_completeness") and fact["positions"])
+          ):
+              fact.setdefault("positions_completeness", "COMPLETE")
               fact["account_fact_derivation_note"] = "Complete broker holdings snapshot is authoritative; confirmed trades are recorded but not re-applied to quantities."
           else:
               prior_positions = canonical.get("positions")
@@ -535,7 +538,8 @@ jobs:
               return subprocess.check_output(["git", "show", f"origin/main:{path}"], text=True)
 
           published = json.loads(show("data/state/account_fact.json"))
-          for key in ("updated_at", "total_assets", "cash", "market_value"):
+          for key in ("updated_at", "total_assets", "stock_market_value", "cash", "deployable_cash",
+                      "account_snapshot_id", "account_snapshot_version", "account_snapshot_source_request_id"):
               if published.get(key) != expected.get(key):
                   raise SystemExit(f"final main account_fact mismatch: {key}")
 
@@ -569,7 +573,15 @@ jobs:
           # fill. Read the same main tree and verify the exact active event;
           # readback must never create a trade event to satisfy an alias.
           sys.path.insert(0, str(Path("scripts").resolve()))
-          from process_state_sync_request import _request_trade_events, resolve_published_broker_fill
+          from process_state_sync_request import (
+              _has_broker_snapshot_summary, _request_trade_events,
+              normalize_broker_account_fact_ingress, resolve_published_broker_fill,
+          )
+
+          normalized, _ = normalize_broker_account_fact_ingress(request, request.get("account_fact"))
+          if isinstance(normalized, dict) and _has_broker_snapshot_summary(normalized):
+              if published.get("account_snapshot_source_request_id") != request.get("request_id"):
+                  raise SystemExit("published broker snapshot provenance mismatch")
 
           trades = _request_trade_events(request)
           if trades:

@@ -4683,13 +4683,30 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
         )
     ]
     normalized.setdefault("source", request.get("source") or "CHATGPT_USER_BROKER_SCREENSHOT")
-    if _is_complete_account_snapshot(normalized):
-        snapshot_id = str(normalized.get("account_snapshot_id") or "").strip() or _account_snapshot_identity(request, normalized)
+    if _has_broker_snapshot_summary(normalized):
+        # A trade-refresh envelope can carry a full broker snapshot as well
+        # as fills. Bind the observed account summary to that request rather
+        # than inheriting the ID from the preceding account.
+        identity_input = {key: value for key, value in normalized.items()
+                          if not key.startswith("account_snapshot_")}
+        explicit_snapshot_id = "" if normalized.get("_trade_only_ingress") else str(normalized.get("account_snapshot_id") or "").strip()
+        snapshot_id = explicit_snapshot_id or _account_snapshot_identity(request, identity_input)
+        for reported, canonical in (
+            ("reported_total_asset", "total_asset"),
+            ("reported_stock_market_value", "stock_market_value"),
+            ("broker_reported_available_cash", "cash"),
+        ):
+            if normalized.get(reported) is None:
+                normalized[reported] = normalized[canonical]
         normalized["account_snapshot_id"] = snapshot_id
         normalized["account_snapshot_version"] = snapshot_id
         normalized["account_snapshot_source_request_id"] = str(request.get("request_id") or "")
         normalized["account_snapshot_observed_at"] = str(normalized.get("broker_displayed_at_beijing") or normalized.get("account_screenshot_captured_at_beijing") or normalized.get("updated_at") or "")
-        normalized["account_snapshot_received_at"] = datetime.now(SHANGHAI).isoformat(timespec="seconds")
+        receipt = request.get("submitted_at_beijing") or request.get("requested_at_beijing")
+        if receipt:
+            normalized["account_snapshot_received_at"] = str(receipt)
+        else:
+            normalized["account_snapshot_received_at"] = datetime.now(SHANGHAI).isoformat(timespec="seconds")
     # Keep display aliases synchronized with the current screenshot facts.
     if normalized.get("total_asset") is not None:
         normalized["total_assets"] = normalized["total_asset"]
@@ -4782,13 +4799,28 @@ def validate_broker_account_fact_ingress(request: dict, supplied: object) -> str
     return ""
 
 
-def _is_complete_account_snapshot(supplied: dict) -> bool:
-    if supplied.get("_trade_only_ingress") is True:
-        return False
+def _has_final_broker_positions(supplied: dict) -> bool:
+    positions = supplied.get("positions")
+    mode = str(supplied.get("positions_completeness") or "").strip().upper()
+    return isinstance(positions, list) and (
+        mode == "COMPLETE" or (not mode and bool(positions))
+    )
+
+
+def _has_broker_snapshot_summary(supplied: dict) -> bool:
     source = str(supplied.get("source") or "").upper()
     required = ("total_asset", "cash", "stock_market_value")
     has_core_summary = all(_snapshot_number(supplied.get(field)) is not None for field in required)
-    return ("BROKER" in source or "SCREENSHOT" in source) and has_core_summary and isinstance(supplied.get("positions"), list)
+    return ("BROKER" in source or "SCREENSHOT" in source) and has_core_summary and (
+        _has_final_broker_positions(supplied) if supplied.get("_trade_only_ingress")
+        else isinstance(supplied.get("positions"), list)
+    )
+
+
+def _is_complete_account_snapshot(supplied: dict) -> bool:
+    # Keep the existing full-snapshot validator separate from transport-level
+    # trade refresh, whose settlement and event handling are independent.
+    return not supplied.get("_trade_only_ingress") and _has_broker_snapshot_summary(supplied)
 
 
 def _snapshot_number(value):
@@ -5714,21 +5746,21 @@ def main() -> int:
         if isinstance(supplied_account, dict):
             supplied_fact = request.get("account_fact") if isinstance(request.get("account_fact"), dict) else {}
             supplied_positions = supplied_fact.get("positions")
+            trade_refresh = str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH"
+            final_positions = _has_final_broker_positions(supplied_fact) if trade_refresh else bool(supplied_positions)
             supplied_account = merge_account_fact(prior_account, supplied_account)
             # A broker holdings snapshot is the authoritative final position
             # state for the securities it contains. Preserve merged account
             # metadata, but never let a previously polluted position ledger
             # override the newly supplied snapshot quantities.
-            if isinstance(supplied_positions, list) and supplied_positions:
+            if isinstance(supplied_positions, list) and final_positions:
                 supplied_account["positions"] = json.loads(json.dumps(supplied_positions))
             if str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH":
                 # When broker evidence already contains the final visible
                 # holdings snapshot, record confirmed fills but do not replay
                 # them as an additional position/cash delta. Replay is only
                 # valid for trade-only requests without a holdings snapshot.
-                supplied_fact = request.get("account_fact") if isinstance(request.get("account_fact"), dict) else {}
-                has_final_positions = isinstance(supplied_fact.get("positions"), list) and bool(supplied_fact.get("positions"))
-                if not has_final_positions:
+                if not final_positions:
                     supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
                 write_intraday_trade_overlay(supplied_account, request, trades)
             # TRADE_FACT_REFRESH carries a confirmed-trade envelope, not an
@@ -5753,7 +5785,7 @@ def main() -> int:
                 # holdings snapshot, re-assert those quantities immediately
                 # before persistence so no downstream overlay or merge can
                 # resurrect a stale canonical quantity.
-                if isinstance(supplied_positions, list) and supplied_positions:
+                if isinstance(supplied_positions, list) and final_positions:
                     supplied_account["positions"] = json.loads(json.dumps(supplied_positions))
                 if supplied_account == prior_account:
                     account_sync_status = "ACCOUNT_SYNC_IDEMPOTENT_NOOP"
