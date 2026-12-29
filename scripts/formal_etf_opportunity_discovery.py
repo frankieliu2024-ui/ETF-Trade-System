@@ -790,7 +790,10 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
         classes.append("ACTIVE_STARTUP")
     if daily > 0 and (r20 is not None and r20 <= 0 or r60 is not None and r60 <= 0) and (r5 is None or r5 > 0) and (volume_ratio is None or volume_ratio >= 0.9):
         classes.append("ACTIVE_RECOVERY")
-    if daily > 0 and (r20 is not None and r20 > 0 or r60 is not None and r60 > 0) and (r5 is None or r5 >= 0) and daily <= 3.0:
+    # A positive medium-term trend may remain an active continuation candidate
+    # during a normal intraday pullback; requiring daily > 0 here suppresses
+    # precisely the strong-pullback opportunities Discovery is meant to find.
+    if ((daily is not None and daily > 0) or (r20 is not None and r20 > 0 and r60 is not None and r60 > 0)) and (r5 is None or r5 >= -3.0) and (daily is None or daily <= 3.0):
         classes.append("ACTIVE_CONTINUATION")
     broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
     # Relative strength is a discovery clue, not diffusion by itself.  Keep
