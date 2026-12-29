@@ -411,6 +411,12 @@ def _resolution(
         if (not hypothesis or event.get("decision_id") == trial.get("decision_id")
                 or str(event.get("hypothesis_id") or "") != hypothesis):
             continue
+        # When the opening Trial has no hypothesis link, do not let an
+        # unrelated Formal Decision resolve it merely because that decision
+        # contains another symbol's Confirm/exit keyword.
+        event_text = json.dumps(event, ensure_ascii=False)
+        if code and code not in event_text and (not str(trial.get("candidate_name") or "").strip() or str(trial.get("candidate_name") or "").strip() not in event_text):
+            continue
         event_time = parse_time(event.get("decision_time_beijing"))
         if decision_time and (event_time or decision_time) < decision_time:
             continue
@@ -450,7 +456,15 @@ def _resolution(
             source_paths.extend(sorted(completion_dir.glob("*__scheduled_review_completion.json")))
         for path in source_paths:
             event = _load(path, {})
-            event_time = parse_time(event.get("decision_time_beijing") or event.get("requested_at_beijing"))
+            # Scheduled Review completions may intentionally omit runtime
+            # timestamps.  Use the same canonical filename fallback as the
+            # completion projection; otherwise a valid later formal decision
+            # is invisible to lifecycle resolution and the Trial remains
+            # incorrectly overdue.
+            if path.parent == completion_dir:
+                _, event_time = _completion_identity_and_time(path, event)
+            else:
+                event_time = parse_time(event.get("decision_time_beijing") or event.get("requested_at_beijing"))
             if not event_time or event_time.date() < mandatory_date:
                 continue
             if event.get("decision_id") == trial.get("decision_id"):
@@ -470,12 +484,35 @@ def _resolution(
             )) + " " + str(binding.get("full_content") or "")
             if code not in text and (not name or name not in text):
                 continue
-            if not any(token in text for token in ("持有", "追加", "Trial", "Confirm", "退出", "减持", "卖出", "观察")):
+            # A completion can mention several holdings with different
+            # lifecycle outcomes.  Classify from the subject's own line first;
+            # using the whole report lets another symbol's Confirm keyword
+            # incorrectly resolve every overdue Trial as CONFIRM_EVALUATION.
+            subject_lines = [
+                line for line in str(event.get("final_content") or binding.get("full_content") or "").splitlines()
+                if (code and code in line) or (name and name in line)
+            ]
+            numbered_subject_lines = [
+                line for line in subject_lines
+                if re.match(r"\s*\d+[.)]\s*", line)
+            ]
+            if numbered_subject_lines:
+                subject_lines = numbered_subject_lines
+            subject_text = " ".join(subject_lines) or text
+            if not any(token in subject_text for token in ("持有", "追加", "Trial", "Confirm", "退出", "减持", "卖出", "观察")):
                 continue
-            if "Confirm" in text or "确认部署" in text:
+            subject_failure_lines = [
+                line for line in subject_lines
+                if any(token in line for token in ("失败并转入持仓管理", "Trial失败", "退出", "减持", "卖出"))
+            ]
+            if subject_failure_lines:
+                status = (
+                    "HOLDING_MANAGEMENT"
+                    if any("失败并转入持仓管理" in line for line in subject_failure_lines)
+                    else "FAILED_EXIT_EVALUATION"
+                )
+            elif "Confirm" in subject_text or "确认部署" in subject_text:
                 status = "CONFIRM_EVALUATION"
-            elif any(token in text for token in ("退出", "减持", "卖出", "失败")):
-                status = "FAILED_EXIT_EVALUATION"
             else:
                 status = "HOLDING_MANAGEMENT"
             explicit.append((event_time, status, event))
@@ -834,4 +871,5 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
         "node_semantics": "TRADE_MANDATORY_LIFECYCLE_NODE与RESEARCH/REVIEW_OBSERVATION_NODE分离；T+3只表示必须形成正式决议，不生成订单。",
         "read_only": True,
     }
+
 
