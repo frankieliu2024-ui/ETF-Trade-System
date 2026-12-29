@@ -1,6 +1,11 @@
+import copy
 import unittest
+from pathlib import Path
 
 from scripts.process_state_sync_request import (
+    _has_final_broker_positions,
+    apply_trade_derived_account_state,
+    merge_account_fact,
     normalize_broker_account_fact_ingress,
     validate_broker_account_fact_ingress,
 )
@@ -92,6 +97,68 @@ class BrokerAccountFactIngressContractTests(unittest.TestCase):
             ),
             "",
         )
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class AccountClosePublicationTests(unittest.TestCase):
+    def test_complete_trade_refresh_rebinds_summary_without_replaying_the_fill(self):
+        request = {"source": "CHATGPT_USER_BROKER_SCREENSHOT",
+                   "request_id": "new-broker-facts", "request_type": "TRADE_FACT_REFRESH",
+                   "submitted_at_beijing": "2026-12-29T17:05:00+08:00"}
+        supplied = {"positions_completeness": "COMPLETE",
+                    "positions": [{"code": "563900", "quantity": 4300}],
+                    "total_asset": 10000, "stock_market_value": 5000, "cash": 5000}
+        prior = dict(total_asset=9000, stock_market_value=4300, cash=4700,
+                     positions=[{"code": "563900", "quantity": 8600}],
+                     account_snapshot_id="prior", account_snapshot_source_request_id="prior",
+                     reported_total_asset=9000, reported_stock_market_value=4300,
+                     broker_reported_available_cash=4700, holding_pnl=None)
+        normalized, _ = normalize_broker_account_fact_ingress(request, supplied)
+        self.assertTrue(_has_final_broker_positions(supplied))
+        candidate = merge_account_fact(prior, normalized)
+        self.assertEqual(candidate["positions"][0]["quantity"], 4300)
+        self.assertEqual(candidate["account_snapshot_source_request_id"], "new-broker-facts")
+        self.assertNotEqual(candidate["account_snapshot_id"], "prior")
+        self.assertEqual(candidate["reported_total_asset"], 10000)
+        self.assertEqual(candidate["reported_stock_market_value"], 5000)
+        self.assertEqual(candidate["broker_reported_available_cash"], 5000)
+        self.assertIsNone(candidate["holding_pnl"])
+        rerun, _ = normalize_broker_account_fact_ingress(request, copy.deepcopy(supplied))
+        self.assertEqual(rerun["account_snapshot_id"], candidate["account_snapshot_id"])
+        self.assertEqual(merge_account_fact(candidate, rerun), candidate)
+
+    def test_materialized_delta_is_not_a_final_holdings_snapshot(self):
+        prior = {"cash": 10000, "positions": [{"code": "563900", "quantity": 0}]}
+        materialized = dict(prior, positions_completeness="CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA")
+        self.assertFalse(_has_final_broker_positions(materialized))
+        self.assertFalse(_has_final_broker_positions(dict(prior, positions_completeness="PARTIAL")))
+        self.assertTrue(_has_final_broker_positions({"positions": [], "positions_completeness": "COMPLETE"}))
+        trade = {"event_id": "only-fill", "side": "BUY", "code": "563900", "quantity": 4300, "price": 1, "fee_amount": 0}
+        updated = apply_trade_derived_account_state(prior, materialized, [trade])
+        self.assertEqual(updated["positions"][0]["quantity"], 4300)
+        self.assertEqual(updated["cash"], 5700)
+        updated["confirmed_trades"] = [trade]
+        replay = apply_trade_derived_account_state(updated, updated, [trade])
+        self.assertEqual(replay["positions"][0]["quantity"], 4300)
+        self.assertEqual(replay["cash"], 5700)
+
+    def test_close_publication_is_after_rebase_and_does_not_generate_business_outputs(self):
+        workflow = (ROOT / ".github/workflows/market-snapshot.yml").read_text()
+        publish = workflow.split("- name: Publish complete A-share snapshot batch", 1)[1]
+        marker = "python scripts/build_post_market_review.py --context-only"
+        self.assertLess(publish.index("git reset --hard origin/main"), publish.index(marker))
+        self.assertLess(publish.index("current[\"account_snapshot_id\"]"), publish.index(marker))
+        self.assertIn('current.get("latest_valid_node") in {"close", "1500"}', publish)
+        self.assertLess(publish.index(marker), publish.index("git add -- data/state/review_context.json"))
+        self.assertLess(publish.index("git add -- data/state/review_context.json"), publish.index("git push origin HEAD:main"))
+
+    def test_deferred_check_explicitly_says_no_full_report(self):
+        workflow = (ROOT / ".github/workflows/system-consistency.yml").read_text()
+        gate = workflow.split("- name: Gate consistency on canonical derived recovery", 1)[1].split("- name: Run full system consistency check", 1)[0]
+        self.assertIn("全量一致性：延期（未运行）", gate)
+        self.assertIn('>> "$GITHUB_STEP_SUMMARY"', gate)
 
 
 if __name__ == "__main__":

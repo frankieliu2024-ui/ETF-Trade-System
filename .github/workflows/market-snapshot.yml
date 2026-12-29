@@ -640,6 +640,19 @@ jobs:
           result = sync_dashboard_projection(Path.cwd())
           print(json.dumps(result, ensure_ascii=False))
           PY
+          # Build only the existing read-only review context, after rebasing
+          # to the account actually going out with this batch. Never generate
+          # a report, event, notification, or extra intraday work.
+          if python - <<'PY'
+          import json
+          from pathlib import Path
+          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
+          raise SystemExit(0 if current.get("latest_valid_node") in {"close", "1500"} else 1)
+          PY
+          then
+            python scripts/build_post_market_review.py --context-only
+            git add -- data/state/review_context.json
+          fi
           git add -- "${publish_paths[@]}" data/state/snapshot_publish_manifest.json
             if git diff --cached --quiet; then
               echo "A-share snapshot batch already current after rebase."

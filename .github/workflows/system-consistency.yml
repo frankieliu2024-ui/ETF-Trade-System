@@ -294,6 +294,8 @@ jobs:
             echo "run_full=false" >> "$GITHUB_OUTPUT"
             echo "deferred=true" >> "$GITHUB_OUTPUT"
             echo "Canonical derived-context recovery is active; defer this audit until the producer publishes."
+            echo "::notice title=Full consistency deferred::No full check ran and no current full report was produced."
+            printf '%s\n' '### 全量一致性：延期（未运行）' '本次没有生成当前批次的全量报告，不能把工作流成功视为验收通过。' >> "$GITHUB_STEP_SUMMARY"
           else
             echo "run_full=true" >> "$GITHUB_OUTPUT"
             echo "deferred=false" >> "$GITHUB_OUTPUT"
