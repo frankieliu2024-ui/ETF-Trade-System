@@ -1,6 +1,6 @@
 {
   "status": "VALID",
-  "updated_at": "2026-12-29T13:45:00+08:00",
+  "updated_at": "2026-12-29T17:05:00+08:00",
   "source": "CHATGPT_USER_BROKER_SCREENSHOT",
   "fee_fact_updated_at": "2026-12-04T15:00:00+08:00",
   "fee_fact_source": "BROKER_WEEKLY_TRADE_SCREENSHOTS_20261204_USER_CONFIRMED",
@@ -178,6 +178,14 @@
       "market_value": 1000,
       "holding_pnl": 0,
       "holding_pnl_pct": 0
+    },
+    {
+      "code": "563900",
+      "name": "300自由现金流ETF摩根",
+      "asset_type": "ETF",
+      "quantity": 4300,
+      "available_quantity": 0,
+      "cost": 1.166
     }
   ],
   "validity_mode": "EVENT_DRIVEN_CARRY_FORWARD",
@@ -5469,6 +5477,21 @@
       "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
       "read_only": true
+    },
+    {
+      "event_id": "account_change_a3afeb46c36747f8b2ae",
+      "idempotency_key": "account_change_a3afeb46c36747f8b2ae",
+      "event_type": "USER_REPORTED_TRADE",
+      "event_time": "2026-12-29T14:33:49+08:00",
+      "object": "300自由现金流ETF摩根（563900）",
+      "code": "563900",
+      "quantity_before": 0.0,
+      "quantity_after": 4300.0,
+      "quantity_delta": 4300.0,
+      "change_summary": "买入/新增持仓",
+      "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "read_only": true
     }
   ],
   "settlement_obligations": [
@@ -5543,7 +5566,7 @@
   "currency": "CNY",
   "securities_market_value": 72280.9,
   "unconfirmed_visible_items": [],
-  "account_screenshot_captured_at_beijing": "2026-12-29T13:45:00+08:00",
+  "account_screenshot_captured_at_beijing": "2026-12-29T17:05:00+08:00",
   "broker_statement_reconciliation": {
     "period_start": "2026-11-01",
     "period_end": "2026-11-06",
@@ -5570,6 +5593,21 @@
     "fee_reconciliation_note": "已明确归属159217买入费用5.00元；剩余1.38元待根据券商逐笔费用明细确认，不自动归属于127118卖出。"
   },
   "confirmed_trades": [
+    {
+      "event_id": "broker-trade-20261229-143349-563900-buy-v1",
+      "code": "563900",
+      "name": "300自由现金流ETF摩根",
+      "broker_display_name": "现金流",
+      "side": "BUY",
+      "quantity": 4300,
+      "price": 1.166,
+      "amount": 5013.8,
+      "executed_at_beijing": "2026-12-29T14:33:49+08:00",
+      "role": "ETF_TRIAL_BUY",
+      "lifecycle": "Trial",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "decision_reference": "【ETF正式决策】2026-12-29 14:27 正式判断"
+    },
     {
       "event_id": "broker-trade-20261229-134235-159530-sell-v1",
       "code": "159530",
@@ -5828,7 +5866,7 @@
   "trade_derived_state": {
     "status": "APPLIED",
     "applied_trade_ids": [
-      "broker-trade-20261229-134235-159530-sell-v1"
+      "broker-trade-20261229-143349-563900-buy-v1"
     ],
     "fields": [
       "positions.quantity",
