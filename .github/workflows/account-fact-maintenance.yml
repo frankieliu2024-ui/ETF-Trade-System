@@ -168,7 +168,7 @@ jobs:
           fact["positions"] = json.loads(json.dumps(prior_positions))
           fact["positions_completeness"] = "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA"
           fact["account_fact_derivation_note"] = "Trade-only screenshot carries forward the latest canonical holdings; only confirmed trade delta is new evidence."
-          request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
       - name: Apply canonical account fact
         id: sync
