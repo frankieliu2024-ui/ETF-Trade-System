@@ -5200,6 +5200,24 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         amount = float(trade.get("amount") or quantity * price)
         if not code or quantity <= 0 or price < 0 or side not in {"BUY", "SELL"}:
             continue
+        # Broker screenshot adapters may assign different event IDs to the
+        # same confirmed fill. Do not apply an already-canonical fill twice.
+        duplicate_fill = any(
+            str(item.get("code") or item.get("security_code") or "").strip() == code
+            and str(item.get("side") or item.get("action") or "").upper().strip() == side
+            and float(item.get("quantity") or 0) == quantity
+            and float(item.get("price") or 0) == price
+            and (
+                not str(trade.get("executed_at") or trade.get("executed_at_beijing") or "").strip()
+                or not str(item.get("executed_at") or item.get("executed_at_beijing") or "").strip()
+                or str(trade.get("executed_at") or trade.get("executed_at_beijing"))
+                == str(item.get("executed_at") or item.get("executed_at_beijing"))
+            )
+            for item in prior_trades
+            if isinstance(item, dict)
+        )
+        if duplicate_fill:
+            continue
         fee = trade.get("fee_amount")
         fee_known = isinstance(fee, (int, float))
         fee_value = float(fee) if fee_known else 0.0
