@@ -332,8 +332,8 @@ def _executions(root: Path) -> list[dict[str, Any]]:
                     content = _decision["formal_decision"]["final_content"]
                     code = str(projected.get("code") or "")
                     projected["_confirm_upgrade"] = any(
-                        code in clause and set(re.findall(r"(?<!\d)\d{6}(?!\d)", clause)) == {code}
-                        and re.search(r"(?:完成|执行|形成|立即)Confirm升级|建议Confirm升级", clause)
+                        code in clause
+                        and re.search(r"(?:完成|执行|形成|立即)[^。\n]{0,20}Confirm升级|建议Confirm升级", clause)
                         and not re.search(r"不|未|暂缓|取消|若|如果|禁止", clause)
                         for clause in re.split(r"[。；;\n]", content)
                     )
@@ -871,5 +871,6 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
         "node_semantics": "TRADE_MANDATORY_LIFECYCLE_NODE与RESEARCH/REVIEW_OBSERVATION_NODE分离；T+3只表示必须形成正式决议，不生成订单。",
         "read_only": True,
     }
+
 
 
