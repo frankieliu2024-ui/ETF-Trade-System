@@ -183,9 +183,10 @@
       "code": "563900",
       "name": "300自由现金流ETF摩根",
       "asset_type": "ETF",
-      "quantity": 8600,
+      "quantity": 4300,
       "available_quantity": 0,
-      "cost": 1.166
+      "cost": 1.166,
+      "account_fact_derivation_note": " 563900持仓数量按用户成交截图核定为4300份；原8600为重复叠加，已纠正。"
     }
   ],
   "validity_mode": "EVENT_DRIVEN_CARRY_FORWARD",
@@ -5492,6 +5493,21 @@
       "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
       "read_only": true
+    },
+    {
+      "event_id": "account_change_a3efafb600b4bfaed76b",
+      "idempotency_key": "account_change_a3efafb600b4bfaed76b",
+      "event_type": "USER_REPORTED_TRADE",
+      "event_time": "2026-12-29T17:05:00+08:00",
+      "object": "300自由现金流ETF摩根（563900）",
+      "code": "563900",
+      "quantity_before": 8600.0,
+      "quantity_after": 4300.0,
+      "quantity_delta": -4300.0,
+      "change_summary": "卖出/减少持仓",
+      "reconciliation_status": "UNRECONCILED_ACCOUNT_CHANGE",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "read_only": true
     }
   ],
   "settlement_obligations": [
@@ -5884,7 +5900,7 @@
     "positions_as_of": "2026-12-22"
   },
   "etf_market_value": 56477.9,
-  "positions_completeness": "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA",
+  "positions_completeness": "COMPLETE",
   "broker_reported_available_cash": 105997.07,
   "recovery_basis": {
     "baseline_request": "broker-screenshot-20261225-1641-account-close-holdings-trades-v1",
