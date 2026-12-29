@@ -253,6 +253,7 @@ jobs:
 
 
       - name: Repair stale A-share derived projections through canonical producers
+        id: publish_close_repair
         if: ${{ steps.assess.outputs.action == 'REBUILD_DERIVED_CONTEXTS' || steps.version_repair.outputs.next_action == 'REBUILD_DERIVED_CONTEXTS' }}
         shell: bash
         run: |
@@ -397,6 +398,7 @@ jobs:
             fi
             git commit -m "ops: repair stale A-share derived projections"
             if git push origin HEAD:main; then
+              echo "published_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             if [ "$attempt" = "3" ]; then
@@ -404,6 +406,13 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Hand off a repaired verified close to canonical consistency
+        if: github.ref == 'refs/heads/main' && steps.publish_close_repair.outputs.published_sha != ''
+        shell: bash
+        env:
+          PUBLISHED_SHA: ${{ steps.publish_close_repair.outputs.published_sha }}
+        run: python scripts/close_consistency_handoff.py --dispatch "$PUBLISHED_SHA"
 
       - name: Persist bounded self-healing status
         # The watchdog owns only its bounded health assessment and its own

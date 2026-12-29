@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   # CURRENT.json is shared with account-fact maintenance. Use the same
@@ -550,6 +551,7 @@ jobs:
           Path('data/state/snapshot_publish_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
           PY
       - name: Publish complete A-share snapshot batch
+        id: publish_close_candidate
         if: ${{ steps.derived_projection.outcome == 'success' && github.event_name != 'push' && (steps.snapshot_result.outputs.snapshot_written == 'true' || steps.latest_reference.outcome == 'success') && github.ref == 'refs/heads/main' && github.event.inputs.probe_only != 'true' }}
         shell: bash
         run: |
@@ -660,7 +662,16 @@ jobs:
             fi
             git commit -m "data: publish complete A-share snapshot batch"
             if git push origin HEAD:main; then
+              echo "published_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
               break
             fi
             if [ "$attempt" = "3" ]; then exit 1; fi
           done
+
+      - name: Hand off a verified close to canonical consistency
+        if: steps.publish_close_candidate.outputs.published_sha != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_SHA: ${{ steps.publish_close_candidate.outputs.published_sha }}
+        run: python scripts/close_consistency_handoff.py --dispatch "$PUBLISHED_SHA"

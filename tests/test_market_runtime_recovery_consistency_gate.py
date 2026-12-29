@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -11,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import runtime_self_heal  # noqa: E402
+from close_consistency_handoff import NotClose, close_identity, dispatch_command  # noqa: E402
 
 
 class RuntimeRecoveryConsistencyGateTests(unittest.TestCase):
@@ -149,6 +152,68 @@ class RuntimeRecoveryConsistencyGateTests(unittest.TestCase):
         self.assertIn('"REFRESH_SNAPSHOT", "REBUILD_DERIVED_CONTEXTS", "SYNC_RULES_VERSION_METADATA"', source)
         self.assertIn('"status": overall', source)
         self.assertIn('if overall == "BLOCKED" and safe_recovery_admitted:', source)
+
+
+class CloseConsistencyHandoffTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.state = self.root / "data/state"
+        self.state.mkdir(parents=True)
+        self.current = {
+            "market_date": "2026-12-29", "latest_valid_node": "close",
+            "latest_snapshot": "data/market/close.json", "account_snapshot_id": "account-new",
+            "account_fact_updated_at": "2026-12-29T17:05:00+08:00",
+        }
+        self.account = {"account_snapshot_id": "account-new", "cash": 100,
+                        "updated_at": self.current["account_fact_updated_at"]}
+        self.review = {"current": dict(self.current), "close_data_contract": {
+            "verified_session_close": True, "latest_snapshot": self.current["latest_snapshot"],
+            "market_date": self.current["market_date"], "effective_market_time_beijing": "2026-12-29T15:00:00+08:00",
+        }}
+        for name, payload in (("CURRENT", self.current), ("account_fact", self.account), ("review_context", self.review)):
+            self.write(name, payload)
+
+    def write(self, name, payload):
+        (self.state / (name + ".json")).write_text(json.dumps(payload), encoding="utf-8")
+
+    def test_verified_close_has_bound_handoff_and_a_cash_change_cannot_reuse_result(self):
+        old = close_identity(self.root)
+        self.assertEqual(json.loads(old)["snapshot"], self.current["latest_snapshot"])
+        self.write("account_fact", dict(self.account, cash=99))
+        self.assertNotEqual(close_identity(self.root), old)
+
+    def test_intraday_and_old_review_do_not_dispatch_close_checks(self):
+        self.write("CURRENT", dict(self.current, latest_valid_node="live"))
+        with self.assertRaises(NotClose):
+            close_identity(self.root)
+        self.write("CURRENT", self.current)
+        self.review["current"]["account_snapshot_id"] = "old"
+        self.write("review_context", self.review)
+        with self.assertRaisesRegex(ValueError, "exact verified batch"):
+            close_identity(self.root)
+
+    def test_only_verified_frozen_input_is_sent_to_existing_audit(self):
+        sha = "a" * 40
+        self.assertEqual(dispatch_command(sha), [
+            "gh", "workflow", "run", "system-consistency.yml", "--ref", "main",
+            "-f", "close_publication_sha=" + sha,
+        ])
+        with self.assertRaises(ValueError):
+            dispatch_command("main")
+
+    def test_both_producers_only_handoff_after_publication_and_audit_pins_sha(self):
+        for name in ("market-snapshot.yml", "self-healing-watchdog.yml"):
+            source = (ROOT / ".github/workflows" / name).read_text()
+            self.assertLess(source.index("if git push origin HEAD:main; then"),
+                            source.index('close_consistency_handoff.py --dispatch "$PUBLISHED_SHA"'))
+            self.assertIn('echo "published_sha=$(git rev-parse HEAD)"', source)
+        acceptance = (ROOT / ".github/workflows/system-consistency.yml").read_text()
+        self.assertIn('git merge-base --is-ancestor "$CLOSE_PUBLICATION_SHA" origin/main', acceptance)
+        self.assertIn('echo "ETF_ACCEPTANCE_SHA=$CLOSE_PUBLICATION_SHA"', acceptance)
+        self.assertLess(acceptance.index('Close acceptance superseded'),
+                        acceptance.index('git add data/state/system_consistency.json'))
 
 
 if __name__ == "__main__":
