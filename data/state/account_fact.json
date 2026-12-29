@@ -1,18 +1,18 @@
 {
   "status": "VALID",
-  "updated_at": "2026-12-28T15:28:00+08:00",
+  "updated_at": "2026-12-29T13:45:00+08:00",
   "source": "CHATGPT_USER_BROKER_SCREENSHOT",
   "fee_fact_updated_at": "2026-12-04T15:00:00+08:00",
   "fee_fact_source": "BROKER_WEEKLY_TRADE_SCREENSHOTS_20261204_USER_CONFIRMED",
   "account_reconciled_at": "2026-10-16T17:34:33+08:00",
   "account_reconciliation_source": "BROKER_HOLDINGS_AND_STATEMENT_SCREENSHOTS_20261016_USER_CONFIRMED",
   "last_confirmed_market_date": "2026-12-28",
-  "total_asset": 163102.46,
-  "stock_market_value": 72280.9,
-  "cash": 90820.56,
-  "holding_pnl": -20.48,
-  "daily_pnl": -372,
-  "daily_pnl_pct": -0.23,
+  "total_asset": null,
+  "stock_market_value": null,
+  "cash": null,
+  "holding_pnl": null,
+  "daily_pnl": null,
+  "daily_pnl_pct": null,
   "orders": [],
   "trades": [
     {
@@ -135,8 +135,8 @@
       "code": "159530",
       "name": "机器人ETF易方达",
       "asset_type": "ETF",
-      "quantity": 3700,
-      "available_quantity": 3700,
+      "quantity": 0,
+      "available_quantity": 0,
       "cost": 1.36,
       "last_price": 1.348,
       "market_value": 4987.6,
@@ -184,7 +184,7 @@
   "formal_action": {
     "action": "",
     "quantity": null,
-    "decision_id": "FORMAL_COMPLETION:etf-formal-20261228-142728",
+    "decision_id": "FORMAL_COMPLETION:etf-formal-20261229-133250",
     "decision_time": "2026-09-29T09:04:12+08:00",
     "source": "CHATGPT_FORMAL_DECISION",
     "lifecycle": {
@@ -198,8 +198,8 @@
     "applicable_object": "159992",
     "validity": "ACTIVE",
     "execution_status": "EXECUTED",
-    "execution_fact_ref": "events/trades/broker-trade-20261228-144400-513630-buy-6300-v2.json",
-    "last_executed_event_id": "broker-trade-20261228-144400-513630-buy-6300-v2",
+    "execution_fact_ref": "events/trades/broker-trade-20261229-134235-159530-sell-v1.json",
+    "last_executed_event_id": "broker-trade-20261229-134235-159530-sell-v1",
     "current_applicability": "NOT_CURRENT",
     "decision_status": "HISTORICAL",
     "superseded_by_account_fact_at": "2026-10-16T15:00:00+08:00",
@@ -5454,6 +5454,21 @@
       "reconciliation_status": "UNRECONCILED_ACCOUNT_CHANGE",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
       "read_only": true
+    },
+    {
+      "event_id": "account_change_013ca9870c7452e8f5fb",
+      "idempotency_key": "account_change_013ca9870c7452e8f5fb",
+      "event_type": "USER_REPORTED_TRADE",
+      "event_time": "2026-12-29T13:42:35+08:00",
+      "object": "机器人ETF易方达（159530）",
+      "code": "159530",
+      "quantity_before": 3700.0,
+      "quantity_after": 0.0,
+      "quantity_delta": -3700.0,
+      "change_summary": "卖出/减少持仓",
+      "reconciliation_status": "RECONCILED_BY_CONFIRMED_TRADE",
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "read_only": true
     }
   ],
   "settlement_obligations": [
@@ -5504,8 +5519,8 @@
   ],
   "reserved_cash_for_settlement": 1000.0,
   "deployable_cash_before_settlement": 90820.56,
-  "deployable_cash": 89820.56,
-  "settlement_cash_shortfall": 0.0,
+  "deployable_cash": null,
+  "settlement_cash_shortfall": null,
   "settlement_constraint_status": "RESERVED",
   "account_fact_derivation_note": "当前账户金额、现金和持仓来自本次用户提供的券商截图；未显示代码的可见资产保持未确认，不并入正式ETF持仓。",
   "broker_displayed_at_beijing": "2026-12-25T15:00:00+08:00",
@@ -5528,7 +5543,7 @@
   "currency": "CNY",
   "securities_market_value": 72280.9,
   "unconfirmed_visible_items": [],
-  "account_screenshot_captured_at_beijing": "2026-12-28T15:28:00+08:00",
+  "account_screenshot_captured_at_beijing": "2026-12-29T13:45:00+08:00",
   "broker_statement_reconciliation": {
     "period_start": "2026-11-01",
     "period_end": "2026-11-06",
@@ -5556,28 +5571,19 @@
   },
   "confirmed_trades": [
     {
-      "code": "159930",
-      "name": "能源ETF汇添富",
-      "side": "BUY",
-      "quantity": 2900,
-      "price": 1.735,
-      "gross_amount": 5031.5,
-      "trade_time_beijing": "2026-12-28T13:38:55+08:00",
-      "execution_status": "CONFIRMED_EXECUTED",
+      "event_id": "broker-trade-20261229-134235-159530-sell-v1",
+      "code": "159530",
+      "name": "机器人ETF易方达",
+      "broker_display_name": "机器人E",
+      "side": "SELL",
+      "quantity": 3700,
+      "price": 1.344,
+      "amount": 4972.8,
+      "executed_at_beijing": "2026-12-29T13:42:35+08:00",
+      "role": "ETF_FIXED_RATIO_EXIT",
+      "lifecycle": "Exit",
       "source": "CHATGPT_USER_BROKER_SCREENSHOT",
-      "linked_formal_decision": "【ETF正式决策】2026-12-28 13:32 正式判断"
-    },
-    {
-      "code": "513630",
-      "name": "港股低波红利ETF摩根",
-      "side": "BUY",
-      "quantity": 6300,
-      "price": 1.61,
-      "gross_amount": 10143,
-      "trade_time_beijing": "2026-12-28T14:44:00+08:00",
-      "execution_status": "CONFIRMED_EXECUTED",
-      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
-      "linked_formal_decision": "【ETF正式决策】2026-12-28 14:27 正式判断"
+      "decision_reference": "【ETF正式决策】2026-12-29 13:32 正式判断"
     }
   ],
   "account_reconciliation_warning": {
@@ -5822,7 +5828,7 @@
   "trade_derived_state": {
     "status": "APPLIED",
     "applied_trade_ids": [
-      "159930:BUY:2900.0:1.735"
+      "broker-trade-20261229-134235-159530-sell-v1"
     ],
     "fields": [
       "positions.quantity",
@@ -5840,7 +5846,7 @@
     "positions_as_of": "2026-12-22"
   },
   "etf_market_value": 56477.9,
-  "positions_completeness": "COMPLETE",
+  "positions_completeness": "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA",
   "broker_reported_available_cash": 105997.07,
   "recovery_basis": {
     "baseline_request": "broker-screenshot-20261225-1641-account-close-holdings-trades-v1",
