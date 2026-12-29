@@ -481,7 +481,9 @@ jobs:
 
       - name: Dispatch market snapshot for newly published account identities
         id: market_refresh
-        if: steps.commit_derived.outcome == 'success' && steps.request.outputs.trade_only != 'true'
+        if: ${{ always() && steps.commit_derived.outcome == 'success' && steps.request.outputs.trade_only != 'true' }}
+        # Do not let an intentionally skipped optional projection suppress the
+        # canonical market-snapshot handoff after account publication.
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
