@@ -790,8 +790,14 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
         classes.append("ACTIVE_STARTUP")
     if daily > 0 and (r20 is not None and r20 <= 0 or r60 is not None and r60 <= 0) and (r5 is None or r5 > 0) and (volume_ratio is None or volume_ratio >= 0.9):
         classes.append("ACTIVE_RECOVERY")
-    if daily > 0 and (r20 is not None and r20 > 0 or r60 is not None and r60 > 0) and (r5 is None or r5 >= 0) and daily <= 3.0:
+    # A positive medium-term trend may remain an active continuation candidate
+    # during a normal intraday pullback; requiring daily > 0 here suppresses
+    # precisely the strong-pullback opportunities Discovery is meant to find.
+    if daily is not None and daily > 0 and (r20 is not None and r20 > 0 or r60 is not None and r60 > 0) and (r5 is None or r5 >= 0) and daily <= 3.0:
         classes.append("ACTIVE_CONTINUATION")
+    # Preserve active-return candidates during a controlled pullback.
+    if daily is not None and daily <= 0 and r20 is not None and r20 > 0 and r60 is not None and r60 > 0 and (r5 is None or r5 >= -3.0):
+        classes.append("ACTIVE_PULLBACK")
     broad_median = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
     # Relative strength is a discovery clue, not diffusion by itself.  Keep
     # NEW_RELATIVE_DIVERGENCE available for low-history candidates, but require
@@ -956,6 +962,8 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
     def primary_lane(classes: set[str]) -> str:
         if "ACTIVE_RECOVERY" in classes:
             return "RECOVERY"
+        if "ACTIVE_PULLBACK" in classes:
+            return "PULLBACK"
         if "ACTIVE_CONTINUATION" in classes:
             return "CONTINUATION"
         if "ACTIVE_ROTATION_DIFFUSION" in classes:
@@ -992,6 +1000,7 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
         classes = set(item.get("_discovery_information_classes") or [])
         path_order = (
             "ACTIVE_RECOVERY",
+            "ACTIVE_PULLBACK",
             "ACTIVE_CONTINUATION",
             "ACTIVE_ROTATION_DIFFUSION",
             "NEW_RELATIVE_DIVERGENCE",
@@ -1026,19 +1035,12 @@ def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None =
     # Interleave lanes before bounded history validation. A large path lane
     # must not consume all validation seats and starve other low-cost paths or
     # baseline exploration. This is resource allocation, not a quality score.
-    lane_keys = sorted(grouped)
-    lane_index = {key: 0 for key in lane_keys}
-    while True:
-        progressed = False
-        for key in lane_keys:
-            index = lane_index[key]
-            bucket = grouped[key]
-            if index < len(bucket):
-                rotated.append(bucket[index])
-                lane_index[key] = index + 1
-                progressed = True
-        if not progressed:
-            break
+    # Active-return lanes consume validation seats first; baseline remains a
+    # fallback coverage lane rather than an equal competitor for scarce history.
+    for key in sorted(grouped):
+        if key != "BASELINE_EXPLORATION":
+            rotated.extend(grouped[key])
+    rotated.extend(grouped.get("BASELINE_EXPLORATION") or [])
     # Spread economic-exposure proxies before the bounded history loop. This
     # is deliberately a proxy-level competition control, not a full theme
     # taxonomy and not a quality score.
