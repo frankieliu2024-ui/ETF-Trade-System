@@ -97,7 +97,13 @@ def main() -> int:
         # The canonical owner may normalize the receipt timestamp. It is
         # provenance metadata, not the code-keyed account identity contract.
         supplied_positions = supplied.get("positions")
+        mode = str(supplied.get("positions_completeness") or "").upper()
+        if mode == "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA":
+            return True
         account_positions = account.get("positions")
+        if supplied_positions is None:
+            return isinstance(account_positions, list) and (trade_only or any(
+                supplied.get(key) is not None for key in ("total_asset", "stock_market_value", "cash")))
         if not isinstance(supplied_positions, list) or not isinstance(account_positions, list):
             return False
         by_code = {str(item.get("code") or ""): item for item in account_positions if isinstance(item, dict)}
@@ -107,17 +113,41 @@ def main() -> int:
             target = by_code.get(str(item.get("code")))
             if target is None:
                 return False
-            # Security code is the identity key. Quantity availability is\n            # the machine fact contract; broker names and labels are display-only.\n            for key in ("quantity", "available_quantity"):\n                if key in item and not position_value_matches(item, target, key, item[key]):\n                    return False
+            # Compare machine facts by code, not broker display names.
+            for key in ("quantity", "available_quantity"):
+                if key in item and not position_value_matches(item, target, key, item[key]):
+                    return False
+        if mode == "COMPLETE" and set(by_code) != {str(item.get("code")) for item in supplied_positions}:
+            return False
         return True
 
-    success = True if trade_only and outcome == "success" and isinstance(supplied, dict) else converged()
+    fact_ok = converged()
+    # A trade envelope is not proof of persistence. Read back each exact
+    # active event as well as the account; never create events in this check.
+    if fact_ok and trade_only:
+        try:
+            try:
+                from process_state_sync_request import _request_trade_events, resolve_published_broker_fill
+            except ModuleNotFoundError:
+                from scripts.process_state_sync_request import _request_trade_events, resolve_published_broker_fill
+            trades = _request_trade_events(request)
+            events = [json.loads(p.read_text(encoding="utf-8"))
+                      for p in (root / "events/trades").glob("*.json")]
+            if not trades:
+                fact_ok = False
+            for trade in trades:
+                resolve_published_broker_fill(trade, events)
+        except (OSError, ValueError, TypeError):
+            fact_ok = False
+    success = fact_ok
     # The projection owner may have returned a non-zero outcome while an old
     # equity file happens to look date-aligned. Never turn that technical
     # failure into a PASS: the current risk fact must be rebuilt and read back
     # by this same maintenance run.
-    projection_ok = projection_outcome not in {"failure", "failed", "cancelled", "timed_out"}
+    state_only = str(request.get("request_type") or "").upper() == "STATE_SYNC_ONLY"
+    projection_ok = state_only or (projection_outcome == "success" and execution_quality_outcome == "success")
     failure_class = "" if success else ("OWNER_REJECTED" if outcome != "success" else "ACCOUNT_FACT_READBACK_MISMATCH")
-    if success and not projection_ok and not trade_only:
+    if success and not projection_ok:
         success = False
         failure_class = "PROJECTION_INCOMPLETE"
     data["checked_at"] = now
@@ -126,10 +156,10 @@ def main() -> int:
         "request_path": args.request_path,
         "owner": "scripts/process_state_sync_request.py",
         "workflow_run_id": args.run_id,
-        "status": "PASS" if success else "OWNER_REJECTED",
+        "status": "PASS" if fact_ok else "OWNER_REJECTED",
         "failure_class": failure_class,
-        "readback_status": "CONFIRMED" if success else "FAILED",
-        "canonical_fact_persisted": success,
+        "readback_status": "CONFIRMED" if fact_ok else "FAILED",
+        "canonical_fact_persisted": fact_ok,
         "recorded_at_beijing": now,
         "projection_outcome": projection_outcome,
         "execution_quality_outcome": execution_quality_outcome,
@@ -152,7 +182,7 @@ def main() -> int:
     if success:
         prior_account_updated_at = str(data.get("account_fact_updated_at") or "").strip()
         current_account_updated_at = str(account.get("updated_at") or "").strip()
-        if current_account_updated_at and current_account_updated_at != prior_account_updated_at:
+        if current_account_updated_at and not state_only:
             data["account_fact_updated_at"] = current_account_updated_at
             equity_path = root / "data/state/etf_strategy_equity.json"
             dashboard_path = root / "ETF当前状态_DASHBOARD.md"
@@ -184,17 +214,22 @@ def main() -> int:
                     current_state = json.loads(current_state_path.read_text(encoding="utf-8"))
                 except (OSError, json.JSONDecodeError):
                     current_state = {}
+            mirror = current_state.get("account_fact") or {}
+            mirror_ok = bool(current_state) and all(
+                mirror.get(key) == account.get(key)
+                for key in ("updated_at", "cash", "deployable_cash", "account_snapshot_id")
+            )
             lifecycle_readback_ok = (
-                not current_state
-                or (
-                    str(lifecycle.get("status") or "").upper() == "READY"
-                    and str(lifecycle.get("as_of_market_date") or "") == str(current_state.get("market_date") or "")
-                )
+                bool(current_state) and str(lifecycle.get("status") or "").upper() == "READY"
+                and str(lifecycle.get("as_of_market_date") or "") == str(current_state.get("market_date") or "")
             )
             data["account_sync"]["lifecycle_readback_status"] = "CONFIRMED" if lifecycle_readback_ok else "FAILED"
             projections_fresh = (
                 replay_cutoff >= account_date
-                and current_account_updated_at in dashboard_text
+                and mirror_ok
+                and f"账户事实更新时间：{current_account_updated_at}" in dashboard_text
+                and (not account.get("account_snapshot_id") or
+                     f"账户快照批次：{account['account_snapshot_id']}" in dashboard_text)
                 and str((equity.get("summary") or {}).get("coverage_status") or "").upper()
                 not in {"", "DEGRADED_PENDING_LATEST_VALUATION"}
                 and lifecycle_readback_ok
@@ -226,7 +261,7 @@ def main() -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(data["account_sync"], ensure_ascii=False))
-    return 0
+    return 0 if success and (state_only or data.get("status") == "PASS") else 1
 
 
 if __name__ == "__main__":
