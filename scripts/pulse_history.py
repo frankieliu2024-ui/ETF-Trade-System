@@ -97,6 +97,10 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
                 "candidate_selection_tier": item.get("candidate_selection_tier") or "",
                 "active_return_status": item.get("active_return_status") or "",
                 "active_return_paths": item.get("active_return_paths") or [],
+                "opportunity_path": item.get("opportunity_path"),
+                "recommendation_status": item.get("recommendation_status"),
+                "active_early_evidence": item.get("active_early_evidence"),
+                "exposure_key": item.get("exposure_key"),
             }
             for item in (payload.get("candidates") or [])
             if isinstance(item, dict) and (item.get("code") or item.get("name"))
@@ -369,7 +373,19 @@ def merge_discovery_history_cache(target: Path, cached: Path) -> None:
         dates = {str(row.get("date") or "") for row in rows if isinstance(row, dict) and row.get("date")}
         return (max(dates, default=""), len(dates))
     for code, rows in (incoming.get("histories") or {}).items():
-        if code not in merged or rank(rows) > rank(merged[code]):
+        # A verified current-prev-close repair may correct a same-end
+        # conflicting seed; do not let a length tie perpetuate the defect.
+        receipt=(incoming.get("maintenance_attempts") or {}).get(code) or {}
+        try:
+            prior=merged.get(code) or []
+            corrected=(prior and rows and rank(rows)[0]==rank(prior)[0]==receipt.get("target_date")
+                and receipt.get("status") in {"CONFIRMED","SHORT_HISTORY"}
+                and receipt.get("history_digest")==hashlib.sha256(json.dumps(rows,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+                and abs(float(rows[-1]["close"])-float(receipt["reference_prev_close"]))<=1e-6
+                and abs(float(prior[-1]["close"])-float(receipt["reference_prev_close"]))>1e-6)
+        except (KeyError,ValueError,TypeError,IndexError):
+            corrected=False
+        if code not in merged or rank(rows) > rank(merged[code]) or corrected:
             merged[code] = rows
     prev_reference = current.get("broad_close_reference") or {}
     incoming_reference = incoming.get("broad_close_reference") or {}
@@ -380,10 +396,16 @@ def merge_discovery_history_cache(target: Path, cached: Path) -> None:
             and incoming_reference.get("source_snapshot_digest")
             and len(incoming_reference.get("bars") or {}) > len(prev_reference.get("bars") or {})):
         reference = incoming_reference
-    if merged != current.get("histories") or reference != prev_reference:
+    try:
+        from discovery_history_maintenance import merge_research_fields
+    except ModuleNotFoundError:
+        from scripts.discovery_history_maintenance import merge_research_fields
+    research = merge_research_fields(current,incoming)
+    if merged != current.get("histories") or reference != prev_reference or any(current.get(k)!=v for k,v in research.items()):
         current["histories"] = merged
         if reference:
             current["broad_close_reference"] = reference
+        current.update(research)
         target.write_text(json.dumps(current, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 

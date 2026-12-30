@@ -414,3 +414,220 @@ class ActiveEarlyDiscoveryTests(TestCase):
         self.assertTrue({"BASE00", "BASE01", *(f"EARLY{i:02d}" for i in range(6))} <= candidates)
         self.assertNotIn("159307", candidates)
         self.assertTrue({"EARLY06", "EARLY07"} <= {r["code"] for r in result["history_validation_unattempted_objects"]})
+
+
+class DiscoverySelfMaintenanceTests(TestCase):
+    def setUp(self):
+        from scripts import discovery_history_maintenance as m
+        self.m=m
+        self.tmp=TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name)
+        cal=self.root/"config/market/a_share_trading_calendar_2026.json"
+        cal.parent.mkdir(parents=True)
+        cal.write_bytes((ROOT/"config/market/a_share_trading_calendar_2026.json").read_bytes())
+        p=self.root/"data/market/snapshots/2026-12-30_154310.json"
+        p.parent.mkdir(parents=True)
+        p.write_text(json.dumps(ACTIVE_FIXTURE["snapshot"],ensure_ascii=False))
+        self.day="2026-12-30"
+        self.packet=ACTIVE_FIXTURE["reference"]
+        self.hist={c:v["history"] for c,v in ACTIVE_FIXTURE["samples"].items()}
+        self.m.write_archive(self.root,self.day,{"market_date":self.day,"histories":self.hist,"broad_close_reference":self.packet})
+        self.days=self.m.sessions(self.root)
+
+    def test_actual_close_next_day_bridge_is_price_only_and_detects_gap(self):
+        dates=d._pullback_history_dates(self.root,"2026-12-31","2026-12-30")
+        seeds,packets,full=self.m.load_rolling_inputs(self.root,"2026-12-31",dates)
+        self.assertEqual(len(packets[self.day]["bars"]),len(self.packet["bars"]))
+        for code in ("510100","561560","516570") if "516570" in self.hist else ("510100","561560"):
+            b=self.packet["bars"][code]
+            # This is a *simulation* of a next-session prev_close; no new price.
+            row={**active_replay_row(code),"prev_close":b["close"],"_discovery_quote_time":{"status":"DIRECTIONAL_ELIGIBLE"}}
+            out=d._apply_price_bridge(row,seeds[code],packets,dates)
+            proof=out["_pit_completed_features"]
+            self.assertEqual(proof["status"],"CONFIRMED_PRICE_ONLY")
+            self.assertEqual(proof["end_date"],self.day)
+            self.assertEqual(proof["sample_count"],65)
+            self.assertIsNotNone(d._effective_completed_r60(out))
+            self.assertNotIn("volume_amount_trend",proof)
+            self.assertIsNone(d._active_early_evidence(out,0))
+            self.assertNotIn("_pit_completed_features",d._apply_price_bridge({**row,"prev_close":b["close"]+.01},seeds[code],packets,dates))
+            self.assertNotIn("_pit_completed_features",d._apply_price_bridge(row,seeds[code],{},dates))
+        # An actual old archive must be verified against its source digest.
+        bad={**self.packet,"source_snapshot_digest":"incorrect"}
+        self.assertEqual(self.m.verified_packet(self.root,self.day,bad),{})
+
+    def test_incremental_same_provider_overlap_and_no_missing_bar(self):
+        seed=self.hist["510100"]; last=seed[-1]
+        b=self.packet["bars"]["510100"]
+        # Simulated same-provider later data, not a claim of observed Hithink bar.
+        next_bar={k:b[k] for k in ("date","open","high","low","close","volume","amount")}
+        next_bar["_provider"]=last["_provider"]
+        dates=d._pullback_history_dates(self.root,"2026-12-31","2026-12-30")
+        merged=self.m.merge_incremental(seed,[last,next_bar],dates,b["close"])
+        self.assertEqual(len(merged),65)
+        self.assertEqual(merged[-1]["date"],self.day)
+        self.assertEqual(self.m.merge_incremental(seed,[{**last,"close":last["close"]+.001},next_bar],dates,b["close"]),[])
+        self.assertEqual(self.m.merge_incremental(seed,[next_bar],dates,b["close"]),[])
+        self.assertEqual(self.m.merge_incremental(seed,[last,{**next_bar,"_provider":"another"}],dates,b["close"]),[])
+
+    def signal_artifact(self,stamp="2026-12-30T15:44:00+08:00"):
+        row=ActiveEarlyDiscoveryTests().enriched("510100")
+        item=d._candidate(row,self.hist["510100"],"2026-12-29")
+        item["candidate_selection_tier"]="EARLY"
+        item["discovery_spot"]["quote_time_evidence"]={"status":"DIRECTIONAL_ELIGIBLE",
+            "effective_market_time_beijing":self.day+"T15:00:00+08:00"}
+        return {"market_date":self.day,"latest_snapshot":"data/market/snapshots/2026-12-30_154310.json",
+                "source_snapshot_identity":self.packet["source_snapshot_digest"],"generated_at_beijing":stamp,
+                "discovery":{"candidates":[item]}}
+
+    def synthetic_close(self,day,previous,price):
+        # Future trading dates are synthetic regression evidence only.
+        snap={"market_date":day,"node":"close","quality_status":"PASS",
+              "effective_market_time_beijing":day+"T15:00:00+08:00","captured_at_beijing":day+"T15:03:00+08:00"}
+        p=self.root/"data/market/snapshots"/f"{day}_150300.json"
+        p.write_text(json.dumps(snap))
+        bar={"date":day,"open":previous,"close":price,"low":min(previous,price)*.99,"high":max(previous,price)*1.01,
+             "prev_close":previous,"volume":1e6,"amount":1e7,"_provider":"tencent_qq_verified_close_reference",
+             "effective_market_time_beijing":day+"T15:00:00+08:00"}
+        packet={"market_date":day,"source":"TENCENT_QQ","source_snapshot_digest":self.m.digest(snap),
+                "source_snapshot_as_of_beijing":snap["captured_at_beijing"],"bars":{"510100":bar}}
+        payload=self.m.archive(self.root,day) or {"market_date":day,"histories":{}}
+        payload["broad_close_reference"]=packet
+        self.m.write_archive(self.root,day,payload)
+
+    def test_first_seen_survives_producer_rewrite_rebase_and_cross_year_t5_t10(self):
+        artifact=self.signal_artifact()
+        self.assertEqual(self.m.record_first_seen(self.root,artifact),1)
+        self.m.record_first_seen(self.root,self.signal_artifact("2026-12-30T15:50:00+08:00"))
+        p=self.m.archive(self.root,self.day)
+        key="510100:EARLY_FIRST_RECLAIM"
+        self.assertEqual(p["research_first_seen"][key]["formed_at_beijing"],artifact["generated_at_beijing"])
+        # Ordinary provider cache rewrite must not erase research history.
+        d.persist_discovery_history_snapshot(self.root,self.day,self.hist,self.packet)
+        self.assertIn(key,self.m.archive(self.root,self.day)["research_first_seen"])
+        pos=self.days.index(self.day); future=self.days[pos+1:pos+11]
+        self.assertEqual(future[0],"2026-12-31")
+        self.assertEqual(future[1],"2027-01-04")
+        self.assertEqual(future[4],"2027-01-07")
+        self.assertEqual(future[9],"2027-01-14")
+        prev=self.packet["bars"]["510100"]["close"]
+        for j,day in enumerate(future):
+            price=round(prev*1.005,6)
+            if j!=2: self.synthetic_close(day,prev,price)
+            if j==2: gap=(day,prev,price)
+            prev=price
+        self.m.observation_outcomes(self.root,future[3])
+        self.assertNotIn("research_outcomes",self.m.archive(self.root,self.day))
+        self.m.observation_outcomes(self.root,future[4])
+        p=self.m.archive(self.root,self.day)
+        self.assertEqual(p["research_outcomes"][key+":T+5"]["status"],"PENDING_EVIDENCE")
+        self.assertIn(gap[0],p["research_outcomes"][key+":T+5"]["missing_or_discontinuous_dates"])
+        self.synthetic_close(*gap)
+        self.m.observation_outcomes(self.root,future[9])
+        p=self.m.archive(self.root,self.day)
+        for n in (5,10):
+            v=p["research_outcomes"][key+f":T+{n}"]
+            self.assertEqual(v["status"],"OBSERVED")
+            self.assertEqual(v["target_market_date"],future[n-1])
+            self.assertEqual(v["relative_rank"],1)
+            self.assertEqual(v["rank_coverage_count"],1)
+            self.assertGreater(v["anchor_close_return_pct"],0)
+        cached=self.root/"retry.json";stale=dict(p)
+        stale["research_outcomes"]={key+":T+5":{**p["research_outcomes"][key+":T+5"],"status":"PENDING_EVIDENCE"}}
+        stale["research_first_seen"]={key:{**p["research_first_seen"][key],"formed_at_beijing":"2026-12-30T15:55:00+08:00"}}
+        cached.write_text(json.dumps(stale));merge_discovery_history_cache(self.m.daily_path(self.root,self.day),cached)
+        latest=self.m.archive(self.root,self.day)
+        self.assertEqual(latest["research_outcomes"][key+":T+5"]["status"],"OBSERVED")
+        self.assertEqual(latest["research_first_seen"][key]["formed_at_beijing"],artifact["generated_at_beijing"])
+
+    def test_independent_backlog_warmup_stops_when_covered_and_keeps_today_cache(self):
+        dates=d._pullback_history_dates(self.root,"2026-12-30","2026-12-29")
+        # Synthetic identities are used solely to prove the warmup budget.
+        rows=[]
+        for i in range(4):
+            r=active_replay_row("510100");r["code"]=f"warm{i}";r["_discovery_quote_time"]={"status":"DIRECTIONAL_ELIGIBLE"};rows.append(r)
+        node={"warm0":self.hist["510100"]}
+        with patch.object(d,"_repair_provider_history",return_value=(self.hist["510100"],"HITHINK_TEST_BOUNDED_REPAIR")) as fetch:
+            receipts,audit=d._warm_price_history_backlog(self.root,self.day,"live",rows,{}, {},dates,"2026-12-29",node,0,already_attempted={"warm1"})
+            self.assertEqual(audit["attempted"],2)
+            self.assertEqual(audit["confirmed"],2)
+            self.assertEqual(audit["previously_attempted_this_node"],1)
+            self.assertEqual(set(receipts),{"warm2","warm3"})
+            self.assertEqual(fetch.call_count,2)
+            node["warm1"]=self.hist["510100"]
+            _,again=d._warm_price_history_backlog(self.root,self.day,"live",rows,{}, {},dates,"2026-12-29",node,0)
+            self.assertEqual(again["attempted"],0)
+            self.assertEqual(fetch.call_count,2)
+        d.persist_discovery_history_snapshot(self.root,self.day,node,self.packet,receipts)
+        self.assertEqual(self.m.archive(self.root,self.day)["maintenance_attempts"]["warm2"]["status"],"CONFIRMED")
+        self.assertIn("510100",self.m.archive(self.root,self.day)["histories"])
+
+    def test_controlled_long_pullback_can_be_below_positive_broad_median(self):
+        # Synthetic normal pullback on actual positive history. Remains
+        # independently supported by prior low and current closing position.
+        row=ActiveEarlyDiscoveryTests().enriched("513910")
+        p=row["_pit_completed_features"];prior=p["prior_5d_low"]
+        prev=row["prev_close"];price=prev*.999
+        row.update(price=price,high=price+.001,open=price-.001,low=price-.002,change_pct=-.1,
+                   _broad_return_median_pct=.2)
+        self.assertGreaterEqual(row["low"],prior)
+        proof=d._active_early_evidence(row)
+        self.assertEqual(proof["path"],"EARLY_CONTROLLED_PULLBACK")
+        self.assertLess(proof["current_relative_return_pct"],0)
+        self.assertIsNone(d._active_early_evidence({**row,"low":prior*.99}))
+
+    def test_missing_outcome_can_heal_from_whole_same_provider_series(self):
+        self.m.record_first_seen(self.root,self.signal_artifact())
+        pos=self.days.index(self.day);future=self.days[pos+1:pos+6]
+        anchor=self.packet["bars"]["510100"]["close"]
+        prev=anchor
+        raw=[{"date":self.day,"close":anchor,"high":anchor*1.01,"low":anchor*.99,
+              "_provider":"hithink_finance_history"}]
+        for i,day in enumerate(future):
+            price=round(prev*1.005,6)
+            if i!=2:self.synthetic_close(day,prev,price)
+            raw.append({"date":day,"close":price,"high":max(prev,price)*1.01,
+                        "low":min(prev,price)*.99,"prev_close":prev,"_provider":"hithink_finance_history"})
+            prev=price
+        target=future[-1];key="510100:EARLY_FIRST_RECLAIM:T+5"
+        self.m.observation_outcomes(self.root,target)
+        self.assertEqual(self.m.archive(self.root,self.day)["research_outcomes"][key]["status"],"PENDING_EVIDENCE")
+        # A later, actual-source-shaped whole-series fixture; same provider over
+        # the full horizon with exact endpoint/overlap prices, no cross-source stitch.
+        p=self.m.archive(self.root,target);p["histories"]={"510100":raw};self.m.write_archive(self.root,target,p)
+        self.m.observation_outcomes(self.root,target)
+        result=self.m.archive(self.root,self.day)["research_outcomes"][key]
+        self.assertEqual(result["status"],"OBSERVED")
+        self.assertEqual(result["outcome_evidence_mode"],"VALIDATED_WHOLE_PROVIDER_HISTORY")
+        self.assertIsNone(result["relative_rank"])
+
+    def test_bridged_65day_features_do_not_trigger_extra_marketwide_fetch(self):
+        dates=d._pullback_history_dates(self.root,"2026-12-31","2026-12-30")
+        seeds,packets,_=self.m.load_rolling_inputs(self.root,"2026-12-31",dates)
+        rows=[]
+        for code in ("510100","561560","159207"):
+            r=active_replay_row(code)
+            r["prev_close"]=self.packet["bars"][code]["close"]
+            r["_discovery_quote_time"]={"status":"DIRECTIONAL_ELIGIBLE"}
+            rows.append(d._apply_price_bridge(r,seeds[code],packets,dates))
+        with patch.object(d,"_repair_provider_history") as repair:
+            attempts,audit=d._warm_price_history_backlog(self.root,"2026-12-31","live",rows,seeds,packets,dates,"2026-12-30",{},0)
+            self.assertEqual(audit["eligible_ready_price_windows"],3)
+            self.assertEqual(audit["attempted"],0)
+            repair.assert_not_called()
+        self.assertTrue(all(r["_pit_completed_features"]["status"]=="CONFIRMED_PRICE_ONLY" for r in rows))
+        self.assertTrue(all(d._active_early_evidence(r,0) is None for r in rows))
+
+    def test_same_end_verified_repair_can_replace_conflicting_seed_on_rebase(self):
+        h=self.hist["510100"];prior=[dict(x) for x in h];prior[-1]["close"]+=.01
+        p=self.m.archive(self.root,self.day);p["histories"]["510100"]=prior
+        self.m.write_archive(self.root,self.day,p)
+        receipt={"target_date":h[-1]["date"],"attempted_at_beijing":"2026-12-30T15:50:00+08:00",
+                 "status":"CONFIRMED","reference_prev_close":h[-1]["close"],"history_digest":self.m.digest(h)}
+        incoming={**p,"histories":{**p["histories"],"510100":h},"maintenance_attempts":{"510100":receipt}}
+        f=self.root/"retry.json";f.write_text(json.dumps(incoming))
+        merge_discovery_history_cache(self.m.daily_path(self.root,self.day),f)
+        self.assertEqual(self.m.archive(self.root,self.day)["histories"]["510100"][-1]["close"],h[-1]["close"])
+        d.persist_discovery_history_snapshot(self.root,self.day,{"510100":h[:-1]},self.packet)
+        self.assertEqual(self.m.archive(self.root,self.day)["histories"]["510100"][-1]["date"],"2026-12-29")

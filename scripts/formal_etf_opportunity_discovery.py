@@ -18,6 +18,10 @@ from urllib.request import Request, urlopen
 
 from hyperliquid_contribution import build_contribution
 from fixed_ratio_position_metrics import risk_quote_evidence
+try:
+    import discovery_history_maintenance as maintenance
+except ModuleNotFoundError:
+    from scripts import discovery_history_maintenance as maintenance
 
 BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
 SPOT_URL = "https://push2.eastmoney.com/api/qt/clist/get"
@@ -32,6 +36,13 @@ MAX_HISTORY_SUCCESS_BUDGET = 12
 # Keep opportunity validation capacity independent from read-only holding evidence.
 MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 12
 MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS = 6  # distinct evidenced objects, not a reserved quota
+# Independent cache acquisition, never counts as a Discovery candidate seat.
+# Soft elapsed limits stop launching further batches; a started provider batch
+# retains its normal bounded provider timeout. Close can consume backlog faster.
+HISTORY_WARMUP_PULSE_ATTEMPTS = 24
+HISTORY_WARMUP_CLOSE_ATTEMPTS = 180
+HISTORY_WARMUP_PULSE_SECONDS = 20
+HISTORY_WARMUP_CLOSE_SECONDS = 120
 ACTIVE_EARLY_PATHS = frozenset({"EARLY_FIRST_RECLAIM", "EARLY_COMPRESSION_BREAKOUT", "EARLY_CONTROLLED_PULLBACK"})
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
@@ -417,14 +428,14 @@ def fetch_eastmoney_daily_history(code: str, market_id: int, end_date: str, limi
     return [x for x in rows if x["date"] and x["close"] is not None]
 
 
-def fetch_hithink_daily_history_bounded(code: str, market_id: int, end_date: str, limit: int = 90) -> list[dict[str, Any]]:
+def fetch_hithink_daily_history_bounded(code: str, market_id: int, end_date: str, limit: int = 90, *, start_date: str | None = None) -> list[dict[str, Any]]:
     """Fetch bounded raw ETF daily bars from the existing Hithink Finance API credential."""
     api_key = os.environ.get("HITHINK_FINANCE_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("HITHINK_FINANCE_API_KEY is not configured")
     suffix = "SH" if market_id == 1 else "SZ"
     end = datetime.fromisoformat(end_date).replace(tzinfo=BEIJING) + timedelta(days=1) - timedelta(milliseconds=1)
-    start = end - timedelta(days=180)
+    start = datetime.fromisoformat(start_date).replace(tzinfo=BEIJING) if start_date else end - timedelta(days=180)
     params = {
         "thscode": f"{code}.{suffix}", "interval": "1d",
         "start": int(start.timestamp() * 1000), "end": int(end.timestamp() * 1000),
@@ -451,7 +462,8 @@ def fetch_hithink_daily_history_bounded(code: str, market_id: int, end_date: str
             "high": _num(row.get("high_price")), "low": _num(row.get("low_price")),
             "volume": _num(row.get("volume")), "amount": _num(row.get("turnover")), "_provider": "hithink_finance_history",
         })
-    rows = [x for x in rows if x["date"] and x["close"] is not None and x["date"] <= end_date]
+    rows = [x for x in rows if x["date"] and x["close"] is not None and x["date"] <= end_date
+            and (not start_date or x["date"] >= start_date)]
     rows.sort(key=lambda x: x["date"])
     return rows[-limit:]
 
@@ -550,24 +562,33 @@ def load_discovery_history_snapshot(root: Path, market_date: str) -> dict[str, l
     return {str(code): rows for code, rows in histories.items() if isinstance(rows, list) and len(rows) >= MIN_HISTORY}
 
 
-def persist_discovery_history_snapshot(root: Path, market_date: str, histories: dict[str, list[dict[str, Any]]], broad_close_reference=None) -> None:
+def persist_discovery_history_snapshot(root: Path, market_date: str, histories: dict[str, list[dict[str, Any]]], broad_close_reference=None, maintenance_attempts=None) -> None:
     path = _history_snapshot_path(root, market_date)
     path.parent.mkdir(parents=True, exist_ok=True)
-    old_reference = {}
-    if path.exists():
-        old_reference = json.loads(path.read_text(encoding="utf-8")).get("broad_close_reference") or {}
+    previous = maintenance.archive(root, market_date)
+    old_reference = previous.get("broad_close_reference") or {}
     reference = old_reference
     if broad_close_reference and len(broad_close_reference.get("bars") or {}) > len(old_reference.get("bars") or {}):
         reference = broad_close_reference
+    prior_histories=previous.get("histories") or {}
+    merged_histories=dict(prior_histories)
+    for code,series in histories.items():
+        old=prior_histories.get(code) or []
+        old_end=max((str(x.get("date") or "") for x in old),default="")
+        new_end=max((str(x.get("date") or "") for x in series),default="")
+        if new_end>=old_end:  # an isolated earlier-cutoff replay cannot rewind a later seed
+            merged_histories[code]=series
     payload = {
+        **previous,
         "schema_version": "1.0",
         "market_date": market_date,
         "semantics": "NODE_LOCAL_REUSABLE_COMPLETED_HISTORY_INPUT_NOT_MANAGEMENT_STATE_NOT_TRADE_AUTHORITY",
-        "histories": histories,
+        "histories": merged_histories,
+        **maintenance.merge_research_fields(previous, {"maintenance_attempts": maintenance_attempts or {}}),
     }
     if reference:
         payload["broad_close_reference"] = reference
-    path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    maintenance.write_archive(root, market_date, payload)
 
 
 def _broad_close_reference(rows, snapshot, market_date):
@@ -1023,6 +1044,69 @@ def _pit_feature_history(row, histories, dates):
     return out
 
 
+def _fresh_pit_feature_history(row, histories, dates):
+    # A previous price-only or provider proof must not survive a failed new
+    # validation by virtue of being present in the input dictionary.
+    clean={k:v for k,v in row.items() if not k.startswith("_low_cost_") and k!="_pit_completed_features"}
+    return _pit_feature_history(clean,histories,dates)
+
+
+def _apply_price_bridge(row, seed, packets, dates):
+    """Use exact consecutive raw closes for cheap features only, not full admission."""
+    bars, proof = maintenance.price_bridge(seed, packets, str(row.get("code") or ""), dates, row.get("prev_close"))
+    if not bars:
+        return row
+    clean = {k:v for k,v in row.items() if not k.startswith("_low_cost_") and k != "_pit_completed_features"}
+    out = _apply_cached_low_cost_history(clean, bars, dates[-1])
+    out.pop("_low_cost_amount_ratio_5d_20d", None)
+    out["_low_cost_history_status"] = "PRICE_BRIDGE"
+    out["_pit_completed_features"] = {**proof, "end_date": dates[-1], "start_date": bars[0]["date"],
+        "reference_prev_close": bars[-1]["close"], "provider": "VERIFIED_PRICE_CHAIN",
+        "returns_pct": {str(n):out.get(f"_low_cost_return_{n}d_pct") for n in (5,10,20,60)},
+        "basis":"CONTIGUOUS_VERIFIED_PRICE_LINKS_ONLY"}
+    p = out["_pit_completed_features"]
+    lows, highs = [_num(b.get("low")) for b in bars[-5:]], [_num(b.get("high")) for b in bars[-5:]]
+    if all(x is not None and x>0 for x in lows+highs):
+        p.update(prior_5d_low=min(lows), prior_5d_high=max(highs), prior_session_high=highs[-1])
+    run=0
+    for a,b in zip(reversed(bars[1:]),reversed(bars[:-1])):
+        if a["close"]<=b["close"]:break
+        run+=1
+    p["prior_consecutive_up_days"]=run
+    if len(bars)>=25:
+        r=[]
+        for b in bars[-25:]:
+            hi,lo,cl=(_num(b.get(k)) for k in ("high","low","close"))
+            if None in (hi,lo,cl) or not 0<lo<=cl<=hi:break
+            r.append((hi-lo)/cl)
+        if len(r)==25 and sum(r[:20])>0:p["prior_5d_range_vs_preceding_20d"]=(sum(r[-5:])/5)/(sum(r[:20])/20)
+    return out
+
+
+def _price_bridge_validation_lead(row):
+    p=row.get("_pit_completed_features") or {}
+    if (p.get("status")!="CONFIRMED_PRICE_ONLY" or p.get("sample_count",0)<MIN_HISTORY
+        or row.get("_product_evidence_guard") or not _opportunity_eligible(row)
+        or (row.get("_discovery_quote_time") or {}).get("status")!="DIRECTIONAL_ELIGIBLE"):
+        return None
+    r5,r20,r60=(_num((p.get("returns_pct") or {}).get(str(n))) for n in (5,20,60))
+    price,opening,high,low,daily,amount=(_num(row.get(k)) for k in ("price","open","high","low","change_pct","amount"))
+    priorlow,priorhigh,previoushigh,run,compression=(_num(p.get(k)) for k in ("prior_5d_low","prior_5d_high","prior_session_high","prior_consecutive_up_days","prior_5d_range_vs_preceding_20d"))
+    med=_num(row.get("_broad_return_median_pct"))
+    if None in (r5,r20,r60,price,opening,high,low,daily,amount,priorlow,priorhigh,previoushigh,run,med) or not 0<priorlow<=low<=min(opening,price)<=max(opening,price)<=high or amount<MIN_AMOUNT or price<=priorlow:
+        return None
+    path=None
+    if daily>=med and compression is not None and compression<=.75 and price>=priorhigh and run<=2:
+        path="EARLY_COMPRESSION_BREAKOUT"
+    elif daily>=med and r20<=0 and r5>r20/4 and price>opening and price>=previoushigh and run<=1:
+        path="EARLY_FIRST_RECLAIM"
+    elif r20>0 and daily<=0 and ((r60>0 and r5>=-3) or (r60<=0 and r5>0 and daily>=med)) and high>low and (price-low)/(high-low)>=.6 and price>=opening and price/priorlow-1<=.035:
+        path="EARLY_CONTROLLED_PULLBACK"
+    return {"path":path,"status":"PRICE_BRIDGE_VALIDATION_LEAD_ONLY","history_through":p.get("end_date"),
+            "falsifier":"BREAK_PRIOR_5_SESSION_LOW_OR_LOSS_OF_IDENTIFIED_PRICE_STRUCTURE",
+            "requires_full_provider_history_and_current_volume_amount_review":True} if path else None
+
+
 def _effective_completed_r60(row):
     # The raw spot return remains untouched; completed-history return is a
     # distinct, independently qualified fallback for current path selection.
@@ -1030,7 +1114,7 @@ def _effective_completed_r60(row):
     if raw is not None:
         return raw
     proof = row.get("_pit_completed_features") or {}
-    return _num((proof.get("returns_pct") or {}).get("60")) if proof.get("status") == "CONFIRMED" else None
+    return _num((proof.get("returns_pct") or {}).get("60")) if proof.get("status") in {"CONFIRMED","CONFIRMED_PRICE_ONLY"} else None
 
 
 def _research_pullback_evidence(row, broad_median=None):
@@ -1085,7 +1169,7 @@ def _active_early_evidence(row: dict[str, Any], broad_median: float | None = Non
                  prior_low, prior_high, previous_high, run, med)
             or not 0 < prior_low <= low <= price <= high or not low <= opening <= high
             or not 0 < previous <= previous_high <= prior_high or amount < MIN_AMOUNT
-            or price <= prior_low or daily < med):
+            or price <= prior_low):
         return None
     # Current amount is cumulative CNY, compared with completed daily CNY.
     # Early intraday data cannot be extrapolated to a full-session figure.
@@ -1104,14 +1188,14 @@ def _active_early_evidence(row: dict[str, Any], broad_median: float | None = Non
     contracted = any((trends.get(k) or {}).get("trend") == "CONTRACTING" for k in ("volume", "amount"))
     path = None
     basis = None
-    if compression is not None and compression <= .75 and price >= prior_high and amount_recovered and run <= 2:
+    if daily >= med and compression is not None and compression <= .75 and price >= prior_high and amount_recovered and run <= 2:
         path, basis = "EARLY_COMPRESSION_BREAKOUT", "COMPLETED_RANGE_COMPRESSION_AND_CURRENT_BREAKOUT"
-    elif (price > opening and price >= previous_high and amount_recovered
+    elif (daily >= med and price > opening and price >= previous_high and amount_recovered
           and ((r20 <= 0 and r5 > r20 / 4 and run <= 1)
                or (contracted and r20 <= 3 and r5 >= r20 / 4 and run <= 2 and volume_recovered))):
         path, basis = "EARLY_FIRST_RECLAIM", "COMPLETED_WEAKNESS_IMPROVING_AND_CURRENT_RECLAIM"
     elif (r60 is not None and r20 > 0 and daily <= 0 and
-          ((r60 > 0 and r5 >= -3) or (r60 <= 0 and r5 > 0))
+          ((r60 > 0 and r5 >= -3) or (r60 <= 0 and r5 > 0 and daily >= med))
           and high > low and (price - low) / (high - low) >= .6 and price >= opening
           and price / prior_low - 1 <= .035):
         path, basis = "EARLY_CONTROLLED_PULLBACK", "COMPLETED_MEDIUM_TREND_AND_CURRENT_LOW_HOLD"
@@ -1741,7 +1825,7 @@ def _select_active_early_extension(queue: list[dict[str, Any]], start: int,
     used = {_exposure_key(row) for row in prefix[holding_count:]}
     selected, rest = [], []
     for row in remaining:
-        evidence = _active_early_evidence(row)
+        evidence = _active_early_evidence(row) or _price_bridge_validation_lead(row)
         exposure = _exposure_key(row)
         if evidence and exposure not in used and len(selected) < MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS:
             selected.append({**row, "_active_early_extension": True,
@@ -2178,6 +2262,119 @@ def attach_formal_quotes(discovery: dict[str, Any], market_quote: dict[str, Any]
     return {**discovery, "candidates": candidates, "formal_quote_coverage": sum(x["formal_quote_status"] in {"READY", "SESSION_REFERENCE_READY"} for x in candidates)}
 
 
+def _repair_provider_history(row, seed, dates, history_end):
+    # First try only the missing same-provider dates with an immutable overlap.
+    if (seed and dates and seed[-1].get("_provider") == "hithink_finance_history"
+            and seed[-1].get("date") < history_end):
+        try:
+            extra = fetch_hithink_daily_history_bounded(str(row["code"]), int(row.get("market_id") or 0),
+                history_end, 90, start_date=seed[-1]["date"])
+            merged = maintenance.merge_incremental(seed, extra, dates, row.get("prev_close"))
+            if len(merged) >= MIN_HISTORY:
+                return merged, "HITHINK_INCREMENTAL_BOUNDED_REPAIR"
+        except Exception:
+            pass  # existing bounded fallback chain, only for this affected code
+    history = fetch_daily_history(str(row["code"]), int(row.get("market_id") or 0), history_end, 90)
+    return history, f"{str((history[0] if history else {}).get('_provider') or 'provider').upper()}_BOUNDED_REPAIR"
+
+
+def _warm_price_history_backlog(root, market_date, node, rows, seeds, packets, dates, history_end,
+                                 node_history, pulse_slot=None, already_attempted=None):
+    """Independent acquisition budget; only missing usable features are eligible.
+
+    Short provider histories with a confirmed latest date are recorded, rather
+    than perpetually requesting unavailable pre-listing dates. A failed object
+    has a one-pulse cooldown and is retried on a later valid node.
+    """
+    started=time.monotonic()
+    cap = HISTORY_WARMUP_CLOSE_ATTEMPTS if node=="close" else HISTORY_WARMUP_PULSE_ATTEMPTS
+    seconds=HISTORY_WARMUP_CLOSE_SECONDS if node=="close" else HISTORY_WARMUP_PULSE_SECONDS
+    previous=maintenance.archive(root,market_date).get("maintenance_attempts") or {}
+    attempts={}
+    ready, short, missing, deferred, base_deferred = 0,0,[],0,0
+    already_attempted=set(already_attempted or ())
+    for row in rows:
+        code=str(row.get("code") or "")
+        if not code or (row.get("_discovery_quote_time") or {}).get("status")!="DIRECTIONAL_ELIGIBLE":
+            continue
+        # Candidate validation may have acquired this object during the base
+        # window. Reuse that fact before allocating any extra requests.
+        seed=node_history.get(code) or seeds.get(code) or []
+        existing_proof=row.get("_pit_completed_features") or {}
+        if (code not in already_attempted and existing_proof.get("sample_count",0)>=MIN_HISTORY
+                and existing_proof.get("status") in {"CONFIRMED","CONFIRMED_PRICE_ONLY"}):
+            ready+=1;continue
+        proof=(_fresh_pit_feature_history(row,(seed,),dates).get("_pit_completed_features") or {}) if seed else {}
+        if proof.get("status")=="CONFIRMED" and proof.get("sample_count",0)>=MIN_HISTORY:
+            ready+=1;continue
+        chain,bridge=maintenance.price_bridge(seed,packets,code,dates,row.get("prev_close"))
+        if len(chain)>=MIN_HISTORY:
+            ready+=1;continue
+        if (proof.get("status")=="CONFIRMED" and seed and seed[-1].get("date")==history_end):
+            short+=1;continue
+        if code in already_attempted:
+            base_deferred+=1;continue
+        last=previous.get(code) or {}
+        if last.get("target_date")==history_end and last.get("status") in {"SHORT_HISTORY","CONFIRMED"}:
+            # Re-evaluate actual seed first; if it is unavailable after a
+            # concurrent publish, allow a repair rather than trusting a receipt.
+            if seed and seed[-1].get("date")==history_end and maintenance.equal_price(seed[-1].get("close"),row.get("prev_close")):
+                short+=1;continue
+        if last.get("target_date")==history_end and last.get("status")=="FAILED":
+            ts=_quote_datetime(last.get("attempted_at_beijing"))
+            if ts and (datetime.now(BEIJING)-ts).total_seconds()<600:
+                deferred+=1;continue
+        missing.append((row,seed))
+    # Recent missing spans and new objects alternate; no exposure, direction
+    # or return score. Hash rotates within equivalent backlog groups.
+    def key(pair):
+        row,seed=pair
+        end=seed[-1].get("date") if seed else None
+        gap=(len(dates)-1-dates.index(end)) if end in dates else 999
+        return (gap,hashlib.sha256(f"{market_date}|{pulse_slot}|HISTORY_WARMUP|{row['code']}".encode()).hexdigest())
+    old=sorted([x for x in missing if x[1]],key=key)
+    new=sorted([x for x in missing if not x[1]],key=key)
+    ordered=[]
+    for i in range(max(len(old),len(new))):
+        if i<len(old):ordered.append(old[i])
+        if i<len(new):ordered.append(new[i])
+    def obtain(row,seed):
+        h,source=_repair_provider_history(row,seed,dates,history_end)
+        proof=_fresh_pit_feature_history(row,(h,),dates).get("_pit_completed_features") or {}
+        if proof.get("status")!="CONFIRMED" or proof.get("end_date")!=history_end:
+            raise ValueError("provider history does not match current legal prior close or contiguous dates")
+        return h,source,proof
+    index=0;confirmed=0;short_new=0
+    while index<min(len(ordered),cap) and time.monotonic()-started<seconds:
+        batch=ordered[index:min(index+MAX_HISTORY_FETCH_WORKERS,cap)]
+        index+=len(batch)
+        with ThreadPoolExecutor(max_workers=MAX_HISTORY_FETCH_WORKERS,thread_name_prefix="etf-history-warmup") as pool:
+            futures=[pool.submit(obtain,row,seed) for row,seed in batch]
+            for (row,seed),f in zip(batch,futures):
+                code=str(row["code"])
+                receipt={"target_date":history_end,"attempted_at_beijing":datetime.now(BEIJING).isoformat(timespec="microseconds")}
+                try:
+                    h,source,proof=f.result()
+                    node_history[code]=h
+                    if proof["sample_count"]>=MIN_HISTORY:
+                        confirmed+=1;status="CONFIRMED"
+                    else:
+                        short_new+=1;status="SHORT_HISTORY"
+                    receipt.update(status=status,source=source,sample_count=proof["sample_count"],
+                        reference_prev_close=row.get("prev_close"),history_digest=maintenance.digest(h))
+                except Exception as exc:
+                    receipt.update(status="FAILED",error=str(exc)[-240:])
+                attempts[code]=receipt
+    return attempts,{"status":"BACKLOG_REPAIR_CHECKED","eligible_ready_price_windows":ready,"eligible_short_history":short,
+                     "missing_before":len(missing)+deferred+base_deferred,"cooldown_deferred":deferred,"previously_attempted_this_node":base_deferred,"attempted":len(attempts),
+                     "confirmed":confirmed,"short_history":short_new,
+                     "failed":sum(x.get("status")=="FAILED" for x in attempts.values()),
+                     "remaining_without_full_price_window":max(0,len(missing)+deferred+base_deferred-confirmed),
+                     "attempt_cap":cap,"soft_elapsed_budget_seconds":seconds,
+                     "elapsed_seconds":round(time.monotonic()-started,3),
+                     "semantics":"CACHE_ONLY_NO_CANDIDATE_SEAT_OR_TRADE_AUTHORITY"}
+
+
 def discover_formal_candidates(
     root: Path,
     *,
@@ -2192,6 +2389,7 @@ def discover_formal_candidates(
     quote_snapshot: dict[str, Any] | None = None,
     probe_held_only: bool = False,
     pulse_rotation_slot: int | None = None,
+    maintain_history: bool = False,
 ) -> dict[str, Any]:
     generated_dt = datetime.now(BEIJING)
     generated = generated_dt.isoformat(timespec="seconds")
@@ -2299,15 +2497,35 @@ def discover_formal_candidates(
     broad_median = _broad_return_median(directional)
     rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
     feature_dates = _pullback_history_dates(root, market_date, required_history_end_date)
-    lightweight_history, dated_history = _load_broad_close_history(root, feature_dates) if history_by_code is None and feature_dates else ({}, {})
+    maintenance_enabled = bool(maintain_history and history_by_code is None and not probe_held_only and quote_snapshot and feature_dates)
+    seeds, packets, full_seeds = maintenance.load_rolling_inputs(root, market_date, feature_dates) if maintenance_enabled else ({},{},{})
+    if maintenance_enabled:
+        lightweight_history = {}
+        for packet in packets.values():
+            for code,bar in packet["bars"].items():
+                lightweight_history.setdefault(code,[]).append(bar)
+        dated_history = seeds
+    else:
+        lightweight_history, dated_history = _load_broad_close_history(root, feature_dates) if history_by_code is None and feature_dates else ({}, {})
     feature_inputs = rolling_history if history_by_code is None else (history_by_code if quote_snapshot else {})
-    broad = [_pit_feature_history(row, (feature_inputs.get(str(row.get("code") or "")),
-                     lightweight_history.get(str(row.get("code") or ""))), feature_dates)
-             for row in broad]
-    broad = [_dated_repair_lead(row, dated_history.get(str(row.get("code") or "")), feature_dates) for row in broad]
+    enriched_broad=[]
+    for raw in broad:
+        code=str(raw.get("code") or "")
+        row=_pit_feature_history(raw,(feature_inputs.get(code),seeds.get(code),lightweight_history.get(code)),feature_dates)
+        if maintenance_enabled and (row.get("_pit_completed_features") or {}).get("sample_count",0)<MIN_HISTORY:
+            for seed in (seeds.get(code),full_seeds.get(code)):
+                bridged=_apply_price_bridge(raw,seed,packets,feature_dates)
+                if (bridged.get("_pit_completed_features") or {}).get("sample_count",0)>(row.get("_pit_completed_features") or {}).get("sample_count",0):
+                    row=bridged
+        enriched_broad.append(_dated_repair_lead(row,dated_history.get(code),feature_dates))
+    broad=enriched_broad
     broad_source_meta["dated_repair_lead_count"] = sum(bool(row.get("_dated_repair_lead")) for row in broad)
     broad_source_meta["pit_feature_coverage_count"] = sum(bool(row.get("_pit_completed_features")) for row in broad)
     broad_source_meta["broad_close_feature_history_code_count"] = len(lightweight_history)
+    broad_source_meta["price_bridge_feature_count"] = sum((r.get("_pit_completed_features") or {}).get("status")=="CONFIRMED_PRICE_ONLY" for r in broad)
+    broad_source_meta["complete_price_window_count"] = sum((r.get("_pit_completed_features") or {}).get("sample_count",0)>=MIN_HISTORY for r in broad)
+    broad_source_meta["rolling_provider_seed_count"] = len(seeds)
+    broad_source_meta["verified_completed_close_packet_count"] = len(packets)
     unvalidated_codes = {
         str(row.get("code") or "")
         for row in broad
@@ -2380,7 +2598,8 @@ def discover_formal_candidates(
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
     failures = []
-    node_history = rolling_history
+    node_history = dict((maintenance.archive(root,market_date).get("histories") or {}) if maintenance_enabled else rolling_history)
+    provider_repair_receipts={}
     snapshot_dirty = False
     history_attempted = 0
     history_succeeded = 0
@@ -2397,6 +2616,11 @@ def discover_formal_candidates(
         history_source = "INJECTED" if history_by_code is not None and history is not None else ("DISCOVERY_NODE_HISTORY" if history is not None else None)
         reused = history_source == "DISCOVERY_NODE_HISTORY"
         repair_attempted = False
+        if history is None and maintenance_enabled:
+            prior=seeds.get(code)
+            proof=(_fresh_pit_feature_history(row,(prior,),feature_dates).get("_pit_completed_features") or {}) if prior else {}
+            if prior and proof.get("status")=="CONFIRMED" and proof.get("end_date")==required_history_end_date:
+                history,history_source,reused=prior,"VALIDATED_CROSS_DAY_PROVIDER_HISTORY",True
         if history is None:
             history = load_validated_history(root, code, required_history_end_date, 90)
             if history is not None and not _history_is_current_for_required_date(history, required_history_end_date):
@@ -2405,9 +2629,23 @@ def discover_formal_candidates(
             reused = history is not None
         if history is None:
             repair_attempted = True
-            history = fetch_daily_history(code, int(row.get("market_id") or 0), required_history_end_date, 90)
-            provider = str((history[0] if history else {}).get("_provider") or "bounded_provider_repair").upper()
-            history_source = f"{provider}_BOUNDED_REPAIR"
+            if maintenance_enabled:
+                history,history_source=_repair_provider_history(row,seeds.get(code),feature_dates,required_history_end_date)
+            else:
+                history = fetch_daily_history(code, int(row.get("market_id") or 0), required_history_end_date, 90)
+                provider = str((history[0] if history else {}).get("_provider") or "bounded_provider_repair").upper()
+                history_source = f"{provider}_BOUNDED_REPAIR"
+        if maintenance_enabled and (row.get("_discovery_quote_time") or {}).get("status")=="DIRECTIONAL_ELIGIBLE":
+            validated=_fresh_pit_feature_history(row,(history,),feature_dates).get("_pit_completed_features") or {}
+            if validated.get("status")!="CONFIRMED":
+                if not repair_attempted:
+                    repair_attempted=True;reused=False
+                    history,history_source=_repair_provider_history(row,seeds.get(code),feature_dates,required_history_end_date)
+                    validated=_fresh_pit_feature_history(row,(history,),feature_dates).get("_pit_completed_features") or {}
+                if validated.get("status")!="CONFIRMED":
+                    raise ValueError("completed provider history not bound to valid current prior close")
+            if validated.get("sample_count",0)<MIN_HISTORY:
+                history=maintenance.provider_suffix(history,feature_dates)
         return history, str(history_source or ""), reused, repair_attempted
 
     # Preserve deterministic queue semantics and the successful-evidence budget.
@@ -2499,6 +2737,14 @@ def discover_formal_candidates(
             if history_by_code is None and (history_source == "VALIDATED_EXISTING_HISTORY" or history_source.endswith("_BOUNDED_REPAIR")):
                 node_history[code] = history
                 snapshot_dirty = True
+                if maintenance_enabled and (row.get("_discovery_quote_time") or {}).get("status")=="DIRECTIONAL_ELIGIBLE":
+                    proof=_fresh_pit_feature_history(row,(history,),feature_dates).get("_pit_completed_features") or {}
+                    if proof.get("status")=="CONFIRMED":
+                        provider_repair_receipts[code]={"target_date":required_history_end_date,
+                            "attempted_at_beijing":datetime.now(BEIJING).isoformat(timespec="microseconds"),
+                            "status":"CONFIRMED" if proof.get("sample_count",0)>=MIN_HISTORY else "SHORT_HISTORY",
+                            "source":history_source,"sample_count":proof.get("sample_count"),
+                            "reference_prev_close":row.get("prev_close"),"history_digest":maintenance.digest(history)}
             history_succeeded += 1
             if code not in held_codes:
                 opportunity_history_succeeded += 1
@@ -2664,9 +2910,18 @@ def discover_formal_candidates(
                 else:
                     candidates.append(item)
     close_reference = _broad_close_reference(broad, quote_snapshot or {}, market_date) if history_by_code is None and not probe_held_only else None
-    if history_by_code is None and (snapshot_dirty or close_reference):
-        persist_discovery_history_snapshot(root, market_date, node_history, close_reference)
     elapsed = round(time.monotonic() - started, 3)
+    warmup_attempts={}
+    warmup_audit={"status":"NOT_REQUESTED"}
+    if maintenance_enabled:
+        # Do not repeat failed validation work in the extra cache window.
+        tried={str(r.get("code") or "") for r in prefiltered[:history_attempted]}
+        warmup_rows=[r for r in prefiltered if str(r.get("code") or "") not in held_codes]
+        warmup_attempts,warmup_audit=_warm_price_history_backlog(
+            root,market_date,str((quote_snapshot or {}).get("node") or ""),warmup_rows,seeds,packets,
+            feature_dates,required_history_end_date,node_history,pulse_rotation_slot,already_attempted=tried)
+    if history_by_code is None and (snapshot_dirty or close_reference or warmup_attempts):
+        persist_discovery_history_snapshot(root, market_date, node_history, close_reference,{**provider_repair_receipts,**warmup_attempts})
     # Validation priority only decides who receives bounded history work.
     # Candidate admission is expressed by evidence tier and active-return paths;
     # legacy quality fields remain diagnostic-only and never determine order.
@@ -2855,6 +3110,7 @@ def discover_formal_candidates(
         "opportunity_queue_excludes_holdings": True,
         "history_success_budget": history_success_budget, "effective_history_success_budget": effective_history_success_budget,
         "fallback_validation_rounds": fallback_validation_rounds,
+        "history_maintenance": warmup_audit,
         "active_early_validation_extension": {
             "max_additional_distinct_attempts": MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS,
             "selected_codes": active_early_extension_codes,

@@ -440,6 +440,11 @@ jobs:
               "pit_feature_coverage_count": (inner.get("broad_source_reconciliation") or {}).get("pit_feature_coverage_count"),
               "identity_catalog_status": (inner.get("broad_source_reconciliation") or {}).get("identity_catalog_status"),
               "completed_close_feature_capture_count": inner.get("completed_close_feature_capture_count"),
+              "price_bridge_feature_count": (inner.get("broad_source_reconciliation") or {}).get("price_bridge_feature_count"),
+              "complete_price_window_count": (inner.get("broad_source_reconciliation") or {}).get("complete_price_window_count"),
+              "history_maintenance": inner.get("history_maintenance"),
+              "research_feedback": inner.get("research_feedback"),
+              "active_early_validation_extension": inner.get("active_early_validation_extension"),
           }
           print(json.dumps(result, ensure_ascii=False, indent=2))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
