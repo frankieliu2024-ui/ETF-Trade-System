@@ -10,6 +10,14 @@ on:
         description: "Exact main commit published by the verified close owner (optional)"
         required: false
         default: ""
+      trade_correction_publication_sha:
+        description: "Exact main commit published by the trade-attribution correction owner (optional)"
+        required: false
+        default: ""
+      trade_correction_request_path:
+        description: "Canonical trade-attribution request path bound to the published SHA"
+        required: false
+        default: ""
       discovery_shadow_market_date:
         description: "Optional historical market date (YYYY-MM-DD) for read-only Issue #687 Discovery shadow artifact"
         required: false
@@ -153,6 +161,8 @@ jobs:
     timeout-minutes: 12
     env:
       CLOSE_PUBLICATION_SHA: ${{ github.event.inputs.close_publication_sha || '' }}
+      TRADE_CORRECTION_SHA: ${{ github.event.inputs.trade_correction_publication_sha || '' }}
+      TRADE_CORRECTION_PATH: ${{ github.event.inputs.trade_correction_request_path || '' }}
       HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
       ETF_SYSTEM_ROOT: ${{ github.workspace }}
       ETF_CONSISTENCY_REPORT_PATH: ${{ github.workspace }}/system_consistency.json
@@ -174,6 +184,18 @@ jobs:
           git checkout --detach "$CLOSE_PUBLICATION_SHA"
           python scripts/close_consistency_handoff.py > "$RUNNER_TEMP/close-acceptance-identity"
           echo "ETF_ACCEPTANCE_SHA=$CLOSE_PUBLICATION_SHA" >> "$GITHUB_ENV"
+
+      - name: Bind consistency to the published attribution correction
+        if: github.event_name == 'workflow_dispatch' && (inputs.trade_correction_publication_sha != '' || inputs.trade_correction_request_path != '')
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && -z "$CLOSE_PUBLICATION_SHA" && "$TRADE_CORRECTION_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$TRADE_CORRECTION_SHA" origin/main
+          git checkout --detach "$TRADE_CORRECTION_SHA"
+          python scripts/apply_trade_fact_correction.py "$TRADE_CORRECTION_PATH" --verify-attribution > "$RUNNER_TEMP/trade-correction-identity.json"
+          echo "ETF_ACCEPTANCE_SHA=$TRADE_CORRECTION_SHA" >> "$GITHUB_ENV"
 
       - name: Align latest US runtime context before consistency audit
         if: github.ref == 'refs/heads/main'
@@ -308,6 +330,11 @@ jobs:
           PY
           )"
           if [ "$action" = "REBUILD_DERIVED_CONTEXTS" ]; then
+            if [[ -n "$TRADE_CORRECTION_SHA" ]]; then
+              echo "Correction acceptance deferred: the canonical derived context must first recover." >&2
+              echo "run_full=false" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
             echo "run_full=false" >> "$GITHUB_OUTPUT"
             echo "deferred=true" >> "$GITHUB_OUTPUT"
             echo "Canonical derived-context recovery is active; defer this audit until the producer publishes."
@@ -385,6 +412,13 @@ jobs:
                 exit 0
               fi
             fi
+            if [[ -n "$TRADE_CORRECTION_SHA" ]]; then
+              python scripts/apply_trade_fact_correction.py "$TRADE_CORRECTION_PATH" --verify-attribution > "$RUNNER_TEMP/trade-correction-current.json"
+              if ! cmp -s "$RUNNER_TEMP/trade-correction-identity.json" "$RUNNER_TEMP/trade-correction-current.json"; then
+                echo "Correction acceptance superseded by a newer fact batch; no stale report published." >&2
+                exit 1
+              fi
+            fi
             cp "$locked_maintenance_health" data/state/maintenance_health.json
             published_execution_quality="$(python scripts/build_execution_quality.py --projection-digest data/state/execution_quality.json || echo UNAVAILABLE)"
             export published_execution_quality
@@ -404,6 +438,12 @@ jobs:
               candidate["close_publication_acceptance"] = {
                   "published_commit": close_sha,
                   "batch": json.loads((Path(os.environ["RUNNER_TEMP"]) / "close-acceptance-identity").read_text()),
+              }
+          correction_sha = os.environ.get("TRADE_CORRECTION_SHA")
+          if correction_sha:
+              candidate["trade_correction_acceptance"] = {
+                  "published_commit": correction_sha,
+                  "batch": json.loads((Path(os.environ["RUNNER_TEMP"]) / "trade-correction-identity.json").read_text()),
               }
           audited_projection = os.environ["audited_execution_quality"]
           published_projection = os.environ["published_execution_quality"]

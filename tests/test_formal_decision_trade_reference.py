@@ -58,3 +58,26 @@ class FormalDecisionTradeReferenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BusinessHeadingCorrectionTests(unittest.TestCase):
+    def test_different_title_and_identity_time_use_actual_pit_and_unique_action(self):
+        from scripts.decision_trade_link import explicit_formal_completion
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = root / "requests/live_snapshot"
+            d.mkdir(parents=True)
+            p = d / "formal-20261230-085754__scheduled_review_completion.json"
+            body = {"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                    "market_date": "2026-12-29", "final_content": "【ETF正式决策】2026-12-29 08:57 正式判断\n【最终管理动作】\n1. ETF（511270）：新建Trial，5,000元。\n2. ETF（563900）：继续持有，不追加。"}
+            p.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+            trade = {"decision_reference": "【ETF正式决策】2026-12-29 08:57正式判断",
+                     "code": "511270", "side": "BUY", "executed_at_beijing": "2026-12-30T09:38:21+08:00"}
+            wanted = "FORMAL_COMPLETION:formal-20261230-085754"
+            with patch.object(sync, "ROOT", root):
+                self.assertEqual(sync.resolve_trade_linked_decision_id(trade), wanted)
+                self.assertEqual(sync.resolve_trade_linked_decision_id(trade | {"code": "563900"}), "")
+                self.assertEqual(sync.resolve_trade_linked_decision_id(trade | {"executed_at_beijing":"2026-12-30T08:52:00+08:00"}), "")
+                self.assertEqual(explicit_formal_completion(root, trade, wanted)[0], wanted)
+                (d / "formal-20261229-085754__scheduled_review_completion.json").write_text(json.dumps(body), encoding="utf-8")
+                self.assertEqual(sync.resolve_trade_linked_decision_id(trade), "")

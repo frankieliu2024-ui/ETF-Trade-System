@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       request_path:
-        description: "Canonical account-sync request path (required for account sync; leave empty for execution-quality-only)"
+        description: "Canonical account-sync or DECISION_ATTRIBUTION correction JSON path (leave empty only for execution-quality-only)"
         required: false
         type: string
       execution_quality_only:
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   account-fact-maintenance:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.execution_quality_only }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || !inputs.execution_quality_only) && (github.event_name != 'workflow_dispatch' || !startsWith(github.event.inputs.request_path, 'requests/trade_fact_correction/')) }}
     runs-on: ubuntu-latest
     # Fast account-derived lane; historical replay, discovery and research
     # remain asynchronous in their existing owners.
@@ -56,6 +56,9 @@ jobs:
           set -euo pipefail
           if [ -n "$REQUEST_INPUT" ]; then
             request_path="$REQUEST_INPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "manual account-sync requires nonempty request_path" >&2
+            exit 1
           else
             request_path="$(git diff-tree -m --no-commit-id --name-only -r "$GITHUB_SHA" -- 'requests/account_sync/*.json' | sort -u | head -n 1 || true)"
           fi
@@ -63,7 +66,8 @@ jobs:
             requests/account_sync/*.json) ;;
             *) echo "exactly one canonical account-sync request is required" >&2; exit 1 ;;
           esac
-          test -s "$request_path"
+          test -f "$request_path" && test -s "$request_path"
+          echo "selected request_path=$request_path"
           python - "$request_path" <<'PY'
           import json, sys
           from pathlib import Path
@@ -669,4 +673,123 @@ jobs:
             fi
           done
           echo "Could not verify current projection on main after three attempts." >&2
+          exit 1
+
+
+  trade-fact-correction:
+    if: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.event.inputs.request_path, 'requests/trade_fact_correction/') && !inputs.execution_quality_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ETF_SYSTEM_ROOT: ${{ github.workspace }}
+      REQUEST_PATH: ${{ github.event.inputs.request_path }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Apply exact attribution correction and publish derived projections
+        id: correction
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$REQUEST_PATH" =~ ^requests/trade_fact_correction/[A-Za-z0-9_.+-]+\.json$ ]]
+          echo "selected request_path=$REQUEST_PATH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git reset --hard origin/main
+            test -f "$REQUEST_PATH" && test -s "$REQUEST_PATH"
+            event_path="$(python - "$REQUEST_PATH" <<'PYREQ'
+          import json, re, sys
+          from pathlib import Path
+          req = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert req.get("correction_type") == "DECISION_ATTRIBUTION"
+          assert all(req.get(k) for k in ("request_id", "trade_event_id", "linked_decision_id", "provenance"))
+          assert re.fullmatch(r"[A-Za-z0-9_.+-]+", req["trade_event_id"])
+          assert req["linked_decision_id"].startswith("FORMAL_COMPLETION:")
+          print("events/trades/" + req["trade_event_id"] + ".json")
+          PYREQ
+            )"
+            test -f "$event_path"
+            account_before="$(git hash-object data/state/account_fact.json)"
+            python scripts/apply_trade_fact_correction.py "$REQUEST_PATH"
+            python scripts/build_execution_quality.py
+            PYTHONPATH=scripts python - <<'PY'
+          from pathlib import Path
+          from sync_formal_files import load_json, sync_current_account_reference, sync_dashboard_projection
+          root = Path.cwd()
+          account = load_json(root / "data/state/account_fact.json")
+          sync_current_account_reference(root, account)
+          sync_dashboard_projection(root, account)
+          PY
+            test "$account_before" = "$(git hash-object data/state/account_fact.json)"
+            python scripts/apply_trade_fact_correction.py "$REQUEST_PATH" --verify-attribution > "$RUNNER_TEMP/correction-identity.json"
+            python scripts/check_system_consistency.py --scope account-fast --report-path "$RUNNER_TEMP/correction-fast.json"
+            git add -- "$event_path" data/state/trade_fact_correction_receipt.json data/state/execution_quality.json data/state/CURRENT.json ETF当前状态_DASHBOARD.md
+            if ! git diff --cached --quiet; then
+              git commit -m "state: apply confirmed trade attribution and refresh projections"
+              if ! git push origin HEAD:main; then continue; fi
+            fi
+            published="$(git rev-parse HEAD)"
+            git fetch --no-tags origin main
+            git reset --hard origin/main
+            python scripts/apply_trade_fact_correction.py "$REQUEST_PATH" --verify-attribution > "$RUNNER_TEMP/correction-readback.json"
+            if ! cmp -s "$RUNNER_TEMP/correction-identity.json" "$RUNNER_TEMP/correction-readback.json"; then continue; fi
+            echo "published_sha=$published" >> "$GITHUB_OUTPUT"
+            echo "correction published and read back: $published"
+            exit 0
+          done
+          echo "correction publication/readback did not converge" >&2
+          exit 1
+      - name: Hand off exact published correction to existing consistency owner
+        shell: bash
+        env:
+          PUBLISHED_SHA: ${{ steps.correction.outputs.published_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PUBLISHED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh workflow run system-consistency.yml --ref main -f trade_correction_publication_sha="$PUBLISHED_SHA" -f trade_correction_request_path="$REQUEST_PATH"
+          echo "Fact correction and projections published; awaiting the exact full consistency readback for $PUBLISHED_SHA." >> "$GITHUB_STEP_SUMMARY"
+          # The existing consistency owner has its own independent concurrency
+          # group. Bound the wait and fail visibly rather than accept a stale
+          # report or replay the account request. The correction stays applied.
+          for attempt in $(seq 1 24); do
+            git fetch --no-tags origin main
+            git show origin/main:data/state/system_consistency.json > "$RUNNER_TEMP/correction-full-readback.json"
+            if python - "$RUNNER_TEMP/correction-full-readback.json" "$RUNNER_TEMP/correction-identity.json" "$PUBLISHED_SHA" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text())
+          identity = json.loads(Path(sys.argv[2]).read_text())
+          acceptance = report.get("trade_correction_acceptance") or {}
+          if acceptance.get("published_commit") != sys.argv[3] or acceptance.get("batch") != identity:
+              raise SystemExit(1)
+          if (report.get("commit_audit") or {}).get("checked_commit") != sys.argv[3] or report.get("hard_error_count") != 0:
+              raise SystemExit(2)
+          if (report.get("execution_quality_publish_readback") or {}).get("status") != "MATCHES_AUDIT_PROJECTION":
+              raise SystemExit(2)
+          print("exact full consistency report readback passed")
+          PY
+            then
+              git reset --hard origin/main
+              python scripts/apply_trade_fact_correction.py "$REQUEST_PATH" --verify-attribution > "$RUNNER_TEMP/correction-final-readback.json"
+              cmp "$RUNNER_TEMP/correction-identity.json" "$RUNNER_TEMP/correction-final-readback.json"
+              echo "Full correction and consistency closure verified: $PUBLISHED_SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            else
+              status=$?
+              if [[ "$status" == 2 ]]; then
+                echo "Published correction retained; exact full consistency acceptance failed." >&2
+                exit 1
+              fi
+            fi
+            sleep 10
+          done
+          echo "Correction published; exact full consistency report not verified within bounded wait. Do not replay account facts." >&2
           exit 1

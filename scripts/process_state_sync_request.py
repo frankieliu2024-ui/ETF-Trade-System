@@ -3512,14 +3512,17 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
     linked_refs = trade.get("linked_formal_decisions")
     if isinstance(linked_refs, list):
         references.extend(str(item or "").strip() for item in linked_refs)
-    reference = next((item for item in references if item), "")
-    if not reference:
+    from decision_trade_link import _completion_identity_and_time, _time, completion_action_matches
+    reference_times = {m.group(1) + " " + m.group(2) for item in references if item
+                       for m in [re.search(r"(20\d{2}-\d{2}-\d{2})\s+(\d{2}:\d{2})", item)] if m}
+    if len(reference_times) != 1:
         return ""
     code = str(trade.get("code") or trade.get("security_code") or "").strip()
     if not code:
         return ""
     completion_dir = ROOT / "requests" / "live_snapshot"
     matches = []
+    cited_time = next(iter(reference_times))
     for path in sorted(completion_dir.glob("*__scheduled_review_completion.json")) if completion_dir.exists() else []:
         try:
             completion = load_json(path)
@@ -3542,8 +3545,15 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
         content = str(completion.get("final_content") or (completion.get("presentation_binding") or {}).get("full_content") or "")
         if not request_id or code not in content:
             continue
-        reference_time = re.search(r"(20\d{2}-\d{2}-\d{2})\s+(\d{2}:\d{2})", reference)
-        if not reference_time or not requested.startswith(f"{reference_time.group(1)}T{reference_time.group(2)}"):
+        # The exact frozen heading may name the prior market date, while the
+        # immutable request identity/cutoff is the decision's actual time.
+        # Match the citation; retain the actual completion time for PIT.
+        heading = re.search(r"^\s*【ETF正式决策】\s*(20\d{2}-\d{2}-\d{2} \d{2}:\d{2})", content)
+        if not (heading and heading.group(1) == cited_time) and not requested.startswith(cited_time.replace(" ", "T")):
+            continue
+        _, completion_at = _completion_identity_and_time(path, completion)
+        executed_at = _time(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("confirmed_at_beijing"))
+        if executed_at and (not completion_at or completion_at >= executed_at):
             continue
         buy_side = str(trade.get("side") or "").upper() in {"BUY", "B", "买", "买入"}
         action_tokens = (
@@ -3551,7 +3561,7 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
             if buy_side
             else ("减持", "退出", "释放", "卖出", "降低风险")
         )
-        if not any(token in content for token in action_tokens):
+        if not any(token in content for token in action_tokens) or not completion_action_matches(content, trade):
             continue
         matches.append(request_id)
     return "FORMAL_COMPLETION:" + matches[0] if len(matches) == 1 else ""
@@ -3569,6 +3579,15 @@ def resolve_trade_linked_decision_id(
     ) or isinstance(trade.get("linked_formal_decisions"), list) and bool(trade.get("linked_formal_decisions"))
     completion_link = _completion_link_for_trade_reference(trade)
     if has_reference:
+        if completion_link:
+            return completion_link
+        # A machine-provided explicit completion identity is stronger than a
+        # human label, but an older persisted association cannot be guessed.
+        explicit = str(trade.get("linked_decision_id") or "").strip()
+        if explicit.startswith("FORMAL_COMPLETION:") and not trade.get("code"):
+            # Legacy callers that only pass identities do not have trade facts
+            # yet; the actual event writer's PIT gate validates the association.
+            return explicit
         # A supplied reference is authoritative for attribution intent. If it
         # cannot be resolved to one immutable current completion, fail closed;
         # never retain or invent an older decision association.
