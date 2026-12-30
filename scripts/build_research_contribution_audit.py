@@ -18,9 +18,9 @@ except ModuleNotFoundError:
     from scripts.state_manager import atomic_json_write
 
 try:
-    from decision_trade_link import resolve_link
+    from decision_trade_link import resolve_link, _time
 except ModuleNotFoundError:
-    from scripts.decision_trade_link import resolve_link
+    from scripts.decision_trade_link import resolve_link, _time
 
 try:
     from build_post_market_review import build_close_data_contract
@@ -49,7 +49,7 @@ def _pct(new, old):
     return round((n / o - 1.0) * 100.0, 4)
 
 
-def _normalize_used(raw) -> tuple[str, list[dict], list[str]]:
+def _normalize_used(raw, decision_time=None) -> tuple[str, list[dict], list[str]]:
     warnings: list[str] = []
     if raw is None:
         return "NOT_RECORDED", [], warnings
@@ -70,7 +70,20 @@ def _normalize_used(raw) -> tuple[str, list[dict], list[str]]:
         if not evidence_id or not effect:
             warnings.append("research attribution missing evidence_id or decision_effect")
             continue
+        stamp = item.get("evidence_as_of_beijing")
+        evidence_time, cutoff = _time(stamp), _time(decision_time)
+        if stamp and (not evidence_time or (cutoff and evidence_time > cutoff)):
+            warnings.append("research evidence time invalid or after decision cutoff")
+            continue
+        code = str(item.get("security_code") or item.get("code") or "").strip()
+        if code and not re.fullmatch(r"\d{6}", code):
+            warnings.append("research attribution security code invalid")
+            continue
         row = {"evidence_id": evidence_id, "change": change, "decision_effect": effect}
+        if code:
+            row["security_code"] = code
+        if stamp:
+            row["evidence_as_of_beijing"] = stamp
         # Explicit object-specific attribution is retained in its owner below;
         # legacy evidence summary remains compatible.
         rows.append(row)
@@ -291,7 +304,7 @@ def build(root: Path, as_of_market_date: str | None = None) -> dict:
         if raw is None:
             summary = e.get("fact_summary")
             raw = summary.get("research_evidence_used") if isinstance(summary,dict) else None
-        status, used, row_warnings = _normalize_used(raw)
+        status, used, row_warnings = _normalize_used(raw, record["decision_time_beijing"])
         decision_status_counts[status] += 1
         for row in used:
             module_counts[row["evidence_id"]] += 1
@@ -356,8 +369,8 @@ def build(root: Path, as_of_market_date: str | None = None) -> dict:
             # Score only an explicitly attributed *single* object with a
             # verified directional result; never assign multi-object results
             # to an evidence ID merely because the same run mentioned it.
-            if market.calendar and isinstance(raw,list):
-                for item in raw[:3]:
+            if market.calendar:
+                for item in used:
                     if not isinstance(item,dict):continue
                     eid=str(item.get("evidence_id") or item.get("evidence") or "")
                     code=str(item.get("security_code") or item.get("code") or "")

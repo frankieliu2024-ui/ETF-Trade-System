@@ -12,6 +12,7 @@ import math
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from statistics import median
+from itertools import zip_longest
 from typing import Any
 
 HORIZONS = ("T+5", "T+10")
@@ -450,6 +451,17 @@ def _analog_combinations(h):
     return {**_ANALOG_COMBINATIONS,"COMPRESSION_HISTORICAL_ROOM":("compression","historical_room_5_band" if h=="T+5" else "historical_room_10_band")}
 
 
+def _objective_label(sample, name):
+    if name == "positive_endpoint":
+        value = _n(sample.get("endpoint_return_pct"))
+        return None if value is None else value > 0
+    if name == "relative_leader":
+        value = sample.get("relative_leader")
+        return value if isinstance(value, bool) else None
+    mfe, mae = _n(sample.get("mfe_pct")), _n(sample.get("mae_pct"))
+    return None if mfe is None or mae is None else max(0, mfe) > max(0, -mae)
+
+
 def _build_analog_index(samples,market_date):
     index=defaultdict(list);baselines=defaultdict(dict)
     # Samples already chosen by anchor-known exposure representation in the
@@ -482,6 +494,13 @@ def _build_analog_index(samples,market_date):
                 index[h,label,values].append(item)
     base={h:{"observed":len(v),"hits":sum(v.values()),"hit_rate":sum(v.values())/len(v),
              "sample_days":len({k[0] for k in v})} for h,v in baselines.items() if v}
+    for h, b in base.items():
+        rows = [item for (hh, _, _), (_, item) in prior.items() if hh == h]
+        b["objective_rates"] = {}
+        for name in ("positive_endpoint", "relative_leader", "favorable_excursion"):
+            labels = [_objective_label(x, name) for x in rows]
+            known = [v for v in labels if isinstance(v, bool)]
+            b["objective_rates"][name] = sum(known)/len(known) if known else None
     return index,base
 
 
@@ -511,13 +530,22 @@ def _analog_for_object(obj,index,baselines,memo=None):
                     return round(median(v),6) if v else None
                 endpoint=med("endpoint_return_pct");relative=med("relative_return_pct")
                 rate=hits/n;edge=rate-base["hit_rate"]
-                positive=bool(edge>0 and relative is not None and relative>0 and endpoint is not None and endpoint>0)
+                # Preserve separate explanations: relative leadership can be
+                # informative in a falling market, without claiming a profit.
+                objective_edges = {}
+                for label_key in ("positive_endpoint", "relative_leader", "favorable_excursion"):
+                    labels = [_objective_label(x, label_key) for x in comparable]
+                    known = [v for v in labels if isinstance(v, bool)]
+                    baseline = (base.get("objective_rates") or {}).get(label_key)
+                    objective_edges[label_key] = (round(sum(known)/len(known)-baseline, 6)
+                                                  if known and baseline is not None else None)
+                positive = any(v is not None and v > 0 for v in objective_edges.values())
                 maturity="MATURE" if n>=MIN_MATURE_PATH_OBSERVATIONS and days>=MIN_MATURE_PATH_DAYS else "LIMITED"
                 match={"signature_name":label,"signature":dict(values),"observed":n,"hits":hits,"sample_days":days,
                                 "hit_rate":round(rate,6),"base_rate":round(base["hit_rate"],6),"hit_rate_edge":round(edge,6),
                                 "median_endpoint_return_pct":endpoint,"median_relative_return_pct":relative,
                                 "median_mfe_pct":med("mfe_pct"),"median_mae_pct":med("mae_pct"),
-                                "maturity":maturity,"positive_observed_edge":positive}
+                                "maturity":maturity,"objective_edges":objective_edges,"positive_observed_edge":positive}
                 if memo is not None:memo[memo_key]=match
                 matches.append(match)
         supported=[m for m in matches if m["positive_observed_edge"]]
@@ -549,6 +577,7 @@ def _path_learning(path,h,feedback):
     sufficient=n>=MIN_MATURE_PATH_OBSERVATIONS and isinstance(days,int) and days>=MIN_MATURE_PATH_DAYS
     return {"status":"MATURE_PATH_EVIDENCE" if sufficient else "LIMITED_PATH_EVIDENCE", "observed":n,"hits":k,
             "sample_days":days if isinstance(days,int) else None,"hit_rate":round(k/n,6),"base_rate":base,
+            "objectives": s.get("objectives") or {},
             "evaluation_basis":s.get("evaluation_basis"),"all_matched_path_observed":s.get("all_matched_path_observed"),
             "all_matched_path_hits":s.get("all_matched_path_hits"),
             "mean_relative_return_pct":_n(s.get("mean_relative_return_pct")),
@@ -729,10 +758,19 @@ def build_active_return_discovery(rows, *, market_date, path_feedback=None, hist
         # Give separate research resources to leading-hit and relative-return
         # evidence. No risk-adjusted score or trade gate; every path still
         # gets an exploratory turn, and unfavorable excursions stay visible.
+        objective_edges = []
+        for objective in ("positive_endpoint", "relative_leader", "favorable_excursion"):
+            supported = [p for p in available if competition[h][p].get("observed", 0) > 0 and
+                         (((competition[h][p].get("objectives") or {}).get(objective) or {}).get("edge") or 0) > 0]
+            supported.sort(key=lambda p: competition[h][p]["objectives"][objective]["edge"], reverse=True)
+            objective_edges.append(supported)
         relative_edge=sorted([p for p in ordered if
                      (competition[h][p].get("mean_relative_return_pct") or 0)>0],
                      key=lambda p:competition[h][p]["mean_relative_return_pct"],reverse=True)
-        bonus_paths[h]=list(dict.fromkeys(_interleave(hit_edge,relative_edge)))
+        bonus_paths[h]=list(dict.fromkeys(
+            p for row in zip_longest(*objective_edges, hit_edge, relative_edge)
+            for p in row if p is not None
+        ))
     highlights=[];priority_order=[];used=set();displayed=set();displayed_exposures=set()
     cap=max(0,int(max_highlights))
     horizon_order=list(HORIZONS)

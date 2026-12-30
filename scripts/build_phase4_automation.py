@@ -153,7 +153,7 @@ def _latest_trade_is_recent(account: dict, max_age_minutes: int = 45) -> bool:
     return datetime.now(TZ) - latest <= timedelta(minutes=max_age_minutes)
 
 
-def _build_trigger(current: dict, account: dict, e2e: dict, equity: dict, prior: dict, ranking: dict, delta: dict) -> dict:
+def _build_trigger(current: dict, account: dict, e2e: dict, equity: dict, prior: dict, ranking: dict, delta: dict, latest_decision: dict | None = None) -> dict:
     now = _now()
     e2e_status = str(e2e.get("status") or "BLOCKED").upper()
     risk = ((((e2e.get("components") or {}).get("risk") or {}).get("etf_strategy_risk_pct")))
@@ -195,11 +195,12 @@ def _build_trigger(current: dict, account: dict, e2e: dict, equity: dict, prior:
             event_type = "MATERIAL_EVIDENCE_CHANGED"
             applicable = str(material[0].get("code") or "")
             evidence_change = "research evidence marked as decision-relevant"
+    previous_id = str((latest_decision or {}).get("decision_id") or "") if latest_decision is not None else str((account.get("formal_action") or {}).get("decision_id") or "")
     if not event_type:
         return {
             "schema_version": "1.2", "generated_at": now, "status": "NO_NEW_TRIGGER",
             "trigger_type": "", "triggered_at": "", "applicable_object": "",
-            "previous_decision_id": str((account.get("formal_action") or {}).get("decision_id") or ""),
+            "previous_decision_id": previous_id,
             "evidence_change": "", "evidence_time": evidence_time,
             "e2e_status": e2e_status, "requires_formal_reassessment": False,
             "pending_trigger": False, "idempotency_key": "",
@@ -209,7 +210,7 @@ def _build_trigger(current: dict, account: dict, e2e: dict, equity: dict, prior:
             "request_id": formal_request_id,
             "safety_boundary": "确定性识别仅生成重评请求，不生成风险许可、金额、份额或交易动作。", "read_only": True,
         }
-    previous_decision = str((account.get("formal_action") or {}).get("decision_id") or "")
+    previous_decision = previous_id
     key = "|".join([event_type, applicable, evidence_time[:16], previous_decision, str(current.get("last_trade_event_id") or "")])
     already = key == str(prior.get("idempotency_key") or "")
     blocked = e2e_status == "BLOCKED"
@@ -388,7 +389,12 @@ def build(root: Path = ROOT) -> dict:
     prior_trigger = _read(root / "data/state/decision_trigger.json", {})
     prior_ranking = _read(root / "data/state/capital_efficiency_ranking.json", {})
     ranking = _build_ranking(current, account, e2e, equity, prior_ranking)
-    trigger = _build_trigger(current, account, e2e, equity, prior_trigger, ranking, delta)
+    try:
+        from decision_trade_link import latest_formal_completion
+    except ModuleNotFoundError:
+        from scripts.decision_trade_link import latest_formal_completion
+    latest_decision = latest_formal_completion(root, str(current.get("market_date") or ""))
+    trigger = _build_trigger(current, account, e2e, equity, prior_trigger, ranking, delta, latest_decision)
     binding = {"market_date":current.get("market_date"),"source_snapshot":current.get("latest_snapshot"),
                **{k:current.get(k) for k in ("account_snapshot_id","account_snapshot_version","account_fact_updated_at")}}
     ranking.update(binding)
