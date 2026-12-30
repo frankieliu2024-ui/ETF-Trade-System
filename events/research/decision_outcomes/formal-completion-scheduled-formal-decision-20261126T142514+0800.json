@@ -15,7 +15,78 @@
   "action_class": "MULTI_OBJECT_OR_NO_PRIMARY_OBJECT",
   "research_evidence_used": [],
   "research_attribution_status": "NOT_RECORDED",
-  "linked_trades": [],
+  "linked_trades": [
+    {
+      "event_id": "broker-buy-20261126-510900-5400-0.924",
+      "code": "510900",
+      "name": "恒生中国企业ETF易方达",
+      "side": "BUY",
+      "quantity": 5400,
+      "price": 0.924,
+      "amount": 4989.6,
+      "executed_at_beijing": "2026-11-26T14:30:17+08:00",
+      "confirmed_at_beijing": "2026-11-26T16:16:00+08:00",
+      "execution_date": "2026-11-26",
+      "linked_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261126T142514+0800",
+      "pit_link_status": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 0.924,
+        "executed_at_beijing": "2026-11-26T14:30:17+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-11-27",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 1.1905,
+            "close_proof": {
+              "price": 0.935,
+              "source": "data/market/snapshots/2026-11-27_150728.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-27T15:07:28+08:00",
+              "prev_close": 0.923
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-12-01",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 1.4069,
+            "close_proof": {
+              "price": 0.937,
+              "source": "data/market/snapshots/2026-12-01_150229.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-01T15:02:29+08:00",
+              "prev_close": 0.945
+            }
+          },
+          "T_plus_5": {
+            "market_date": "2026-12-03",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 0.3247,
+            "close_proof": {
+              "price": 0.927,
+              "source": "data/market/snapshots/2026-12-03_150420.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-03T15:04:20+08:00",
+              "prev_close": 0.932
+            }
+          },
+          "T_plus_10": {
+            "market_date": "2026-12-10",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 0.8658,
+            "close_proof": {
+              "price": 0.932,
+              "source": "data/market/snapshots/2026-12-10_150202.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-10T15:02:02+08:00",
+              "prev_close": 0.923
+            }
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
   "horizons": {
     "T_plus_1": {
       "status": "MATURED",
@@ -1146,14 +1217,17 @@
         "CAPITAL",
         "DECISION",
         "DISCOVERY",
+        "EXECUTION",
         "FINAL_ACTION",
         "OPPORTUNITY"
       ],
       "action_class": "NO_DEPLOYMENT",
       "judgment_evidence": "5. 恒生中国企业ETF易方达（510900）：Trial上限5000元，实际新增部署0元，须人工确认。",
       "reason_tags": [],
-      "execution_status": "NO_LINKED_FILL_RECORDED",
-      "linked_trade_ids": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "broker-buy-20261126-510900-5400-0.924"
+      ],
       "start_price": null,
       "start_proof": {
         "status": "START_PRICE_UNCONFIRMED"

@@ -15,7 +15,78 @@
   "action_class": "MULTI_OBJECT_OR_NO_PRIMARY_OBJECT",
   "research_evidence_used": [],
   "research_attribution_status": "NOT_RECORDED",
-  "linked_trades": [],
+  "linked_trades": [
+    {
+      "event_id": "broker-trade-20261116-133417-159265-chatgpt",
+      "code": "159265",
+      "name": "港股消费ETF鹏华",
+      "side": "BUY",
+      "quantity": 6100,
+      "price": 0.815,
+      "amount": 4971.5,
+      "executed_at_beijing": "2026-11-16T13:34:17+08:00",
+      "confirmed_at_beijing": "2026-11-23T15:19:00+08:00",
+      "execution_date": "2026-11-16",
+      "linked_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261116T132759+0800-h3n8v2",
+      "pit_link_status": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 0.815,
+        "executed_at_beijing": "2026-11-16T13:34:17+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-11-17",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 0.8589,
+            "close_proof": {
+              "price": 0.822,
+              "source": "data/market/snapshots/2026-11-17_151700.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-17T15:17:00+08:00",
+              "prev_close": 0.811
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-11-19",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -1.227,
+            "close_proof": {
+              "price": 0.805,
+              "source": "data/market/snapshots/2026-11-19_150609.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-19T15:06:09+08:00",
+              "prev_close": 0.811
+            }
+          },
+          "T_plus_5": {
+            "market_date": "2026-11-23",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -2.6994,
+            "close_proof": {
+              "price": 0.793,
+              "source": "data/market/snapshots/2026-11-23_150056.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-23T15:00:56+08:00",
+              "prev_close": 0.791
+            }
+          },
+          "T_plus_10": {
+            "market_date": "2026-11-30",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -2.3313,
+            "close_proof": {
+              "price": 0.796,
+              "source": "data/market/snapshots/2026-11-30_150328.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-30T15:03:28+08:00",
+              "prev_close": 0.795
+            }
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
   "horizons": {
     "T_plus_1": {
       "status": "MATURED",
@@ -347,14 +418,17 @@
         "CAPITAL",
         "DECISION",
         "DISCOVERY",
+        "EXECUTION",
         "FINAL_ACTION",
         "OPPORTUNITY"
       ],
       "action_class": "BUY",
       "judgment_evidence": "建议Trial为1个，优先港股消费ETF鹏华（159265），但只建议约3,000元",
       "reason_tags": [],
-      "execution_status": "NO_LINKED_FILL_RECORDED",
-      "linked_trade_ids": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "broker-trade-20261116-133417-159265-chatgpt"
+      ],
       "start_price": null,
       "start_proof": {
         "status": "START_PRICE_UNCONFIRMED"

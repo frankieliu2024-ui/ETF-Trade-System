@@ -15,7 +15,124 @@
   "action_class": "MULTI_OBJECT_OR_NO_PRIMARY_OBJECT",
   "research_evidence_used": [],
   "research_attribution_status": "NOT_RECORDED",
-  "linked_trades": [],
+  "linked_trades": [
+    {
+      "event_id": "broker-trade-20261124-159529-SELL-3500-1.329",
+      "code": "159529",
+      "name": "标普消费ETF",
+      "side": "SELL",
+      "quantity": 3500,
+      "price": 1.329,
+      "amount": 4651.5,
+      "executed_at_beijing": "2026-11-24T11:04:22+08:00",
+      "confirmed_at_beijing": "2026-11-24T15:00:00+08:00",
+      "execution_date": "2026-11-24",
+      "linked_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261124T110032+0800",
+      "pit_link_status": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 1.329,
+        "executed_at_beijing": "2026-11-24T11:04:22+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-11-25",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -0.0752,
+            "close_proof": {
+              "price": 1.328,
+              "source": "data/market/snapshots/2026-11-25_150800.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-25T15:08:00+08:00",
+              "prev_close": 1.34
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-11-27",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_5": {
+            "market_date": "2026-12-01",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_10": {
+            "market_date": "2026-12-08",
+            "status": "DATA_MISSING"
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    },
+    {
+      "event_id": "broker-trade-20261124-159992-SELL-17200-0.772",
+      "code": "159992",
+      "name": "创新药ETF",
+      "side": "SELL",
+      "quantity": 17200,
+      "price": 0.772,
+      "amount": 13278.4,
+      "executed_at_beijing": "2026-11-24T11:04:10+08:00",
+      "confirmed_at_beijing": "2026-11-24T15:00:00+08:00",
+      "execution_date": "2026-11-24",
+      "linked_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261124T110032+0800",
+      "pit_link_status": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 0.772,
+        "executed_at_beijing": "2026-11-24T11:04:10+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-11-25",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -1.6839,
+            "close_proof": {
+              "price": 0.759,
+              "source": "data/market/snapshots/2026-11-25_150800.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-25T15:08:00+08:00",
+              "prev_close": 0.764
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-11-27",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 3.1088,
+            "close_proof": {
+              "price": 0.796,
+              "source": "data/market/snapshots/2026-11-27_150728.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-11-27T15:07:28+08:00",
+              "prev_close": 0.755
+            }
+          },
+          "T_plus_5": {
+            "market_date": "2026-12-01",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 2.8497,
+            "close_proof": {
+              "price": 0.794,
+              "source": "data/market/snapshots/2026-12-01_150229.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-01T15:02:29+08:00",
+              "prev_close": 0.806
+            }
+          },
+          "T_plus_10": {
+            "market_date": "2026-12-08",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 4.0155,
+            "close_proof": {
+              "price": 0.803,
+              "source": "data/market/snapshots/2026-12-08_150657.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-08T15:06:57+08:00",
+              "prev_close": 0.789
+            }
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
   "horizons": {
     "T_plus_1": {
       "status": "MATURED",
@@ -660,6 +777,7 @@
       "code": "159529",
       "roles": [
         "DECISION",
+        "EXECUTION",
         "FINAL_ACTION",
         "HOLDING"
       ],
@@ -669,8 +787,10 @@
         "CASH_COMPETITION",
         "FIXED_RISK"
       ],
-      "execution_status": "NO_LINKED_FILL_RECORDED",
-      "linked_trade_ids": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "broker-trade-20261124-159529-SELL-3500-1.329"
+      ],
       "start_price": 1.328,
       "start_proof": {
         "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",
@@ -937,6 +1057,7 @@
       "code": "159992",
       "roles": [
         "DECISION",
+        "EXECUTION",
         "FINAL_ACTION",
         "HOLDING"
       ],
@@ -946,8 +1067,10 @@
         "CASH_COMPETITION",
         "FIXED_RISK"
       ],
-      "execution_status": "NO_LINKED_FILL_RECORDED",
-      "linked_trade_ids": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "broker-trade-20261124-159992-SELL-17200-0.772"
+      ],
       "start_price": 0.774,
       "start_proof": {
         "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",

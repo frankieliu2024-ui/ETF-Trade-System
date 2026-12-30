@@ -15,7 +15,78 @@
   "action_class": "MULTI_OBJECT_OR_NO_PRIMARY_OBJECT",
   "research_evidence_used": [],
   "research_attribution_status": "NOT_RECORDED",
-  "linked_trades": [],
+  "linked_trades": [
+    {
+      "event_id": "broker-buy-20261201-159327-5400-0.923",
+      "code": "159327",
+      "name": "半导体设备ETF万家",
+      "side": "BUY",
+      "quantity": 5400,
+      "price": 0.923,
+      "amount": 4984.2,
+      "executed_at_beijing": "2026-12-01T13:31:31+08:00",
+      "confirmed_at_beijing": "2026-12-01T15:20:00+08:00",
+      "execution_date": "2026-12-01",
+      "linked_decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T142959+0800",
+      "pit_link_status": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 0.923,
+        "executed_at_beijing": "2026-12-01T13:31:31+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-12-02",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 2.0585,
+            "close_proof": {
+              "price": 0.942,
+              "source": "data/market/snapshots/2026-12-02_152016.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-02T15:20:16+08:00",
+              "prev_close": 0.92
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-12-04",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 0.0,
+            "close_proof": {
+              "price": 0.923,
+              "source": "data/market/snapshots/2026-12-04_150738.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-04T15:07:38+08:00",
+              "prev_close": 0.94
+            }
+          },
+          "T_plus_5": {
+            "market_date": "2026-12-08",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 1.0834,
+            "close_proof": {
+              "price": 0.933,
+              "source": "data/market/snapshots/2026-12-08_150657.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-08T15:06:57+08:00",
+              "prev_close": 0.899
+            }
+          },
+          "T_plus_10": {
+            "market_date": "2026-12-15",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 1.6251,
+            "close_proof": {
+              "price": 0.938,
+              "source": "data/market/snapshots/2026-12-15_150238.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-12-15T15:02:38+08:00",
+              "prev_close": 0.906
+            }
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
   "horizons": {
     "T_plus_1": {
       "status": "MATURED",
@@ -551,13 +622,16 @@
     {
       "code": "159327",
       "roles": [
-        "DISCOVERY"
+        "DISCOVERY",
+        "EXECUTION"
       ],
       "action_class": "NO_DEPLOYMENT_NODE_LEVEL",
       "judgment_evidence": "本节点明确零新增；对象级原因以原文为准。",
       "reason_tags": [],
-      "execution_status": "NO_LINKED_FILL_RECORDED",
-      "linked_trade_ids": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "broker-buy-20261201-159327-5400-0.923"
+      ],
       "start_price": null,
       "start_proof": {
         "status": "START_PRICE_UNCONFIRMED"
