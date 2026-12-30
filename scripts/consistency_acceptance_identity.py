@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -154,7 +155,7 @@ def verified_successor_close(root: Path, push_sha: str, main_sha: str) -> str:
     return candidate
 
 
-def audit_identity(root: Path, commit: str) -> dict:
+def audit_identity(root: Path, commit: str, overlay_commit: str | None = None) -> dict:
     # The frozen commit tree includes all tracked facts, code, and previous
     # report; explicit latest-US alignment is the only external worktree
     # overlay before the validator. Bind its exact bytes as well.
@@ -162,7 +163,7 @@ def audit_identity(root: Path, commit: str) -> dict:
         "schema_version": "1.0",
         "commit": commit,
         "tree": git_text(root, "rev-parse", f"{commit}^{{tree}}"),
-        "us_overlays": {path: digest((root / path).read_bytes()) for path in US_OVERLAYS},
+        "us_overlays": {path: digest(read_commit(root, overlay_commit, path) if overlay_commit else (root / path).read_bytes()) for path in US_OVERLAYS},
         "main_guard": batch_guard(root, commit),
     }
 
@@ -207,6 +208,18 @@ def verified_workflow_receipt(report: dict) -> bool:
             and receipt.get("workflowName") == "ETF system consistency")
 
 
+def early_reusable_receipt(root: Path, close_sha: str, main_sha: str) -> str:
+    """Fast-path scope read; shallow ancestry failure means run the full lane."""
+    if not re.fullmatch(r"[0-9a-f]{40}", close_sha) or not ancestor(root, close_sha, main_sha):
+        return ""
+    identity = audit_identity(root, close_sha, overlay_commit=main_sha)
+    batch = json.loads(close_identity(root, read_bytes=lambda path: read_commit(root, close_sha, path)))
+    report = json.loads(read_commit(root, main_sha, "data/state/system_consistency.json"))
+    if reusable_close_report(report, identity, close_sha, batch, batch_guard(root, main_sha)) and verified_workflow_receipt(report):
+        return str((report.get("repository") or {})["github_run_id"])
+    return ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -218,6 +231,9 @@ def main() -> int:
     p.add_argument("commit")
     p = sub.add_parser("guard")
     p.add_argument("commit")
+    p = sub.add_parser("early-reuse")
+    p.add_argument("close_sha")
+    p.add_argument("main_sha")
     p = sub.add_parser("reuse")
     p.add_argument("identity", type=Path)
     p.add_argument("close_batch", type=Path)
@@ -233,6 +249,15 @@ def main() -> int:
             # Fail closed to the original full push acceptance.
             print("")
         return 0
+    if args.command == "early-reuse":
+        try:
+            receipt = early_reusable_receipt(ROOT, args.close_sha, args.main_sha)
+            if receipt:
+                print(receipt)
+                return 0
+        except (OSError, ValueError, AttributeError, TypeError, subprocess.SubprocessError, KeyError):
+            pass
+        return 1
     if args.command == "identity":
         print(json.dumps(audit_identity(ROOT, args.commit), sort_keys=True))
     elif args.command == "guard":

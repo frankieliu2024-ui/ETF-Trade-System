@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.consistency_acceptance_identity import (
-    US_OVERLAYS, audit_identity, batch_guard, discovery_only_change,
+    US_OVERLAYS, audit_identity, batch_guard, discovery_only_change, early_reusable_receipt,
     reusable_close_report, verified_successor_close, verified_workflow_receipt,
 )
 from scripts.close_consistency_handoff import close_identity
@@ -155,6 +155,31 @@ class ConsistencyAcceptanceIdentityTests(unittest.TestCase):
         actual_guard = dict(guard, batch_digest="changed")
         self.assertFalse(reusable(report, candidate_guard=actual_guard))
 
+    def test_early_scope_reuses_only_branch_ancestor_and_actual_overlay(self):
+        identity = audit_identity(self.root, self.published)
+        batch = json.loads(close_identity(self.root))
+        receipt = {
+            "status": "PASS", "hard_error_count": 0, "errors": [], "warnings": [],
+            "checks": [{"status": "PASS", "name": "fixture"}], "persisted_at_beijing": "now",
+            "commit_audit": {"checked_commit": self.published},
+            "close_publication_acceptance": {"published_commit": self.published, "batch": batch},
+            "acceptance_inputs": identity, "repository": {"github_run_id": "123"},
+            "execution_quality_publish_readback": {
+                "status": "MATCHES_AUDIT_PROJECTION", "audit_projection_digest": "d", "main_projection_digest": "d",
+            },
+        }
+        self.put("data/state/system_consistency.json", receipt)
+        report_commit = self.commit("persist report")
+        with patch("scripts.consistency_acceptance_identity.verified_workflow_receipt", return_value=True):
+            self.assertEqual(early_reusable_receipt(self.root, self.published, report_commit), "123")
+            self.assertEqual(early_reusable_receipt(self.root, "f" * 40, report_commit), "")
+            self.assertEqual(early_reusable_receipt(self.root, self.published, self.merged), "")
+            self.put(US_OVERLAYS[0], {"fresh": "changed"})
+            newer = self.commit("new US overlay")
+            self.assertEqual(early_reusable_receipt(self.root, self.published, newer), "")
+        with patch("scripts.consistency_acceptance_identity.verified_workflow_receipt", return_value=False):
+            self.assertEqual(early_reusable_receipt(self.root, self.published, report_commit), "")
+
     def test_requiring_workflow_completed_success_not_merely_persisted_json(self):
         report = {"repository": {"github_run_id": "123"}}
         good = {"status": "completed", "conclusion": "success", "workflowName": "ETF system consistency"}
@@ -202,6 +227,8 @@ class ConsistencyAcceptanceIdentityTests(unittest.TestCase):
         self.assertIn("Original full push acceptance retained.", source)
         self.assertIn("git fetch --no-tags --unshallow origin +refs/heads/main:refs/remotes/origin/main", source)
         self.assertIn("actions: read", source)
+        self.assertIn("early-reuse", source)
+        self.assertIn("needs.scope.outputs.accepted_receipt == ''", source)
         self.assertIn('echo "reused=true"', source)
         self.assertIn("steps.acceptance_reuse.outputs.reused != 'true'", source)
         self.assertLess(source.index("Acceptance superseded::Code"), source.index("git add data/state/system_consistency.json"))

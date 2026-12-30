@@ -116,6 +116,7 @@ jobs:
     outputs:
       full_required: ${{ steps.scope.outputs.full_required }}
       discovery_refresh: ${{ steps.scope.outputs.discovery_refresh }}
+      accepted_receipt: ${{ steps.scope.outputs.accepted_receipt }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -123,9 +124,28 @@ jobs:
       - name: Classify acceptance scope
         id: scope
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOSE_PUBLICATION_SHA: ${{ github.event.inputs.close_publication_sha || '' }}
+          TRADE_CORRECTION_SHA: ${{ github.event.inputs.trade_correction_publication_sha || '' }}
+          TRADE_CORRECTION_PATH: ${{ github.event.inputs.trade_correction_request_path || '' }}
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" != "push" ]; then
+            # Repeat of a recent exactly-bound close can avoid the large
+            # full-main checkout entirely. If shallow ancestry, actual US
+            # overlay hashes, canonical facts or the successful run receipt
+            # cannot be proved, proceed through ordinary full acceptance.
+            if [[ "${{ github.event_name }}" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main &&
+                  -n "$CLOSE_PUBLICATION_SHA" && -z "$TRADE_CORRECTION_SHA" && -z "$TRADE_CORRECTION_PATH" ]]; then
+              if git fetch --no-tags --depth=20 origin +refs/heads/main:refs/remotes/origin/main &&
+                 previous_run="$(python scripts/consistency_acceptance_identity.py early-reuse "$CLOSE_PUBLICATION_SHA" "$(git rev-parse origin/main)")"; then
+                echo "accepted_receipt=$previous_run" >> "$GITHUB_OUTPUT"
+                echo "full_required=false" >> "$GITHUB_OUTPUT"
+                printf '%s\n' "### 同一收盘发布批次已验收" "复用已成功运行 $previous_run 的原始验收回执；本次未重复全量检查，也不证明新的实时行情新鲜度。" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
             echo "full_required=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -174,7 +194,7 @@ jobs:
 
   consistency:
     needs: scope
-    if: ${{ (needs.scope.outputs.full_required == 'true' || github.event_name != 'push') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ needs.scope.outputs.accepted_receipt == '' && (needs.scope.outputs.full_required == 'true' || github.event_name != 'push') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
