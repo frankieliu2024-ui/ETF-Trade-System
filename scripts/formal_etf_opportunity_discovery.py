@@ -9,7 +9,7 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, time as clock_time
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -17,6 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from hyperliquid_contribution import build_contribution
+from fixed_ratio_position_metrics import risk_quote_evidence
 
 BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
 SPOT_URL = "https://push2.eastmoney.com/api/qt/clist/get"
@@ -213,6 +214,7 @@ def _tencent_spot_row(identity: dict[str, Any], quote: dict[str, Any]) -> dict[s
         "open": _num(quote.get("open_price")), "prev_close": _num(quote.get("prev_price")),
         "return_60d_pct": None, "return_ytd_pct": None, "listing_date": "",
         "provider_timestamp": quote.get("provider_timestamp_ms"),
+        "trading_status": quote.get("trading_status"), "tradable": quote.get("tradable"),
         "broad_quote_source": "TENCENT_QQ", "identity_source": identity.get("identity_source"),
     }
 
@@ -752,6 +754,8 @@ def _apply_cached_low_cost_history(row: dict[str, Any], cached: list[dict[str, A
     if len(usable) < 6:
         return row
     usable.sort(key=lambda x: str(x.get("date") or ""))
+    if str(usable[-1].get("date") or "") != required_history_end_date:
+        return row
     current = _num(usable[-1].get("close"))
     result = dict(row)
     for window, key in ((5, "_low_cost_return_5d_pct"), (20, "_low_cost_return_20d_pct"), (60, "_low_cost_return_60d_pct")):
@@ -884,13 +888,35 @@ def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, marke
     if str(product.get("effective_from") or "") > market_date:
         return row
     tagged = dict(row)
-    if product.get("economic_exposure") == "SHORT_FINANCING_CARRY":
+    # Official product exposure and a dated, object-specific economic review
+    # are the inputs. No fixed product-category/return threshold or symbol
+    # whitelist: a verified independent current repricing hypothesis can
+    # return a reviewed object to the same bounded competition on any node.
+    review = product.get("economic_swing_review") or {}
+    requires_swing = (
+        product.get("economic_exposure") == "SHORT_FINANCING_CARRY"
+        or (review.get("requires_independent_swing_evidence") is True
+            and bool(str(review.get("basis") or "").strip())
+            and bool(str(review.get("review_market_date") or "").strip())
+            and str(review["review_market_date"]) <= market_date)
+    )
+    if requires_swing:
         swing = product.get("independent_swing_evidence") or {}
         if not (swing.get("market_date") == market_date and
                 all(str(swing.get(key) or "").strip() for key in ("source", "hypothesis", "falsifier"))):
             tagged["_product_evidence_guard"] = {
                 "status": "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE",
                 "source": product["source"],
+                "economic_exposure": product.get("economic_exposure"),
+            }
+            if review:
+                tagged["_product_evidence_guard"]["economic_swing_review"] = review
+        elif review:
+            tagged["_economic_opportunity_evidence"] = {
+                "economic_exposure": product.get("economic_exposure"),
+                "product_source": product["source"],
+                "economic_swing_review": review,
+                "independent_swing_evidence": swing,
             }
     for event in product.get("cross_market_events") or []:
         if (
@@ -900,6 +926,9 @@ def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, marke
             and event.get("issuer_premium_alert") is True
             and all(event.get(key) for key in ("market_calendar_source", "primary_market_source", "premium_alert_source"))
         ):
+            if (tagged.get("_product_evidence_guard") or {}).get("status") == "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE":
+                tagged["_product_evidence_guard"]["cross_market_price_status"] = "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED"
+                break
             tagged["_product_evidence_guard"] = {
                 "status": "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED",
                 "market_date": market_date,
@@ -949,140 +978,130 @@ def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
     return sorted(set(tags))
 
 
-def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None, unvalidated_codes: set[str] | None = None) -> list[dict[str, Any]]:
-    """Build the full-market low-cost opportunity ranking queue.
+# Explicit lane order is an evidence-acquisition schedule, never a score.
+# All active lanes compete; persistent structure alone is still baseline.
+_VALIDATION_PATHS = (
+    ("ACTIVE_RECOVERY", "RECOVERY"),
+    ("ACTIVE_PULLBACK", "PULLBACK"),
+    ("ACTIVE_STARTUP", "STARTUP"),
+    ("ACTIVE_CONTINUATION", "CONTINUATION"),
+    ("ACTIVE_ROTATION_DIFFUSION", "ROTATION_DIFFUSION"),
+    ("EXTERNAL_DRIVER_TRIGGER", "EXTERNAL_DRIVER"),
+    ("NEW_RELATIVE_DIVERGENCE", "RELATIVE_DIVERGENCE"),
+    ("STRUCTURAL_CHANGE", "STRUCTURAL_CHANGE"),
+    ("SHORT_HISTORY_CURRENT_CHANGE", "SHORT_HISTORY_CURRENT_CHANGE"),
+)
 
-    This stage only applies basic object eligibility. It does not use
-    information-class quotas or exposure representatives to exclude objects.
-    The later history loop still enforces the fixed validation budget.
+
+def _validation_lane(classes: set[str]) -> str:
+    return next((lane for path, lane in _VALIDATION_PATHS if path in classes), "BASELINE_EXPLORATION")
+
+
+def _interleave_validation_rows(
+    rows: list[dict[str, Any]], market_date: str, pulse_slot: int | None,
+    unvalidated_codes: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Interleave active evidence lanes and independent exposure proxies.
+
+    Advance one member per non-empty lane before a second turn. In each wave,
+    compare independent exposure proxies first; repeat exposures only after
+    alternatives have competed. Baseline is fallback, not a reserved budget.
+    Within equivalent path signatures prefer unseen-history challengers; this
+    consumes the same validation seat as a cache hit. Stable pulse rotation
+    applies only inside equivalence classes, not across stronger paths.
     """
-    del held_codes, unvalidated_codes
-    broad_median = _broad_return_median(rows)
+    unseen = unvalidated_codes or set()
+    by_lane: dict[str, dict[tuple[Any, ...], list[dict[str, Any]]]] = {}
+    for item in rows:
+        classes = set(item.get("_discovery_information_classes") or [])
+        lane = _validation_lane(classes)
+        item = {**item, "_validation_competition_lane": lane}
+        signature = tuple(0 if path in classes else 1 for path, _ in _VALIDATION_PATHS)
+        # Novelty is an explicit tie-break only between equivalent evidence.
+        key = (signature, 0 if item.get("code") in unseen else 1)
+        by_lane.setdefault(lane, {}).setdefault(key, []).append(item)
+    lanes = [lane for _, lane in _VALIDATION_PATHS if lane in by_lane]
+    if "BASELINE_EXPLORATION" in by_lane:
+        lanes.append("BASELINE_EXPLORATION")
+    # Rotate the starting active lane, not baseline. Same bound pulse is
+    # reproducible; a repeatedly dominant lane cannot get the first seat by
+    # its spelling or a permanently fixed cursor.
+    active_count = len(lanes) - int("BASELINE_EXPLORATION" in lanes)
+    if pulse_slot is not None and active_count > 1:
+        offset = int(pulse_slot) % active_count
+        lanes[:active_count] = lanes[offset:active_count] + lanes[:offset]
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    for lane in lanes:
+        bucket = []
+        for key in sorted(by_lane[lane]):
+            group = sorted(by_lane[lane][key], key=lambda item: hashlib.sha256(
+                f"{market_date}|ACTIVE_RETURN_PATH_QUEUE|{item.get('code')}".encode()
+            ).hexdigest())
+            if pulse_slot is not None and len(group) > 1:
+                offset = int(pulse_slot) % len(group)
+                group = group[offset:] + group[:offset]
+            bucket.extend(group)
+        buckets[lane] = bucket
 
-    def primary_lane(classes: set[str]) -> str:
-        if "ACTIVE_RECOVERY" in classes:
-            return "RECOVERY"
-        if "ACTIVE_PULLBACK" in classes:
-            return "PULLBACK"
-        if "ACTIVE_CONTINUATION" in classes:
-            return "CONTINUATION"
-        if "ACTIVE_ROTATION_DIFFUSION" in classes:
-            return "ROTATION_DIFFUSION"
-        if "NEW_RELATIVE_DIVERGENCE" in classes:
-            return "RELATIVE_DIVERGENCE"
-        if "STRUCTURAL_CHANGE" in classes:
-            return "STRUCTURAL_CHANGE"
-        if "SHORT_HISTORY_CURRENT_CHANGE" in classes:
-            return "SHORT_HISTORY_CURRENT_CHANGE"
-        return "BASELINE_EXPLORATION"
+    queue: list[dict[str, Any]] = []
+    used_exposure: set[str] = set()
+    while any(buckets.values()):
+        progressed = False
+        # An independent active hypothesis competes before a baseline one,
+        # but a repeated active exposure does not suppress a new exposure.
+        active = lanes[:active_count]
+        fallback = lanes[active_count:]
+        for lane_set in (active, fallback):
+            if lane_set is fallback and any(
+                _exposure_key(item) not in used_exposure
+                for lane in active for item in buckets[lane]
+            ):
+                continue
+            for lane in lane_set:
+                bucket = buckets[lane]
+                index = next((i for i, item in enumerate(bucket)
+                              if _exposure_key(item) not in used_exposure), None)
+                if index is None:
+                    continue
+                item = bucket.pop(index)
+                queue.append(item)
+                used_exposure.add(_exposure_key(item))
+                progressed = True
+        if not progressed:
+            used_exposure.clear()
+    for position, item in enumerate(queue, 1):
+        item["_queue_position"] = position
+        item["_queue_competition_bucket"] = "UNIFIED_OPPORTUNITY_RANKING"
+        item["_unified_opportunity_rank"] = position
+    return queue
+
+
+def _bounded_prefilter(rows: list[dict[str, Any]], held_codes: set[str] | None = None, market_date: str = "", pulse_slot: int | None = None, unvalidated_codes: set[str] | None = None) -> list[dict[str, Any]]:
+    """Build the full-market low-cost opportunity validation queue."""
+    del held_codes
+    broad_median = _broad_return_median(rows)
     queue: list[dict[str, Any]] = []
     seen_codes: set[str] = set()
     for row in rows:
         code = str(row.get("code") or "")
         if not code or code in seen_codes or not _opportunity_eligible(row):
             continue
+        # A new opportunity validation seat requires the existing cheap
+        # economic/quote threshold to be evidenced; held review remains
+        # independently appended from the full broad universe below.
+        if (_num(row.get("price")) or 0) <= 0 or (_num(row.get("amount")) or 0) < MIN_AMOUNT:
+            continue
         seen_codes.add(code)
         tagged = dict(row)
         tagged["_discovery_information_classes"] = _information_classes(row, broad_median)
         tagged["_broad_return_median_pct"] = broad_median
-        tagged["_validation_competition_lane"] = primary_lane(set(tagged["_discovery_information_classes"]))
         tagged["_queue_priority_reason"] = (
             "BASELINE_COVERAGE_ROTATION"
             if not tagged["_discovery_information_classes"]
             else "FULL_MARKET_UNIFIED_RANKING"
         )
         queue.append(tagged)
-
-    def opportunity_key(item: dict[str, Any]) -> tuple[Any, ...]:
-        # Validation order is a resource-allocation contract, not a quality
-        # score. Use explicit active-return path precedence and stable
-        # exposure/date tie-breaks; never synthesize a scalar business score.
-        classes = set(item.get("_discovery_information_classes") or [])
-        path_order = (
-            "ACTIVE_RECOVERY",
-            "ACTIVE_PULLBACK",
-            "ACTIVE_CONTINUATION",
-            "ACTIVE_ROTATION_DIFFUSION",
-            "NEW_RELATIVE_DIVERGENCE",
-            "STRUCTURAL_CHANGE",
-            "SHORT_HISTORY_CURRENT_CHANGE",
-        )
-        path_signature = tuple(0 if path in classes else 1 for path in path_order)
-        return (
-            path_signature,
-            hashlib.sha256(
-                f"{market_date}|ACTIVE_RETURN_PATH_QUEUE|{item.get('code')}".encode("utf-8")
-            ).hexdigest(),
-            _exposure_key(item),
-        )
-    # Keep deterministic lane order, then rotate each equal-path window.
-    # The stable order is independent of pulse_slot; pulse_slot only selects the
-    # deterministic starting point, so adjacent pulses cannot silently reuse
-    # the same validation prefix when a window has multiple eligible objects.
-    queue.sort(key=opportunity_key)
-    grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
-    for item in queue:
-        signature = str(item.get("_validation_competition_lane") or "BASELINE_EXPLORATION")
-        grouped.setdefault(signature, []).append(item)
-    rotated: list[dict[str, Any]] = []
-    for signature in sorted(grouped):
-        bucket = grouped[signature]
-        if len(bucket) > 1 and pulse_slot is not None:
-            offset = int(pulse_slot) % len(bucket)
-            bucket = bucket[offset:] + bucket[:offset]
-        grouped[signature] = bucket
-
-    # Interleave lanes before bounded history validation. A large path lane
-    # must not consume all validation seats and starve other low-cost paths or
-    # baseline exploration. This is resource allocation, not a quality score.
-    # Active-return lanes consume validation seats first; baseline remains a
-    # fallback coverage lane rather than an equal competitor for scarce history.
-    for key in sorted(grouped):
-        if key != "BASELINE_EXPLORATION":
-            rotated.extend(grouped[key])
-    rotated.extend(grouped.get("BASELINE_EXPLORATION") or [])
-    # Spread economic-exposure proxies before the bounded history loop. This
-    # is deliberately a proxy-level competition control, not a full theme
-    # taxonomy and not a quality score.
-    exposure_buckets: dict[str, list[dict[str, Any]]] = {}
-    for item in rotated:
-        exposure = _exposure_key(item)
-        exposure_buckets.setdefault(exposure, []).append(item)
-    queue: list[dict[str, Any]] = []
-    exposure_keys = list(exposure_buckets)
-    exposure_index = {key: 0 for key in exposure_keys}
-    while True:
-        progressed = False
-        for exposure in exposure_keys:
-            index = exposure_index[exposure]
-            bucket = exposure_buckets[exposure]
-            if index < len(bucket):
-                queue.append(bucket[index])
-                exposure_index[exposure] = index + 1
-                progressed = True
-        if not progressed:
-            break
-    for index, item in enumerate(queue, start=1):
-        item["_queue_position"] = index
-        item["_queue_competition_bucket"] = "UNIFIED_OPPORTUNITY_RANKING"
-        item["_unified_opportunity_rank"] = index
-        classes = set(item.get("_discovery_information_classes") or [])
-        if "ACTIVE_RECOVERY" in classes:
-            lane = "RECOVERY"
-        elif "ACTIVE_CONTINUATION" in classes:
-            lane = "CONTINUATION"
-        elif "ACTIVE_ROTATION_DIFFUSION" in classes:
-            lane = "ROTATION_DIFFUSION"
-        elif "NEW_RELATIVE_DIVERGENCE" in classes:
-            lane = "RELATIVE_DIVERGENCE"
-        elif "STRUCTURAL_CHANGE" in classes:
-            lane = "STRUCTURAL_CHANGE"
-        elif "SHORT_HISTORY_CURRENT_CHANGE" in classes:
-            lane = "SHORT_HISTORY_CURRENT_CHANGE"
-        else:
-            lane = "BASELINE_EXPLORATION"
-        item["_validation_competition_lane"] = lane
-    return queue
+    return _interleave_validation_rows(queue, market_date, pulse_slot, unvalidated_codes)
 
 def _pullback_history_dates(root: Path, market_date: str, history_end: str) -> list[str]:
     """Require a complete canonical session window, ending before the pulse."""
@@ -1103,6 +1122,63 @@ def _pullback_history_dates(root: Path, market_date: str, history_end: str) -> l
     return dates[::-1] if len(dates) == MIN_HISTORY and dates[0] == history_end else []
 
 
+def _quote_datetime(stamp: Any) -> datetime | None:
+    try:
+        epoch = _num(stamp)
+        if epoch is not None:
+            return datetime.fromtimestamp(epoch / 1000 if epoch >= 10**12 else epoch, BEIJING)
+        result = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+        return result.astimezone(BEIJING) if result.tzinfo else None
+    except (ValueError, TypeError, OSError, OverflowError):
+        return None
+
+
+def _discovery_quote_time_evidence(row: dict[str, Any], market_date: str,
+                                   snapshot: dict[str, Any], observed: datetime,
+                                   fresh_max_age_seconds: int = 900) -> dict[str, Any]:
+    """Separate fresh directional evidence from provider observation-only prices."""
+    stamp = _quote_datetime(row.get("provider_timestamp"))
+    def result(status, reason, effective=None):
+        return {"status": status, "reason": reason,
+                "provider_observed_quote_time_beijing": stamp.isoformat() if stamp else "",
+                "effective_market_time_beijing": effective.isoformat() if effective else ""}
+    verified = row.get("_verified_spot_row")
+    if isinstance(verified, dict):
+        proof = risk_quote_evidence(verified, snapshot, fresh_max_age_seconds=fresh_max_age_seconds)
+        if proof.get("eligible"):
+            return result("DIRECTIONAL_ELIGIBLE", proof["reason"], _quote_datetime(proof["effective_as_of"]))
+        # Opening auction evidence can be useful for Discovery only, not an
+        # executable trade price or fixed-ratio peak.
+        if (snapshot.get("node") == "auction" and str(verified.get("quality_status")).upper() == "PASS"
+                and stamp and stamp <= observed and stamp.date().isoformat() == market_date
+                and clock_time(9,15) <= stamp.time() < clock_time(9,30)
+                and verified.get("tradable") is not False):
+            return result("DIRECTIONAL_ELIGIBLE", "VERIFIED_AUCTION_REFERENCE", stamp)
+        return result("REFERENCE_ONLY", proof["reason"])
+    if not stamp or stamp.date().isoformat() != market_date or stamp > observed:
+        return result("REFERENCE_ONLY", "QUOTE_TIME_MISSING_WRONG_DATE_OR_FUTURE")
+    if row.get("tradable") is False or str(row.get("trading_status") or "").upper() in {"HALTED", "SUSPENDED"}:
+        return result("REFERENCE_ONLY", "NON_TRADABLE_QUOTE")
+    phase = str(snapshot.get("market_phase") or "").upper()
+    node = str(snapshot.get("node") or "").lower()
+    if node in {"1130", "midday"} or phase == "MIDDAY_BREAK":
+        morning_end = stamp.replace(hour=11, minute=30, second=0, microsecond=0)
+        if clock_time(9,30) <= stamp.time() <= clock_time(11,30) and (morning_end-stamp).total_seconds() <= fresh_max_age_seconds:
+            return result("DIRECTIONAL_ELIGIBLE", "VERIFIED_MORNING_REFERENCE", stamp)
+        return result("REFERENCE_ONLY", "MIDDAY_EFFECTIVE_MARKET_TIME_UNVERIFIED")
+    if node in {"close", "1500"}:
+        # A broad post-close response has no independently bound 15:00 time.
+        if stamp.time() == clock_time(15,0):
+            return result("DIRECTIONAL_ELIGIBLE", "EXACT_SESSION_CLOSE_REFERENCE", stamp)
+        return result("REFERENCE_ONLY", "CLOSE_EFFECTIVE_MARKET_TIME_UNVERIFIED")
+    valid_time = (clock_time(9,30) <= stamp.time() <= clock_time(11,30)
+                  or clock_time(13,0) <= stamp.time() <= clock_time(15,0)
+                  or (node == "auction" and clock_time(9,15) <= stamp.time() < clock_time(9,30)))
+    if valid_time and (observed-stamp).total_seconds() <= fresh_max_age_seconds:
+        return result("DIRECTIONAL_ELIGIBLE", "SAME_DAY_SESSION_QUOTE", stamp)
+    return result("REFERENCE_ONLY", "OUTSIDE_ACTIVE_SESSION_OR_STALE")
+
+
 def _continuation_pullback_evidence(
     row: dict[str, Any], history: list[dict[str, Any]], market_date: str, dates: list[str]
 ) -> dict[str, Any] | None:
@@ -1116,19 +1192,15 @@ def _continuation_pullback_evidence(
         return None
     if (spot_return := _num(row.get("return_60d_pct"))) is not None and spot_return <= 0:
         return None
-    stamp = row.get("_pullback_quote_timestamp", row.get("provider_timestamp"))
-    try:
-        epoch = _num(stamp)
-        if epoch is not None:
-            quote_at = datetime.fromtimestamp(epoch / 1000 if epoch >= 10**12 else epoch, BEIJING)
-        else:
-            quote_at = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
-            if quote_at.tzinfo is None:
-                return None
-            quote_at = quote_at.astimezone(BEIJING)
-    except (ValueError, OSError, OverflowError):
+    proof = row.get("_discovery_quote_time") or {}
+    if proof and proof.get("status") != "DIRECTIONAL_ELIGIBLE":
         return None
-    if quote_at.date().isoformat() != market_date:
+    stamp = proof.get("effective_market_time_beijing") if proof else row.get("_pullback_quote_timestamp", row.get("provider_timestamp"))
+    quote_at = _quote_datetime(stamp)
+    if not quote_at or quote_at.date().isoformat() != market_date:
+        return None
+    if not (clock_time(9,30) <= quote_at.time() <= clock_time(11,30)
+            or clock_time(13,0) <= quote_at.time() <= clock_time(15,0)):
         return None
 
     bars = [bar for bar in history if dates[0] <= str(bar.get("date") or "") <= dates[-1]]
@@ -1197,7 +1269,7 @@ def _compete_for_continuation_seats(
         _, j = rival
         challengers.remove(rival)
         challenger = queue[j]
-        queue[i] = {**challenger, "_validation_competition_lane": "CONTINUATION",
+        queue[i] = {**challenger, "_validation_competition_lane": "PULLBACK",
                     "_queue_position": incumbent["_queue_position"],
                     "_unified_opportunity_rank": incumbent["_unified_opportunity_rank"],
                     "_pullback_displaced_code": incumbent["code"]}
@@ -1612,6 +1684,7 @@ def discover_formal_candidates(
     history_by_code: dict[str, list[dict[str, Any]]] | None = None,
     external_driver_context: dict[str, Any] | None = None,
     verified_spot_rows: list[dict[str, Any]] | None = None,
+    quote_snapshot: dict[str, Any] | None = None,
     probe_held_only: bool = False,
     pulse_rotation_slot: int | None = None,
 ) -> dict[str, Any]:
@@ -1658,10 +1731,11 @@ def discover_formal_candidates(
                     merged_row[target_key] = _num(verified.get(source_key))
             if verified.get("provider_name"):
                 merged_row["name"] = str(verified["provider_name"])
-            # Do not attach an unrelated broad-quote timestamp to overlaid
-            # prices for the new validation path.
-            if any(merged_row.get(key) != row.get(key) for key in ("price", "change_pct", "amount", "low", "prev_close")):
-                merged_row["_pullback_quote_timestamp"] = None
+            # The overlaid market price and its provenance are one fact,
+            # even if its numeric value happens to match the broad quote.
+            merged_row["_verified_spot_row"] = verified
+            merged_row["provider_timestamp"] = verified.get("provider_timestamp_ms") or verified.get("as_of_beijing")
+            merged_row["_pullback_quote_timestamp"] = merged_row["provider_timestamp"]
             merged_row["verified_spot_source"] = "A_SHARE_VERIFIED_SNAPSHOT"
             merged.append(merged_row)
         broad = merged
@@ -1679,7 +1753,28 @@ def discover_formal_candidates(
         monitor_config = {}
     products = (monitor_config.get("discovery_product_evidence") or {}).get("products") or {}
     broad = [_apply_discovery_product_evidence(row, products, market_date) for row in broad]
-    broad_median = _broad_return_median(broad)
+    if quote_snapshot is not None or spot_rows is None:
+        quote_context = quote_snapshot or {}
+        observed = datetime.now(BEIJING)
+        if spot_rows is not None and quote_context:
+            observed = _quote_datetime(quote_context.get("captured_at_beijing")) or observed
+        try:
+            freshness_limit = int(json.loads((root / "config/runtime_policy.json").read_text()).get("fresh_max_age_seconds", 900))
+        except (FileNotFoundError, ValueError, TypeError):
+            freshness_limit = 900
+        broad = [{**row, "_discovery_quote_time": _discovery_quote_time_evidence(
+            row, market_date, quote_context, observed, freshness_limit
+        )} for row in broad]
+    directional = [row for row in broad if (row.get("_discovery_quote_time") or {}).get("status") != "REFERENCE_ONLY"]
+    broad_source_meta["directional_quote_eligible_count"] = len(directional)
+    broad_source_meta["directional_quote_reference_only_count"] = len(broad) - len(directional)
+    unverified_directional_count = sum(
+        (row.get("_discovery_quote_time") or {}).get("status") == "REFERENCE_ONLY"
+        and (row.get("_discovery_quote_time") or {}).get("reason") not in {"NON_TRADABLE_QUOTE", "SUSPENDED_OR_HALTED"}
+        for row in broad
+    )
+    broad_source_meta["unverified_directional_quote_count"] = unverified_directional_count
+    broad_median = _broad_return_median(directional)
     rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
     broad = [
         _apply_cached_low_cost_history(
@@ -1693,10 +1788,14 @@ def discover_formal_candidates(
         str(row.get("code") or "")
         for row in broad
         if str(row.get("code") or "")
-        and str(row.get("code") or "") not in rolling_history
+        and not _history_is_current_for_required_date(
+            rolling_history.get(str(row.get("code") or "")), required_history_end_date,
+        )
     }
+    directional = [row for row in broad if (row.get("_discovery_quote_time") or {}).get("status") != "REFERENCE_ONLY"]
     prefiltered = _bounded_prefilter(
-        broad, held_codes, market_date, pulse_slot=pulse_rotation_slot,
+        [row for row in directional if str(row.get("code") or "") not in held_codes],
+        held_codes, market_date, pulse_slot=pulse_rotation_slot,
         unvalidated_codes=unvalidated_codes,
     )
     pullback_dates = []
@@ -1738,10 +1837,7 @@ def discover_formal_candidates(
         if probe_held_only
         else min(
             len(prefiltered),
-            max(
-                MAX_HISTORY_SUCCESS_BUDGET,
-                holding_history_success_budget + opportunity_history_success_budget,
-            ),
+            holding_history_success_budget + opportunity_history_success_budget,
         )
     )
     max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
@@ -1751,6 +1847,7 @@ def discover_formal_candidates(
     # while preventing an all-rejected first window from becoming a false
     # market-wide zero. Injected test/replay runs keep the original budget.
     effective_history_success_budget = history_success_budget
+    effective_opportunity_success_budget = opportunity_history_success_budget
     fallback_validation_rounds = 0
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
@@ -1759,6 +1856,7 @@ def discover_formal_candidates(
     snapshot_dirty = False
     history_attempted = 0
     history_succeeded = 0
+    opportunity_history_succeeded = 0
     history_reused = 0
     history_repair_attempted = 0
     history_validation_audit: list[dict[str, Any]] = []
@@ -1790,26 +1888,37 @@ def discover_formal_candidates(
     # cannot over-consume the bounded success resource contract.
     queue_index = 0
     while queue_index < len(prefiltered):
-        if history_succeeded >= effective_history_success_budget:
-            if (
-                not candidates
-                and history_by_code is None
-                and fallback_validation_rounds < 2
-                and queue_index < len(prefiltered)
-            ):
-                fallback_validation_rounds += 1
-                effective_history_success_budget += opportunity_history_success_budget
-                max_history_attempts = min(
-                    len(prefiltered),
-                    effective_history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER,
-                )
-            else:
+        # All available held rows are deliberately attempted first. Failure
+        # or missing held data must not donate an extra opportunity seat.
+        if queue_index < holding_history_success_budget:
+            batch_size = min(MAX_HISTORY_FETCH_WORKERS, holding_history_success_budget - queue_index)
+        else:
+            if opportunity_history_succeeded >= effective_opportunity_success_budget:
+                if (
+                    not candidates
+                    and history_by_code is None
+                    and fallback_validation_rounds < 2
+                    and opportunity_history_success_budget > 0
+                ):
+                    fallback_validation_rounds += 1
+                    effective_opportunity_success_budget += opportunity_history_success_budget
+                    effective_history_success_budget = min(
+                        len(prefiltered), holding_history_success_budget + effective_opportunity_success_budget,
+                    )
+                    max_history_attempts = min(
+                        len(prefiltered), effective_history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER,
+                    )
+                else:
+                    break
+            remaining_success = effective_opportunity_success_budget - opportunity_history_succeeded
+            remaining_attempts = min(
+                max_history_attempts - history_attempted,
+                effective_opportunity_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER
+                - (queue_index - holding_history_success_budget),
+            )
+            if remaining_success <= 0 or remaining_attempts <= 0:
                 break
-        if history_attempted >= max_history_attempts:
-            break
-        remaining_success = effective_history_success_budget - history_succeeded
-        remaining_attempts = max_history_attempts - history_attempted
-        batch_size = min(MAX_HISTORY_FETCH_WORKERS, remaining_success, remaining_attempts, len(prefiltered) - queue_index)
+            batch_size = min(MAX_HISTORY_FETCH_WORKERS, remaining_success, remaining_attempts, len(prefiltered) - queue_index)
         batch = prefiltered[queue_index:queue_index + batch_size]
         queue_index += batch_size
         history_attempted += len(batch)
@@ -1849,11 +1958,19 @@ def discover_formal_candidates(
                 node_history[code] = history
                 snapshot_dirty = True
             history_succeeded += 1
+            if code not in held_codes:
+                opportunity_history_succeeded += 1
             effective_row = row
             displaced = row.get("_pullback_displaced_code")
             pullback = _continuation_pullback_evidence(row, history, market_date, pullback_dates) if displaced else None
             if pullback and _num(row.get("return_60d_pct")) is None:
                 effective_row = {**row, "return_60d_pct": pullback["completed_return_60d_pct"]}
+            time_proof = row.get("_discovery_quote_time") or {}
+            reference_only = time_proof.get("status") == "REFERENCE_ONLY"
+            if reference_only:
+                effective_row = {**effective_row, "price": None, "change_pct": None,
+                                 "high": None, "low": None, "open": None, "amount": None,
+                                 "_discovery_information_classes": []}
             audit = _candidate_gate_audit(
                 effective_row, history, required_history_end_date, review_only=code in held_codes
             )
@@ -1871,6 +1988,9 @@ def discover_formal_candidates(
                 _management_review_contract(code, managed_codes, held_codes),
                 review_only=code in held_codes,
             )
+            if reference_only:
+                audit["quote_time_evidence"] = time_proof
+                audit["rejection_reasons"] = list(audit.get("rejection_reasons") or []) + ["current_directional_quote_unverified"]
             if item:
                 audit["gate_status"] = (
                     "ACCEPTED_HOLDING_REVIEW"
@@ -1883,7 +2003,15 @@ def discover_formal_candidates(
                 audit["gate_status"] = "REJECTED_CURRENT_SIGNAL_ONLY"
                 audit["rejection_reason"] = "当日强势、轮动或恢复信号缺少独立历史/状态依据"
             if item:
-                if effective_row is not row:
+                if time_proof:
+                    item["discovery_spot"]["quote_time_evidence"] = time_proof
+                if reference_only and code in held_codes:
+                    item["_holding_review_only"] = True
+                    item["default_recommendation"] = None
+                    item["recommendation_status"] = "HOLDING_REVIEW_ONLY"
+                    item["discovery_spot"]["reference_price"] = row.get("price")
+                    item["discovery_spot"]["reference_change_pct"] = row.get("change_pct")
+                if pullback and effective_row is not row:
                     item["discovery_spot"]["return_60d_pct"] = row.get("return_60d_pct")
                     item["admission_basis"]["completed_return_60d_evidence"] = pullback
                 item["history_source"] = history_source
@@ -1901,6 +2029,8 @@ def discover_formal_candidates(
                     item["validation_quality_score"] = item["candidate_quality_score"]
                     item["candidate_quality_basis"] = "history_gate_route_plus_sample_depth_plus_state_confirmation_plus_volume_stability"
                 item_code = str(item.get("code") or "")
+                if row.get("_economic_opportunity_evidence"):
+                    item["economic_opportunity_evidence"] = row["_economic_opportunity_evidence"]
                 guard = row.get("_product_evidence_guard") or {}
                 if guard.get("status") == "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED" and item_code not in held_codes:
                     item["price_evidence"] = guard
@@ -1932,6 +2062,7 @@ def discover_formal_candidates(
                 )
                 # Persist the same low-cost queue evidence used for validation
                 # so the final candidate projection remains fully auditable.
+                item["validation_competition_lane"] = row.get("_validation_competition_lane")
                 item["queue_position"] = row.get("_queue_position")
                 item["unified_opportunity_rank"] = row.get("_unified_opportunity_rank")
                 item["competition_bucket"] = row.get("_queue_competition_bucket")
@@ -2053,11 +2184,14 @@ def discover_formal_candidates(
     history_validation_window_complete = (
         bool(prefiltered)
         and (
-            history_succeeded >= effective_history_success_budget
+            (history_succeeded >= effective_history_success_budget or
+             opportunity_history_succeeded >= effective_opportunity_success_budget)
             or history_attempted >= len(prefiltered)
         )
         and not failures
         and fallback_quote_coverage_complete
+        and bool(directional)
+        and unverified_directional_count == 0
     )
     coverage_status = (
         "INCOMPLETE" if not prefiltered
@@ -2085,7 +2219,7 @@ def discover_formal_candidates(
         for tag in sorted({tag for item in prefiltered for tag in _theme_audit_tags(item)})
     }
     return {
-        "schema_version": "1.0", "status": "READY" if broad and prefiltered and not failures and fallback_quote_coverage_complete else "DEGRADED",
+        "schema_version": "1.0", "status": "READY" if directional and prefiltered and not failures and fallback_quote_coverage_complete and unverified_directional_count == 0 else "DEGRADED",
         "generated_at_beijing": generated, "market_date": market_date,
         "required_history_end_date": required_history_end_date,
         "source": "HITHINK_PRIMARY_TENCENT_QUOTES_EASTMONEY_SUPPLEMENTAL_VALIDATION_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
@@ -2093,10 +2227,17 @@ def discover_formal_candidates(
         "product_evidence_audit": [
             {"code": row["code"], "holding_review_preserved": row["code"] in held_codes, **row["_product_evidence_guard"]}
             for row in broad if row.get("_product_evidence_guard")
+        ] + [
+            {"code": row["code"], "holding_review_preserved": row["code"] in held_codes,
+             "status": "INDEPENDENT_SWING_EVIDENCE_PRESENT", **row["_economic_opportunity_evidence"]}
+            for row in broad if row.get("_economic_opportunity_evidence") and not row.get("_product_evidence_guard")
         ],
         "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
         "probe_held_only": probe_held_only,
         "broad_universe_count": len(broad),
+        "directional_quote_eligible_count": len(directional),
+        "directional_quote_reference_only_count": len(broad) - len(directional),
+        "unverified_directional_quote_count": unverified_directional_count,
         "managed_identity_count": sum(1 for x in broad if x.get("code") in managed_codes),
         "held_identity_count": sum(1 for x in broad if x.get("code") in held_codes),
         "managed_excluded_count": 0,
@@ -2104,7 +2245,7 @@ def discover_formal_candidates(
         "pulse_rotation_slot": pulse_rotation_slot,
         "low_cost_path_counts": path_counts,
         "unvalidated_low_cost_path_counts": unvalidated_path_counts,
-        "low_cost_path_semantics": "PATH_LABELS_ONLY; CONTINUATION_AND_RECOVERY_COMPETE_SEPARATELY_BEFORE_BOUNDED_HISTORY_VALIDATION; NO_COMPOSITE_SCORE",
+        "low_cost_path_semantics": "PATH_LABELS_ONLY; NONEMPTY_ACTIVE_LANES_INTERLEAVE_INDEPENDENT_EXPOSURES; UNSEEN_HISTORY_TIE_BREAK_ONLY_WITHIN_EQUIVALENT_EVIDENCE; NO_COMPOSITE_SCORE",
         "history_validation_status": history_validation_status,
         "history_validation_prefilter_count": len(prefiltered),
         "history_validation_attempted_coverage_ratio": history_validation_attempted_coverage_ratio,
@@ -2115,6 +2256,8 @@ def discover_formal_candidates(
             "attempted_lane_counts": validation_lane_counts,
             "attempted_theme_tag_counts": validation_theme_counts,
             "attempted_objects": history_attempted,
+            "attempted_nonholding_objects": sum(1 for item in validation_attempted_rows if str(item.get("code") or "") not in held_codes),
+            "attempted_distinct_nonholding_codes": len({str(item.get("code") or "") for item in validation_attempted_rows if str(item.get("code") or "") not in held_codes}),
             "unattempted_objects": max(0, len(prefiltered) - history_attempted),
             "lane_interleaving_enabled": True,
             "exposure_proxy_interleaving_enabled": True,
@@ -2124,6 +2267,8 @@ def discover_formal_candidates(
         "holding_history_budget_semantics": "UNBOUNDED_BY_DISCOVERY_OPPORTUNITY_CAP; ALL_HELD_OBJECTS_INCLUDED",
         "holding_signal_reuse_semantics": "REUSE_SAME_NODE_HISTORY; NO_ADDITIONAL_MARKET_SNAPSHOT_REQUEST",
         "opportunity_history_success_budget": opportunity_history_success_budget,
+        "opportunity_history_succeeded_count": opportunity_history_succeeded,
+        "effective_opportunity_history_success_budget": effective_opportunity_success_budget,
         "opportunity_queue_excludes_holdings": True,
         "history_success_budget": history_success_budget, "effective_history_success_budget": effective_history_success_budget,
         "fallback_validation_rounds": fallback_validation_rounds,
@@ -2135,7 +2280,9 @@ def discover_formal_candidates(
         "history_validation_audit_summary": {
             "attempted": len(history_validation_audit),
             "accepted": sum(1 for item in history_validation_audit if str(item.get("gate_status") or "").startswith("ACCEPTED")),
-            "rejected": sum(1 for item in history_validation_audit if item.get("gate_status") == "REJECTED"),
+            "rejected": sum(1 for item in history_validation_audit if str(item.get("gate_status") or "").startswith("REJECTED")),
+            "other_review_only": sum(1 for item in history_validation_audit if not str(item.get("gate_status") or "").startswith(("ACCEPTED", "REJECTED"))),
+            "fetch_failed": len(failures),
             "rejection_reasons": {
                 reason: sum(1 for item in history_validation_audit if reason in (item.get("rejection_reasons") or []))
                 for reason in sorted({
@@ -2188,7 +2335,7 @@ def discover_formal_candidates(
             "all_market_boundary": True,
             "no_gain_ranking": True,
             "no_hidden_score": True,
-            "prefilter": "single broad cross-section; minimum executability; explicit information-acquisition classes for relative divergence, structural change, short-history current change and persistent structure; exact cheap-label clone control; no return ranking; date hash is tie-break only within equivalent information class/exposure",
+            "prefilter": "single broad cross-section; verified effective quote time and minimum executability; active evidence lanes and independent exposure proxies interleave; no return ranking; unseen-history and pulse rotation apply only within equivalent evidence, baseline is fallback",
             "final_ingress": "history budget counts successful evidence acquisition, with a bounded attempt cap; provider failure is explicit, does not consume a successful-evidence seat, and does not convert successful peers into legal capital competitors",
         },
         "decision_boundary": "发现对象是本节点临时正式评估输入，不是第三种ETF身份；不得自动写观察池、生成Trial/Confirm或交易动作。只有在广域获取、预筛选和所需历史验证均完成时，candidate_count=0才表示合法空集合；empty_reason存在或coverage_status不是COMPLETE时，必须按发现未完成/降级处理。",

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -278,10 +279,15 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
 
     detailed_window = 24
     detailed = records[-detailed_window:]
-    days[market_date] = detailed
+    # Discovery may have more than 24 valid nodes per trading day. Keep
+    # earlier identities as compact audit summaries, bounded independently
+    # from the detailed PIT recovery window. Hyperliquid retains its existing
+    # 24-record policy because its higher-frequency cadence is independent.
+    summary_window = 128 if kind == "DISCOVERY" else detailed_window
+    days[market_date] = ([_summary(item) for item in records[-summary_window:-detailed_window]] + detailed)
     for prior_date, prior_records in list(days.items()):
         if prior_date != market_date and isinstance(prior_records, list):
-            days[prior_date] = [_summary(item) for item in prior_records[-detailed_window:] if isinstance(item, dict)]
+            days[prior_date] = [_summary(item) for item in prior_records[-summary_window:] if isinstance(item, dict)]
     retained_days = dict(sorted(days.items())[-2:])
     latest_record = records[-1] if records else None
     index = {
@@ -291,7 +297,7 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
         "latest_market_date": market_date,
         "latest": latest_record,
         "days": retained_days,
-        "retention_rule": "Keep detailed observations for the latest 24 pulses and compact summaries for up to 2 market days; full current facts remain in the latest projection.",
+        "retention_rule": f"Keep detailed observations for the latest 24 pulses and at most {summary_window} identities per market day for up to 2 market days; older entries are compact summaries.",
         "detailed_window_pulses": detailed_window,
         "history_storage_mode": "RECENT_DETAIL_PLUS_COMPACT_SUMMARY",
         "continuity": {
@@ -313,7 +319,7 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
         "latest_market_date": market_date,
         "latest": index.get("latest"),
         "continuity": index.get("continuity") or {},
-        "record_count": len(records),
+        "record_count": len(days[market_date]),
         "source_index": target.as_posix(),
         "retention_rule": "Latest valid pulse plus a 24-pulse PIT recovery window; older history is compact summary only.",
     }
@@ -323,10 +329,77 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
         "path": str(target),
         "market_date": market_date,
         "identity": record["identity"],
-        "record_count": len(records),
+        "record_count": len(days[market_date]),
         "latest_path": str(latest_path),
     }
 
+
+
+
+
+def discovery_publication_is_superseded(root: Path, cached_root: Path) -> bool:
+    """Do not regress CURRENT if a newer market publication won the race."""
+    rel = Path("data/state/CURRENT.json")
+    main = json.loads((root / rel).read_text(encoding="utf-8"))
+    incoming = json.loads((cached_root / rel).read_text(encoding="utf-8"))
+    old = _parse(main.get("captured_at_beijing") or main.get("captured_at"))
+    new = _parse(incoming.get("captured_at_beijing") or incoming.get("captured_at"))
+    return bool(old and new and old > new)
+
+
+def merge_discovery_history_cache(target: Path, cached: Path) -> None:
+    """Merge reusable completed-history inputs, never replace newer main cache.
+
+    Per-code evidence is reused as a whole series: select later completed end
+    date, then longer coverage, and keep the main series on ties. Do not
+    synthesize daily rows or use cache to revise the frozen Discovery result.
+    """
+    incoming = json.loads(cached.read_text(encoding="utf-8"))
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(cached.read_bytes())
+        return
+    current = json.loads(target.read_text(encoding="utf-8"))
+    if current.get("market_date") != incoming.get("market_date"):
+        raise ValueError("Discovery reusable cache market-date mismatch")
+    merged = dict(current.get("histories") or {})
+    def rank(rows):
+        if not isinstance(rows, list):
+            return ("", 0)
+        dates = {str(row.get("date") or "") for row in rows if isinstance(row, dict) and row.get("date")}
+        return (max(dates, default=""), len(dates))
+    for code, rows in (incoming.get("histories") or {}).items():
+        if code not in merged or rank(rows) > rank(merged[code]):
+            merged[code] = rows
+    if merged != current.get("histories"):
+        current["histories"] = merged
+        target.write_text(json.dumps(current, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def reapply_discovery_pulse_after_rebase(root: Path) -> dict:
+    """Apply only the captured node's canonical record to the rebased index."""
+    current = json.loads((root / "data/state/CURRENT.json").read_text(encoding="utf-8"))
+    path = "data/state/formal_discovery_current.json"
+    artifact = json.loads((root / path).read_text(encoding="utf-8"))
+    for key in ("market_date", "latest_valid_node", "latest_snapshot"):
+        if not current.get(key) or current[key] != artifact.get(key):
+            raise ValueError(f"Discovery pulse publication identity mismatch: {key}")
+    source = str(artifact.get("source_snapshot_identity") or "")
+    identity = f"DISCOVERY:{current['market_date']}:{current['latest_valid_node']}:{source}"
+    if not source or artifact.get("generation_identity") != identity:
+        raise ValueError("Discovery generation identity mismatch")
+    snapshot = json.loads((root / current["latest_snapshot"]).read_text(encoding="utf-8"))
+    actual = hashlib.sha256(json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    if actual != source:
+        raise ValueError("Discovery pulse source snapshot digest mismatch")
+    result = append_pulse_history(
+        root, kind="DISCOVERY", payload={**artifact, **(artifact.get("discovery") or {})},
+        path=path, identity=identity, occurred_at=artifact.get("generated_at_beijing") or "",
+    )
+    projection = json.loads((root / "data/state/discovery_pulse_latest.json").read_text(encoding="utf-8"))
+    if (projection.get("latest") or {}).get("identity") != identity:
+        raise ValueError("Discovery pulse latest does not match rebased publication batch")
+    return result
 
 
 def _read_pulse_projection_legacy(root: Path, kind: str) -> dict:
