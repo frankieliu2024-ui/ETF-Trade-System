@@ -1740,6 +1740,50 @@ def _validate_cross_object_account_closure(report: dict, *, include_discovery: b
     _recount(report)
 
 
+def _validate_decision_learning_handoff(report: dict) -> None:
+    review = _read_json("data/state/review_context.json")
+    current = _read_json("data/state/CURRENT.json")
+    learning = review.get("decision_learning") or {}
+    if current.get("latest_valid_node") not in {"close", "1500"}:
+        return
+    snapshot = current.get("latest_snapshot")
+    issues = []
+    if learning.get("status") == "READY" and learning.get("close_snapshot") == snapshot:
+        audit = _read_json("data/state/research_contribution_audit.json")
+        feedback = _read_json("data/state/research_master_candidates.json")
+        stored = audit.get("decision_learning") or {}
+        ids = stored.get("canonical_decision_ids") or []
+        current_day = stored.get("current_day") or {}
+        records = current_day.get("decisions") or []
+        trades = current_day.get("trades") or []
+        expected = [x.get("decision_id") for x in (review.get("intraday_formal_decision_index") or {}).get("records",[])]
+        actual = [x.get("decision_id") for x in records]
+        if audit.get("close_snapshot") != snapshot or audit.get("market_date") != current.get("market_date") or current_day.get("market_date") != current.get("market_date"):
+            issues.append("snapshot/date mismatch")
+        if learning.get("current_day") != current_day:
+            issues.append("review/audit current-day mismatch")
+        if set(expected)!=set(actual) or len(set(actual))!=len(actual):
+            issues.append("current-day decision identity mismatch")
+        if len(set(ids))!=len(ids) or len(ids)!=stored.get("outcome_file_count"):
+            issues.append("canonical outcome identity/count mismatch")
+        if len({x.get("event_id") for x in trades})!=len(trades):
+            issues.append("duplicate executed trade identity")
+        if (feedback.get("current_inventory") or {}).get("canonical_current_outcome_count")!=len(ids) or feedback.get("automatic_master_update") is not False:
+            issues.append("research feedback inventory or authority mismatch")
+        status="FAIL" if issues else "PASS"
+        detail=f"snapshot={snapshot}; decisions={len(actual)}; executed_trades={len(trades)}; canonical_outcomes={len(ids)}; issues={issues}"
+        report.setdefault("checks",[]).append({"name":"research:decision_learning_same_close_handoff","status":status,"detail":detail})
+        if issues:
+            report.setdefault("errors",[]).append("research:decision_learning_same_close_handoff: "+detail)
+    else:
+        # Earlier frozen batches or local research failure do not invalidate
+        # a legal core market close. They cannot masquerade as learning READY.
+        detail="Await current close decision learning; "+str(learning.get("status") or "LEGACY_BATCH")
+        report.setdefault("checks",[]).append({"name":"research:decision_learning_same_close_handoff","status":"WARNING","detail":detail})
+        report.setdefault("warnings",[]).append("research:decision_learning_same_close_handoff: "+detail)
+    _recount(report)
+
+
 def main() -> int:
     import argparse
     global REPORT
@@ -1776,6 +1820,7 @@ def main() -> int:
     _validate_readme_front_door(report)
     _validate_production_mutation_protocol(report)
     _validate_cross_object_account_closure(report)
+    _validate_decision_learning_handoff(report)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": report.get("status"), "hard_error_count": report.get("hard_error_count"), "warning_count": report.get("warning_count"), "async_context_freshness": next((x for x in report.get("checks", []) if x.get("name") == "dynamic_freshness:query_decision_aligned"), {}), "us_phase_freshness": next((x for x in report.get("checks", []) if x.get("name") == "us_extended:live_freshness"), {}), "a_share_market_date_alignment": next((x for x in report.get("checks", []) if x.get("name") == "a_share_runtime:market_date_alignment"), {}), "stock_market_time_alignment": next((x for x in report.get("checks", []) if x.get("name") == "stock_runtime:market_time_alignment"), {}), "formal_trade_event_sync": next((x for x in report.get("checks", []) if x.get("name") == "formal_files:executed_trade_event_sync"), {}), "readme_front_door": next((x for x in report.get("checks", []) if x.get("name") == "readme:canonical_front_door"), {}), "production_mutation_protocol": report.get("production_mutation_protocol") or {}, "errors": report.get("errors") or []}, ensure_ascii=False))

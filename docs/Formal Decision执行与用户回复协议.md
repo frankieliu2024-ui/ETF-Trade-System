@@ -179,7 +179,7 @@ Hyperliquid接口未提供可靠的provider原生事件时间时，必须保留�
 
 用户正文不得出现请求编号、路径、提交信息、内部状态、workflow、job、完成记录、报告、通知中心、服务商、代码字段或内部日志。
 
-冻结前必须完成事实边界、时点、对象覆盖、建议与执行区分、结构排版和内部字段泄露检查。优先读取与本次账户及快照身份一致的 `decision_context.formal_fact_display`，将其中 `funding_line` 原样列入资金段、各ETF的 `holding_risk_lines` 原样列入对应持仓段，并保留独立的机会、资本竞争和管理判断。缺少该投影时以本次 `account_funding` 和逐只 `holding_risk_reviews` 直接核对，不以账面现金代替可部署现金，不以缺失峰值代替未触发。冻结前逐字符核对这些确定性事实行与草稿；不一致在同一次运行修正草稿。可回读的同批投影随唯一completion的 `fact_summary.formal_fact_display` 保存；已冻结后的校验只记录归档偏差，不改写、不二次通知、不阻断原文交接。固定比例触发的管理动作及买入单位核算仍遵循MASTER原规则。冻结后不得摘要、缩短、改写、拼接、重新编号或重新分析。
+冻结前必须完成事实边界、时点、对象覆盖、建议与执行区分、结构排版和内部字段泄露检查。 同次决策形成后，现有completion的 `fact_summary.research_decision_objects` 可记录每个实际对象的六位代码、当前唯一判断（BUY/EXIT/HOLD/NO_DEPLOYMENT/OBSERVE）及与本次冻结正文逐字一致的对象级 `source_text`，不补造缺失判断；`fact_summary.research_evidence_used` 只记录本次实际使用且改变判断的证据（最多3项，`evidence_id`、`security_code`、`decision_effect`、可选`change`），明确没有使用时为[]，无法确认则不填。该后验记录不改变交易资格、决策判断、通知身份或权限；未提供的历史字段保持未记录，不以事后表现反推。优先读取与本次账户及快照身份一致的 `decision_context.formal_fact_display`，将其中 `funding_line` 原样列入资金段、各ETF的 `holding_risk_lines` 原样列入对应持仓段，并保留独立的机会、资本竞争和管理判断。缺少该投影时以本次 `account_funding` 和逐只 `holding_risk_reviews` 直接核对，不以账面现金代替可部署现金，不以缺失峰值代替未触发。冻结前逐字符核对这些确定性事实行与草稿；不一致在同一次运行修正草稿。可回读的同批投影随唯一completion的 `fact_summary.formal_fact_display` 保存；已冻结后的校验只记录归档偏差，不改写、不二次通知、不阻断原文交接。固定比例触发的管理动作及买入单位核算仍遵循MASTER原规则。冻结后不得摘要、缩短、改写、拼接、重新编号或重新分析。
 
 ## 六、唯一生产交接链
 

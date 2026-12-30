@@ -707,6 +707,16 @@ jobs:
           print("review context same-batch publication verified")
           PY
             git add -- data/state/review_context.json
+            if python - <<'PY'
+          import json
+          from pathlib import Path
+          review=json.loads(Path("data/state/review_context.json").read_text())
+          learning=review.get("decision_learning") or {}
+          raise SystemExit(0 if learning.get("status")=="READY" and learning.get("close_snapshot")==review.get("current",{}).get("latest_snapshot") else 1)
+          PY
+            then
+              git add -- data/state/research_contribution_audit.json data/state/research_master_candidates.json events/research/decision_outcomes
+            fi
           fi
           git add -- "${publish_paths[@]}" data/state/snapshot_publish_manifest.json
             if git diff --cached --quiet; then

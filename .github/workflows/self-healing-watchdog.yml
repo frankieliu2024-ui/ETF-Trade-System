@@ -267,7 +267,7 @@ jobs:
           # a verified earlier point-in-time review; only an explicit review
           # node, incoherent/invalid projection, or rule drift needs recovery.
           # Context-only mode creates no business event/report/notification.
-          python scripts/build_post_market_review.py --context-only
+          python scripts/build_post_market_review.py --context-only --defer-learning
           # Rebuild all derived projections from the same canonical snapshot.
           python scripts/build_query_context.py --run-discovery
           python scripts/build_stock_context.py
@@ -368,7 +368,7 @@ jobs:
             if [ "$rebuild_after_rebase" = "true" ]; then
               echo "main advanced after watchdog derived build; rebuilding from latest main."
               python scripts/runtime_self_heal.py --repair-safe
-              python scripts/build_post_market_review.py --context-only
+              python scripts/build_post_market_review.py --context-only --defer-learning
               python scripts/build_query_context.py
               python scripts/build_stock_context.py
               python scripts/build_account_stock_market.py
@@ -391,6 +391,28 @@ jobs:
               data/state/dashboard_update_candidate.json \
               data/state/e2e_status.json \
               ETF当前状态_DASHBOARD.md
+            # Rescan the existing close learning owner against latest-main
+            # decisions and trades after rebase; do not copy stale outcomes.
+            if python - <<'PY'
+          import json
+          from pathlib import Path
+          current=json.loads(Path("data/state/CURRENT.json").read_text())
+          raise SystemExit(0 if current.get("latest_valid_node") in {"1500","close"} else 1)
+          PY
+            then
+              python scripts/build_post_market_review.py --context-only
+              git add -- data/state/review_context.json
+              if python - <<'PY'
+          import json
+          from pathlib import Path
+          review=json.loads(Path("data/state/review_context.json").read_text())
+          learning=review.get("decision_learning") or {}
+          raise SystemExit(0 if learning.get("status")=="READY" and learning.get("close_snapshot")==review.get("current",{}).get("latest_snapshot") else 1)
+          PY
+              then
+                git add -- data/state/research_contribution_audit.json data/state/research_master_candidates.json events/research/decision_outcomes
+              fi
+            fi
             if git diff --cached --quiet; then
               echo "Derived projection already current after rebase."
               exit 0
