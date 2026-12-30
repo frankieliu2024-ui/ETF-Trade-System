@@ -1429,7 +1429,7 @@ def reconcile_case_detail_projections(root: Path, text: str) -> tuple[str, int]:
         except (OSError, ValueError, TypeError):
             continue
         event_id = str(event.get("event_id") or "").strip()
-        if event_id:
+        if event_id and str(event.get("execution_status") or "").upper()!="SUPERSEDED":
             event_by_id[event_id] = event
 
     mappings = {}

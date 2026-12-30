@@ -98,7 +98,7 @@ Codex协作交接说明：`docs/Codex协作执行说明.md`。它只负责CODEX_
 - A股交易日历：`config/market/a_share_trading_calendar_2026.json`
 - 运行策略和场景路由：`config/runtime_policy.json`
 - 动态个股角色：`data/state/asset_roles.json`、`data/state/stock_context.json`、`data/state/stock_market_context.json`
-- 历史CASE归属核验：[既有历史纠错回执](events/reviews/historical-case-closure-20261230.json)。成交事件原始经济事实与CASE/正式决策归属分别维护；同一成交按明确有效决策、已核实历史归属或正式不适用结案，不因历史缺口倒填事前判断。当前新增CASE及生命周期延续需精确成交身份、事前且对象方向匹配的正式决策、已知数量守恒，不凭最近日期或相同证券猜测。
+- 历史CASE归属核验：[既有历史纠错回执](events/reviews/historical-case-closure-20261230.json)。成交事件原始经济事实与CASE/正式决策归属分别维护；同一成交按明确有效决策、已核实历史归属或正式不适用结案，不因历史缺口倒填事前判断。当前新增CASE及生命周期延续需精确成交身份、事前且对象方向匹配的正式决策、已知数量守恒，不凭最近日期或相同证券猜测。 历史成交表示更正读取[独立分笔/汇总核验回执](events/reviews/trade-representation-closure-20261230-601899.json)，按生产治理协议核查真实分笔与已废止汇总，不把原CASE核验回执改成经济事实。
 - 研究执行桥：`data/state/research_execution_summary.json`；正式决策后验研究及经验输入：`data/state/research_contribution_audit.json`、既有 `events/research/decision_outcomes/` 和 `data/state/research_master_candidates.json`。收盘交易复盘优先读取同批 `review_context.decision_learning`，当日判断/成交分别回读；次日正式决策读取既有研究贡献摘要，后验不是实时行情或交易许可。
 - 外部辅助证据能力提示：`config/research/external_auxiliary_capabilities.json`（只读Actor能力登记；不是provider优先级、生产state、DWP producer或交易权限来源）
 - 查询时补采请求：`requests/live_snapshot/*.json`

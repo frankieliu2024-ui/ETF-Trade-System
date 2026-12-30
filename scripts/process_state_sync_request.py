@@ -3443,7 +3443,11 @@ def _broker_fill_identity(trade: dict) -> tuple | None:
 
 
 def resolve_published_broker_fill(trade: dict, events) -> str:
-    """Require an active, exact broker fill on the published tree; never write one here."""
+    """Require an exact active fill or verified aggregate-to-components receipt on the published tree."""
+    from trade_representation_overlap import canonical_alias
+    events=list(events)
+    alias=canonical_alias(ROOT,trade,events)
+    if alias:return alias
     event_id = str(trade.get("event_id") or "").strip()
     identity = _broker_fill_identity(trade)
     matches = []
@@ -3635,7 +3639,7 @@ def _latest_trade_event_id() -> str:
         except Exception:
             continue
         event_id = str(event.get("event_id") or "")
-        if event_id:
+        if event_id and str(event.get("execution_status") or "").upper()!="SUPERSEDED":
             candidates.append((str(event.get("confirmed_at_beijing") or ""), event_id))
     return max(candidates)[1] if candidates else ""
 
@@ -5166,6 +5170,9 @@ def process_historical_backfill_request(request: dict) -> dict:
     trades = request.get("historical_trades")
     if not isinstance(trades, list) or not trades:
         raise ValueError("historical_trades must be a non-empty list")
+    from trade_representation_overlap import filter_and_guard
+    trades=filter_and_guard(ROOT,trades)
+    if not trades:return {"trade_events_created":0,"trade_events_enriched":0}
     trade_dir = ROOT / "events" / "trades"
     trade_dir.mkdir(parents=True, exist_ok=True)
     created = enriched = 0
@@ -5773,7 +5780,8 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
         return 0
     canonical_ingress_contract = canonical_ingress_contract_for_request(request)
-    trades = _request_trade_events(request)
+    from trade_representation_overlap import filter_and_guard
+    trades = filter_and_guard(ROOT,_request_trade_events(request))
     prior_account = load_json(ACCOUNT) if ACCOUNT.exists() else {}
     supplied_account = request.get("account_fact")
     existing_trades = []

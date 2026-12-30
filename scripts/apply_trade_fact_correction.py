@@ -43,6 +43,8 @@ def _apply_execution_metadata_correction(req: dict) -> int:
     event = read_json(event_path, {}) or {}
     if not event:
         raise RuntimeError("existing trade event not found; correction cannot create a trade")
+    if str(event.get("execution_status") or "").upper()=="SUPERSEDED":
+        raise RuntimeError("retired representation cannot receive execution metadata or fee correction; reconcile the active components")
     before = dict(event)
     event.update(changes)
     normalize_trade_event_temporal_fields(event)
@@ -450,6 +452,11 @@ def main() -> int:
     if not args.request_path.strip() or ROOT not in request_path.parents or not request_path.is_file():
         raise RuntimeError("invalid correction request path")
     req = read_json(request_path, {}) or {}
+    if req.get("event_type") == "TRADE_REPRESENTATION_CLOSURE":
+        from trade_representation_overlap import apply
+        result=apply(ROOT,req)
+        print(json.dumps({"retired":result["retired_event_id"],"components":result["component_event_ids"]},ensure_ascii=False))
+        return 0
     if req.get("event_type") == "HISTORICAL_CASE_ATTRIBUTION_CLOSURE":
         # One approved historical correction receipt, through the existing
         # fact owner. No account replay or live receipt slot overwrite.
@@ -472,6 +479,8 @@ def main() -> int:
     event = read_json(event_path, {}) or {}
     if not event:
         raise RuntimeError("existing trade event not found; correction cannot create a trade")
+    if str(event.get("execution_status") or "").upper()=="SUPERSEDED":
+        raise RuntimeError("retired representation cannot receive execution metadata or fee correction; reconcile the active components")
     prior_fee = safe_float(event.get("fee_amount"))
     prior_status = str(event.get("fee_status") or "").upper()
     expected_net = net_cash_effect(event, fee)
