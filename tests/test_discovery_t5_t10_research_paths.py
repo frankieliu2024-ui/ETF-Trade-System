@@ -631,3 +631,117 @@ class DiscoverySelfMaintenanceTests(TestCase):
         self.assertEqual(self.m.archive(self.root,self.day)["histories"]["510100"][-1]["close"],h[-1]["close"])
         d.persist_discovery_history_snapshot(self.root,self.day,{"510100":h[:-1]},self.packet)
         self.assertEqual(self.m.archive(self.root,self.day)["histories"]["510100"][-1]["date"],"2026-12-29")
+
+
+class ParticipationAndPeerEvidenceTests(TestCase):
+    def real_row(self, code):
+        fixture = json.loads((ROOT / "tests/replay/discovery_20261230_participation_recovery_fixture.json").read_text())
+        sample = fixture["samples"][code]
+        bar = sample["bar"]
+        row = {**bar, "name":sample["name"],"code":code,"price":bar["close"],
+               "change_pct": (bar["close"]/bar["prev_close"]-1)*100,"broad_quote_source":"TENCENT_QQ",
+               "_discovery_quote_time":{"status":"DIRECTIONAL_ELIGIBLE","effective_market_time_beijing":"2026-12-30T15:00:00+08:00"},
+               "_broad_return_median_pct":ACTIVE_FIXTURE["broad_median"]}
+        dates = d._pullback_history_dates(ROOT, "2026-12-30","2026-12-29")
+        history = sample["history"]
+        row = d._pit_feature_history(row,(history,),dates)
+        row["_discovery_information_classes"] = d._information_classes(row,ACTIVE_FIXTURE["broad_median"])
+        return row, history
+
+    def test_actual_current_participation_recovery_not_historical_veto(self):
+        for code, gate, recommendation in (
+            ("159569", "ACCEPTED_FULL_HISTORY_CANDIDATE", "BUY_UNLESS_DISPROVED"),
+            ("520900", "ACCEPTED_EARLY_OBSERVATION_INPUT", "EARLY_TRIAL_EVALUATION_REQUIRED"),
+        ):
+            row, history = self.real_row(code)
+            evidence = d._active_early_evidence(row)
+            self.assertTrue(evidence["historical_contraction"])
+            self.assertEqual(evidence["path"],"EARLY_PARTICIPATION_RECOVERY")
+            self.assertGreaterEqual(row["amount"],evidence["prior_20d_avg_amount"])
+            self.assertGreaterEqual(row["volume"],evidence["prior_20d_avg_volume"])
+            audit = d._candidate_gate_audit(row,history,"2026-12-29")
+            self.assertEqual(audit["gate_status"],gate)
+            self.assertTrue(d._has_independent_candidate_basis(audit))
+            item = d._candidate(row,history,"2026-12-29")
+            self.assertEqual(item["recommendation_status"],recommendation)
+            self.assertFalse(item["trial_confirm_permission"])
+            self.assertIsNone(item["trade_signal"])
+            for wrong in ({**row,"volume":1},{**row,"amount":d.MIN_AMOUNT},
+                          {**row,"broad_quote_source":"UNVERIFIED"},
+                          {**row,"_verified_spot_row":{"amount":row["amount"],"volume":row["volume"],"amount_unit":"CNY","volume_unit":"hand"}},
+                          {**row,"low":.90*row["_pit_completed_features"]["prior_5d_low"]},
+                          {**row,"_discovery_quote_time":{"status":"REFERENCE_ONLY"}}):
+                self.assertIsNone(d._active_early_evidence(wrong))
+                self.assertIsNone(d._candidate(wrong,history,"2026-12-29"))
+        row, history = self.real_row("159851")
+        self.assertIsNone(d._candidate(row,history,"2026-12-29")) # broken current recovery not excused
+
+    def test_intraday_staged_not_full_session_confirmation(self):
+        row = ActiveEarlyDiscoveryTests().enriched("510100")
+        row = {**row, "amount":d.MIN_AMOUNT * 1.5,"volume":1,
+               "_discovery_quote_time":{"status":"DIRECTIONAL_ELIGIBLE","effective_market_time_beijing":"2026-12-30T10:00:00+08:00"}}
+        e=d._active_early_evidence(row)
+        self.assertEqual(e["participation_status"],"INTRADAY_CONFIRMATION_PENDING")
+        self.assertFalse(e["amount_recovered"])
+        self.assertFalse(e["volume_recovered"])
+        item=d._candidate(row,ACTIVE_FIXTURE["samples"]["510100"]["history"],"2026-12-29")
+        self.assertEqual(item["recommendation_status"],"EARLY_TRIAL_EVALUATION_REQUIRED")
+        self.assertIsNone(item["default_recommendation"])
+        for at in ("2026-12-30T15:00:00+08:00","2026-12-30T09:25:00+08:00",None):
+            wrong={**row,"_discovery_quote_time":{"status":"DIRECTIONAL_ELIGIBLE","effective_market_time_beijing":at}}
+            self.assertIsNone(d._active_early_evidence(wrong))
+
+    def test_exact_high_is_not_missing_and_peer_reports_only_actual_comparable(self):
+        a = ActiveEarlyDiscoveryTests().enriched("510100")
+        a={**a,"name":"上证50ETF甲"}
+        b={**a,"code":"SYNTHETIC", "name":"上证50ETF乙","price":a["price"]*.99}
+        missing={**a,"code":"MISSING", "_pit_completed_features":{}}
+        cohort=d._build_peer_cohort([a,b,missing])
+        self.assertEqual(len(cohort),2)
+        ctx=d._peer_context(a,cohort)
+        self.assertEqual(ctx["peer_return_5d_percentile"],100)
+        self.assertEqual(ctx["peer_sample_count"],2)
+        self.assertEqual(ctx["peer_comparison_basis"],"NAME_PROXY_NOT_VERIFIED_SAME_INDEX")
+        self.assertIsNone(d._peer_context(missing,cohort)["peer_return_5d_percentile"])
+        result=d._active_return_context(ACTIVE_FIXTURE["samples"]["510100"]["history"],{**a,"_peer_context":ctx})
+        self.assertEqual(result["distance_to_5d_high_pct"],0)
+        self.assertIn("NEAR_5D_HIGH", result["chase_flags"])
+        verified={"tracking_index":{"id":"000016.SH","effective_from":"2026-12-29","source":"issuer official index facts"},"source":"issuer"}
+        x=d._apply_discovery_product_evidence(a,{a["code"]:verified},"2026-12-30")
+        self.assertEqual(d._exposure_key(x),"TRACKING_INDEX:000016.SH")
+        self.assertEqual(d._peer_context(x,cohort)["peer_sample_count"],0 + 1)
+        future=d._apply_discovery_product_evidence(a,{a["code"]:verified},"2026-12-28")
+        self.assertNotIn("_verified_tracking_index",future)
+
+    def test_evidence_tier_before_extension_at_capacity(self):
+        items=[{"code":f"B{i}","queue_position":i+1,"candidate_selection_tier":"WATCH_ONLY" if i>=10 else "QUALIFIED","active_early_extension":False} for i in range(12)]
+        items.extend([{"code":"E1","queue_position":13,"candidate_selection_tier":"EARLY","active_early_extension":True},
+                      {"code":"E2","queue_position":14,"candidate_selection_tier":"EARLY","active_early_extension":True}])
+        selected=sorted(items,key=d._candidate_order_key)[:12]
+        self.assertEqual({r["code"] for r in selected},{*(f"B{i}" for i in range(10)),"E1","E2"})
+
+    def test_same_lane_independent_evidence_precedes_equivalent_label_only(self):
+        row=ActiveEarlyDiscoveryTests().enriched("510100")
+        weak={**row,"name":"弱ETF", "code":"WEAK", "_pit_completed_features":{}}
+        strong={**row,"name":"强ETF", "code":"STRONG"}
+        q=d._interleave_validation_rows([weak,strong],"2026-12-30",1,{"WEAK"})
+        self.assertEqual(q[0]["code"],"STRONG")
+
+class CohortResearchFeedbackTests(TestCase):
+    def test_observable_cohort_ties_and_no_false_missed_opportunity(self):
+        from scripts import discovery_history_maintenance as m
+        first={"A:path":{"code":"A","formed_at_beijing":"2026-12-30T10:00:00+08:00"},
+               "Z:path":{"code":"Z","formed_at_beijing":"2026-12-30T11:00:00+08:00"}}
+        cohort={"A":.08,"B":.08,**{str(i):0 for i in range(18)}}
+        receipt=m._cohort_research_receipt(first,cohort,5,"2026-12-30","2027-01-07",{})
+        self.assertEqual(receipt["winner_code_count"],2)
+        self.assertEqual(receipt["recorded_winner_codes"],["A"])
+        self.assertEqual(receipt["unrecorded_winner_codes"],["B"])
+        self.assertEqual(receipt["first_recorded_without_cohort_evidence_codes"],["Z"])
+        self.assertIn("not a proven eligible missed opportunity",receipt["interpretation"])
+        missing=m._cohort_research_receipt(first,{},5,"2026-12-30","2027-01-07",{})
+        self.assertEqual(missing["status"],"PENDING_EVIDENCE")
+        self.assertNotIn("unrecorded_winner_count",missing)
+        current={"research_first_seen":first,"research_coverage":{"T+5":receipt}}
+        incoming={"research_first_seen":{"B:path":{"code":"B","formed_at_beijing":"2026-12-30T13:00:00+08:00"}}}
+        self.assertEqual(m.merge_research_fields(current,incoming)["research_coverage"],{})

@@ -14,11 +14,13 @@ class NotClose(ValueError):
     """Intraday publication does not request a close audit."""
 
 
-def close_identity(root: Path) -> str:
-    state = root / "data/state"
+def close_identity(root: Path, *, read_bytes=None) -> str:
+    """Read the identical producer contract from a worktree or frozen commit."""
+    if read_bytes is None:
+        read_bytes = lambda path: (root / path).read_bytes()
 
     def read(name):
-        return json.loads((state / (name + ".json")).read_text(encoding="utf-8"))
+        return json.loads(read_bytes("data/state/" + name + ".json"))
 
     current = read("CURRENT")
     if current.get("latest_valid_node") not in {"close", "1500"}:
@@ -26,8 +28,7 @@ def close_identity(root: Path) -> str:
     review = read("review_context")
     contract = review.get("close_data_contract") or {}
     reviewed = review.get("current") or {}
-    account_path = state / "account_fact.json"
-    account_bytes = account_path.read_bytes()
+    account_bytes = read_bytes("data/state/account_fact.json")
     account = json.loads(account_bytes)
     snapshot = current.get("latest_snapshot")
     date = current.get("market_date")
