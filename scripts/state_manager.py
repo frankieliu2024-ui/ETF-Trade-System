@@ -673,6 +673,7 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
             data_availability = "REFERENCE_READY"
         else:
             data_availability = "UNAVAILABLE"
+        early_trial_evaluation_required = item.get("recommendation_status") == "EARLY_TRIAL_EVALUATION_REQUIRED"
         eligibility_inputs.append({
             "display_name": item.get("display_name") or f'{item.get("name", code)}（{code}）',
             "code": code,
@@ -681,7 +682,13 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
             "data_availability": data_availability,
             "formal_quote_status": quote_status,
             "discovery_evidence": item,
-            "action_boundary": "必须先完成本节点机会资格评估；Discovery不产生交易权限。持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；只有正式形成机会资格后才能进入统一资本竞争。",
+            **({"early_trial_evaluation_required": True} if early_trial_evaluation_required else {}),
+            "action_boundary": (
+                "独立早期机会必须逐对象评估Trial资格、收益假设、反向证据及具体失效条件；EARLY身份不构成默认观察或0元理由；"
+                "仅MASTER可在正式价格、风险、金额及资本比较通过后确定合法决议。"
+                if early_trial_evaluation_required else
+                "必须先完成本节点机会资格评估；Discovery不产生交易权限。持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；只有正式形成机会资格后才能进入统一资本竞争。"
+            ),
         })
     return {
         **base,
