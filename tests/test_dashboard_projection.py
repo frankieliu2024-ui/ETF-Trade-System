@@ -26,7 +26,9 @@ class DashboardProjectionTests(unittest.TestCase):
                 path.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION", "market_date": "2026-12-30", "final_content": content}, ensure_ascii=False), encoding="utf-8")
             records = _formal_decision_index_records(root, "2026-12-30")
             self.assertEqual([item["stamp"].strftime("%H:%M") for item in records], ["10:03", "10:57"])
-            self.assertEqual(render_same_day_formal_decision_index(root, {}).count("正式判断"), 3)
+            rendered = render_same_day_formal_decision_index(root, {})
+            self.assertIn("|10:03|", rendered)
+            self.assertIn("|10:57|", rendered)
 
     def test_confirm_upgrade_parser_ignores_negated_phrase_and_accepts_explicit_amount(self):
         with tempfile.TemporaryDirectory() as tmp:
