@@ -31,6 +31,8 @@ MAX_OBSERVATION_CANDIDATES = 12
 MAX_HISTORY_SUCCESS_BUDGET = 12
 # Keep opportunity validation capacity independent from read-only holding evidence.
 MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 12
+MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS = 6  # distinct evidenced objects, not a reserved quota
+ACTIVE_EARLY_PATHS = frozenset({"EARLY_FIRST_RECLAIM", "EARLY_COMPRESSION_BREAKOUT", "EARLY_CONTROLLED_PULLBACK"})
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
 MAX_TENCENT_HYDRATION_WORKERS = 6
@@ -997,7 +999,27 @@ def _pit_feature_history(row, histories, dates):
     lows = [_num(bar.get("low")) for bar in chosen[-5:]]
     if all(x is not None and x > 0 for x in lows):
         out["_pit_completed_features"]["prior_5d_low"] = min(lows)
-    out["_pit_completed_features"]["volume_amount_trend"] = _volume_amount_trend(chosen[-25:])
+    proof = out["_pit_completed_features"]
+    highs = [_num(bar.get("high")) for bar in chosen[-5:]]
+    if all(x is not None and x > 0 for x in highs):
+        proof["prior_5d_high"] = max(highs)
+        proof["prior_session_high"] = highs[-1]
+    run = 0
+    for current, previous in zip(reversed(chosen[1:]), reversed(chosen[:-1])):
+        if _num(current["close"]) <= _num(previous["close"]):
+            break
+        run += 1
+    proof["prior_consecutive_up_days"] = run
+    if len(chosen) >= 25:
+        ranges = []
+        for bar in chosen[-25:]:
+            hi, lo, cl = (_num(bar.get(k)) for k in ("high", "low", "close"))
+            if None in (hi, lo, cl) or not 0 < lo <= cl <= hi:
+                break
+            ranges.append((hi - lo) / cl)
+        if len(ranges) == 25 and sum(ranges[:20]) > 0:
+            proof["prior_5d_range_vs_preceding_20d"] = (sum(ranges[-5:]) / 5) / (sum(ranges[:20]) / 20)
+    proof["volume_amount_trend"] = _volume_amount_trend(chosen[-25:])
     return out
 
 
@@ -1037,6 +1059,80 @@ def _research_pullback_evidence(row, broad_median=None):
                 "falsifier": "BREAK_PRIOR_5_SESSION_LOW_OR_RELATIVE_STABILIZATION",
                 "authority": "VALIDATION_ONLY_EXISTING_ADMISSION_GATE"}
     return None
+
+
+def _active_early_evidence(row: dict[str, Any], broad_median: float | None = None) -> dict[str, Any] | None:
+    """Independent completed setup plus current feedback; never a trade permit.
+
+    The preceding session's high/low and rolling context are frozen before
+    the current node. Contraction is not intrinsically a veto when price
+    reclaims an identified level and current participation actually recovers.
+    """
+    proof = row.get("_pit_completed_features") or {}
+    if (proof.get("status") != "CONFIRMED" or proof.get("sample_count", 0) < MIN_HISTORY
+            or row.get("_product_evidence_guard")
+            or (row.get("_discovery_quote_time") or {}).get("status") != "DIRECTIONAL_ELIGIBLE"
+            or not _opportunity_eligible(row)):
+        return None
+    r5, r10, r20, r60 = (_num((proof.get("returns_pct") or {}).get(str(n))) for n in (5, 10, 20, 60))
+    price, opening, high, low, previous, amount, daily = (
+        _num(row.get(k)) for k in ("price", "open", "high", "low", "prev_close", "amount", "change_pct"))
+    prior_low, prior_high, previous_high, run, compression = (_num(proof.get(k)) for k in (
+        "prior_5d_low", "prior_5d_high", "prior_session_high", "prior_consecutive_up_days",
+        "prior_5d_range_vs_preceding_20d"))
+    med = broad_median if broad_median is not None else _num(row.get("_broad_return_median_pct"))
+    if (None in (r5, r10, r20, daily, price, opening, high, low, previous, amount,
+                 prior_low, prior_high, previous_high, run, med)
+            or not 0 < prior_low <= low <= price <= high or not low <= opening <= high
+            or not 0 < previous <= previous_high <= prior_high or amount < MIN_AMOUNT
+            or price <= prior_low or daily < med):
+        return None
+    # Current amount is cumulative CNY, compared with completed daily CNY.
+    # Early intraday data cannot be extrapolated to a full-session figure.
+    trends = proof.get("volume_amount_trend") or {}
+    amount_trend = trends.get("amount") or {}
+    volume_trend = trends.get("volume") or {}
+    avg_amount = _num(amount_trend.get("recent_5_avg"))
+    avg_volume = _num(volume_trend.get("recent_5_avg"))
+    volume = _num(row.get("volume"))
+    amount_recovered = amount_trend.get("status") == "CONFIRMED" and avg_amount and amount >= avg_amount
+    # Hithink and verified direct Tencent close volumes are shares. Other
+    # history providers may use lots; never infer volume recovery across units.
+    shares_comparable = proof.get("provider") in {"hithink_finance_history", "tencent_qq_verified_close_reference"}
+    volume_recovered = (shares_comparable and volume_trend.get("status") == "CONFIRMED"
+                        and avg_volume and volume is not None and volume >= avg_volume)
+    contracted = any((trends.get(k) or {}).get("trend") == "CONTRACTING" for k in ("volume", "amount"))
+    path = None
+    basis = None
+    if compression is not None and compression <= .75 and price >= prior_high and amount_recovered and run <= 2:
+        path, basis = "EARLY_COMPRESSION_BREAKOUT", "COMPLETED_RANGE_COMPRESSION_AND_CURRENT_BREAKOUT"
+    elif (price > opening and price >= previous_high and amount_recovered
+          and ((r20 <= 0 and r5 > r20 / 4 and run <= 1)
+               or (contracted and r20 <= 3 and r5 >= r20 / 4 and run <= 2 and volume_recovered))):
+        path, basis = "EARLY_FIRST_RECLAIM", "COMPLETED_WEAKNESS_IMPROVING_AND_CURRENT_RECLAIM"
+    elif (r60 is not None and r20 > 0 and daily <= 0 and
+          ((r60 > 0 and r5 >= -3) or (r60 <= 0 and r5 > 0))
+          and high > low and (price - low) / (high - low) >= .6 and price >= opening
+          and price / prior_low - 1 <= .035):
+        path, basis = "EARLY_CONTROLLED_PULLBACK", "COMPLETED_MEDIUM_TREND_AND_CURRENT_LOW_HOLD"
+    if not path:
+        return None
+    # A contracted prior trend may be validated by genuine current recovery
+    # or a controlled pullback; it remains an explicit adverse fact for MASTER.
+    return {"path": path, "status": "INDEPENDENT_EARLY_EVIDENCE", "basis": basis,
+            "history_through": proof.get("end_date"), "history_provider": proof.get("provider"),
+            "completed_returns_pct": dict(proof["returns_pct"]), "prior_low": prior_low,
+            "prior_high": prior_high, "previous_high": previous_high,
+            "prior_consecutive_up_days": run, "prior_range_compression_ratio": compression,
+            "current_price": price, "current_low": low, "current_return_pct": daily,
+            "current_relative_return_pct": daily - med, "current_amount": amount,
+            "prior_5d_avg_amount": avg_amount, "amount_recovered": bool(amount_recovered),
+            "volume_recovered": bool(volume_recovered), "historical_contraction": contracted,
+            "trigger_level": (prior_high if path == "EARLY_COMPRESSION_BREAKOUT" else previous_high
+                              if path == "EARLY_FIRST_RECLAIM" else prior_low),
+            "structural_invalidation_level": prior_low,
+            "falsifier": "BREAK_PRIOR_5_SESSION_LOW_OR_LOSS_OF_IDENTIFIED_PRICE_STRUCTURE",
+            "authority": "EARLY_TRIAL_ELIGIBILITY_EVALUATION_ONLY_MASTER_DECIDES"}
 
 
 def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None = None) -> list[str]:
@@ -1634,6 +1730,34 @@ def _compete_for_continuation_seats(
     return queue
 
 
+def _select_active_early_extension(queue: list[dict[str, Any]], start: int,
+                                   holding_count: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Preserve the original successful base window, then try distinct live leads.
+
+    Only existing unattempted objects with current independently verified
+    preconditions can extend the window. No mandatory extra seat, no score.
+    """
+    prefix, remaining = queue[:start], queue[start:]
+    used = {_exposure_key(row) for row in prefix[holding_count:]}
+    selected, rest = [], []
+    for row in remaining:
+        evidence = _active_early_evidence(row)
+        exposure = _exposure_key(row)
+        if evidence and exposure not in used and len(selected) < MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS:
+            selected.append({**row, "_active_early_extension": True,
+                             "_active_early_extension_evidence": evidence,
+                             "_base_validation_competition_lane": row.get("_validation_competition_lane"),
+                             "_validation_competition_lane": "ACTIVE_EARLY_EXTENSION"})
+            used.add(exposure)
+        else:
+            rest.append(row)
+    result = prefix + selected + rest
+    for position, row in enumerate(result[holding_count:], 1):
+        row["_queue_position"] = position
+        row["_unified_opportunity_rank"] = position
+    return result, selected
+
+
 def _management_review_contract(code: str, managed_codes: set[str], held_codes: set[str]) -> dict[str, Any]:
     if code in held_codes:
         role = "HOLDING"
@@ -1681,15 +1805,20 @@ def _formal_admission_basis(
         (volume_trend.get("volume") or {}).get("trend"),
         (volume_trend.get("amount") or {}).get("trend"),
     ]
-    if "CONTRACTING" in trend_values:
-        return None
-    route = _full_history_active_route(row, info_classes, state_names)
+    contracted = "CONTRACTING" in trend_values
+    active_early = _active_early_evidence(row)
+    route = None if contracted else _full_history_active_route(row, info_classes, state_names)
     if route:
         status = "ADMITTED"
         discovery_tier = "A"
-    elif ((_research_pullback_evidence(row, _num(row.get("_broad_return_median_pct"))) or {}).get("status") == "INDEPENDENT_EARLY_EVIDENCE"
+    elif (not contracted and
+          (_research_pullback_evidence(row, _num(row.get("_broad_return_median_pct"))) or {}).get("status") == "INDEPENDENT_EARLY_EVIDENCE"
           and "MEDIUM_REPAIR_PULLBACK" in info_classes):
         route, status, discovery_tier = "MEDIUM_REPAIR_PULLBACK", "OBSERVATION_EARLY", "B"
+    elif active_early:
+        route, status, discovery_tier = active_early["path"], "OBSERVATION_EARLY", "B"
+    elif contracted:
+        return None
     elif (
         "EXTERNAL_DRIVER_TRIGGER" in info_classes
         or bool(state_names) and bool(
@@ -1713,7 +1842,8 @@ def _formal_admission_basis(
         "information_classes": list(info_classes),
         "state_confirmation": sorted(state_names),
         "volume_amount_trend": volume_trend,
-        "rule": "基础门槛通过，且满足趋势延续或结构修复/相对分化路径；单日相对强势不能单独准入。",
+        **({"active_early_evidence": active_early} if active_early else {}),
+        "rule": "基础门槛通过，且满足趋势延续或独立早期结构证据；单日相对强势不能单独准入。",
     }
 
 
@@ -1727,7 +1857,8 @@ def _has_independent_candidate_basis(audit: dict[str, Any]) -> bool:
     # is present. It must not bypass the same independent-evidence veto.
     return (audit.get("gate_status") == "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"
             or (audit.get("gate_status") == "ACCEPTED_EARLY_OBSERVATION_INPUT"
-                and (audit.get("research_path_evidence") or {}).get("status") == "INDEPENDENT_EARLY_EVIDENCE"))
+                 and any((audit.get(key) or {}).get("status") == "INDEPENDENT_EARLY_EVIDENCE"
+                         for key in ("research_path_evidence", "active_early_evidence"))))
 
 
 def _candidate_gate_audit(
@@ -1777,7 +1908,10 @@ def _candidate_gate_audit(
         (trend_values.get("volume") or {}).get("trend"),
         (trend_values.get("amount") or {}).get("trend"),
     }
-    if "CONTRACTING" in trends:
+    active_early = _active_early_evidence(row)
+    if active_early:
+        audit["active_early_evidence"] = active_early
+    if "CONTRACTING" in trends and not active_early:
         audit["rejection_reasons"].append("volume_or_amount_contracting")
         if not _full_history_active_route(row, info_classes, state_names):
             audit["rejection_reasons"].append("no_trend_continuation_or_repair_route")
@@ -1952,6 +2086,7 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
     entered = sorted({x["state"] for x in current_states} - previous_states)
     avg_amount = sum(float(x.get("amount") or 0) for x in completed[-20:]) / min(20, len(completed))
     early_observation = admission_basis.get("status") == "OBSERVATION_EARLY"
+    actionable_early = early_observation and admission_basis.get("route") in ACTIVE_EARLY_PATHS
     return {
         "code": row["code"], "name": row["name"], "display_name": f'{row["name"]}（{row["code"]}）',
         "category": "OBSERVATION_EVALUATION_INPUT", "eligibility": "OBSERVATION_FULL_EVALUATION",
@@ -1961,8 +2096,10 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
         # consumer to start from BUY and record an explicit counter-evidence
         # reason before downgrading the candidate.
         "default_recommendation": None if early_observation else "BUY",
-        "recommendation_status": "OBSERVATION_ONLY" if early_observation else "BUY_UNLESS_DISPROVED",
-        "recommendation_boundary": "仅供观察评估；不产生买卖建议、Trial/Confirm、金额或交易动作" if early_observation else "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限",
+        "recommendation_status": "EARLY_TRIAL_EVALUATION_REQUIRED" if actionable_early else "OBSERVATION_ONLY" if early_observation else "BUY_UNLESS_DISPROVED",
+        "recommendation_boundary": ("独立早期机会须由MASTER明确评估Trial资格；不是自动买入、观察身份或交易权限"
+            if actionable_early else "仅供观察评估；不产生买卖建议、Trial/Confirm、金额或交易动作"
+            if early_observation else "人工确认前的积极建议；不自动下单、不授予Trial/Confirm、不改变交易权限"),
         "trial_confirm_permission": False, "trade_signal": None, "decision_output_generated": False,
         "discovery_semantic": "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT",
         "discovery_tier": admission_basis.get("discovery_tier", "B"),
@@ -1981,7 +2118,9 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
             "volume_amount_trend": _volume_amount_trend(completed),
         },
         "comparison_basis": ["历史趋势/状态变化", "当前相对结构", "成交与可执行性", "风险收益", "资本效率"],
-        "decision_boundary": "仅提供早期观察证据，不判断Trial/Confirm、金额或交易动作。" if early_observation else "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。",
+        "decision_boundary": ("独立早期机会必须进入MASTER完整机会及Trial资格判断，明确支持、反证、失效条件和合法金额；不得因EARLY身份默认0元。Discovery不授予权限。"
+            if actionable_early else "仅提供早期观察证据，不判断Trial/Confirm、金额或交易动作。"
+            if early_observation else "默认按买入建议起点进入正式判断；只有明确反证才降级或否决。该建议不自动产生Trial/Confirm、金额或交易动作。"),
         "management_review": management_review or {},
     }
 
@@ -2234,6 +2373,10 @@ def discover_formal_candidates(
     effective_history_success_budget = history_success_budget
     effective_opportunity_success_budget = opportunity_history_success_budget
     fallback_validation_rounds = 0
+    active_early_extension_checked = False
+    active_early_extension_end = None
+    active_early_extension_codes = []
+    active_early_extension_succeeded = 0
     candidates = []
     holding_evidence_by_code: dict[str, dict[str, Any]] = {}
     failures = []
@@ -2278,23 +2421,35 @@ def discover_formal_candidates(
         if queue_index < holding_history_success_budget:
             batch_size = min(MAX_HISTORY_FETCH_WORKERS, holding_history_success_budget - queue_index)
         else:
-            if opportunity_history_succeeded >= effective_opportunity_success_budget:
-                if (
-                    not candidates
-                    and history_by_code is None
-                    and fallback_validation_rounds < 2
-                    and opportunity_history_success_budget > 0
-                ):
-                    fallback_validation_rounds += 1
-                    effective_opportunity_success_budget += opportunity_history_success_budget
-                    effective_history_success_budget = min(
-                        len(prefiltered), holding_history_success_budget + effective_opportunity_success_budget,
-                    )
-                    max_history_attempts = min(
-                        len(prefiltered), effective_history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER,
-                    )
-                else:
-                    break
+            extension_exhausted = active_early_extension_end is not None and queue_index >= active_early_extension_end
+            if opportunity_history_succeeded >= effective_opportunity_success_budget or extension_exhausted:
+                extended = False
+                if not active_early_extension_checked and opportunity_history_success_budget > 0:
+                    active_early_extension_checked = True
+                    prefiltered, extension = _select_active_early_extension(prefiltered, queue_index, holding_history_success_budget)
+                    if extension:
+                        active_early_extension_codes = [row["code"] for row in extension]
+                        active_early_extension_end = queue_index + len(extension)
+                        effective_opportunity_success_budget += len(extension)
+                        extended = True
+                if not extended:
+                    if (not candidates and history_by_code is None and fallback_validation_rounds < 2
+                            and opportunity_history_success_budget > 0
+                            and effective_opportunity_success_budget < opportunity_history_success_budget * 3):
+                        fallback_validation_rounds += 1
+                        active_early_extension_end = None
+                        effective_opportunity_success_budget = min(
+                            opportunity_history_success_budget * 3,
+                            effective_opportunity_success_budget + opportunity_history_success_budget,
+                        )
+                    else:
+                        break
+                effective_history_success_budget = min(
+                    len(prefiltered), holding_history_success_budget + effective_opportunity_success_budget,
+                )
+                max_history_attempts = min(
+                    len(prefiltered), effective_history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER,
+                )
             remaining_success = effective_opportunity_success_budget - opportunity_history_succeeded
             remaining_attempts = min(
                 max_history_attempts - history_attempted,
@@ -2304,6 +2459,8 @@ def discover_formal_candidates(
             if remaining_success <= 0 or remaining_attempts <= 0:
                 break
             batch_size = min(MAX_HISTORY_FETCH_WORKERS, remaining_success, remaining_attempts, len(prefiltered) - queue_index)
+            if active_early_extension_end is not None:
+                batch_size = min(batch_size, active_early_extension_end - queue_index)
         batch = prefiltered[queue_index:queue_index + batch_size]
         queue_index += batch_size
         history_attempted += len(batch)
@@ -2345,6 +2502,8 @@ def discover_formal_candidates(
             history_succeeded += 1
             if code not in held_codes:
                 opportunity_history_succeeded += 1
+            if row.get("_active_early_extension"):
+                active_early_extension_succeeded += 1
             effective_row = row
             if feature_dates and (history_by_code is None or quote_snapshot):
                 validated_input = {k: v for k, v in row.items() if k != "_dated_repair_lead"}
@@ -2377,6 +2536,9 @@ def discover_formal_candidates(
                 "exposure_key": _exposure_key(row),
                 "queue_information_classes": row.get("_discovery_information_classes") or [],
                 "dated_repair_lead": row.get("_dated_repair_lead"),
+                "active_early_extension": bool(row.get("_active_early_extension")),
+                "base_validation_competition_lane": row.get("_base_validation_competition_lane"),
+                "active_early_extension_evidence": row.get("_active_early_extension_evidence"),
             })
             item = _candidate(
                 effective_row, history, required_history_end_date,
@@ -2404,6 +2566,13 @@ def discover_formal_candidates(
                     item["completed_session_features"] = audit["completed_session_features"]
                 if audit.get("research_path_evidence"):
                     item["research_path_evidence"] = audit["research_path_evidence"]
+                if audit.get("active_early_evidence"):
+                    item["active_early_evidence"] = audit["active_early_evidence"]
+                item["active_early_extension"] = bool(row.get("_active_early_extension"))
+                item["opportunity_maturity"] = (
+                    "ESTABLISHED_TREND" if "PERSISTENT_TREND" in (audit.get("state_confirmation") or [])
+                    else "EARLY_STRUCTURE" if audit.get("active_early_evidence") else "OTHER_VERIFIED_STRUCTURE")
+                item["startup_lane_semantics"] = "POSITIVE_FEEDBACK_VALIDATION_CLUE_NOT_PROOF_OF_NEW_TREND"
                 if reference_only and code in held_codes:
                     item["_holding_review_only"] = True
                     item["default_recommendation"] = None
@@ -2448,6 +2617,8 @@ def discover_formal_candidates(
                     "STRUCTURAL_CHANGE",
                     "SHORT_HISTORY_CURRENT_CHANGE",
                 })
+                if audit.get("active_early_evidence"):
+                    active_paths.append(audit["active_early_evidence"]["path"])
                 if "PERSISTENT_TREND" in set(audit.get("state_confirmation") or []):
                     active_paths.append("PERSISTENT_TREND")
                 item["active_return_paths"] = sorted(set(active_paths))
@@ -2501,6 +2672,7 @@ def discover_formal_candidates(
     # legacy quality fields remain diagnostic-only and never determine order.
     tier_order = {"QUALIFIED": 0, "EARLY": 1, "WATCH_ONLY": 2}
     candidates.sort(key=lambda item: (
+        bool(item.get("active_early_extension")),  # original qualified window retains its candidate slots
         tier_order.get(str(item.get("candidate_selection_tier") or "WATCH_ONLY"), 9),
         int(item.get("queue_position") or 10**9),
         str(item.get("code") or ""),
@@ -2508,6 +2680,8 @@ def discover_formal_candidates(
     for item in candidates:
         item["final_candidate_rank"] = None
         item["final_candidate_quality_score"] = None
+    active_early_capacity_omitted = [item["code"] for item in candidates[MAX_OBSERVATION_CANDIDATES:]
+                                      if item.get("active_early_extension")]
     candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
     # Remove legacy composite score fields from the formal Discovery surface.
     # Active-return evidence tiers and paths are the only candidate semantics.
@@ -2681,6 +2855,13 @@ def discover_formal_candidates(
         "opportunity_queue_excludes_holdings": True,
         "history_success_budget": history_success_budget, "effective_history_success_budget": effective_history_success_budget,
         "fallback_validation_rounds": fallback_validation_rounds,
+        "active_early_validation_extension": {
+            "max_additional_distinct_attempts": MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS,
+            "selected_codes": active_early_extension_codes,
+            "succeeded_count": active_early_extension_succeeded,
+            "candidate_capacity_omitted_codes": active_early_capacity_omitted,
+            "semantics": "BASE_12_UNCHANGED; EVIDENCED_DISTINCT_UNATTEMPTED_ONLY; NO_RESERVED_SEAT; ZERO_CANDIDATE_FALLBACK_MAX_36_UNCHANGED",
+        },
         "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
         "history_reused_count": history_reused, "history_repair_attempted_count": history_repair_attempted,

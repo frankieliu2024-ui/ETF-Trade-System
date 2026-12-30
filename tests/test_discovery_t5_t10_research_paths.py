@@ -239,3 +239,178 @@ class DiscoveryResearchTests(TestCase):
         # but exclude the held object when consuming candidate identity.
         legacy={"discovery":{"candidates":[holding,*result["candidates"]],"holding_reviews":[holding]}}
         self.assertEqual({x["code"] for x in state_manager.formal_discovery_candidates(legacy)},{"562920","159613"})
+
+
+ACTIVE_FIXTURE = json.loads((ROOT / "tests/replay/discovery_20261230_active_early_fixture.json").read_text())
+
+
+def active_replay_row(code):
+    sample = ACTIVE_FIXTURE["samples"][code]
+    b = ACTIVE_FIXTURE["reference"]["bars"][code]
+    stamp = b["provider_observed_quote_time_beijing"]
+    return {"code": code, "name": sample["name"], "market_id": sample["market_id"],
+            "price": b["close"], **{k: b[k] for k in ("open", "high", "low", "volume", "amount", "prev_close")},
+            "change_pct": (b["close"] / b["prev_close"] - 1) * 100, "return_60d_pct": None,
+            "provider_timestamp": stamp, "broad_provider_observed_at_beijing": stamp,
+            "provider_symbol": ("sh" if sample["market_id"] == 1 else "sz") + code,
+            "broad_quote_source": "TENCENT_QQ", "tradable": True}
+
+
+class ActiveEarlyDiscoveryTests(TestCase):
+    def enriched(self, code):
+        row = active_replay_row(code)
+        row["_discovery_quote_time"] = {"status": "DIRECTIONAL_ELIGIBLE"}
+        dates = d._pullback_history_dates(ROOT, "2026-12-30", "2026-12-29")
+        row = d._pit_feature_history(row, (ACTIVE_FIXTURE["samples"][code]["history"],), dates)
+        row["_broad_return_median_pct"] = ACTIVE_FIXTURE["broad_median"]
+        row["_discovery_information_classes"] = d._information_classes(row, ACTIVE_FIXTURE["broad_median"])
+        return row
+
+    def test_real_close_reclaim_is_early_trial_evaluation_not_automatic_buy(self):
+        for code in ("510100", "561560"):
+            row = self.enriched(code)
+            history = ACTIVE_FIXTURE["samples"][code]["history"]
+            audit = d._candidate_gate_audit(row, history, "2026-12-29")
+            self.assertEqual(audit["gate_status"], "ACCEPTED_EARLY_OBSERVATION_INPUT")
+            self.assertTrue(d._has_independent_candidate_basis(audit))
+            self.assertEqual(audit["active_early_evidence"]["path"], "EARLY_FIRST_RECLAIM")
+            self.assertTrue(audit["active_early_evidence"]["amount_recovered"])
+            item = d._candidate(row, history, "2026-12-29")
+            self.assertEqual(item["recommendation_status"], "EARLY_TRIAL_EVALUATION_REQUIRED")
+            self.assertIsNone(item["default_recommendation"])
+            self.assertFalse(item["trial_confirm_permission"])
+            self.assertIsNone(item["trade_signal"])
+            self.assertFalse(item["decision_output_generated"])
+            self.assertGreaterEqual(row["price"], audit["active_early_evidence"]["previous_high"])
+        # Exact real 561560 historical contraction is explicit, not erased.
+        self.assertTrue(d._active_early_evidence(self.enriched("561560"))["historical_contraction"])
+
+    def test_independent_early_rejects_bad_quote_low_product_or_missing_history(self):
+        row = self.enriched("510100")
+        for changed in (
+            {**row, "_discovery_quote_time": {"status": "REFERENCE_ONLY"}},
+            {**row, "low": row["_pit_completed_features"]["prior_5d_low"] * .99},
+            {**row, "amount": d.MIN_AMOUNT - 1},
+            {**row, "_product_evidence_guard": {"status": "LOCAL_PRICE_ONLY_UNDERLYING_UNCONFIRMED"}},
+            {**row, "_pit_completed_features": {}},
+            {**row, "_broad_return_median_pct": row["change_pct"] + .1},
+            {**row, "price": row["_pit_completed_features"]["prior_session_high"] - .001},
+        ):
+            self.assertIsNone(d._active_early_evidence(changed))
+
+    def test_existing_two_real_candidates_keep_full_route_and_compression_is_not_new_trend(self):
+        for code in ("513910", "561580"):
+            row = self.enriched(code)
+            audit = d._candidate_gate_audit(row, ACTIVE_FIXTURE["samples"][code]["history"], "2026-12-29")
+            self.assertEqual(audit["gate_status"], "ACCEPTED_FULL_HISTORY_CANDIDATE")
+            self.assertIn("PERSISTENT_TREND", audit["state_confirmation"])
+        for code in ("159207", "515450"):
+            row = self.enriched(code)
+            self.assertEqual(d._active_early_evidence(row)["path"], "EARLY_COMPRESSION_BREAKOUT")
+            audit = d._candidate_gate_audit(row, ACTIVE_FIXTURE["samples"][code]["history"], "2026-12-29")
+            self.assertEqual(audit["gate_status"], "ACCEPTED_FULL_HISTORY_CANDIDATE")
+
+    def test_actual_close_full_producer_and_master_projection(self):
+        # Exact archived close and history. The replay cutoff is simulated
+        # after the observed quotes; no current/executable price is implied.
+        day = ACTIVE_FIXTURE["market_date"]
+        rows = [active_replay_row(code) for code in ACTIVE_FIXTURE["samples"]]
+        histories = {c: v["history"] for c, v in ACTIVE_FIXTURE["samples"].items()}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            cal = root / "config/market/a_share_trading_calendar_2026.json"
+            cal.parent.mkdir(parents=True)
+            cal.write_bytes((ROOT / "config/market/a_share_trading_calendar_2026.json").read_bytes())
+            target = root / "data/market/discovery_history/2026-12-30.json"
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({"broad_close_reference": ACTIVE_FIXTURE["reference"]}))
+            snap = root / "data/market/snapshots/2026-12-30_154310.json"
+            snap.parent.mkdir(parents=True)
+            snap.write_text(json.dumps(ACTIVE_FIXTURE["snapshot"], ensure_ascii=False))
+            context = {**ACTIVE_FIXTURE["snapshot"], "captured_at_beijing": day + "T15:44:00+08:00"}
+            with patch.object(d, "_broad_return_median", return_value=ACTIVE_FIXTURE["broad_median"]):
+                result = d.discover_formal_candidates(root, market_date=day,
+                    required_history_end_date="2026-12-29", managed_codes=set(), held_codes={"159307"},
+                    spot_rows=rows, history_by_code=histories, quote_snapshot=context)
+        items = {c["code"]: c for c in result["candidates"]}
+        for code in ("510100", "561560"):
+            self.assertEqual(items[code]["candidate_selection_tier"], "EARLY")
+            self.assertEqual(items[code]["recommendation_status"], "EARLY_TRIAL_EVALUATION_REQUIRED")
+            self.assertEqual(items[code]["discovery_spot"]["quote_time_evidence"]["effective_market_time_beijing"],
+                             day + "T15:00:00+08:00")
+        for code in ("513910", "561580"):
+            self.assertEqual(items[code]["candidate_selection_tier"], "QUALIFIED")
+            self.assertEqual(items[code]["opportunity_maturity"], "ESTABLISHED_TREND")
+        self.assertNotIn("159307", items)
+        self.assertEqual(result["holding_reviews"][0]["code"], "159307")
+        projection = state_manager._extend_capital_comparison_with_discovery({}, result)
+        inputs = {r["code"]: r for r in projection["observation_eligibility_inputs"]}
+        for code in ("510100", "561560"):
+            self.assertTrue(inputs[code]["early_trial_evaluation_required"])
+            self.assertIn("MASTER", inputs[code]["action_boundary"])
+            self.assertNotIn("159307", inputs)
+
+    def test_extension_only_unattempted_independent_and_max_six_no_base_displacement(self):
+        # Synthetic identities on real bars test allocation invariants, not real market candidates.
+        base = [{**self.enriched("513910"), "code": f"B{i}", "name": f"基础{i}ETF"}
+                for i in range(12)]
+        early = [{**self.enriched("510100"), "code": f"E{i}", "name": f"早期{i}ETF"}
+                 for i in range(8)]
+        duplicate = {**early[0], "code": "DUP", "name": "基础0ETF"}
+        stale = {**early[0], "code": "STALE", "name": "失效ETF", "_discovery_quote_time": {"status": "REFERENCE_ONLY"}}
+        queue, picked = d._select_active_early_extension(base + [stale, duplicate] + early, 12, 0)
+        self.assertEqual([r["code"] for r in queue[:12]], [r["code"] for r in base])
+        self.assertEqual([r["code"] for r in picked], [f"E{i}" for i in range(6)])
+        self.assertEqual(len({r["code"] for r in queue}), len(queue))
+        self.assertEqual([r["_queue_position"] for r in queue], list(range(1, len(queue)+1)))
+        self.assertTrue(all(r["_active_early_extension"] for r in picked))
+
+    def test_real_history_synthetic_queue_executes_base_plus_six_not_mandatory_extra(self):
+        # Synthetic identities and a forced initial ordering exercise the real
+        # producer loop; the quote/history bars themselves are archived samples.
+        day = ACTIVE_FIXTURE["market_date"]
+        rows, histories = [], {}
+        for i in range(12):
+            source = "513910" if i < 2 else "510100"
+            row = active_replay_row(source)
+            row.update(code=f"BASE{i:02d}", name=f"基础{i}ETF")
+            if i >= 2:
+                row.update(price=row["prev_close"] * .99, low=2.80, open=row["prev_close"], change_pct=-1.0)
+            rows.append(row)
+            histories[row["code"]] = ACTIVE_FIXTURE["samples"][source]["history"]
+        for i in range(8):
+            row = active_replay_row("510100")
+            row.update(code=f"EARLY{i:02d}", name=f"早期{i}ETF")
+            rows.append(row)
+            histories[row["code"]] = ACTIVE_FIXTURE["samples"]["510100"]["history"]
+        row = active_replay_row("159307")
+        rows.append(row); histories[row["code"]] = ACTIVE_FIXTURE["samples"]["159307"]["history"]
+        original_prefilter = d._bounded_prefilter
+        def prescribed_order(*args, **kwargs):
+            result = sorted(original_prefilter(*args, **kwargs), key=lambda r: r["code"])
+            for i, row in enumerate(result, 1):
+                row["_queue_position"] = i; row["_unified_opportunity_rank"] = i
+            return result
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            cal = root / "config/market/a_share_trading_calendar_2026.json"
+            cal.parent.mkdir(parents=True)
+            cal.write_bytes((ROOT / "config/market/a_share_trading_calendar_2026.json").read_bytes())
+            with patch.object(d, "_bounded_prefilter", side_effect=prescribed_order), patch.object(
+                d, "_discovery_quote_time_evidence", return_value={"status": "DIRECTIONAL_ELIGIBLE"}), patch.object(
+                d, "_broad_return_median", return_value=ACTIVE_FIXTURE["broad_median"]):
+                result = d.discover_formal_candidates(root, market_date=day,
+                    required_history_end_date="2026-12-29", managed_codes=set(), held_codes={"159307"},
+                    spot_rows=rows, history_by_code=histories,
+                    quote_snapshot={"market_date": day, "node": "close", "captured_at_beijing": day+"T15:44:00+08:00"})
+        self.assertEqual(result["opportunity_history_success_budget"], 12)
+        self.assertEqual(result["effective_opportunity_history_success_budget"], 18)
+        self.assertEqual(result["opportunity_history_succeeded_count"], 18)
+        self.assertEqual(result["holding_history_success_budget"], 1)
+        self.assertEqual(result["history_attempted_count"], 19)
+        self.assertEqual(result["active_early_validation_extension"]["selected_codes"], [f"EARLY{i:02d}" for i in range(6)])
+        self.assertEqual(result["active_early_validation_extension"]["succeeded_count"], 6)
+        candidates = {r["code"] for r in result["candidates"]}
+        self.assertTrue({"BASE00", "BASE01", *(f"EARLY{i:02d}" for i in range(6))} <= candidates)
+        self.assertNotIn("159307", candidates)
+        self.assertTrue({"EARLY06", "EARLY07"} <= {r["code"] for r in result["history_validation_unattempted_objects"]})
