@@ -713,7 +713,7 @@ def _extend_analysis_coverage_with_discovery(base: dict[str, Any], formal_discov
     discovery = formal_discovery or {}
     candidates = [x for x in (formal_discovery_candidates(discovery) or []) if isinstance(x, dict)]
     available = sum(
-        str((x.get("historical_context") or {}).get("status") or "").upper() == "READY"
+        str(x.get("formal_quote_status") or "").upper() in {"READY","SESSION_REFERENCE_READY"}
         and (x.get("formal_quote") or {}).get("latest_price") is not None
         for x in candidates
     )
@@ -745,11 +745,10 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
         code = str(item.get("code") or "")
         if not code:
             continue
-        history_ready = (item.get("historical_context") or {}).get("status") == "READY"
         quote_status = str(item.get("formal_quote_status") or "UNAVAILABLE").upper()
-        if not history_ready:
-            data_availability = "DEGRADED"
-        elif quote_status == "READY":
+        # Research-history limits and current formal price readiness are
+        # independent. A short-history ETF may still have a valid price.
+        if quote_status == "READY":
             data_availability = "READY"
         elif quote_status == "SESSION_REFERENCE_READY":
             data_availability = "REFERENCE_READY"

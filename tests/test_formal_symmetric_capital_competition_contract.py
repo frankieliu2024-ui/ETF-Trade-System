@@ -95,9 +95,11 @@ class SymmetricCapitalCompetitionContractTests(unittest.TestCase):
         text = FORMAL.read_text(encoding="utf-8")
         self.assertIn("双向对称资本竞争与反事实检验", text)
         self.assertIn(
-            "旧仓减仓/退出与新机会Trial/Confirm分别决议", text
+            "旧仓全部退出与新机会Trial/Confirm分别决议", text
         )
         self.assertIn("不新增独立输出章节、机会身份或交易节点", text)
+        self.assertNotIn("旧仓减仓/退出", text)
+        self.assertNotIn("独立评估减持/退出", text)
         self.assertIn("所有交易仍由用户确认并人工执行", text)
 
 

@@ -13,12 +13,14 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 try:
-    from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
+    from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot, attach_formal_quotes
+    from market_quote_router import build_scheduled_discovery_quote_context
     from formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from state_manager import atomic_json_write
     from discovery_history_maintenance import record_first_seen, observation_outcomes, compact_research_trace_for_publication
 except ModuleNotFoundError:
-    from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
+    from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot, attach_formal_quotes
+    from scripts.market_quote_router import build_scheduled_discovery_quote_context
     from scripts.formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from scripts.state_manager import atomic_json_write
     from scripts.discovery_history_maintenance import record_first_seen, observation_outcomes, compact_research_trace_for_publication
@@ -156,6 +158,22 @@ def build(*, probe_held_only: bool = False) -> dict:
             "history_failures": discovery.get("history_failures", []),
             "persistence": "NONE_READ_ONLY_PROBE",
         }
+    # Candidate formal quotes are a single downstream step of this same
+    # producer, never a second discovery or request/task. No holding fetch is
+    # performed here (the canonical holding coverage remains independent).
+    candidate_codes=[str(x.get("code") or "") for x in discovery.get("candidates") or []]
+    try:
+        candidate_quotes=build_scheduled_discovery_quote_context(
+            ROOT,snapshot,snapshot_path=snapshot_path,snapshot_identity=snapshot_identity,
+            candidate_codes=candidate_codes)
+    except Exception as exc:
+        # Router failure cannot withdraw the independently produced market
+        # research or holding review. Retain explicit per-object unavailability.
+        candidate_quotes={"quotes":[],"refresh_failures":[{"symbol":code,"error":"CANDIDATE_ROUTER_FAILED:"+type(exc).__name__} for code in candidate_codes],
+                          "generated_at_beijing":datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds"),
+                          "candidate_quote_binding":{"status":"INVALID","source_snapshot_identity":snapshot_identity}}
+    discovery=attach_formal_quotes({**discovery,"market_date":market_date,"source_snapshot_identity":snapshot_identity},candidate_quotes)
+    discovery["formal_quote_handoff"]={key:value for key,value in candidate_quotes.items() if key!="quotes"}
     generated = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds")
     artifact = {
         "schema_version": "1.0",
@@ -205,6 +223,19 @@ def build(*, probe_held_only: bool = False) -> dict:
         "trace_archive_status":("PENDING_ARCHIVE_READBACK" if trace_publication=="FULL_TRACE_RETAINED_ARCHIVE_READBACK_PENDING"
                                 else "VERIFIED" if trace_publication=="FULL_TRACE_READ_BACK_COMPACT_PUBLICATION" else trace_publication),
         "outcomes":feedback,"semantics":"FIRST_RECORDED_EVIDENCE_AND_TRADE_SESSION_OUTCOME_RESEARCH_ONLY"}
+    # The archive/research feedback step may take time; recheck executable
+    # fitness at actual artifact publication without another provider call.
+    publication_cutoff=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds")
+    prior_status={x.get("code"):x.get("formal_quote_status") for x in artifact["discovery"].get("candidates") or []}
+    artifact=attach_formal_quotes(artifact,{"quotes":[],"generated_at_beijing":publication_cutoff})
+    handoff=artifact["discovery"].setdefault("formal_quote_handoff",{})
+    handoff["artifact_published_at_beijing"]=publication_cutoff
+    failures=handoff.setdefault("refresh_failures",[])
+    failed_codes={x.get("symbol") for x in failures}
+    for item in artifact["discovery"].get("candidates") or []:
+        code=item.get("code")
+        if item.get("formal_quote_status")=="UNAVAILABLE" and code not in failed_codes:
+            failures.append({"symbol":code,"error":"EXECUTABLE_QUOTE_EXPIRED_BEFORE_ARTIFACT_PUBLICATION" if prior_status.get(code)=="READY" else "PRICE_FITNESS_NOT_CONFIRMED_AT_ARTIFACT_PUBLICATION"})
     atomic_json_write(CURRENT_OUTPUT, artifact)
     refresh_pending_opportunity_from_discovery(ROOT, artifact)
     try:

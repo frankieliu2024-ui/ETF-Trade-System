@@ -512,3 +512,236 @@ def build_market_quote_context(root: Path | str, now: datetime | None = None, *,
         "source_state_paths": ["data/state/CURRENT.json", "data/state/overseas_context.json", "data/state/us_extended_hours_context.json"],
     }
 
+
+
+# Scheduled candidate enrichment shares this router, not a second Discovery
+# or standalone quote task. Identity and price fitness are closed here.
+def _strict_market_time(value):
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return stamp.astimezone(BEIJING) if stamp.tzinfo else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _snapshot_sha(snapshot):
+    import hashlib
+    return hashlib.sha256(json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _cn_continuous(stamp):
+    from datetime import time
+    if stamp is None:
+        return False
+    t = stamp.astimezone(BEIJING).time()
+    return time(9,30) <= t < time(11,30) or time(13,0) <= t < time(14,57)
+
+
+def _valid_price_fields(row, *, require_complete=False):
+    """A positive direct price is distinct from optional auxiliary fields."""
+    import math
+    fields={}
+    for key in ("close","open","high","low","prev_close","volume","amount"):
+        value=row.get(key)
+        if value is None or value=="":
+            if key=="close" or require_complete:return False
+            continue
+        try:value=float(value)
+        except (TypeError,ValueError):return False
+        if not math.isfinite(value) or value<=0:return False
+        fields[key]=value
+    p=fields["close"];o=fields.get("open",p);h=fields.get("high");l=fields.get("low")
+    return (h is None or h>=max(p,o)) and (l is None or l<=min(p,o))
+
+
+def _cn_code6(value):
+    code = str(value or "").upper().replace(".SH","").replace(".SZ","")
+    return code if len(code)==6 and code.isdigit() else ""
+
+
+def _formal_quote_fitness(executable):
+    return {"object_fact":True, "observation_evaluation":True,
+            "capital_candidate_evaluation":True, "executable_price":bool(executable),
+            "trade_amount_or_shares":bool(executable)}
+
+
+def build_scheduled_discovery_quote_context(root, snapshot, *, snapshot_path, snapshot_identity, candidate_codes,
+                                              now=None, allow_refresh=True):
+    """Bind object-specific formal quotes to the exact scheduled node.
+
+    No candidate spot is consumed. Canonical snapshot rows and a separately
+    verified terminal close packet are read first. Missing candidate symbols
+    get at most one bounded primary direct acquisition each. A late capture
+    can be an effective 15:00 close reference, never a live execution quote.
+    The caller controls persistence; isolated historical replay can disable IO.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import time
+    try:
+        from fixed_ratio_position_metrics import risk_quote_evidence
+        from discovery_history_maintenance import archive, verified_packet, sessions
+        from tencent_quote import fetch_tencent_quotes
+    except ModuleNotFoundError:
+        from scripts.fixed_ratio_position_metrics import risk_quote_evidence
+        from scripts.discovery_history_maintenance import archive, verified_packet, sessions
+        from scripts.tencent_quote import fetch_tencent_quotes
+    root=Path(root)
+    fixed_clock = now is not None
+    def clock():
+        return now.astimezone(BEIJING) if fixed_clock else datetime.now(BEIJING)
+    observed=clock()
+    codes=list(dict.fromkeys(code for value in candidate_codes if (code:=_cn_code6(value))))
+    day=str(snapshot.get("market_date") or "")
+    node=str(snapshot.get("node") or "").lower()
+    capture=_strict_market_time(snapshot.get("captured_at_beijing"))
+    effective_close=_strict_market_time(snapshot.get("effective_market_time_beijing"))
+    close=(node in {"close","1500"} and snapshot.get("planned_time")=="15:00"
+           and effective_close is not None and effective_close.date().isoformat()==day
+           and effective_close.time()==time(15))
+    midday=node in {"midday","1130"}
+    live=node in {"open","live"} and _cn_continuous(observed)
+    policy=_read_json(root,"config/runtime_policy.json",{})
+    fresh=int(policy.get("fresh_max_age_seconds",900))
+    path=Path(str(snapshot_path or ""))
+    bound=(path.parent==Path("data/market/snapshots") and path.suffix==".json"
+           and capture is not None and capture<=observed and capture.date().isoformat()==day
+           and observed.date().isoformat()==day and day in sessions(root)
+           and snapshot.get("quality_status") in {"PASS","DEGRADED"}
+           and snapshot_identity==_snapshot_sha(snapshot)
+           and _snapshot_sha(_read_json(root,str(path),{}))==snapshot_identity)
+    result={"query_entry":"market_quote_router","refresh_mode":"SCHEDULED_DISCOVERY_SAME_NODE",
+            "source_snapshot_identity":snapshot_identity,"source_snapshot_path":str(snapshot_path),
+            "candidate_quote_binding":{"market_date":day,"node":node,"source_snapshot_identity":snapshot_identity,
+                "source_snapshot_path":str(snapshot_path),"snapshot_captured_at_beijing":snapshot.get("captured_at_beijing"),
+                "status":"VERIFIED" if bound else "INVALID"},
+            "requested_symbols":codes,"quotes":[],"refresh_failures":[],
+            "generated_at_beijing":observed.isoformat(timespec="seconds")}
+    if not bound:
+        result["refresh_failures"]=[{"symbol":code,"error":"EXACT_SCHEDULED_NODE_BINDING_INVALID"} for code in codes]
+        return result
+    resolved={}
+    def quote_for(row,code,effective,provider_at,receipt,executable,source_path,source_sha,route_kind):
+        # All three independent time concepts are returned. Quoted execution
+        # price is legal only during the actual continuous phase.
+        if not (effective and provider_at and receipt and effective<=provider_at<=receipt<=clock()):
+            return None
+        if effective.date().isoformat()!=day or provider_at.date().isoformat()!=day:
+            return None
+        if executable and (not _cn_continuous(effective) or not _cn_continuous(receipt)
+                           or (receipt-effective).total_seconds()>fresh):
+            return None
+        if not _valid_price_fields(row,require_complete=route_kind=="VERIFIED_DAILY_CLOSE_PACKET") or row.get("tradable") is False or str(row.get("trading_status") or "").upper() in {"SUSPENDED","HALTED"}:
+            return None
+        info=route("CN",now=receipt)
+        q=_row_quote({**row,"symbol":code,"as_of_beijing":effective.isoformat()}, "CN",info,receipt,policy)
+        q.update({"quality_status":"PASS","freshness":"FRESH" if executable else "SESSION_REFERENCE",
+                  "freshness_cn":FRESHNESS_STATUS_CN["FRESH" if executable else "SESSION_REFERENCE"],
+                  "market_phase":info.phase,"data_time_beijing":effective.isoformat(timespec="seconds"),
+                  "data_nature_cn":"已核实连续交易行情" if executable else "已核实本日已结束交易时段参考",
+                  "provider_observed_at_beijing":provider_at.isoformat(timespec="seconds"),
+                  "quote_observed_at_beijing":receipt.isoformat(timespec="seconds"),
+                  "provider_timestamp_ms":row.get("provider_timestamp_ms"),
+                  "provider_symbol":row.get("provider_symbol"),
+                  "bound_snapshot_identity":snapshot_identity,"bound_snapshot_path":str(path),
+                  "source_snapshot_identity":source_sha,"source_snapshot_path":source_path,
+                  "quote_source_binding":route_kind,"evidence_fitness":_formal_quote_fitness(executable),
+                  "price_quality_status":"PASS",
+                  "optional_quote_field_coverage":{"missing_fields":[key for key in ("open","high","low","prev_close","volume","amount") if row.get(key) in (None,"")],
+                     "scope":"Missing auxiliary fields remain unavailable; they do not erase an independently verified legal direct price."}})
+        return q
+    by_code={_cn_code6(r.get("symbol") or r.get("code")):r for r in snapshot.get("rows") or []
+             if isinstance(r,dict) and str(r.get("asset_class") or "").upper()=="ETF"}
+    for code in codes:
+        row=by_code.get(code)
+        if not row:continue
+        proof=risk_quote_evidence(row,snapshot,fresh_max_age_seconds=fresh)
+        t=_strict_market_time(proof.get("effective_as_of"))
+        provider_at=_strict_market_time(row.get("as_of_beijing"))
+        receipt=_strict_market_time(row.get("provider_observed_at_beijing") or row.get("captured_at_beijing") or snapshot.get("captured_at_beijing"))
+        executable=bool(live and proof.get("reason")=="VERIFIED_CONTINUOUS_QUOTE"
+                        and t and (observed-t).total_seconds()<=fresh)
+        reference=bool(close and proof.get("reason")=="VERIFIED_SESSION_CLOSE" or midday and proof.get("reason")=="VERIFIED_MORNING_REFERENCE")
+        if proof.get("eligible") and (executable or reference):
+            q=quote_for(row, code, t, provider_at, receipt, executable, str(path), snapshot_identity,"EXACT_CANONICAL_SNAPSHOT_ROW")
+            if q:resolved[code]=q
+    # The broad daily archive is an independently bound raw provider packet,
+    # not the candidate's discovery spot. Its own source snapshot must verify;
+    # the present snapshot must independently prove the same terminal session.
+    if close:
+        raw_packet=(archive(root,day).get("broad_close_reference") or {})
+        packet=verified_packet(root,day,raw_packet)
+        packet_at=_strict_market_time(packet.get("source_snapshot_as_of_beijing"))
+        if packet_at is not None and effective_close<=packet_at<=capture:
+            source_path="data/market/snapshots/"+packet_at.strftime("%Y-%m-%d_%H%M%S.json")
+            for code in codes:
+                if code in resolved:continue
+                bar=(packet.get("bars") or {}).get(code)
+                if not bar:continue
+                provider_at=_strict_market_time(bar.get("provider_observed_quote_time_beijing"))
+                # Prior same-day verified capture may postdate its own core
+                # snapshot by seconds, but cannot arrive after current binding.
+                if not provider_at or not effective_close <= provider_at <= capture:continue
+                row={**bar,"provider":"tencent_qq","provider_symbol":("sh" if code.startswith("5") else "sz")+code,
+                     "quality_status":"PASS","tradable":True}
+                q=quote_for(row,code,effective_close,provider_at,provider_at,False,source_path,
+                            packet.get("source_snapshot_digest"),"VERIFIED_DAILY_CLOSE_PACKET")
+                if q:resolved[code]=q
+    missing=[code for code in codes if code not in resolved]
+    # Bounded independent direct reads within the existing router. A single
+    # malformed/missing provider row cannot discard any other candidate.
+    # Exactly one request per unresolved symbol, no per-symbol retry or new job.
+    budget=min(24,len(missing))
+    attempted=0
+    def collect(code):
+        thscode=f"{code}.SH" if code.startswith("5") else f"{code}.SZ"
+        try:
+            raw=fetch_tencent_quotes([thscode],timeout=5)[thscode]
+            receipt=clock()
+            stamp=datetime.fromtimestamp(float(raw["provider_timestamp_ms"])/1000,timezone.utc).astimezone(BEIJING)
+            expected=("sh" if thscode.endswith(".SH") else "sz")+code
+            if raw.get("provider_symbol")!=expected or raw.get("tradable") is not True:
+                return code,None,"PROVIDER_SYMBOL_OR_TRADABILITY_INVALID"
+            row={"symbol":code,"name":raw.get("name"),"provider":"tencent_qq","quality_status":"PASS",
+                 "open":raw.get("open_price"),"high":raw.get("high_price"),"low":raw.get("low_price"),
+                 "close":raw.get("last_price"),"prev_close":raw.get("prev_price"),
+                 "volume":raw.get("volume"),"amount":raw.get("turnover"),"tradable":raw.get("tradable"),
+                 "trading_status":raw.get("trading_status"),"provider_symbol":raw.get("provider_symbol"),
+                 "provider_timestamp_ms":raw.get("provider_timestamp_ms")}
+            if stamp.date().isoformat()!=day or stamp>receipt:
+                return code,None,"PROVIDER_TIME_WRONG_DATE_OR_FUTURE"
+            if live and _cn_continuous(receipt) and _cn_continuous(stamp) and (receipt-stamp).total_seconds()<=fresh:
+                # Do not backfill a quote from before this snapshot's active
+                # session (e.g. morning into afternoon), even if <15m.
+                if (capture.time()>=time(13))!=(stamp.time()>=time(13)):
+                    return code,None,"PROVIDER_SESSION_MISMATCH"
+                q=quote_for(row,code,stamp,stamp,receipt,True,None,None,"SCHEDULED_DIRECT_PROVIDER")
+            elif close and stamp.time()==time(15):
+                q=quote_for(row,code,stamp,stamp,receipt,False,None,None,"SCHEDULED_DIRECT_TERMINAL_PROVIDER")
+            elif midday and time(9,30)<=stamp.time()<=time(11,30) and (datetime.combine(stamp.date(),time(11,30),tzinfo=BEIJING)-stamp).total_seconds()<=fresh:
+                q=quote_for(row,code,stamp,stamp,receipt,False,None,None,"SCHEDULED_DIRECT_MORNING_PROVIDER")
+            else:
+                return code,None,"PROVIDER_EFFECTIVE_SESSION_NOT_VERIFIED"
+            return code,q,None if q else "PROVIDER_PRICE_FIELDS_INVALID"
+        except Exception as exc:
+            return code,None,"DIRECT_PROVIDER_FAILED:"+type(exc).__name__
+    errors={}
+    if allow_refresh and (live or close or midday) and budget:
+        attempted=budget
+        with ThreadPoolExecutor(max_workers=min(8,budget)) as executor:
+            for code,q,error in executor.map(collect,missing[:budget]):
+                if q:resolved[code]=q
+                else:errors[code]=error
+    cutoff=clock()
+    # A long-running producer may have reached a session boundary or outrun
+    # freshness; no stale earlier result can survive as executable.
+    for code,q in list(resolved.items()):
+        if q["freshness"]=="FRESH":
+            t=_strict_market_time(q["data_time_beijing"])
+            if not _cn_continuous(cutoff) or not t or (cutoff-t).total_seconds()>fresh:
+                resolved.pop(code);errors[code]="EXECUTABLE_QUOTE_EXPIRED_BEFORE_PUBLICATION"
+    result.update(quotes=[resolved[code] for code in codes if code in resolved],
+                  refresh_failures=[{"symbol":code,"error":errors.get(code,"AUCTION_NO_VERIFIED_EXECUTABLE_PRICE" if node=="auction" else "NO_VERIFIED_FORMAL_QUOTE")} for code in codes if code not in resolved],
+                  direct_provider_attempted=attempted,core_or_archived_count=len([q for q in resolved.values() if q.get("source_snapshot_identity")]),
+                  generated_at_beijing=cutoff.isoformat(timespec="seconds"))
+    result["candidate_quote_binding"]["quote_publication_cutoff_beijing"]=result["generated_at_beijing"]
+    return result

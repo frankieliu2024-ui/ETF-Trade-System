@@ -110,7 +110,19 @@ def test_existing_discovery_publication_includes_precheck_without_promoting_or_c
         artifact = json.loads(target.read_text())
         assert artifact["latest_snapshot"] == path
         assert artifact["candidate_count"] == 1
-        assert artifact["discovery"]["candidates"] == frozen_discovery["candidates"]
+        published = artifact["discovery"]["candidates"][0]
+        # Only the independent formal quote stage is additive. Every
+        # original Discovery evidence field and action boundary stays
+        # byte-for-byte equal; the unverified fixture cannot grant a quote.
+        original = frozen_discovery["candidates"][0]
+        assert {key: published[key] for key in original} == original
+        assert all(key.startswith("formal_quote") for key in set(published) - set(original))
+        assert published["formal_quote_status"] == "UNAVAILABLE"
+        assert published["formal_quote"] == {}
+        assert published["formal_quote_evidence_fitness"]["executable_price"] is False
+        assert published["trial_confirm_permission"] is False
+        assert any(item.get("symbol") == "511270" and item.get("error")
+                   for item in artifact["discovery"]["formal_quote_handoff"]["refresh_failures"])
         assert artifact["buy_amount_precheck"]["by_code"]["511270"]["tiers"]["5000"]["lot_fits_cap"] is False
         assert artifact["buy_amount_precheck"]["account_snapshot_id"] == "frozen"
         opportunity = json.loads((root / "data/state/formal_opportunity_current.json").read_text())

@@ -54,6 +54,12 @@ except ModuleNotFoundError:
     from scripts.lifecycle_state import build_lifecycle_projection, current_lifecycle_items
 
 
+try:
+    from discovery_status_projection import render_dashboard_discovery_section
+except ModuleNotFoundError:
+    from scripts.discovery_status_projection import render_dashboard_discovery_section
+
+
 SHANGHAI = timezone(timedelta(hours=8), name="Asia/Shanghai")
 START_DASH = "<!-- AUTO_STATE_SYNC_START -->"
 END_DASH = "<!-- AUTO_STATE_SYNC_END -->"
@@ -1259,7 +1265,8 @@ def overlay_latest_market_prices(root: Path, positions: list[dict]) -> list[dict
     except (OSError, TypeError, ValueError, json.JSONDecodeError):
         return positions
 
-def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path = ROOT) -> str:
+def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path = ROOT,
+                          *, decision_context: dict | None = None) -> str:
     positions = overlay_latest_market_prices(root, account.get("positions") or [])
     fixed_ratio_records = refresh_fixed_ratio_metrics(root, {**account, "positions": positions, "source": "CANONICAL_MARKET_SNAPSHOT_FIXED_RATIO_REFRESH"})
     membership = active_account_asset_codes(root, account)
@@ -1318,6 +1325,7 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
     lines = lines[:table_start] + [
         render_same_day_formal_decision_index(root, account), "",
         render_lifecycle_projection(root, account), "",
+        render_dashboard_discovery_section(root, decision_context=decision_context), "",
         "### 账户资金与风险", "",
     ] + lines[table_start:] + [
         "", "### 当前持仓事实", "",
@@ -1630,7 +1638,8 @@ def load_intraday_trade_overlay(root: Path, account: dict) -> dict:
     return projected
 
 
-def sync_dashboard_projection(root: Path = ROOT, account: dict | None = None) -> dict:
+def sync_dashboard_projection(root: Path = ROOT, account: dict | None = None,
+                              *, decision_context: dict | None = None) -> dict:
     """Maintain factual Dashboard projection without creating business actions."""
     account = account or load_json(root / "data/state/account_fact.json")
     account = load_intraday_trade_overlay(root, account)
@@ -1638,7 +1647,7 @@ def sync_dashboard_projection(root: Path = ROOT, account: dict | None = None) ->
     equity = load_json(equity_path) if equity_path.exists() else {"summary": {}}
     dash_path = root / "ETF当前状态_DASHBOARD.md"
     existing_dash = dash_path.read_text(encoding="utf-8")
-    new_dash = replace_block(existing_dash, START_DASH, END_DASH, build_dashboard_block(account, equity, existing_dash, root), after_heading=True)
+    new_dash = replace_block(existing_dash, START_DASH, END_DASH, build_dashboard_block(account, equity, existing_dash, root, decision_context=decision_context), after_heading=True)
     new_dash = normalize_dashboard_projection(new_dash, root, account)
     changed = write_formal_text_if_changed(root, dash_path.name, new_dash) if new_dash != existing_dash else False
     return {"dashboard_changed": changed, "projection_scope": "FACTUAL_STATE_ONLY", "trade_authority": False}
