@@ -14,6 +14,24 @@ from process_state_sync_request import latest_formal_review_decision
 
 
 class DashboardProjectionTests(unittest.TestCase):
+    def test_premarket_run_index_uses_decision_day_not_prior_fact_day(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "requests/live_snapshot").mkdir(parents=True)
+            (root / "data/state").mkdir(parents=True)
+            (root / "data/state/CURRENT.json").write_text(json.dumps({"market_date": "2026-12-29"}))
+            completion = root / "requests/live_snapshot/etf-formal-20261230-085754__scheduled_review_completion.json"
+            body = ("【ETF正式决策】2026-12-29 08:57 正式判断\n【判断时点与事实边界】\n"
+                    "判断截止时间为2026-12-30 08:57（北京时间）。\n"
+                    "【最终管理动作】\n建议新增部署0元、建议释放0元。")
+            completion.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                "market_date": "2026-12-29", "final_content": body}, ensure_ascii=False))
+            result = render_same_day_formal_decision_index(root, {})
+            self.assertIn("正式决策日期：2026-12-30；市场日期：2026-12-29", result)
+            self.assertIn("08:57", result)
+            self.assertIn("无核心动作", result)
+            self.assertEqual(json.loads(completion.read_text())["final_content"], body)
+
     def test_same_day_projection_keeps_all_formal_completion_nodes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -29,6 +47,72 @@ class DashboardProjectionTests(unittest.TestCase):
             rendered = render_same_day_formal_decision_index(root, {})
             self.assertIn("|10:03|", rendered)
             self.assertIn("|10:57|", rendered)
+
+    def test_run_readback_independent_of_actions_and_legacy_fact_date(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            completions = root / "requests/live_snapshot"
+            completions.mkdir(parents=True)
+            (root / "data/state").mkdir(parents=True)
+            (root / "data/state/CURRENT.json").write_text(json.dumps({"market_date": "2026-12-30"}))
+            body = {}
+            for stamp, heading_day, management in (
+                ("085754", "2026-12-29", "1. 10年地方债ETF海富通（511270）：新建Trial，5,000元。"),
+                ("100319", "2026-12-30", "1. 511270继续Trial但不追加。\n2. 建议新增部署0元、建议释放0元。"),
+                ("105750", "2026-12-30", "1. 继续持有，不追加；建议新增部署0元；建议释放0元。"),
+                ("132825", "2026-12-30", "1. 建议新增部署0元、建议释放0元。"),
+                ("142953", "2026-12-30", "无法识别的动作。"),
+            ):
+                minute = stamp[:2] + ":" + stamp[2:4]
+                content = (f"【ETF正式决策】{heading_day} {minute} 正式判断\n"
+                           f"【判断时点与事实边界】\n判断截止时间为2026-12-30 {minute}（北京时间）。\n"
+                           f"【最终管理动作】\n{management}")
+                path = completions / f"etf-formal-20261230-{stamp}__scheduled_review_completion.json"
+                path.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                                            "market_date": heading_day, "final_content": content}, ensure_ascii=False))
+                body[path] = path.read_bytes()
+            rendered = render_same_day_formal_decision_index(root, {})
+            self.assertIn("- 08:57：正文已回读；正式事件未回读；核心动作1项；正文标题时点2026-12-29 08:57不一致", rendered)
+            for minute in ("10:03", "10:57", "13:28"):
+                self.assertIn(f"- {minute}：正文已回读；正式事件未回读；明确无核心动作", rendered)
+                self.assertNotIn(f"|{minute}|", rendered)
+            self.assertIn("- 14:29：正文已回读；正式事件未回读；核心动作未提取（不能判定无动作）", rendered)
+            self.assertEqual(rendered.count("|08:57|"), 1)
+            for path, expected in body.items():
+                self.assertEqual(path.read_bytes(), expected)
+            # Keep the original previous-close fact date as stored, but use
+            # the run clock for the decision identity.
+            for path in list(body)[1:]:
+                path.unlink()
+            latest = latest_canonical_formal_decision(root)
+            self.assertEqual(latest["_decision_stamp"], "2026-12-30T08:57:54+08:00")
+            self.assertEqual(latest["_event_market_date"], "2026-12-29")
+
+    def test_invalid_completion_archive_not_no_action_or_no_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "requests/live_snapshot").mkdir(parents=True)
+            path = root / "requests/live_snapshot/etf-formal-20261230-100319__scheduled_review_completion.json"
+            path.write_text("{broken")
+            output = render_same_day_formal_decision_index(root, {"updated_at": "2026-12-30T11:00:00+08:00"})
+            self.assertIn("- 10:03：发现正式决策完成记录路径，内容无法回读（归档异常）；实际运行未确认。", output)
+            self.assertNotIn("明确无核心动作", output)
+            self.assertEqual(path.read_text(), "{broken")
+
+    def test_event_projection_and_completion_alias_deduplicate_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "requests/live_snapshot").mkdir(parents=True)
+            (root / "events/reviews").mkdir(parents=True)
+            completion_rel = "requests/live_snapshot/etf-formal-20261230-100319__scheduled_review_completion.json"
+            content = "【ETF正式决策】2026-12-30 10:03 正式判断\n【最终管理动作】\n建议新增部署0元、建议释放0元。"
+            (root / completion_rel).write_text(json.dumps({"report_type": "ETF_FORMAL_DECISION", "task_id": "opaque-platform-id",
+                                                           "task_name": "ETF正式决策", "final_content": content}))
+            (root / "events/reviews/formal_run.json").write_text(json.dumps({"event_type": "FORMAL_DECISION_REPORT",
+                "source_completion_path": completion_rel, "decision_time_beijing": "2026-12-30T10:03:19+08:00"}))
+            output = render_same_day_formal_decision_index(root, {"updated_at": "2026-12-30T13:34:49+08:00"})
+            self.assertEqual(output.count("- 10:03："), 1)
+            self.assertIn("正文已回读；正式事件已回读；明确无核心动作", output)
 
     def test_confirm_upgrade_parser_ignores_negated_phrase_and_accepts_explicit_amount(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -65,7 +149,8 @@ class DashboardProjectionTests(unittest.TestCase):
 
     def test_quote_and_high_water_coverage_use_independent_clocks(self):
         from sync_formal_files import _dashboard_fact_time, fixed_ratio_metrics
-        pos = {"quantity":100,"cost":1.0,"current_price":1.06,"_market_snapshot_as_of":"2026-12-25T07:00:00Z"}
+        pos = {"quantity":100,"cost":1.0,"current_price":1.06,"_market_snapshot_as_of":"2026-12-25T07:00:00Z",
+               "fixed_ratio_quote":{"eligible":True,"effective_as_of":"2026-12-25T15:00:00+08:00"}}
         covered = {"coverage_as_of":"2026-12-25T14:55:00+08:00","high_water_return_pct":8.0}
         self.assertEqual(_dashboard_fact_time(pos["_market_snapshot_as_of"], "无行情报价"), "2026-12-25 15:00")
         self.assertEqual(fixed_ratio_metrics(pos, covered), ("+6.00%","+8.00%","2.00%","2026-12-25 14:55"))
@@ -232,7 +317,7 @@ class DashboardProjectionTests(unittest.TestCase):
                 "",
                 root,
             )
-            self.assertIn("|测试ETF（159999）|100|1.234|1.250|125.00元|—|+1.30%|+1.30%|0.00%|无行情报价|未覆盖|", rendered)
+            self.assertIn("|测试ETF（159999）|100|1.234|1.250|125.00元|—|+1.30%（参考）|无法确认|无法确认|无行情报价|未覆盖|", rendered)
 
     def test_dashboard_builder_renders_selector_dict_as_markdown(self):
         with tempfile.TemporaryDirectory() as tmp:

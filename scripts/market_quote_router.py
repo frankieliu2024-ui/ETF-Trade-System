@@ -289,6 +289,13 @@ def _row_quote(row: dict[str, Any], market: str, route_info: MarketQuoteRoute, n
     symbol = str(_first_value(row.get("symbol"), row.get("code"), row.get("thscode"), "") or "")
     source = str(_first_value(row.get("provider_used"), row.get("provider"), row.get("source"), "") or "")
     freshness = _freshness(_beijing_time(timestamp), now, policy)
+    if market == "CN" and route_info.phase == "MIDDAY_BREAK":
+        reported = str(row.get("freshness_status") or "").upper()
+        if reported in {"UNKNOWN", "SESSION_REFERENCE"}:
+            freshness = reported
+        elif str(row.get("market_phase") or "").upper() == "MIDDAY_BREAK":
+            # Older frozen lunch rows could label a provider observation FRESH.
+            freshness = "UNKNOWN"
     if market == "US":
         reported = str(row.get("freshness_status") or "").upper()
         if reported in {"STALE", "UNKNOWN", "MISSING", "SESSION_REFERENCE", "PREVIOUS_SESSION_REFERENCE"}:
@@ -314,7 +321,7 @@ def _row_quote(row: dict[str, Any], market: str, route_info: MarketQuoteRoute, n
         "market_status_cn": route_info.market_status_cn,
         "data_nature_cn": (
             "实时交易行情" if route_info.phase == "REGULAR" else
-            "午间休市期间的上午最新有效行情" if route_info.phase == "MIDDAY_BREAK" else
+            ("午间报价参考（有效市场时点未确认）" if freshness == "UNKNOWN" else "午间休市期间的上午最新有效行情") if route_info.phase == "MIDDAY_BREAK" else
             "盘前行情（附最近正式收盘基准）" if route_info.phase == "PRE_MARKET" else
             "盘后行情（附当日正式收盘）" if route_info.phase == "POST_MARKET" else
             "最近正式收盘行情"

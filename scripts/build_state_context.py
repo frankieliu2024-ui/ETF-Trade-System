@@ -22,7 +22,7 @@ from build_phase4_automation import build as build_phase4_automation
 from build_stock_context import build_managed_position_projection, validate_managed_position_market_alignment
 from state_manager import atomic_json_write, build_dashboard_candidate, build_decision_context, build_decision_trace, now_utc, read_current
 from sync_formal_files import sync_dashboard_projection
-from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
+from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics, position_risk_quote
 
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -137,6 +137,7 @@ def build_holding_risk_reviews(root: Path, projection: dict) -> list[dict]:
         if not code:
             continue
         record = records.get(code) if isinstance(records.get(code), dict) else {}
+        cost = 0.0
         try:
             cost = float(position.get("cost") or 0)
             current = float(position.get("current_price") or 0)
@@ -147,24 +148,56 @@ def build_holding_risk_reviews(root: Path, projection: dict) -> list[dict]:
             highest = float(record.get("high_water_return_pct"))
         except (TypeError, ValueError):
             highest = None
+        quote = position_risk_quote(position, record)
+        reference_pct = current_pct
+        if quote.get("eligible") is not True:
+            current_pct = None
+        # An initialized baseline is not evidence of an observed peak.
+        if not record.get("coverage_as_of") and not record.get("high_water_at"):
+            highest = None
+        if record.get("baseline_cost") not in (None, "") and cost > 0 and abs(float(record["baseline_cost"]) - cost) > 1e-9:
+            highest = None  # Cost basis drift requires factual revaluation, not mixed units.
         drawdown = highest - current_pct if highest is not None and current_pct is not None else None
         threshold = 5.0 if highest is not None and highest >= 15.0 else 3.0 if highest is not None and highest >= 5.0 else None
-        stop_loss = current_pct is not None and current_pct <= -5.0
-        take_profit = threshold is not None and drawdown is not None and drawdown >= threshold
+        stop_loss = current_pct <= -5.0 if current_pct is not None else None
+        take_profit = None if drawdown is None else bool(threshold is not None and drawdown >= threshold)
+        trigger = True if stop_loss is True or take_profit is True else (None if stop_loss is None or take_profit is None else False)
         reviews.append({
             "code": code, "name": position.get("name") or code,
             "current_price": position.get("current_price"), "cost": position.get("cost"),
             "current_return_pct": current_pct, "highest_return_pct": highest,
             "drawdown_pct": drawdown, "applicable_drawdown_threshold_pct": threshold,
             "stop_loss_triggered": stop_loss, "take_profit_triggered": take_profit,
-            "fixed_ratio_triggered": bool(stop_loss or take_profit),
-            "forced_management_action": "全部退出" if stop_loss or take_profit else "未触发",
+            "fixed_ratio_triggered": trigger,
+            "forced_management_action": "全部退出" if trigger is True else "无法确认" if trigger is None else "未触发",
             "quote_as_of_beijing": position.get("market_as_of_beijing") or "",
             "quote_quality": position.get("market_quality_status") or "",
+            "risk_quote_eligible": quote.get("eligible") is True,
+            "risk_quote_reason": quote.get("reason"),
+            "risk_effective_as_of_beijing": quote.get("effective_as_of"),
+            "reference_return_pct": reference_pct,
             "source": "account_fact.positions+CURRENT.latest_snapshot+fixed_ratio_position_metrics",
         })
     return reviews
 
+
+def update_holding_risk_projection(root: Path, context: dict) -> None:
+    """Bind the two holding-risk views to the same latest account/quote batch."""
+    managed_projection = build_managed_position_projection(root)
+    if managed_projection.get("market_snapshot") and str(managed_projection.get("market_snapshot_quality_status") or "").upper() in {"PASS", "DEGRADED"}:
+        missing_quotes = validate_managed_position_market_alignment(managed_projection)
+        managed_projection["market_quote_alignment"] = {
+            "status": "PASS" if not missing_quotes else "PARTIAL",
+            "missing_etf_quotes": missing_quotes,
+            "decision_boundary": "仅限制受影响持仓的当前行情、收益和动作置信度；不得阻断核心市场快照合法时的FINAL_CONTENT、completion或通知主链。",
+        }
+    context["managed_position_sell_review"] = managed_projection
+    context["holding_risk_reviews"] = build_holding_risk_reviews(root, managed_projection)
+    context["holding_risk_review_contract"] = {
+        "read_only": True,
+        "purpose": "为正式决策提供逐持仓固定比例止盈止损的确定性事实，不自动下单、不阻断正文。",
+        "missing_fact_policy": "仅限制受影响对象的判断置信度，不将缺失改写为未触发。",
+    }
 
 def compact_contribution_audit(audit: dict) -> dict:
     return {
@@ -506,21 +539,7 @@ def main() -> None:
         **trigger_identity,
         "request_bound": bool(trigger_identity["request_id"]),
     }
-    managed_projection = build_managed_position_projection(ROOT)
-    if managed_projection.get("market_snapshot") and str(managed_projection.get("market_snapshot_quality_status") or "").upper() in {"PASS", "DEGRADED"}:
-        missing_quotes = validate_managed_position_market_alignment(managed_projection)
-        managed_projection["market_quote_alignment"] = {
-            "status": "PASS" if not missing_quotes else "PARTIAL",
-            "missing_etf_quotes": missing_quotes,
-            "decision_boundary": "仅限制受影响持仓的当前行情、收益和动作置信度；不得阻断核心市场快照合法时的FINAL_CONTENT、completion或通知主链。",
-        }
-    context["managed_position_sell_review"] = managed_projection
-    context["holding_risk_reviews"] = build_holding_risk_reviews(ROOT, managed_projection)
-    context["holding_risk_review_contract"] = {
-        "read_only": True,
-        "purpose": "为正式决策提供逐持仓固定比例止盈止损的确定性事实，不自动下单、不阻断正文。",
-        "missing_fact_policy": "仅限制受影响对象的判断置信度，不将缺失改写为未触发。",
-    }
+    update_holding_risk_projection(ROOT, context)
     # Carry the same-node Discovery evidence for every held ETF into the
     # existing Formal Decision context. This is a read-only evidence projection:
     # it does not turn holdings into Discovery candidates or create sell actions.

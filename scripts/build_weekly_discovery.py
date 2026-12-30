@@ -14,11 +14,11 @@ from pathlib import Path
 
 try:
     from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
-    from formal_opportunity_projection import refresh_pending_opportunity_from_discovery
+    from formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from state_manager import atomic_json_write
 except ModuleNotFoundError:
     from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
-    from scripts.formal_opportunity_projection import refresh_pending_opportunity_from_discovery
+    from scripts.formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from scripts.state_manager import atomic_json_write
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -181,6 +181,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         "universe_identity": discovery.get("universe_identity"),
         "discovery_delta_identity": discovery.get("discovery_delta_identity"),
         "discovery": discovery,
+        "buy_amount_precheck": build_buy_amount_precheck(snapshot, discovery, account),
         "read_only": True,
         "decision_owner": "MASTER_FORMAL_DECISION",
         "consumption_rule": "Formal Decision and downstream reviews consume the latest same-node legal Discovery; failure is explicit and never converted to zero candidates.",

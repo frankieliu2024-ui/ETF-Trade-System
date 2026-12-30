@@ -13,7 +13,7 @@ except ModuleNotFoundError:
     from scripts.state_manager import formal_discovery_candidates
 
 try:
-    from formal_entry_contract import formal_decision_title
+    from formal_entry_contract import formal_decision_title, parse_beijing_timestamp
     from runtime_session_gate import classify_live_snapshot_request
     from task_runtime_identity import derive_runtime_identity, derive_scheduled_review_identity
     from process_state_sync_request import (
@@ -23,6 +23,7 @@ try:
     from user_visible_presentation import validate_user_visible_content
     from validate_hyperliquid_consumer_output import validate_hyperliquid_consumer_output, validate_contribution_packet
 except ModuleNotFoundError:
+    from scripts.formal_entry_contract import formal_decision_title, parse_beijing_timestamp
     from scripts.runtime_session_gate import classify_live_snapshot_request
     from scripts.task_runtime_identity import derive_runtime_identity, derive_scheduled_review_identity
     from scripts.process_state_sync_request import (
@@ -349,11 +350,23 @@ def validate_formal_decision_presentation_timestamp(final_content: str, requeste
     match = re.match(r"^【ETF正式决策】(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) (正式判断|降级判断|超时判断)$", first_line)
     if not match:
         raise ValueError("formal decision presentation title has invalid timestamp or decision path")
-    expected_prefix = formal_decision_title(requested, match.group(2))[:-4]
-    if not first_line.startswith(expected_prefix):
+    expected_title = formal_decision_title(requested, match.group(2))
+    if first_line != expected_title:
         raise ValueError("formal decision presentation title does not match current request timestamp")
     if not first_line.endswith(("正式判断", "降级判断", "超时判断")):
         raise ValueError("formal decision presentation title has invalid decision path")
+
+    # An explicit decision cutoff is the run clock, not the market-fact clock.
+    # A previous legal close belongs in the fact section, never in the title.
+    cutoff = re.search(r"判断截止时间(?:为|[：:])\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})", content)
+    if cutoff and cutoff.group(1) != parse_beijing_timestamp(requested).strftime("%Y-%m-%d %H:%M"):
+        raise ValueError("formal decision presentation cutoff does not match current request timestamp")
+
+
+def validate_formal_completion_market_date(market_date: str, requested_at_beijing: str) -> None:
+    """Current completion market_date identifies the run, not a fallback quote."""
+    if str(market_date or "").strip() != parse_beijing_timestamp(requested_at_beijing).date().isoformat():
+        raise ValueError("formal decision completion market_date does not match Beijing run date")
 
 
 def build_formal_review_completion_request(
@@ -746,6 +759,7 @@ def write_completion_request(
         if not decision_path:
             decision_path = str(review.get("decision_path") or "").strip().lower()
         identity = {
+            "request_id": request_id,
             "task_run_id": task_run_id or request_id,
             "occurrence_id": occurrence_id or task_run_id or request_id,
             "requested_at_beijing": requested_at_beijing,
@@ -980,7 +994,10 @@ def validate_formal_runtime_completion_contract(payload: dict, *, root: Path | N
     # snapshot and hash checks pass; they must not be rejected solely because
     # the display contract was strengthened after the original run.
     if str(payload.get("completion_contract_version") or "").strip() == "2":
+        if platform_task_id == task_name:
+            raise ValueError("Formal Decision completion platform task_id cannot be the semantic task name")
         validate_user_visible_content(content, canonical_closure_confirmed=False)
+        validate_formal_completion_market_date(str(payload["market_date"]), str(payload["requested_at_beijing"]))
     validate_formal_decision_presentation_timestamp(content, str(payload["requested_at_beijing"]))
     title = content.splitlines()[0].strip() if content.splitlines() else ""
     expected_label = {
@@ -1045,7 +1062,8 @@ def build_formal_evidence_consumption_audit(fact_summary: dict | None, final_con
     discovery = facts.get("formal_discovery") or facts.get("discovery") or {}
     pack = facts.get("decision_fact_pack") or {}
     hyper = facts.get("hyperliquid_external_driver_context") or facts.get("hyperliquid") or {}
-    bindings = [item for item in (hyper.get("object_bindings") if isinstance(hyper, dict) else []) if isinstance(item, dict)]
+    hyper = hyper if isinstance(hyper, dict) else {}
+    bindings = [item for item in (hyper.get("object_bindings") or []) if isinstance(item, dict)]
     binding_by_code: dict[str, list[dict]] = {}
     for item in bindings:
         code = str(item.get("code") or item.get("object_code") or "").strip()
@@ -1242,6 +1260,12 @@ def build_formal_runtime_completion_request(
     identity = run_identity if isinstance(run_identity, dict) else {}
     task_run_id = _safe_id(identity.get("task_run_id") or identity.get("occurrence_id"))
     occurrence_id = _safe_id(identity.get("occurrence_id") or task_run_id)
+    request_id = _safe_id(identity.get("request_id") or task_run_id)
+    # An actual opaque platform identity may be unavailable. Keep the semantic
+    # task name separately; never claim it is the platform's ID.
+    platform_task_id = str(identity.get("task_id") or "").strip()
+    if platform_task_id == "ETF正式决策":
+        platform_task_id = ""
     requested_at = str(identity.get("requested_at_beijing") or "").strip()
     entry_mode = str(identity.get("entry_mode") or "").strip().upper()
     market_date = str(market_date or "").strip()
@@ -1255,6 +1279,7 @@ def build_formal_runtime_completion_request(
         raise ValueError("formal runtime completion requires formal, degraded, or timeout decision_path")
     validate_user_visible_content(content, canonical_closure_confirmed=False)
     validate_formal_decision_presentation_timestamp(content, requested_at)
+    validate_formal_completion_market_date(market_date, requested_at)
     frozen_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
     decision_id = f"ETF_FORMAL_DECISION:{task_run_id}"
     evidence_audit = build_formal_evidence_consumption_audit(fact_summary, content)
@@ -1264,12 +1289,13 @@ def build_formal_runtime_completion_request(
     # original-body notification path when optional audit projections are
     # incomplete. The audit status remains persisted for consistency review.
     payload = {
-        "request_id": task_run_id,
+        "request_id": request_id,
         "request_type": "SCHEDULED_REVIEW_COMPLETION",
         "formal_fact_type": "FORMAL_CURRENT_MAIN_DECISION",
         "source": "CHATGPT_DIRECT_GITHUB_CONTENTS_WRITER",
         "interaction_scenario": "FORMAL_DECISION",
-        "task_id": "ETF正式决策",
+        "task_id": platform_task_id,
+        "task_name": "ETF正式决策",
         "task_run_id": task_run_id,
         "occurrence_id": occurrence_id,
         "entry_mode": entry_mode,
@@ -1292,11 +1318,12 @@ def build_formal_runtime_completion_request(
         "content_hash": frozen_hash,
         "presentation_binding": {
             "report_type": "ETF_FORMAL_DECISION",
-            "task_id": "ETF正式决策",
+            "task_id": platform_task_id,
+            "task_name": "ETF正式决策",
             "task_run_id": task_run_id,
             "occurrence_id": occurrence_id,
             "entry_mode": entry_mode,
-            "request_id": task_run_id,
+            "request_id": request_id,
             "decision_id": decision_id,
             "report_id": decision_id,
             "full_content": content,

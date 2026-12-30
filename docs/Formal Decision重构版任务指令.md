@@ -94,7 +94,7 @@ Trial失败只表示验证未通过，不自动等于卖出。Trial对象如已�
  
 【唯一完整正文】
 只要核心市场快照足以形成判断，就生成并冻结唯一完整FINAL_CONTENT；局部资料缺失不得阻止正文形成。正文必须逐项覆盖已确认对象；对未确认对象保留对象范围并标注“尚未确认”或“无法回读”，不得将未确认写成不存在，也不得因局部缺失省略决策章节。
-标题固定为【ETF正式决策】YYYY-MM-DD HH:MM 正式判断；降级或超时须在标题中标明。正文固定包含以下不编号章节：
+标题固定为【ETF正式决策】YYYY-MM-DD HH:MM 正式判断；标题日期与分钟固定使用本次requested_at_beijing，降级或超时须在标题中标明。completion的market_date取同一北京时间运行日期；上一交易日收盘仅作为行情事实日期写入事实边界，不得替代运行日期。冻结前核对标题、判断截止时点、requested_at_beijing和market_date四者一致。正文固定包含以下不编号章节：
 【判断时点与事实边界】
 【当前正式判断】
 【风险与市场状态】
@@ -128,7 +128,7 @@ FINAL_CONTENT只使用自然、清晰、分段的中文。不得出现task_id、
 【唯一后置交接与通知主链】
 FINAL_CONTENT冻结后，不得先输出正文或结束运行，严格按以下顺序执行：
 1. 使用同一request_id，将同一份FINAL_CONTENT写入main分支唯一completion路径requests/live_snapshot/<request_id>__scheduled_review_completion.json；路径、request_id和正文一旦建立不得更换。
-2. 沿同一路径立即回读，至少核对任务语义身份、可取得的运行身份、report_type、market_date和完整final_content。content_hash、presentation_binding、事实绑定、事件和REPORT属于审计元数据；能生成则记录，不能生成只记录审计降级，不得因此否定正文或阻断通知。
+2. 沿同一路径立即回读，至少核对任务语义身份、可取得的运行身份、同一request_id及requested_at_beijing、report_type、实际运行日期market_date和完整final_content；标题与运行时点不符记录身份异常，仍不得改写已冻结正文或假称下游归档完成。content_hash、presentation_binding、事实绑定、事件和REPORT属于审计元数据；能生成则记录，不能生成只记录审计降级，不得因此否定正文或阻断通知。
 3. completion回读成功且final_content逐字一致后，通知主链必须由同一次运行显式调用main分支既有通知入口，并传入精确completion路径。通知正文只能读取该completion.final_content，禁止重新分析、摘要、改写、扫描目录寻找最新文件或使用历史通知对象。
 4. 所有通知唤醒都只能进入同一个通知中心和同一个幂等闸门。主链为“completion写入回读→同次运行显式dispatch→通知中心→幂等闸门→PushPlus”。workflow_run只在能够从同一producer commit唯一绑定本次completion时作为灾备唤醒；push只在命中特定completion路径且完成同等身份校验时作为补偿唤醒；审计事件、REPORT、状态提交和普通workflow_run不得直接发送通知。
 5. 幂等键优先由本次实际取得的task_id、task_run_id、occurrence_id、report_type和content_hash组成。任何字段缺失时不得伪造、填充占位符或复用历史值；改用同一request_id、report_type和completion路径生成本次唯一降级幂等键，并记录审计降级。任何入口发送前必须以该幂等键原子抢占发送资格；只有从未发送且成功抢占的入口可以调用PushPlus。已抢占、已发送或结果未知时，其他入口必须退出，不得发送。通知状态必须区分未发送、已抢占、已投递、投递失败和结果未知。

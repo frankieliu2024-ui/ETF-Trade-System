@@ -5,7 +5,7 @@ This module validates provider facts only. It never creates trading permissions 
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 from typing import Any
 
@@ -86,11 +86,11 @@ def validate_market_row(
     degraded_max = int(policy.get("degraded_max_age_seconds", 1500))
     age = max(0.0, (now_dt - provider_dt).total_seconds())
     phase = str(row.get("market_phase") or "")
-    provider_minute = provider_bj.hour * 60 + provider_bj.minute
     midday_reference = (
         phase == "MIDDAY_BREAK"
         and provider_bj.date() == now_bj.date()
-        and 9 * 60 + 30 <= provider_minute <= 11 * 60 + 30
+        and time(9, 30) <= provider_bj.time() <= time(11, 30)
+        and provider_dt <= now_dt
     )
     if age > degraded_max and not midday_reference:
         return False, f"stale provider timestamp age={age:.1f}s"
@@ -132,10 +132,20 @@ def validate_market_row(
         return False, "direct-only object cannot pass with proxy data"
     row["provider_timestamp_ms"] = ts_ms
     row["as_of_beijing"] = provider_bj.isoformat(timespec="seconds")
+    row["provider_observed_at_beijing"] = now_bj.isoformat(timespec="seconds")
     row["freshness_at_validation_seconds"] = round(age, 3)
-    row["freshness_status"] = "SESSION_REFERENCE" if midday_reference else ("FRESH" if age <= fresh_max else "DEGRADED")
-    if midday_reference:
-        row["freshness_semantics"] = "A_SHARE_MORNING_SESSION_REFERENCE_DURING_MIDDAY_BREAK"
+    # A recently observed lunch response is not a newly traded price.  Keep
+    # its price and provider observation time for display, but do not imply a
+    # verified market time when the provider stamps its response during lunch.
+    if phase == "MIDDAY_BREAK":
+        row["freshness_status"] = "SESSION_REFERENCE" if midday_reference else "UNKNOWN"
+        row["freshness_semantics"] = (
+            "A_SHARE_MORNING_SESSION_REFERENCE_DURING_MIDDAY_BREAK" if midday_reference
+            else "A_SHARE_MIDDAY_OBSERVATION_MARKET_TIME_UNVERIFIED"
+        )
+        row["effective_market_time_beijing"] = row["as_of_beijing"] if midday_reference else ""
+    else:
+        row["freshness_status"] = "UNKNOWN" if provider_dt > now_dt else ("FRESH" if age <= fresh_max else "DEGRADED")
     return True, ""
 
 
