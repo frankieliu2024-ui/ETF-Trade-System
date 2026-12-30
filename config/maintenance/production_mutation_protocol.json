@@ -370,7 +370,13 @@
       "state_class": "DERIVED_REBUILDABLE_STATE",
       "canonical_builder": "scripts/build_state_context.py",
       "allowed_writers": [],
-      "rule": "只允许既有canonical context owner持久化；看门狗不得重建或提交派生上下文。"
+      "rule": "仅由既有canonical context builder持久化；看门狗按生产变更协议已登记的有界派生恢复入口调用原builder，新增学习摘要修复不得重跑市场、Discovery或正式决策。",
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --learning-summary-only",
+          "allowed_mutation": "同一已发布收盘与账户批次的研究贡献摘要和MASTER研究候选库存回读；不改行情、Discovery、风险、账户或交易权限；既有其他canonical context recovery仍遵守所属规范。"
+        }
+      }
     },
     "data/state/query_context.json": {
       "state_class": "DERIVED_REBUILDABLE_STATE",
