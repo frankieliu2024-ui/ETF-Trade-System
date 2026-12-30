@@ -6,7 +6,7 @@
   "fee_fact_source": "BROKER_WEEKLY_TRADE_SCREENSHOTS_20261204_USER_CONFIRMED",
   "account_reconciled_at": "2026-10-16T17:34:33+08:00",
   "account_reconciliation_source": "BROKER_HOLDINGS_AND_STATEMENT_SCREENSHOTS_20261016_USER_CONFIRMED",
-  "last_confirmed_market_date": "2026-12-28",
+  "last_confirmed_market_date": "2026-12-30",
   "total_asset": 163893.66,
   "stock_market_value": 85126.4,
   "cash": 78766.26,
@@ -5622,20 +5622,20 @@
   "settlement_cash_shortfall": 0.0,
   "settlement_constraint_status": "RESERVED",
   "account_fact_derivation_note": "当前账户金额、现金和持仓来自本次用户提供的券商截图；未显示代码的可见资产保持未确认，不并入正式ETF持仓。",
-  "broker_displayed_at_beijing": "2026-12-25T15:00:00+08:00",
+  "broker_displayed_at_beijing": "2026-12-30T15:53:00+08:00",
   "total_assets": 163893.66,
   "total_market_value": 85126.4,
   "available_cash": 78766.26,
-  "day_pnl": 135.3,
-  "day_pnl_pct": 0.08,
-  "floating_pnl": -264.09,
+  "day_pnl": null,
+  "day_pnl_pct": null,
+  "floating_pnl": null,
   "exposure_pct": 31.1,
   "carry_forward_reason": "User-provided 2026-09-15 16:18 broker screenshot reflects the 2026-09-15 15:00 close; no account-changing trade was reported and position quantities are unchanged.",
   "no_new_trade_observed": true,
   "screenshot_account_position_pct": 35.2,
   "note": "当日成交为空；总览显示市值57477.90元，九只明确持仓合计56477.90元，1000元差额不推断为新增持仓；沿用已有待结算事项，不重复扣减，券商可用现金105997.07元。",
   "position_pct": 31.1,
-  "screenshot_display_time": "2026-12-25T15:00:00+08:00",
+  "screenshot_display_time": "2026-12-30T15:53:00+08:00",
   "market_value": 50923,
   "account_name": "中国银河证券",
   "account_suffix": "1636",
@@ -5691,8 +5691,8 @@
     "status": "PENDING_STATEMENT_RECONCILIATION",
     "note": "小额差额暂不归因于现金、费用或其他字段，待后续券商对账单复核。"
   },
-  "account_snapshot_id": "acctsnap-f01c28c50204eb87221c",
-  "account_snapshot_version": "acctsnap-f01c28c50204eb87221c",
+  "account_snapshot_id": "acctsnap-cf2fe7a33ef7f1d72e8e",
+  "account_snapshot_version": "acctsnap-cf2fe7a33ef7f1d72e8e",
   "account_snapshot_source_request_id": "account-sync-close-20261230-1553-v1",
   "account_snapshot_observed_at": "2026-12-30T15:53:00+08:00",
   "account_snapshot_received_at": "2026-12-30T15:53:00+08:00",
@@ -5924,21 +5924,6 @@
   "availability_rollover_market_date": "2026-12-30",
   "availability_rollover_at_beijing": "2026-12-30T09:21:02+08:00",
   "availability_rollover_source": "MARKET_SNAPSHOT_PREflight_T_PLUS_1",
-  "trade_derived_state": {
-    "status": "APPLIED",
-    "applied_trade_ids": [
-      "broker-trade-20261230-093821-511270-buy-v1"
-    ],
-    "fields": [
-      "positions.quantity",
-      "positions.available_quantity",
-      "positions.cost",
-      "cash"
-    ],
-    "market_fields_unchanged": true,
-    "fee_status": "PENDING_CONFIRMATION",
-    "cash_precision": "GROSS_BEFORE_UNCONFIRMED_FEES"
-  },
   "baseline_recovery": {
     "source_request_id": "broker-screenshot-20261222-1749-account-close-holdings-trades-v1",
     "reason": "恢复仅成交增量同步前被错误缩减的上一份完整账户事实；不把本次成交截图解释为持仓快照",
@@ -5960,9 +5945,8 @@
     },
     "note": "恢复完整持仓身份；不推断盘中现金、总资产、费用或其他未确认账户字段。"
   },
-  "cash_derived_before_unconfirmed_fees": 78767.46,
-  "cash_fact_status": "DERIVED_GROSS_PENDING_FEES",
-  "cash_fact_source": "confirmed_trades_plus_prior_cash_before_fees",
-  "cash_precision": "GROSS_BEFORE_UNCONFIRMED_FEES",
+  "cash_fact_status": "BROKER_CONFIRMED",
+  "cash_fact_source": "CHATGPT_USER_BROKER_SCREENSHOT",
+  "cash_precision": "BROKER_REPORTED",
   "source_snapshot_time_beijing": "2026-12-30T15:53:00+08:00"
 }
