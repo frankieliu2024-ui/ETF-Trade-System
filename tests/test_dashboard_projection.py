@@ -21,7 +21,7 @@ class DashboardProjectionTests(unittest.TestCase):
             (root / "data/state").mkdir(parents=True)
             (root / "data/state/CURRENT.json").write_text(json.dumps({"market_date": "2026-12-30"}), encoding="utf-8")
             for stamp, code in (("100319", "511270"), ("105750", "563900")):
-                content = f"【ETF正式决策】2026-12-30 {stamp[:2]}:{stamp[2:4]} 正式判断\\n\\n【最终管理动作】\\n1. 标的（{code}）：继续持有，Trial继续但不追加。"
+                content = f"【ETF正式决策】2026-12-30 {stamp[:2]}:{stamp[2:4]} 正式判断\\n\\n【最终管理动作】\\n1. 标的（{code}）：新建Trial，金额5,000元。"
                 path = root / "requests/live_snapshot" / f"etf-formal-20261230-{stamp}__scheduled_review_completion.json"
                 path.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION", "market_date": "2026-12-30", "final_content": content}, ensure_ascii=False), encoding="utf-8")
             records = _formal_decision_index_records(root, "2026-12-30")
