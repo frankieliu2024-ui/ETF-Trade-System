@@ -1313,7 +1313,7 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         f"|待结算锁定资金|{money(account.get('reserved_cash_for_settlement', 0))}|",
         f"|可部署现金|{money(account.get('deployable_cash'))}|",
         f"|账户持仓盈亏|{money(account.get('holding_pnl'))}|",
-        f"|当日盈亏|{money(account.get('daily_pnl'))}（{float(account.get('daily_pnl_pct') or 0):+.2f}%）|",
+        f"|当日盈亏|{money(account.get('daily_pnl'))}（{format(float(account['daily_pnl_pct']), '+.2f') + '%' if account.get('daily_pnl_pct') is not None else '—'}）|",
         f"|账户总风险暴露率|约{exposure:.2f}%|",
         f"|ETF策略风险率|约{risk:.4f}%（Gross）|" if risk is not None else "|ETF策略风险率|当前canonical策略权益状态缺失|",
         f"|累计已知ETF费用（有效事实）|{money(known_fees)}；已执行成交overlay {money(overlay_fees)}；待确认费用状态：{'存在' if pending else '无'}|",

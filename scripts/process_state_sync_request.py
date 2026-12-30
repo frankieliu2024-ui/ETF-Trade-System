@@ -610,7 +610,7 @@ def build_dashboard_block(account: dict, decision: dict | None, request: dict) -
     total_asset = float(account.get("total_asset") or 0)
     exposure = (float(account.get("stock_market_value") or 0) / total_asset * 100.0) if total_asset else 0.0
     scenario = request.get("interaction_scenario") or "UNSPECIFIED"
-    lines = ["## 云端实时状态（自动同步）", "", f"> 更新时间：{account.get('updated_at','')}  ", f"> 来源：{account.get('source','')}  ", f"> 场景：{scenario}  ", "> 本区块只同步已确认账户事实与ChatGPT已形成的正式决策；自动程序不得自行推导交易权限或下单。", "", "|项目|最新事实|", "|-|-|", f"|总资产|{money(account.get('total_asset'))}|", f"|股票市值|{money(account.get('stock_market_value'))}|", f"|可用资金|{money(account.get('cash'))}|", f"|账户持仓盈亏|{money(account.get('holding_pnl'))}|", f"|当日盈亏|{money(account.get('daily_pnl'))}（{float(account.get('daily_pnl_pct') or 0):+.2f}%）|", f"|账户总风险暴露率|约{exposure:.2f}%|", f"|ETF持仓浮动盈亏|{money(etf_pnl)}|", *(([f"|ETF策略Gross权益|{money(formal_risk_equity)}|"] if formal_risk_equity is not None else [])), f"|ETF策略当前正式风险率|约{risk_rate:.2f}%（Gross canonical；Known-net仅作历史兼容）|", "", "### 当前持仓事实", "", "|标的|数量|成本|现价|市值|浮动盈亏|当前收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|"]
+    lines = ["## 云端实时状态（自动同步）", "", f"> 更新时间：{account.get('updated_at','')}  ", f"> 来源：{account.get('source','')}  ", f"> 场景：{scenario}  ", "> 本区块只同步已确认账户事实与ChatGPT已形成的正式决策；自动程序不得自行推导交易权限或下单。", "", "|项目|最新事实|", "|-|-|", f"|总资产|{money(account.get('total_asset'))}|", f"|股票市值|{money(account.get('stock_market_value'))}|", f"|可用资金|{money(account.get('cash'))}|", f"|账户持仓盈亏|{money(account.get('holding_pnl'))}|", f"|当日盈亏|{money(account.get('daily_pnl'))}（{format(float(account['daily_pnl_pct']), '+.2f') + '%' if account.get('daily_pnl_pct') is not None else '—'}）|", f"|账户总风险暴露率|约{exposure:.2f}%|", f"|ETF持仓浮动盈亏|{money(etf_pnl)}|", *(([f"|ETF策略Gross权益|{money(formal_risk_equity)}|"] if formal_risk_equity is not None else [])), f"|ETF策略当前正式风险率|约{risk_rate:.2f}%（Gross canonical；Known-net仅作历史兼容）|", "", "### 当前持仓事实", "", "|标的|数量|成本|现价|市值|浮动盈亏|当前收益率|最高收益率|回落幅度|行情快照时间|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|"]
     for p in positions:
         if int(p.get("quantity") or 0) <= 0:
             continue
@@ -4648,6 +4648,11 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
         normalized["updated_at"] = str(receipt_time)
     market_date = str(request.get("market_date") or "").strip()
     market_boundary = str(request.get("market_fact_boundary_beijing") or "").strip()
+    observed_time = supplied.get("source_snapshot_time_beijing") or supplied.get("broker_displayed_at_beijing") or supplied.get("account_snapshot_observed_at")
+    if not market_boundary and observed_time:
+        market_boundary = str(observed_time)
+    if not market_date and market_boundary:
+        market_date = str(market_boundary)[:10]
     if market_date:
         normalized["market_date"] = market_date
         normalized["last_confirmed_market_date"] = market_date
@@ -4669,7 +4674,7 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     # Trade-only screenshots are event deltas, not account-summary snapshots.
     # Preserve the last confirmed account totals so a trade refresh cannot
     # turn valid asset data into an artificial unknown value.
-    normalized["_screenshot_clear_missing_fields"] = [] if request_type == "TRADE_FACT_REFRESH" else [
+    normalized["_screenshot_clear_missing_fields"] = [] if request_type == "TRADE_FACT_REFRESH" and not _has_broker_snapshot_summary(normalized) else [
         field for field in summary_fields
         if field not in supplied and not (
             field == "total_asset" and "total_assets" in supplied
@@ -4999,6 +5004,28 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
         if key not in {"settlement_obligations", "_screenshot_clear_missing_fields", "_trade_only_ingress"} and value is not None:
             merged[key] = json.loads(json.dumps(value))
 
+    if _has_broker_snapshot_summary(supplied):
+        # Full broker observations supersede all screenshot-scoped aliases,
+        # even in TRADE_FACT_REFRESH transport. Unknown is not zero or old.
+        for canonical, alias in (
+            ("holding_pnl", "floating_pnl"), ("daily_pnl", "day_pnl"),
+            ("daily_pnl_pct", "day_pnl_pct"),
+        ):
+            value = supplied.get(canonical) if canonical in supplied else supplied.get(alias)
+            merged[canonical] = value
+            merged[alias] = value
+        observed = (supplied.get("source_snapshot_time_beijing") or supplied.get("broker_displayed_at_beijing")
+                    or supplied.get("account_snapshot_observed_at"))
+        merged["screenshot_display_time"] = observed
+        if observed:
+            merged["last_confirmed_market_date"] = str(observed)[:10]
+        merged["cash_fact_status"] = "BROKER_CONFIRMED"
+        merged["cash_fact_source"] = supplied.get("source")
+        merged["cash_precision"] = "BROKER_REPORTED"
+        merged.pop("cash_derived_before_unconfirmed_fees", None)
+        # These fields describe the superseded estimates, not confirmed fees.
+        merged.pop("trade_derived_state", None)
+
     if _is_complete_account_snapshot(supplied or {}):
         merged.setdefault("account_snapshot_id", supplied.get("account_snapshot_id"))
         merged.setdefault("account_snapshot_version", supplied.get("account_snapshot_version"))
@@ -5011,7 +5038,8 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
     # account-level market_date is deliberately removed so it cannot drift
     # from the confirmed account fact and mislead downstream consumers.
     confirmed_market_date = (
-        supplied.get("last_confirmed_market_date")
+        (str(observed)[:10] if _has_broker_snapshot_summary(supplied) and observed else None)
+        or supplied.get("last_confirmed_market_date")
         or supplied.get("account_fact_market_date")
         or supplied.get("market_date")
         or merged.get("last_confirmed_market_date")
@@ -5288,6 +5316,7 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
                 result["cash_fact_source"] = "confirmed_trades_plus_prior_cash_before_fees"
                 result["cash_precision"] = "GROSS_BEFORE_UNCONFIRMED_FEES"
             else:
+                result.pop("cash_derived_before_unconfirmed_fees", None)
                 result["cash_fact_status"] = "DERIVED_FROM_CONFIRMED_TRADE"
                 result["cash_fact_source"] = "confirmed_trades_plus_prior_cash"
                 result["cash_precision"] = "NET_AFTER_CONFIRMED_FEES"
