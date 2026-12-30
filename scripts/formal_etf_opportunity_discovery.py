@@ -210,6 +210,7 @@ def _tencent_spot_row(identity: dict[str, Any], quote: dict[str, Any]) -> dict[s
         "code": identity["code"], "name": str(quote.get("name") or identity.get("name") or identity["code"]),
         "market_id": identity["market_id"], "price": _num(quote.get("last_price")),
         "change_pct": _num(quote.get("price_change_ratio_pct")), "amount": _num(quote.get("turnover")),
+        "volume": _num(quote.get("volume")),
         "amplitude_pct": None, "turnover_pct": None, "volume_ratio": None,
         "high": _num(quote.get("high_price")), "low": _num(quote.get("low_price")),
         "open": _num(quote.get("open_price")), "prev_close": _num(quote.get("prev_price")),
@@ -570,7 +571,7 @@ def persist_discovery_history_snapshot(root: Path, market_date: str, histories: 
 def _broad_close_reference(rows, snapshot, market_date):
     if str(snapshot.get("node") or "").lower() not in {"close", "1500"}:
         return None
-    if snapshot.get("market_date") != market_date or snapshot.get("quality_status") != "PASS" or snapshot.get("market_phase") != "POST_CLOSE_GRACE":
+    if snapshot.get("market_date") != market_date or snapshot.get("quality_status") != "PASS" or snapshot.get("market_phase") not in {"POST_CLOSE_GRACE", "OUTSIDE_SESSION"}:
         return None
     bars = {}
     for row in rows:
@@ -1415,6 +1416,40 @@ def _quote_datetime(stamp: Any) -> datetime | None:
         return None
 
 
+def _corroborate_broad_close_source(broad, verified_rows, snapshot):
+    """Check independent same-source regular-session close fields before overlay.
+
+    Only a canonical PASS close with at least one matching direct Tencent ETF
+    and no conflicting comparable core field can corroborate late broad
+    session-reference semantics. This is not an executable price claim.
+    """
+    if (str(snapshot.get("node") or "").lower() not in {"close", "1500"}
+            or snapshot.get("planned_time") != "15:00" or snapshot.get("quality_status") != "PASS"):
+        return {"matched": 0, "conflicts": [], "confirmed": False}
+    by_code = {str(r.get("code") or ""): r for r in broad}
+    matched, conflicts = [], []
+    fields = (("price","close"),("open","open"),("high","high"),("low","low"),
+              ("volume","volume"),("amount","amount"),("prev_close","prev_close"))
+    for core in verified_rows or []:
+        code = str(core.get("code") or core.get("symbol") or "")
+        row = by_code.get(code) or {}
+        if ((core.get("provider_used") or core.get("provider")) != "tencent_qq"
+                or not risk_quote_evidence(core, snapshot).get("eligible")
+                or row.get("broad_quote_source") != "TENCENT_QQ"
+                or row.get("provider_symbol") != core.get("provider_symbol")
+                or row.get("tradable") is not True):
+            continue
+        pairs = [(_num(row.get(a)),_num(core.get(b))) for a,b in fields]
+        if any(x is None or y is None for x,y in pairs):
+            continue
+        if all(x == y for x,y in pairs):
+            matched.append(code)
+        else:
+            conflicts.append(code)
+    return {"matched": len(matched), "matched_codes": matched,
+            "conflicts": conflicts, "confirmed": bool(matched and not conflicts)}
+
+
 def _discovery_quote_time_evidence(row: dict[str, Any], market_date: str,
                                    snapshot: dict[str, Any], observed: datetime,
                                    fresh_max_age_seconds: int = 900) -> dict[str, Any]:
@@ -1461,19 +1496,27 @@ def _discovery_quote_time_evidence(row: dict[str, Any], market_date: str,
         price, opening, high, low, volume, amount, previous = (
             _num(row.get(k)) for k in ("price", "open", "high", "low", "volume", "amount", "prev_close"))
         expected_symbol = ("sh" if row.get("market_id") == 1 else "sz") + str(row.get("code") or "")
-        if (snapshot.get("planned_time") == "15:00" and phase == "POST_CLOSE_GRACE"
+        direct_close = (snapshot.get("planned_time") == "15:00"
                 and str(snapshot.get("quality_status") or "").upper() == "PASS"
                 and close and close.time() == clock_time(15,0) and close.date().isoformat() == market_date
-                and captured and receipt and isinstance(grace, (int, float)) and grace > 0
+                and captured and receipt and captured.date().isoformat() == receipt.date().isoformat() == market_date
                 and close <= captured <= receipt <= observed
-                and close <= stamp <= receipt <= close + timedelta(seconds=grace)
-                and (receipt - stamp).total_seconds() <= fresh_max_age_seconds
+                and close <= stamp <= receipt
                 and row.get("broad_quote_source") == "TENCENT_QQ"
                 and row.get("provider_symbol") == expected_symbol and row.get("tradable") is True
                 and None not in (price, opening, high, low, volume, amount, previous)
                 and 0 < low <= min(price, opening) <= max(price, opening) <= high
-                and previous > 0 and volume > 0 and amount > 0):
+                and previous > 0 and volume > 0 and amount > 0)
+        if (direct_close and phase == "POST_CLOSE_GRACE" and isinstance(grace, (int, float)) and grace > 0
+                and receipt <= close + timedelta(seconds=grace)
+                and (receipt - stamp).total_seconds() <= fresh_max_age_seconds):
             return result("DIRECTIONAL_ELIGIBLE", "DIRECT_TENCENT_SESSION_CLOSE_REFERENCE", close)
+        if (direct_close and phase in {"POST_CLOSE_GRACE", "OUTSIDE_SESSION"}
+                and (row.get("_broad_close_source_corroboration") or {}).get("confirmed") is True):
+            # Completed-session reference does not age into a fake trade.
+            # The core producer's independently verified same-provider close
+            # and exact pre-overlay OHLCV agreement establish source semantics.
+            return result("DIRECTIONAL_ELIGIBLE", "DIRECT_TENCENT_CORROBORATED_LATE_CLOSE_REFERENCE", close)
         retained = row.get("_retained_same_day_close_reference") or {}
         if (close and close.date().isoformat() == market_date and close.time() == clock_time(15,0)
                 and close <= stamp <= observed and row.get("broad_quote_source") == "TENCENT_QQ"
@@ -2045,6 +2088,10 @@ def discover_formal_candidates(
     # a fresh after-hours provider response here can otherwise make the same
     # close node reclassify intraday objects as if they disappeared.
     if verified_spot_rows:
+        close_source_confirmation = _corroborate_broad_close_source(broad, verified_spot_rows, quote_snapshot or {})
+        broad_source_meta["close_source_corroboration"] = close_source_confirmation
+        if close_source_confirmation.get("confirmed"):
+            broad = [{**row, "_broad_close_source_corroboration": {"confirmed": True}} for row in broad]
         verified_by_code = {
             str(row.get("code") or row.get("symbol") or ""): row
             for row in verified_spot_rows
@@ -2428,7 +2475,20 @@ def discover_formal_candidates(
                     if item_code in managed_codes
                     else "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT"
                 )
-                if item.get("_holding_review_only"):
+                if item_code in held_codes:
+                    # An admitted holding remains a held-position review,
+                    # never a new Discovery candidate or a candidate-limit seat.
+                    item["object_role"] = "HOLDING"
+                    item["category"] = "HOLDING_EVIDENCE_REVIEW"
+                    item["eligibility"] = "HOLDING_REVIEW_ONLY"
+                    item["evaluation_status"] = ("DISCOVERY_ADMITTED" if not item.get("_holding_review_only")
+                                                 else "HOLDING_EVIDENCE_ONLY")
+                    item["sell_conclusion"] = "NO_SELL_CONCLUSION"
+                    item["default_recommendation"] = None
+                    item["recommendation_status"] = "HOLDING_REVIEW_ONLY"
+                    item["discovery_semantic"] = "HOLDING_EVIDENCE_REVIEW"
+                    item["candidate_selection_tier"] = None
+                    item["_holding_review_only"] = True
                     holding_evidence_by_code[item_code] = item
                 else:
                     candidates.append(item)
@@ -2472,22 +2532,10 @@ def discover_formal_candidates(
         for item in broad
         if str(item.get("code") or "")
     }
-    admitted_holding_reviews = {
-        str(item.get("code") or ""): item
-        for item in candidates
-        if str(item.get("code") or "") in held_codes
-    }
     holding_reviews = []
     for code in sorted(held_codes):
-        admitted = admitted_holding_reviews.get(code)
         evidence_only = holding_evidence_by_code.get(code)
-        if admitted:
-            review = dict(admitted)
-            review["object_role"] = "HOLDING"
-            review["evaluation_status"] = "DISCOVERY_ADMITTED"
-            review["sell_conclusion"] = "NO_SELL_CONCLUSION"
-            review["holding_review_rule"] = "Discovery证据可供MASTER Formal Decision评估继续持有、减仓或退出；Discovery准入本身不生成卖出动作。"
-        elif evidence_only:
+        if evidence_only:
             review = dict(evidence_only)
             review.pop("_holding_review_only", None)
         else:

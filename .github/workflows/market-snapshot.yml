@@ -521,6 +521,11 @@ jobs:
           full_ready = str(discovery.get("status") or "").upper() in {"READY", "PASS"} and discovery.get("coverage_status") == "COMPLETE"
           if batch.get("analysis_ready") is not full_ready:
               raise SystemExit(f"decision_context broad readiness mismatch: {batch}")
+          inner = discovery.get("discovery") or {}
+          raw_candidates = inner.get("candidates") or []
+          holding_codes = {str(x.get("code")) for x in inner.get("holding_reviews") or []}
+          if discovery.get("candidate_count") != len(raw_candidates) or holding_codes.intersection(str(x.get("code")) for x in raw_candidates):
+              raise SystemExit("Discovery candidate/holding identity or count mismatch")
           e2e = json.loads(Path("data/state/e2e_status.json").read_text(encoding="utf-8"))
           if not e2e:
               raise SystemExit("e2e_status.json is empty after derived projection rebuild")

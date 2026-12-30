@@ -177,3 +177,65 @@ class DiscoveryResearchTests(TestCase):
             incoming.write_text(json.dumps({"market_date":day,"histories":{"x":[{"date":day}]}}))
             merge_discovery_history_cache(path,incoming)
             self.assertEqual(json.loads(path.read_text())["broad_close_reference"],packet)
+
+    def test_real_provider_adapter_volume_reaches_broad_close_gate_and_late_corroboration(self):
+        snap=copy.deepcopy(FIXTURE["close_snapshot"])
+        core=snap["rows"][0]
+        quote={"name":core["provider_name"],"last_price":core["close"],"prev_price":core["prev_close"],
+               "price_change_ratio_pct":core["change_pct"],"turnover":core["amount"],"volume":core["volume"],
+               "open_price":core["open"],"high_price":core["high"],"low_price":core["low"],
+               "provider_timestamp_ms":core["provider_timestamp_ms"],"provider_symbol":core["provider_symbol"],
+               "trading_status":core["trading_status"],"tradable":core["tradable"]}
+        identity={"code":core["symbol"],"name":core["provider_name"],"market_id":0}
+        row=d._tencent_spot_row(identity,quote)
+        self.assertEqual(row["volume"],core["volume"])
+        row["broad_provider_observed_at_beijing"]="2026-12-30T15:07:43+08:00"
+        observed=datetime.fromisoformat(row["broad_provider_observed_at_beijing"])
+        self.assertEqual(d._discovery_quote_time_evidence(row,"2026-12-30",snap,observed)["reason"],
+                         "DIRECT_TENCENT_SESSION_CLOSE_REFERENCE")
+        # Simulated late rerun of the same verified core close. The exact
+        # raw adapter fields corroborate source semantics, not a new trade.
+        snap["market_phase"]="OUTSIDE_SESSION"
+        snap["captured_at_beijing"]="2026-12-30T16:30:00+08:00"
+        row["broad_provider_observed_at_beijing"]="2026-12-30T16:30:05+08:00"
+        observed=datetime.fromisoformat(row["broad_provider_observed_at_beijing"])
+        corroboration=d._corroborate_broad_close_source([row],[core],snap)
+        self.assertTrue(corroboration["confirmed"])
+        self.assertEqual(corroboration["matched"],1)
+        row["_broad_close_source_corroboration"]=corroboration
+        proof=d._discovery_quote_time_evidence(row,"2026-12-30",snap,observed)
+        self.assertEqual(proof["reason"],"DIRECT_TENCENT_CORROBORATED_LATE_CLOSE_REFERENCE")
+        self.assertEqual(proof["effective_market_time_beijing"],"2026-12-30T15:00:00+08:00")
+        self.assertNotEqual(proof["provider_observed_quote_time_beijing"],proof["effective_market_time_beijing"])
+        self.assertEqual(d._discovery_quote_time_evidence({**row,"volume":None},"2026-12-30",snap,observed)["status"],"REFERENCE_ONLY")
+        self.assertFalse(d._corroborate_broad_close_source([{**row,"amount":row["amount"]+1}],[core],snap)["confirmed"])
+        packet=d._broad_close_reference([{**row,"_discovery_quote_time":proof}],snap,"2026-12-30")
+        self.assertEqual(packet["bars"][core["symbol"]]["volume"],core["volume"])
+
+    def test_real_admitted_holding_never_enters_new_candidates(self):
+        day="2026-12-23"
+        rows=[replay_row(c) for c in TECH]
+        histories={c:FIXTURE["samples"][c]["history"] for c in TECH}
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            cal=root/"config/market/a_share_trading_calendar_2026.json"
+            cal.parent.mkdir(parents=True)
+            cal.write_bytes((ROOT/"config/market/a_share_trading_calendar_2026.json").read_bytes())
+            result=d.discover_formal_candidates(root,market_date=day,required_history_end_date="2026-12-22",
+                managed_codes={"562570"},held_codes={"562570"},spot_rows=rows,history_by_code=histories,
+                quote_snapshot={"market_date":day,"node":"close","captured_at_beijing":day+"T15:00:00+08:00"})
+        self.assertEqual(result["holding_history_success_budget"],1)
+        self.assertEqual(result["opportunity_history_success_budget"],12)
+        self.assertEqual(result["opportunity_history_succeeded_count"],2)
+        self.assertEqual({x["code"] for x in result["candidates"]},{"562920","159613"})
+        holding=result["holding_reviews"][0]
+        self.assertEqual(holding["code"],"562570")
+        self.assertEqual(holding["evaluation_status"],"DISCOVERY_ADMITTED")
+        self.assertIsNone(holding["candidate_selection_tier"])
+        self.assertIsNone(holding["default_recommendation"])
+        self.assertFalse(holding["trial_confirm_permission"])
+        self.assertEqual(holding["sell_conclusion"],"NO_SELL_CONCLUSION")
+        # Compatibility with actual older output shape: preserve source bytes
+        # but exclude the held object when consuming candidate identity.
+        legacy={"discovery":{"candidates":[holding,*result["candidates"]],"holding_reviews":[holding]}}
+        self.assertEqual({x["code"] for x in state_manager.formal_discovery_candidates(legacy)},{"562920","159613"})
