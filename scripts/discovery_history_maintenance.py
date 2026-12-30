@@ -266,6 +266,22 @@ def merge_research_fields(current, incoming):
     outcomes={k:v for k,v in outcomes.items() if first.get(v.get("signal_key"),{}).get("source_snapshot_identity")==v.get("source_snapshot_identity")}
     if outcomes or "research_outcomes" in current or "research_outcomes" in incoming:
         result["research_outcomes"]=outcomes
+    # Cohort comparisons are tied to the exact frozen first-seen set. A
+    # rebase that restores an earlier record/new code invalidates a receipt
+    # rather than reporting stale missed-winner counts. Next close recomputes.
+    coverage={}
+    first_digest=digest(first)
+    for candidates in (current.get("research_coverage") or {}, incoming.get("research_coverage") or {}):
+        for key,row in candidates.items():
+            if row.get("first_seen_digest") != first_digest:
+                continue
+            old=coverage.get(key)
+            rank=lambda r: (r.get("status")=="OBSERVED_COHORT", r.get("rank_coverage_count",0),
+                            r.get("checked_through",""))
+            if old is None or rank(row)>=rank(old):
+                coverage[key]=row
+    if coverage or "research_coverage" in current or "research_coverage" in incoming:
+        result["research_coverage"]=coverage
     attempts=dict(current.get("maintenance_attempts") or {})
     for code,row in (incoming.get("maintenance_attempts") or {}).items():
         prior=attempts.get(code,{})
@@ -318,6 +334,35 @@ def record_first_seen(root, artifact):
     return len(incoming)
 
 
+def _cohort_research_receipt(first, cohort, horizon, anchor_date, target, packet_digests):
+    """Rank the legally observable symbol cohort, never infer unrecorded decisions.
+
+    This is a label for later realized price behavior. The original candidate
+    set is fixed at the anchor date. Holdings, ineligible ETFs and absent
+    earlier pulses cannot be classified as missed opportunities from this.
+    """
+    first_codes={str(v.get("code")) for v in first.values() if v.get("code")}
+    receipt={"horizon":horizon,"anchor_market_date":anchor_date,"target_market_date":target,
+             "first_seen_digest":digest(first),"first_recorded_code_count":len(first_codes),
+             "rank_coverage_count":len(cohort),"close_packet_digests":packet_digests,
+             "scope":"OBSERVABLE_CONTIGUOUS_SYMBOL_CLOSE_COHORT_NOT_ELIGIBLE_FULL_MARKET_NOT_TRADE"}
+    if not cohort:
+        return {**receipt,"status":"PENDING_EVIDENCE"}
+    ranked=sorted(cohort,key=lambda code:(-cohort[code],code))
+    cutoff=cohort[ranked[max(0,math.ceil(len(ranked)*.10)-1)]]
+    # Include exact ties at the observed 10% boundary.
+    winners=[code for code in ranked if cohort[code]>=cutoff]
+    recorded=first_codes.intersection(cohort)
+    hits=[code for code in winners if code in recorded]
+    not_recorded=[code for code in winners if code not in recorded]
+    return {**receipt,"status":"OBSERVED_COHORT","top_decile_cutoff_return_pct":cutoff*100,
+            "winner_code_count":len(winners),"first_recorded_observable_count":len(recorded),
+            "first_recorded_without_cohort_evidence_codes":sorted(first_codes.difference(cohort)),
+            "recorded_winner_codes":hits,"unrecorded_winner_codes":not_recorded,
+            "recorded_winner_count":len(hits),"unrecorded_winner_count":len(not_recorded),
+            "interpretation":"Unrecorded in the durable first-seen contract is not a proven eligible missed opportunity; no past decision is reconstructed."}
+
+
 def observation_outcomes(root, through):
     """At verified close, mature actual T+5/T+10 signals using valid daily closes.
 
@@ -331,13 +376,14 @@ def observation_outcomes(root, through):
     all_days=cal[max(0,i-65):i+1]
     payloads={day:archive(root,day) for day in all_days}
     packets={day:verified_packet(root,day,p.get("broad_close_reference")) for day,p in payloads.items() if p.get("broad_close_reference")}
-    updated=0;pending=0
+    updated=0;pending=0;coverage_updated=0;coverage_summaries=[]
     for day,p in payloads.items():
         first=p.get("research_first_seen") or {}
         if not first:
             continue
         outcomes=dict(p.get("research_outcomes") or {})
         before=dict(outcomes)
+        coverage=dict(p.get("research_coverage") or {});coverage_before=dict(coverage)
         start=cal.index(day)
         for horizon in (5,10):
             if start+horizon>i:continue
@@ -350,6 +396,18 @@ def observation_outcomes(root, through):
                     bars=[m.get(code) for m in byday]
                     if all(bars) and all(equal_price(bars[k-1]["close"],bars[k]["prev_close"]) for k in range(1,len(bars))):
                         cohort[code]=bars[-1]["close"]/bars[0]["close"]-1
+            receipt=_cohort_research_receipt(first,cohort,horizon,day,target,
+                {d:packets[d]["source_snapshot_digest"] for d in window if d in packets})
+            ck=f"T+{horizon}"
+            existing=coverage.get(ck) or {}
+            if existing and all(existing.get(k)==v for k,v in receipt.items()):
+                receipt=existing
+            else:
+                receipt["checked_through"]=through
+            coverage[ck]=receipt
+            coverage_summaries.append({k:v for k,v in receipt.items() if k in {
+                "horizon","anchor_market_date","target_market_date","status","rank_coverage_count",
+                "winner_code_count","recorded_winner_count","unrecorded_winner_count"}})
             for key,item in first.items():
                 oid=f"{key}:T+{horizon}"
                 old=outcomes.get(oid,{})
@@ -397,6 +455,13 @@ def observation_outcomes(root, through):
                         provider_history_proof=provider_proof,
                         close_packet_digests={d:packets[d]["source_snapshot_digest"] for d in window if d in packets})
                 outcomes[oid]=result
-        if outcomes!=before:
-            p["research_outcomes"]=outcomes;write_archive(root,day,p);updated+=len([k for k,v in outcomes.items() if before.get(k)!=v])
-    return {"status":"CHECKED","updated":updated,"pending_evidence":pending,"through":through}
+        if outcomes!=before or coverage!=coverage_before:
+            if outcomes:
+                p["research_outcomes"]=outcomes
+            if coverage:
+                p["research_coverage"]=coverage
+            write_archive(root,day,p)
+            updated+=len([k for k,v in outcomes.items() if before.get(k)!=v])
+            coverage_updated+=len([k for k,v in coverage.items() if coverage_before.get(k)!=v])
+    return {"status":"CHECKED","updated":updated,"pending_evidence":pending,"through":through,
+            "cohort_coverage_updated":coverage_updated,"cohort_coverage":coverage_summaries}

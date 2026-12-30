@@ -95,6 +95,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   # PR prechecks remain independently cancellable. Manual system-consistency
@@ -114,6 +115,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       full_required: ${{ steps.scope.outputs.full_required }}
+      discovery_refresh: ${{ steps.scope.outputs.discovery_refresh }}
+      accepted_receipt: ${{ steps.scope.outputs.accepted_receipt }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -121,13 +124,33 @@ jobs:
       - name: Classify acceptance scope
         id: scope
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOSE_PUBLICATION_SHA: ${{ github.event.inputs.close_publication_sha || '' }}
+          TRADE_CORRECTION_SHA: ${{ github.event.inputs.trade_correction_publication_sha || '' }}
+          TRADE_CORRECTION_PATH: ${{ github.event.inputs.trade_correction_request_path || '' }}
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" != "push" ]; then
+            # Repeat of a recent exactly-bound close can avoid the large
+            # full-main checkout entirely. If shallow ancestry, actual US
+            # overlay hashes, canonical facts or the successful run receipt
+            # cannot be proved, proceed through ordinary full acceptance.
+            if [[ "${{ github.event_name }}" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main &&
+                  -n "$CLOSE_PUBLICATION_SHA" && -z "$TRADE_CORRECTION_SHA" && -z "$TRADE_CORRECTION_PATH" ]]; then
+              if git fetch --no-tags --depth=20 origin +refs/heads/main:refs/remotes/origin/main &&
+                 previous_run="$(python scripts/consistency_acceptance_identity.py early-reuse "$CLOSE_PUBLICATION_SHA" "$(git rev-parse origin/main)")"; then
+                echo "accepted_receipt=$previous_run" >> "$GITHUB_OUTPUT"
+                echo "full_required=false" >> "$GITHUB_OUTPUT"
+                printf '%s\n' "### 同一收盘发布批次已验收" "复用已成功运行 $previous_run 的原始验收回执；本次未重复全量检查，也不证明新的实时行情新鲜度。" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
             echo "full_required=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           full_required=false
+          echo "discovery_refresh=false" >> "$GITHUB_OUTPUT"
           # The account owner first publishes the canonical fact, then
           # publishes all derived projections in a later commit. Do not run
           # global acceptance against that deliberate intermediate commit;
@@ -145,21 +168,37 @@ jobs:
           if [ -z "$diff_base" ] || [ "$diff_base" = "0000000000000000000000000000000000000000" ]; then
             diff_base="$(git rev-parse "$GITHUB_SHA^1")"
           fi
+          # A shallow push may span more than one commit. A missing base
+          # must never be mistaken for an empty change or a producer-only patch.
+          if ! git cat-file -e "$diff_base^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$diff_base" || {
+              echo "full_required=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            }
+          fi
+          if ! git -c core.quotePath=false diff --name-only "$diff_base" "$GITHUB_SHA" -- > "$RUNNER_TEMP/acceptance-changed-files"; then
+            echo "full_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if python scripts/consistency_acceptance_identity.py discovery-only < "$RUNNER_TEMP/acceptance-changed-files"; then
+            echo "discovery_refresh=true" >> "$GITHUB_OUTPUT"
+          fi
           while IFS= read -r path; do
             [ -z "$path" ] && continue
             case "$path" in
               data/state/account_fact.json|data/state/CURRENT.json|data/state/etf_strategy_equity.json|data/state/stock_context.json|data/state/stock_market_context.json|data/state/maintenance_health.json|data/state/e2e_status.json|data/state/execution_quality.json|events/trades/*|events/reviews/*|requests/account_sync/*|requests/report_delivery/*|config/market/etf_monitor_universe.json|ETF当前状态_DASHBOARD.md|ETF市场行情档案_2026.md|ETF交易复盘与经验库_2026.md) ;;
               *) full_required=true ;;
             esac
-          done < <(git diff --name-only "$diff_base" "$GITHUB_SHA" --)
+          done < "$RUNNER_TEMP/acceptance-changed-files"
           echo "full_required=$full_required" >> "$GITHUB_OUTPUT"
 
   consistency:
     needs: scope
-    if: ${{ (needs.scope.outputs.full_required == 'true' || github.event_name != 'push') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ needs.scope.outputs.accepted_receipt == '' && (needs.scope.outputs.full_required == 'true' || github.event_name != 'push') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
+      GH_TOKEN: ${{ github.token }}
       CLOSE_PUBLICATION_SHA: ${{ github.event.inputs.close_publication_sha || '' }}
       TRADE_CORRECTION_SHA: ${{ github.event.inputs.trade_correction_publication_sha || '' }}
       TRADE_CORRECTION_PATH: ${{ github.event.inputs.trade_correction_request_path || '' }}
@@ -169,12 +208,51 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          # Keep the full canonical main ancestry needed by historical account,
+          # snapshot and semantic-freshness checks, without fetching every PR
+          # branch and tag in the repository.
+          fetch-depth: 1
+          fetch-tags: false
+      - name: Fetch canonical main history only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+            git fetch --no-tags --unshallow origin +refs/heads/main:refs/remotes/origin/main
+          else
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          fi
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          fi
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+      - name: Preserve acceptance controller across exact commit checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/acceptance-control"
+          cp scripts/consistency_acceptance_identity.py scripts/close_consistency_handoff.py "$RUNNER_TEMP/acceptance-control/"
+
+      - name: Coalesce push acceptance with an already published verified close
+        if: github.event_name == 'push' && needs.scope.outputs.discovery_refresh == 'true'
+        id: coalesce_close
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          published="$(python "$RUNNER_TEMP/acceptance-control/consistency_acceptance_identity.py" successor "$GITHUB_SHA" "$(git rev-parse origin/main)")"
+          if [[ -n "$published" ]]; then
+            echo "CLOSE_PUBLICATION_SHA=$published" >> "$GITHUB_ENV"
+            echo "published_sha=$published" >> "$GITHUB_OUTPUT"
+            echo "Discovery producer published a new verified close on the same code; validate it once instead of the older push snapshot."
+          else
+            echo "No verified successor close has been published on this code. Original full push acceptance retained."
+          fi
+
       - name: Bind close acceptance to the published main commit
-        if: github.event_name == 'workflow_dispatch' && inputs.close_publication_sha != ''
+        if: (github.event_name == 'workflow_dispatch' && inputs.close_publication_sha != '') || steps.coalesce_close.outputs.published_sha != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -213,7 +291,26 @@ jobs:
             git show "origin/main:$path" > "$path"
           done
 
+      - name: Bind exact audit inputs and check for an already accepted close
+        id: acceptance_reuse
+        shell: bash
+        run: |
+          set -euo pipefail
+          python "$RUNNER_TEMP/acceptance-control/consistency_acceptance_identity.py" identity "$(git rev-parse HEAD)" > "$RUNNER_TEMP/acceptance-inputs.json"
+          python "$RUNNER_TEMP/acceptance-control/consistency_acceptance_identity.py" guard "$(git rev-parse HEAD)" > "$RUNNER_TEMP/acceptance-guard.json"
+          if [[ -n "$CLOSE_PUBLICATION_SHA" ]]; then
+            git fetch --no-tags origin main
+            if previous_run="$(python "$RUNNER_TEMP/acceptance-control/consistency_acceptance_identity.py" reuse "$RUNNER_TEMP/acceptance-inputs.json" "$RUNNER_TEMP/close-acceptance-identity" "$CLOSE_PUBLICATION_SHA" "$(git rev-parse origin/main)")"; then
+              echo "reused=true" >> "$GITHUB_OUTPUT"
+              echo "::notice title=Exact close already accepted::Run $previous_run accepted this same code, publication and audit inputs."
+              printf '%s\n' "### 同一收盘发布批次已验收" "复用已成功运行 $previous_run 的原始验收回执。本次未重做全量检查；不是新的实时行情新鲜度证明。" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "reused=false" >> "$GITHUB_OUTPUT"
+
       - name: Run read-only ETF system readiness preflight
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         id: system_readiness_preflight
         shell: bash
         run: |
@@ -235,6 +332,7 @@ jobs:
           PY
 
       - name: Run bounded LLM adapter contract tests
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           PYTHONPATH=scripts python -m unittest \
@@ -293,21 +391,25 @@ jobs:
             echo "No changed production Python files."
           fi
       - name: Run legacy production boundary contract tests
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           PYTHONPATH=scripts python -m unittest tests.test_legacy_production_boundaries
       - name: Run decision attribution hard-gate regression tests
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           PYTHONPATH=scripts python -m unittest tests.test_decision_temporal_semantics
 
       - name: Validate stable workflow registry names
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           set -euo pipefail
           python scripts/check_workflow_registry.py
 
       - name: Rebuild canonical execution-quality projection
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -318,7 +420,7 @@ jobs:
 
       - name: Gate consistency on canonical derived recovery
         id: recovery_gate
-        if: ${{ github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.acceptance_reuse.outputs.reused != 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -346,7 +448,7 @@ jobs:
           fi
 
       - name: Run full system consistency check
-        if: ${{ steps.recovery_gate.outputs.run_full != 'false' }}
+        if: ${{ steps.recovery_gate.outputs.run_full != 'false' && steps.acceptance_reuse.outputs.reused != 'true' }}
         shell: bash
         env:
           ETF_CONSISTENCY_REPORT_PATH: ${{ github.workspace }}/system_consistency.json
@@ -356,6 +458,7 @@ jobs:
           test -s "$ETF_CONSISTENCY_REPORT_PATH"
 
       - name: Validate OpenSSL SM4 runtime dependency
+        if: steps.acceptance_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -371,7 +474,7 @@ jobs:
           echo "post-close and global health checks remain informational for ordinary PR CI"
           echo "they do not gate the Formal Decision business-chain contract"
       - name: Persist current consistency report
-        if: ${{ always() && github.ref == 'refs/heads/main' && steps.recovery_gate.outputs.run_full != 'false' }}
+        if: ${{ always() && github.ref == 'refs/heads/main' && steps.recovery_gate.outputs.run_full != 'false' && steps.acceptance_reuse.outputs.reused != 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -379,6 +482,14 @@ jobs:
             echo "Consistency report was not produced; cannot persist a current result." >&2
             exit 1
           fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          target = Path(os.environ["ETF_CONSISTENCY_REPORT_PATH"])
+          report = json.loads(target.read_text())
+          report["acceptance_inputs"] = json.loads((Path(os.environ["RUNNER_TEMP"]) / "acceptance-inputs.json").read_text())
+          target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+          PY
           # Evaluate maintenance health against the exact checkout that produced
           # ETF_CONSISTENCY_REPORT_PATH. Do not re-evaluate it after rebasing onto a
           # moving main branch: concurrent state commits must not create identity drift.
@@ -418,6 +529,15 @@ jobs:
                 echo "Correction acceptance superseded by a newer fact batch; no stale report published." >&2
                 exit 1
               fi
+            fi
+            python "$RUNNER_TEMP/acceptance-control/consistency_acceptance_identity.py" guard "$(git rev-parse HEAD)" > "$RUNNER_TEMP/acceptance-current-guard.json"
+            if ! cmp -s "$RUNNER_TEMP/acceptance-guard.json" "$RUNNER_TEMP/acceptance-current-guard.json"; then
+              echo "::notice title=Acceptance superseded::Code or the canonical account/market/decision batch advanced; keep only the audited artifact, not a stale current report."
+              printf '%s\n' '### 全量一致性：已检查但批次已变化' '本次结果仅对应原审计输入，未覆盖主分支当前验收报告。' >> "$GITHUB_STEP_SUMMARY"
+              if [[ -n "$TRADE_CORRECTION_SHA" ]]; then
+                exit 1
+              fi
+              exit 0
             fi
             cp "$locked_maintenance_health" data/state/maintenance_health.json
             published_execution_quality="$(python scripts/build_execution_quality.py --projection-digest data/state/execution_quality.json || echo UNAVAILABLE)"
@@ -479,7 +599,7 @@ jobs:
           done
           exit 1
       - name: Upload pure consistency report
-        if: ${{ always() && steps.recovery_gate.outputs.run_full != 'false' }}
+        if: ${{ always() && steps.recovery_gate.outputs.run_full != 'false' && steps.acceptance_reuse.outputs.reused != 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: system-consistency-${{ github.run_id }}

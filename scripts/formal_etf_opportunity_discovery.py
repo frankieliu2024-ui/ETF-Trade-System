@@ -43,7 +43,7 @@ HISTORY_WARMUP_PULSE_ATTEMPTS = 24
 HISTORY_WARMUP_CLOSE_ATTEMPTS = 180
 HISTORY_WARMUP_PULSE_SECONDS = 20
 HISTORY_WARMUP_CLOSE_SECONDS = 120
-ACTIVE_EARLY_PATHS = frozenset({"EARLY_FIRST_RECLAIM", "EARLY_COMPRESSION_BREAKOUT", "EARLY_CONTROLLED_PULLBACK"})
+ACTIVE_EARLY_PATHS = frozenset({"EARLY_FIRST_RECLAIM", "EARLY_COMPRESSION_BREAKOUT", "EARLY_CONTROLLED_PULLBACK", "EARLY_PARTICIPATION_RECOVERY"})
 MAX_HISTORY_ATTEMPT_MULTIPLIER = 3
 MAX_HISTORY_FETCH_WORKERS = 2
 MAX_TENCENT_HYDRATION_WORKERS = 6
@@ -122,7 +122,7 @@ def _spot_row(raw: dict[str, Any]) -> dict[str, Any]:
         "return_60d_pct": _num(raw.get("f24")),
         "return_ytd_pct": _num(raw.get("f25")),
         "listing_date": str(raw.get("f26") or ""),
-        "provider_timestamp": raw.get("f124"),
+        "provider_timestamp": raw.get("f124"), "broad_quote_source": "EASTMONEY_PUSH2",
     }
 
 
@@ -1021,6 +1021,11 @@ def _pit_feature_history(row, histories, dates):
     if all(x is not None and x > 0 for x in lows):
         out["_pit_completed_features"]["prior_5d_low"] = min(lows)
     proof = out["_pit_completed_features"]
+    proof["current_5d_return_anchor_close"] = chosen[-5]["close"]
+    if len(chosen) >= 20:
+        levels = [_num(bar.get("high")) for bar in chosen[-20:]]
+        if all(x is not None and x > 0 for x in levels):
+            proof["prior_20d_high"] = max(levels)
     highs = [_num(bar.get("high")) for bar in chosen[-5:]]
     if all(x is not None and x > 0 for x in highs):
         proof["prior_5d_high"] = max(highs)
@@ -1065,6 +1070,12 @@ def _apply_price_bridge(row, seed, packets, dates):
         "returns_pct": {str(n):out.get(f"_low_cost_return_{n}d_pct") for n in (5,10,20,60)},
         "basis":"CONTIGUOUS_VERIFIED_PRICE_LINKS_ONLY"}
     p = out["_pit_completed_features"]
+    if len(bars) >= 5:
+        p["current_5d_return_anchor_close"] = bars[-5]["close"]
+    if len(bars) >= 20:
+        levels = [_num(bar.get("high")) for bar in bars[-20:]]
+        if all(x is not None and x > 0 for x in levels):
+            p["prior_20d_high"] = max(levels)
     lows, highs = [_num(b.get("low")) for b in bars[-5:]], [_num(b.get("high")) for b in bars[-5:]]
     if all(x is not None and x>0 for x in lows+highs):
         p.update(prior_5d_low=min(lows), prior_5d_high=max(highs), prior_session_high=highs[-1])
@@ -1179,26 +1190,63 @@ def _active_early_evidence(row: dict[str, Any], broad_median: float | None = Non
     avg_amount = _num(amount_trend.get("recent_5_avg"))
     avg_volume = _num(volume_trend.get("recent_5_avg"))
     volume = _num(row.get("volume"))
-    amount_recovered = amount_trend.get("status") == "CONFIRMED" and avg_amount and amount >= avg_amount
-    # Hithink and verified direct Tencent close volumes are shares. Other
-    # history providers may use lots; never infer volume recovery across units.
-    shares_comparable = proof.get("provider") in {"hithink_finance_history", "tencent_qq_verified_close_reference"}
+    verified = row.get("_verified_spot_row") or {}
+    direct_source = row.get("broad_quote_source")
+    if verified:
+        # Overlaid fields must belong to the same verified object packet;
+        # never retain the broad quote's old volume/amount as current proof.
+        same_amount = (_num(verified.get("amount")) == amount and
+                       verified.get("amount_unit") == "CNY")
+        same_volume = (_num(verified.get("volume")) is not None and
+                       _num(verified.get("volume")) == _num(row.get("volume")) and
+                       verified.get("volume_unit") == "share")
+    else:
+        same_amount = direct_source in {"TENCENT_QQ","EASTMONEY_PUSH2"}
+        same_volume = direct_source == "TENCENT_QQ"
+    amount_recovered = (same_amount and amount_trend.get("status") == "CONFIRMED"
+                        and avg_amount and amount >= avg_amount)
+    # Hithink and verified direct Tencent close history volumes are shares.
+    # Require explicit current normalized shares or direct Tencent source.
+    shares_comparable = same_volume and proof.get("provider") in {"hithink_finance_history", "tencent_qq_verified_close_reference"}
     volume_recovered = (shares_comparable and volume_trend.get("status") == "CONFIRMED"
                         and avg_volume and volume is not None and volume >= avg_volume)
     contracted = any((trends.get(k) or {}).get("trend") == "CONTRACTING" for k in ("volume", "amount"))
+    stamp = _quote_datetime((row.get("_discovery_quote_time") or {}).get("effective_market_time_beijing"))
+    intraday = bool(stamp and (clock_time(9,30) <= stamp.time() <= clock_time(11,30)
+                              or clock_time(13,0) <= stamp.time() < clock_time(15,0)))
+    # No verified same-time broad cumulative history exists yet. Do not
+    # extrapolate partial-day turnover. A fully specified price setup with
+    # current liquidity may receive an EARLY evaluation with participation
+    # explicitly pending, never a mature route on that evidence alone.
+    staged = bool(intraday and same_amount and amount_trend.get("status") == "CONFIRMED"
+                  and avg_amount and not amount_recovered and high > low
+                  and (price - low)/(high - low) >= .6 and price > opening)
+    participation = ("FULL_DAY_BASELINE_REACHED" if amount_recovered else
+                     "INTRADAY_CONFIRMATION_PENDING" if staged else "NOT_CONFIRMED")
     path = None
     basis = None
-    if daily >= med and compression is not None and compression <= .75 and price >= prior_high and amount_recovered and run <= 2:
+    if daily >= med and compression is not None and compression <= .75 and price >= prior_high and (amount_recovered or staged) and run <= 2:
         path, basis = "EARLY_COMPRESSION_BREAKOUT", "COMPLETED_RANGE_COMPRESSION_AND_CURRENT_BREAKOUT"
-    elif (daily >= med and price > opening and price >= previous_high and amount_recovered
+    elif (daily >= med and price > opening and price >= previous_high and (amount_recovered or staged)
           and ((r20 <= 0 and r5 > r20 / 4 and run <= 1)
-               or (contracted and r20 <= 3 and r5 >= r20 / 4 and run <= 2 and volume_recovered))):
+               or (contracted and r20 <= 3 and r5 >= r20 / 4 and run <= 2
+                   and (volume_recovered or staged)))):
         path, basis = "EARLY_FIRST_RECLAIM", "COMPLETED_WEAKNESS_IMPROVING_AND_CURRENT_RECLAIM"
     elif (r60 is not None and r20 > 0 and daily <= 0 and
           ((r60 > 0 and r5 >= -3) or (r60 <= 0 and r5 > 0 and daily >= med))
           and high > low and (price - low) / (high - low) >= .6 and price >= opening
           and price / prior_low - 1 <= .035):
         path, basis = "EARLY_CONTROLLED_PULLBACK", "COMPLETED_MEDIUM_TREND_AND_CURRENT_LOW_HOLD"
+    elif (contracted and shares_comparable and amount_recovered and volume_recovered
+          and r20 > 0 and r5 > 0 and r10 > 0 and daily >= med
+          and price >= prior_high and price > opening and high > low
+          and (price - low)/(high - low) >= .6
+          and (_num(amount_trend.get("baseline_20_avg")) or math.inf) <= amount
+          and (_num(volume_trend.get("baseline_20_avg")) or math.inf) <= volume):
+        # Real participation has recovered beyond both historical windows;
+        # historical contraction remains disclosed. This differs from the
+        # first-reclaim rule (a longer advance is not an early first reclaim).
+        path, basis = "EARLY_PARTICIPATION_RECOVERY", "PRIOR_CONTRACTION_CURRENT_VALIDATED_BREAKOUT_AND_PARTICIPATION_RECOVERY"
     if not path:
         return None
     # A contracted prior trend may be validated by genuine current recovery
@@ -1212,7 +1260,11 @@ def _active_early_evidence(row: dict[str, Any], broad_median: float | None = Non
             "current_relative_return_pct": daily - med, "current_amount": amount,
             "prior_5d_avg_amount": avg_amount, "amount_recovered": bool(amount_recovered),
             "volume_recovered": bool(volume_recovered), "historical_contraction": contracted,
-            "trigger_level": (prior_high if path == "EARLY_COMPRESSION_BREAKOUT" else previous_high
+            "participation_status": participation,
+            "current_volume": volume, "prior_20d_avg_amount": amount_trend.get("baseline_20_avg"),
+            "prior_20d_avg_volume": volume_trend.get("baseline_20_avg"),
+            "volume_comparable": shares_comparable, "amount_current_source_comparable": same_amount,
+            "trigger_level": (prior_high if path in {"EARLY_COMPRESSION_BREAKOUT", "EARLY_PARTICIPATION_RECOVERY"} else previous_high
                               if path == "EARLY_FIRST_RECLAIM" else prior_low),
             "structural_invalidation_level": prior_low,
             "falsifier": "BREAK_PRIOR_5_SESSION_LOW_OR_LOSS_OF_IDENTIFIED_PRICE_STRUCTURE",
@@ -1333,12 +1385,72 @@ def _potential_families(row: dict[str, Any]) -> list[str]:
 
 def _exposure_key(row: dict[str, Any]) -> str:
     """Cheap clone control: normalize the economic label without a new security master."""
+    tracking = row.get("_verified_tracking_index") or {}
+    if tracking.get("id") and tracking.get("source"):
+        return "TRACKING_INDEX:" + str(tracking["id"]).strip().upper()
     name = "".join(str(row.get("name") or "").upper().split())
     for marker in ("ETF", "LOF"):
         pos = name.find(marker)
         if pos >= 0:
             return name[:pos + len(marker)]
     return name or str(row.get("code") or "")
+
+
+def _current_bound_5d_return(row):
+    proof = row.get("_pit_completed_features") or {}
+    if ((row.get("_discovery_quote_time") or {}).get("status") != "DIRECTIONAL_ELIGIBLE"
+            or row.get("_product_evidence_guard") or not _opportunity_eligible(row)
+            or (_num(row.get("amount")) or 0) < MIN_AMOUNT
+            or proof.get("status") not in {"CONFIRMED", "CONFIRMED_PRICE_ONLY"}):
+        return None
+    anchor, price = _num(proof.get("current_5d_return_anchor_close")), _num(row.get("price"))
+    return (price / anchor - 1) * 100 if anchor and anchor > 0 and price and price > 0 else None
+
+
+def _build_peer_cohort(rows):
+    # Only actual bound, comparable price sequences enter the reference set.
+    # Even a name-proxy group remains explanatory, never official clone proof.
+    return {str(r["code"]): (_exposure_key(r), v)
+            for r in rows if r.get("code") and (v := _current_bound_5d_return(r)) is not None}
+
+
+def _peer_context(row, cohort):
+    own = _current_bound_5d_return(row)
+    tracking = row.get("_verified_tracking_index") or {}
+    label = "SOURCE_BACKED_TRACKING_INDEX" if tracking else "NAME_PROXY_NOT_VERIFIED_SAME_INDEX"
+    result = {"peer_return_5d_percentile": None, "peer_comparison_basis": label,
+              "peer_sample_count": 0, "broad_feature_cohort_return_5d_percentile": None,
+              "broad_feature_cohort_sample_count": 0,
+              "peer_comparison_semantic": "EXPLANATORY_CURRENT_PLUS_FOUR_PRIOR_SESSIONS_NOT_QUALIFICATION"}
+    if own is None:
+        return result
+    code = str(row.get("code") or "")
+    group = _exposure_key(row)
+    # Rechecked provider history can replace this object's cheaper prior
+    # feature (or add it) without counting a duplicate in the frozen cohort.
+    others = [(name, val) for k, (name, val) in cohort.items() if k != code]
+    broad = [v for _, v in others] + [own]
+    peers = [v for name, v in others if name == group] + [own]
+    result.update(broad_feature_cohort_sample_count=len(broad), peer_sample_count=len(peers))
+    if len(broad) > 1:
+        result["broad_feature_cohort_return_5d_percentile"] = round(100 * sum(v <= own for v in broad)/len(broad), 2)
+    if len(peers) > 1:
+        result["peer_return_5d_percentile"] = round(100 * sum(v <= own for v in peers)/len(peers), 2)
+    return result
+
+
+def _path_evidence_priority(row):
+    # A verified setup takes priority over a matching path label alone.
+    # No return/volatility score, no forced sector quota. The remaining
+    # ties retain the existing novelty and deterministic pulse rotation.
+    evidence = _active_early_evidence(row)
+    if evidence:
+        return ("0" if evidence.get("participation_status") == "FULL_DAY_BASELINE_REACHED" else "1",
+                evidence["path"])
+    lead = _price_bridge_validation_lead(row)
+    if lead:
+        return ("2", lead["path"])
+    return ("3", "")
 
 
 def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, market_date: str) -> dict[str, Any]:
@@ -1349,6 +1461,10 @@ def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, marke
     if str(product.get("effective_from") or "") > market_date:
         return row
     tagged = dict(row)
+    tracking = product.get("tracking_index") or {}
+    if (tracking.get("id") and tracking.get("source") and tracking.get("effective_from")
+            and str(tracking["effective_from"]) <= market_date):
+        tagged["_verified_tracking_index"] = {k: tracking[k] for k in ("id", "source", "effective_from")}
     # Official product exposure and a dated, object-specific economic review
     # are the inputs. No fixed product-category/return threshold or symbol
     # whitelist: a verified independent current repricing hypothesis can
@@ -1481,7 +1597,7 @@ def _interleave_validation_rows(
         item = {**item, "_validation_competition_lane": lane}
         signature = tuple(0 if path in classes else 1 for path, _ in _VALIDATION_PATHS)
         # Novelty is an explicit tie-break only between equivalent evidence.
-        key = (signature, 0 if item.get("code") in unseen else 1)
+        key = (signature, _path_evidence_priority(item)[0], 0 if item.get("code") in unseen else 1)
         by_lane.setdefault(lane, {}).setdefault(key, []).append(item)
     lanes = [lane for _, lane in _VALIDATION_PATHS if lane in by_lane]
     if "BASELINE_EXPLORATION" in by_lane:
@@ -1891,7 +2007,8 @@ def _formal_admission_basis(
     ]
     contracted = "CONTRACTING" in trend_values
     active_early = _active_early_evidence(row)
-    route = None if contracted else _full_history_active_route(row, info_classes, state_names)
+    participation_restored = bool(active_early and active_early.get("path") == "EARLY_PARTICIPATION_RECOVERY")
+    route = None if contracted and not participation_restored else _full_history_active_route(row, info_classes, state_names)
     if route:
         status = "ADMITTED"
         discovery_tier = "A"
@@ -2078,7 +2195,7 @@ def _active_return_context(completed: list[dict[str, Any]], row: dict[str, Any])
         result["distance_to_5d_high_pct"] = round((current / high_5 - 1) * 100, 4)
     ma5 = sum(closes[-5:]) / 5
     result["distance_to_ma5_pct"] = round((current / ma5 - 1) * 100, 4) if ma5 > 0 else None
-    amounts = [_num(item.get("amount")) for item in history]
+    amounts = [_num(item.get("amount")) for item in completed]
     amounts = [float(value) for value in amounts if value is not None and value > 0]
     if len(amounts) >= 5:
         recent = sum(amounts[-5:]) / 5
@@ -2086,7 +2203,8 @@ def _active_return_context(completed: list[dict[str, Any]], row: dict[str, Any])
         baseline = sum(baseline_values) / len(baseline_values)
         result["amount_ratio_5d_vs_20d"] = round(recent / baseline, 4) if baseline > 0 else None
     flags: list[str] = []
-    if (result["position_5d_range_pct"] or 0) >= 90 and (result["distance_to_5d_high_pct"] or -100) >= -1:
+    if ((result["position_5d_range_pct"] or 0) >= 90
+            and result["distance_to_5d_high_pct"] is not None and result["distance_to_5d_high_pct"] >= -1):
         flags.append("NEAR_5D_HIGH")
     if (result["distance_to_ma5_pct"] or 0) > 5:
         flags.append("EXTENDED_ABOVE_MA5")
@@ -2095,6 +2213,13 @@ def _active_return_context(completed: list[dict[str, Any]], row: dict[str, Any])
     if (result["return_5d_pct"] or 0) >= 8:
         flags.append("5D_RETURN_ELEVATED")
     result["chase_flags"] = flags
+    result["amount_ratio_scope"] = "COMPLETED_HISTORY_ONLY_LAST_5_VS_LAST_20_INCLUSIVE_NOT_CURRENT_INTRADAY_AMOUNT"
+    result.update(row.get("_peer_context") or {})
+    proof = row.get("_pit_completed_features") or {}
+    floor, ceiling = _num(proof.get("prior_5d_low")), _num(proof.get("prior_20d_high"))
+    result["distance_to_prior_5d_low_pct"] = round((1 - floor/current)*100, 4) if floor and floor > 0 else None
+    result["distance_to_prior_20d_high_pct"] = round((ceiling/current - 1)*100, 4) if ceiling and ceiling > 0 else None
+    result["price_level_semantics"] = "OBSERVED_HISTORICAL_LEVELS_NOT_PRICE_TARGETS_OR_RISK_BUDGET"
     result["chase_risk"] = (
         "HIGH" if len(flags) >= 2 or "EXTENDED_ABOVE_MA5" in flags
         else "MEDIUM" if flags
@@ -2375,6 +2500,16 @@ def _warm_price_history_backlog(root, market_date, node, rows, seeds, packets, d
                      "semantics":"CACHE_ONLY_NO_CANDIDATE_SEAT_OR_TRADE_AUTHORITY"}
 
 
+def _candidate_order_key(item):
+    # Final admission strength precedes the validation budget that collected
+    # it. An extension EARLY cannot be displaced by a base WATCH_ONLY;
+    # the base window has priority only for otherwise equivalent tiers.
+    tier = {"QUALIFIED": 0, "EARLY": 1, "WATCH_ONLY": 2}
+    return (tier.get(str(item.get("candidate_selection_tier") or "WATCH_ONLY"), 9),
+            bool(item.get("active_early_extension")),
+            int(item.get("queue_position") or 10**9), str(item.get("code") or ""))
+
+
 def discover_formal_candidates(
     root: Path,
     *,
@@ -2519,6 +2654,7 @@ def discover_formal_candidates(
                     row=bridged
         enriched_broad.append(_dated_repair_lead(row,dated_history.get(code),feature_dates))
     broad=enriched_broad
+    peer_cohort = _build_peer_cohort(broad)
     broad_source_meta["dated_repair_lead_count"] = sum(bool(row.get("_dated_repair_lead")) for row in broad)
     broad_source_meta["pit_feature_coverage_count"] = sum(bool(row.get("_pit_completed_features")) for row in broad)
     broad_source_meta["broad_close_feature_history_code_count"] = len(lightweight_history)
@@ -2761,7 +2897,8 @@ def discover_formal_candidates(
                     effective_row = {**clean, "_discovery_information_classes": _information_classes(clean, broad_median)}
             displaced = row.get("_pullback_displaced_code")
             pullback = _continuation_pullback_evidence(row, history, market_date, pullback_dates) if displaced else None
-            if pullback and _effective_completed_r60(effective_row) is None:
+            pullback_fallback_applied = bool(pullback and _effective_completed_r60(effective_row) is None)
+            if pullback_fallback_applied:
                 effective_row = {**effective_row, "return_60d_pct": pullback["completed_return_60d_pct"]}
             time_proof = row.get("_discovery_quote_time") or {}
             reference_only = time_proof.get("status") == "REFERENCE_ONLY"
@@ -2769,6 +2906,7 @@ def discover_formal_candidates(
                 effective_row = {**effective_row, "price": None, "change_pct": None,
                                  "high": None, "low": None, "open": None, "amount": None,
                                  "_discovery_information_classes": []}
+            effective_row = {**effective_row, "_peer_context": _peer_context(effective_row, peer_cohort)}
             audit = _candidate_gate_audit(
                 effective_row, history, required_history_end_date, review_only=code in held_codes
             )
@@ -2825,7 +2963,7 @@ def discover_formal_candidates(
                     item["recommendation_status"] = "HOLDING_REVIEW_ONLY"
                     item["discovery_spot"]["reference_price"] = row.get("price")
                     item["discovery_spot"]["reference_change_pct"] = row.get("change_pct")
-                if pullback and effective_row is not row:
+                if pullback_fallback_applied:
                     item["discovery_spot"]["return_60d_pct"] = row.get("return_60d_pct")
                     item["admission_basis"]["completed_return_60d_evidence"] = pullback
                 item["history_source"] = history_source
@@ -2925,13 +3063,7 @@ def discover_formal_candidates(
     # Validation priority only decides who receives bounded history work.
     # Candidate admission is expressed by evidence tier and active-return paths;
     # legacy quality fields remain diagnostic-only and never determine order.
-    tier_order = {"QUALIFIED": 0, "EARLY": 1, "WATCH_ONLY": 2}
-    candidates.sort(key=lambda item: (
-        bool(item.get("active_early_extension")),  # original qualified window retains its candidate slots
-        tier_order.get(str(item.get("candidate_selection_tier") or "WATCH_ONLY"), 9),
-        int(item.get("queue_position") or 10**9),
-        str(item.get("code") or ""),
-    ))
+    candidates.sort(key=_candidate_order_key)
     for item in candidates:
         item["final_candidate_rank"] = None
         item["final_candidate_quality_score"] = None
