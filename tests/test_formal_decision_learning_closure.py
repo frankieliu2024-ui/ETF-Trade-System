@@ -104,3 +104,27 @@ class FormalDecisionLearningTests(unittest.TestCase):
         audit=build(self.root)
         self.assertEqual(audit["decision_learning"]["repeated_body_records"],2)
         self.assertEqual(audit["decision_learning"]["unique_object_date_action_count"],2)
+
+    def test_same_close_published_learning_handoff_repairs_only_summary(self):
+        from scripts.build_state_context import refresh_published_learning_summary
+        from scripts.runtime_self_heal import derived_learning_handoff_drift
+        current={"market_date":"2026-12-30","latest_valid_node":"close","latest_snapshot":"data/market/snapshots/close.json","account_snapshot_id":"acct-1"}
+        self.write("data/state/CURRENT.json",current)
+        self.write("data/state/decision_context.json",{"current":current,"holding_risk_reviews":[{"code":"159565"}],"research_evidence":{"active_return_evidence":{"keep":True},"research_contribution_audit":{"decision_attribution":{"total_decisions":37}}}})
+        self.completion()
+        learning=refresh_decision_learning(self.root,current,{"verified_session_close":True})
+        self.assertEqual(learning["status"],"READY")
+        self.assertTrue(derived_learning_handoff_drift(current,root=self.root))
+        result=refresh_published_learning_summary(self.root)
+        self.assertEqual(result["decision_count"],1);self.assertEqual(result["status"],"READY")
+        context=json.loads((self.root/"data/state/decision_context.json").read_text())
+        self.assertEqual(context["holding_risk_reviews"],[{"code":"159565"}])
+        self.assertEqual(context["research_evidence"]["active_return_evidence"],{"keep":True})
+        self.assertFalse(derived_learning_handoff_drift(current,root=self.root))
+        self.assertFalse(refresh_published_learning_summary(self.root)["changed"])
+        # Same prior audit must never overwrite a newer account/snapshot context.
+        newer=dict(current,account_snapshot_id="acct-2")
+        self.write("data/state/CURRENT.json",newer)
+        before=(self.root/"data/state/decision_context.json").read_bytes()
+        self.assertEqual(refresh_published_learning_summary(self.root)["status"],"DECISION_CONTEXT_BATCH_MISMATCH")
+        self.assertEqual((self.root/"data/state/decision_context.json").read_bytes(),before)
