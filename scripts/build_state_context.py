@@ -23,6 +23,9 @@ from build_stock_context import build_managed_position_projection, validate_mana
 from state_manager import atomic_json_write, build_dashboard_candidate, build_decision_context, build_decision_trace, now_utc, read_current
 from sync_formal_files import sync_dashboard_projection
 from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics, position_risk_quote
+from market_quote_router import _snapshot_sha
+from formal_etf_opportunity_discovery import attach_formal_quotes
+from zoneinfo import ZoneInfo
 
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -347,6 +350,8 @@ def load_node_local_formal_discovery(root: Path, current: dict) -> dict | None:
     current_market_date = str(current.get("market_date") or "")
     current_node = str(current.get("latest_valid_node") or "")
     current_snapshot = str(current.get("latest_snapshot") or "")
+    snapshot=load_json(root/current_snapshot,{}) if current_snapshot else {}
+    exact_identity=_snapshot_sha(snapshot) if snapshot else None
     candidates = []
     for discovery in sources:
         status = str(discovery.get("status") or "").upper()
@@ -358,6 +363,11 @@ def load_node_local_formal_discovery(root: Path, current: dict) -> dict | None:
             continue
         discovery_snapshot = str(discovery.get("latest_snapshot") or "")
         if current_snapshot and discovery_snapshot != current_snapshot:
+            continue
+        bound_identity=discovery.get("source_snapshot_identity")
+        if exact_identity and bound_identity!=exact_identity:
+            continue
+        if bound_identity and not exact_identity:
             continue
         candidates.append(discovery)
 
@@ -371,7 +381,7 @@ def load_node_local_formal_discovery(root: Path, current: dict) -> dict | None:
     def generated_at(item: dict) -> str:
         return str(item.get("generated_at_beijing") or item.get("formed_at_beijing") or "")
 
-    return max(candidates, key=generated_at)
+    return projection if projection in candidates else max(candidates, key=generated_at)
 
 
 def main() -> None:
@@ -499,6 +509,11 @@ def main() -> None:
     candidate = build_dashboard_candidate(ROOT)
     timing["full_state_context_observation_at"] = now_utc()
     formal_discovery = load_node_local_formal_discovery(ROOT, current)
+    if isinstance(formal_discovery,dict) and formal_discovery.get("source_snapshot_identity"):
+        # No network/replay here: re-read the exact producer-owned quotes at
+        # the actual decision-context cutoff, rejecting expired live facts.
+        formal_discovery=attach_formal_quotes(formal_discovery,{"quotes":[],
+            "generated_at_beijing":datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds")})
     # A manual close is a derived-state recovery, not a Formal Decision replay.
     # Never let an old request-bound context provide identity or requested_at
     # for this run; current formal facts remain the only source for the rebuild.
@@ -647,7 +662,7 @@ def main() -> None:
     atomic_json_write(ROOT / "data" / "state" / "dashboard_update_candidate.json", candidate)
     # Factual Dashboard fields are a maintained projection of canonical state.
     # This does not promote permissions, lifecycle decisions, amounts or orders.
-    sync_dashboard_projection(ROOT)
+    sync_dashboard_projection(ROOT, decision_context=context)
     context["observability"]["timing"]["decision_context_written_at"] = now_utc()
     atomic_json_write(ROOT / "data" / "state" / "decision_context.json", context)
     if decision_ready_only:

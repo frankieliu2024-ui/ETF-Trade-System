@@ -2434,55 +2434,114 @@ def _candidate(row: dict[str, Any], history: list[dict[str, Any]], required_hist
 
 
 def attach_formal_quotes(discovery: dict[str, Any], market_quote: dict[str, Any]) -> dict[str, Any]:
-    quotes = {}
+    """Attach routed price evidence to the *actual* candidate schema.
+
+    Bound production quotes must carry a verified same-node identity, or be
+    independently request-local router quotes with actual legal timestamps.
+    Historical flat fixtures without a batch remain readable but missing
+    freshness never becomes executable permission.
+    """
+    identity=str(discovery.get("source_snapshot_identity") or "")
+    day=str(discovery.get("market_date") or "")
+    binding=market_quote.get("candidate_quote_binding") or {}
+    cutoff=_quote_datetime(market_quote.get("generated_at_beijing") or binding.get("quote_publication_cutoff_beijing"))
+    freshness_limit=900
+    def code_of(value):
+        return str(value or "").upper().replace(".SH","").replace(".SZ","")
+    def check(quote):
+        if not isinstance(quote,dict):return None
+        quality=str(quote.get("quality_status") or "").upper();freshness=str(quote.get("freshness") or "").upper()
+        if quality not in {"PASS","DEGRADED"} or (_num(quote.get("latest_price")) or 0)<=0 or quote.get("direct_quote") is False:
+            return None
+        supplied=quote.get("evidence_fitness") or {}
+        if supplied and not (supplied.get("object_fact") and supplied.get("observation_evaluation")):
+            return None
+        stamp=_quote_datetime(quote.get("data_time_beijing"))
+        if identity:
+            if not stamp or not cutoff or stamp>cutoff or stamp.date().isoformat()!=day:
+                return None
+            bound=quote.get("bound_snapshot_identity")
+            if bound and bound!=identity:
+                return None
+            if not bound and not str(quote.get("refresh_source") or "").startswith("QUERY_TIME_PROVIDER"):
+                return None  # generic cached rows have no independent formal-route binding
+            if binding and (binding.get("status")!="VERIFIED" or binding.get("source_snapshot_identity")!=identity):
+                return None
+            if binding and not bound:
+                return None
+            if freshness=="FRESH":
+                if quality!="PASS" or (cutoff-stamp).total_seconds()>freshness_limit:
+                    return None
+                def continuous(t):
+                    return clock_time(9,30)<=t.time()<clock_time(11,30) or clock_time(13,0)<=t.time()<clock_time(14,57)
+                if not continuous(stamp) or not continuous(cutoff):return None
+            elif freshness=="SESSION_REFERENCE":
+                # Bound scheduled references are certified in the existing
+                # router; request-local ones must explicitly furnish fitness.
+                if not supplied or supplied.get("executable_price") is not False:
+                    return None
+            else:return None
+        elif freshness not in {"","FRESH","SESSION_REFERENCE"}:
+            return None
+        executable=bool(freshness=="FRESH" and quality=="PASS" and (not supplied or supplied.get("executable_price") is True))
+        status="SESSION_REFERENCE_READY" if freshness=="SESSION_REFERENCE" else "READY"
+        fitness={"object_fact":True,"observation_evaluation":True,
+                 "capital_candidate_evaluation":bool(not supplied or supplied.get("capital_candidate_evaluation")),
+                 "executable_price":executable,"trade_amount_or_shares":bool(executable and (not supplied or supplied.get("trade_amount_or_shares")))}
+        return status,fitness,stamp
+    quotes={}
     for quote in market_quote.get("quotes") or []:
-        if not isinstance(quote, dict):
-            continue
-        symbol = str(quote.get("symbol") or quote.get("code") or "").upper().replace(".SH", "").replace(".SZ", "")
-        if symbol:
-            quotes[symbol] = quote
-    candidates = []
-    for item in discovery.get("candidates") or []:
-        code = str(item.get("code") or "").upper()
-        quote = quotes.get(code)
-        quality = str((quote or {}).get("quality_status") or "").upper()
-        freshness = str((quote or {}).get("freshness") or "").upper()
-        usable = bool(quote and quality not in {"", "FAILED", "FAIL", "STALE", "INVALID"})
-        if usable and freshness == "SESSION_REFERENCE":
-            fitness = {
-                "object_fact": True,
-                "observation_evaluation": True,
-                "capital_candidate_evaluation": True,
-                "executable_price": False,
-                "trade_amount_or_shares": False,
-            }
-            quote_status = "SESSION_REFERENCE_READY"
-        elif usable:
-            fitness = {
-                "object_fact": True,
-                "observation_evaluation": True,
-                "capital_candidate_evaluation": True,
-                "executable_price": freshness == "FRESH",
-                "trade_amount_or_shares": freshness == "FRESH",
-            }
-            quote_status = "READY"
+        if isinstance(quote,dict):
+            symbol=code_of(quote.get("symbol") or quote.get("code"))
+            if symbol:quotes.setdefault(symbol,[]).append(quote)
+    nested=discovery.get("discovery")
+    source=nested if isinstance(nested,dict) and isinstance(nested.get("candidates"),list) else discovery
+    failures={code_of(x.get("symbol") or x.get("code")):str(x.get("error") or "NO_VERIFIED_FORMAL_QUOTE")
+              for x in market_quote.get("refresh_failures") or [] if isinstance(x,dict)}
+    candidates=[]
+    for item in source.get("candidates") or []:
+        if not isinstance(item,dict):continue
+        code=code_of(item.get("code"))
+        choices=list(quotes.get(code,[]))
+        # Preserve an independently bound canonical quote when request-local
+        # refresh failed or merely produced a worse/older reference.
+        prior=item.get("formal_quote")
+        if identity and isinstance(prior,dict) and prior.get("bound_snapshot_identity")==identity:
+            choices.append(prior)
+        accepted=[(q,check(q)) for q in choices]
+        accepted=[(q,c) for q,c in accepted if c]
+        invalidated=None
+        reason=None
+        if accepted:
+            q,(status,fitness,_)=max(accepted,key=lambda v:(v[1][1]["executable_price"],v[1][2].timestamp() if v[1][2] else 0))
+            if identity and not q.get("bound_snapshot_identity"):
+                q={**q,"bound_snapshot_identity":identity,"bound_snapshot_path":discovery.get("latest_snapshot"),
+                   "quote_source_binding":"REQUEST_LOCAL_ROUTER","quote_observed_at_beijing":cutoff.isoformat(),
+                   "evidence_fitness":fitness}
+            # No formal amount/action is formed here.
         else:
-            fitness = {
-                "object_fact": False,
-                "observation_evaluation": False,
-                "capital_candidate_evaluation": False,
-                "executable_price": False,
-                "trade_amount_or_shares": False,
-            }
-            quote_status = "UNAVAILABLE"
-        candidates.append({
-            **item,
-            "formal_quote": quote or {},
-            "formal_quote_status": quote_status,
-            "formal_quote_evidence_fitness": fitness,
-            "formal_quote_rule": "发现源只负责缩小评估对象；对象级正式行情由既有market_quote_router补采。SESSION_REFERENCE可支持Observation/候选资本评估，但不得冒充当前可执行价格、金额或份额依据。",
-        })
-    return {**discovery, "candidates": candidates, "formal_quote_coverage": sum(x["formal_quote_status"] in {"READY", "SESSION_REFERENCE_READY"} for x in candidates)}
+            q={};status="UNAVAILABLE";fitness={k:False for k in ("object_fact","observation_evaluation","capital_candidate_evaluation","executable_price","trade_amount_or_shares")}
+            reason=failures.get(code) or item.get("formal_quote_status_reason") or "NO_VERIFIED_FORMAL_QUOTE"
+            invalidated=item.get("formal_quote_invalidated_evidence")
+            if identity and isinstance(prior,dict) and prior.get("bound_snapshot_identity")==identity and prior.get("freshness")=="FRESH":
+                stamp=_quote_datetime(prior.get("data_time_beijing"))
+                if stamp and cutoff and (cutoff-stamp).total_seconds()>freshness_limit:
+                    invalidated=prior
+                    reason="EXECUTABLE_QUOTE_EXPIRED_BEFORE_CONSUMER"
+                elif stamp and cutoff and not (clock_time(9,30)<=cutoff.time()<clock_time(11,30) or clock_time(13,0)<=cutoff.time()<clock_time(14,57)):
+                    invalidated=prior
+                    reason="EXECUTABLE_QUOTE_OUTSIDE_CONTINUOUS_SESSION"
+        candidates.append({**item,"formal_quote":q,"formal_quote_status":status,
+                           "formal_quote_status_reason":reason,"formal_quote_invalidated_evidence":invalidated,
+                           "formal_quote_revalidation_cutoff_beijing":cutoff.isoformat() if cutoff else None,
+                           "formal_quote_evidence_fitness":fitness,
+                           "formal_quote_rule":"独立对象级正式路由行情；已结束交易参考不得冒充可执行价格、金额或份额依据。"})
+    coverage=sum(x["formal_quote_status"] in {"READY","SESSION_REFERENCE_READY"} for x in candidates)
+    if source is nested:
+        result={**discovery,"discovery":{**source,"candidates":candidates,"formal_quote_coverage":coverage},"formal_quote_coverage":coverage}
+        if isinstance(discovery.get("candidates"),list):result["candidates"]=candidates
+        return result
+    return {**discovery,"candidates":candidates,"formal_quote_coverage":coverage}
 
 
 def _repair_provider_history(row, seed, dates, history_end):

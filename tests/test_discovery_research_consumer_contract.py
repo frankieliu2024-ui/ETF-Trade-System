@@ -40,7 +40,7 @@ class DiscoveryResearchConsumerContractTests(unittest.TestCase):
         self.assertEqual(inputs["159201"]["research_data_availability"], "READY")
         self.assertEqual(inputs["159201"]["data_availability"], "UNAVAILABLE")
         self.assertEqual(inputs["510100"]["data_availability"], "REFERENCE_READY")
-        self.assertEqual(inputs["561560"]["data_availability"], "DEGRADED")
+        self.assertEqual(inputs["561560"]["data_availability"], "READY")
         self.assertEqual(inputs["561560"]["research_data_availability"], "SHORT_HISTORY_LIMITED")
         for item in inputs.values():
             self.assertTrue(item["research_input"])

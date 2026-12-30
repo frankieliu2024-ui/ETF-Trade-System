@@ -1,10 +1,10 @@
 {
   "schema_version": "3.2",
-  "freeze_id": "ETF_THREE_TASKS_CURRENT_FREEZE_20261218_LIVE_PROMPT_MAINTENANCE",
+  "freeze_id": "ETF_THREE_TASKS_CURRENT_FREEZE_20261230_LIVE_PROMPT_READBACK",
   "freeze_status": "READBACK_CAPTURED_PENDING_MERGED_MAIN_AND_REAL_RUN_ACCEPTANCE",
   "authority": "CHATGPT_SCHEDULED_TASK_LIVE_PROMPT",
-  "captured_at_beijing": "2026-12-18",
-  "captured_main_commit": "008fc56985d1f22d354be225320e83f981ab8bcb",
+  "captured_at_beijing": "2026-12-30T20:04:53+08:00",
+  "captured_main_commit": "83c2c213f65dfbf969e8c05816b8eedfa643f7a4",
   "current_pointer": "docs/freezes/ETF_THREE_TASKS_CURRENT_FREEZE.json",
   "index_path": "ETF_SYSTEM_INDEX.md",
   "purpose": "ChatGPT定时任务界面的当前live Prompt是三类定时任务的唯一运行指令；本仓库冻结记录仅是定时回读的审计快照，用于追溯、漂移核对和受控恢复，不得替代或覆盖live Prompt。",
@@ -14,20 +14,20 @@
     "不新增任务、workflow、producer、checker、state或writer"
   ],
   "live_readback": {
-    "captured_at_beijing": "2026-12-16T18:39:04+08:00",
-    "source": "ChatGPT scheduled-task UI cloud-browser full readback; saved text and schedule snapshots are exact audit copies",
+    "captured_at_beijing": "2026-12-30T20:04:53+08:00",
+    "source": "ChatGPT scheduled-task current live configuration full readback; exact prompt and schedule bytes archived; platform-native hash not exposed",
     "platform_hash_status": "NOT_EXPOSED_BY_UI",
     "repository_snapshot_hash": "Git blob SHA per exact snapshot file; this is not a platform-native hash",
     "schedule_status": "THREE_TASKS_ENABLED_CUSTOM_SCHEDULES",
-    "result": "三类任务当前live Prompt已通过任务界面分别完整回读；对应Prompt及Schedule原文已保存为仓库审计快照。平台未公开原生Prompt/Schedule哈希。",
+    "result": "三类live Prompt及Schedule已逐一完整回读并保存原文；正式决策19:55:36保存的两处Discovery替换已验证，其余任务仅回读。",
     "rules_verified": [
       "三个ChatGPT定时任务界面中的live Prompt分别是各自唯一运行指令；仓库只保存审计快照，不覆盖live Prompt。",
-      "ETF正式决策任务明确要求主动收益、同主题单一资本主表达、Trial/直接Confirm/升级/追加决议，并包含固定比例止盈止损。",
+      "ETF正式决策保留候选默认进入主动买入决策，正式交接研究证据独立核验机会资格、合格主表达默认Trial、达到Confirm标准立即决议及严格0元例外；固定比例止盈止损保持原样。",
       "ETF正式决策当前固定比例规则为：成本收益率≤−5%形成全部止损建议；+5%启动利润保护，峰值回撤3个百分点触发全部止盈；峰值曾达+15%后切换为5个百分点回撤档并在本轮保持。",
       "ETF系统复核只判断系统可用性、事实链、任务履约和交接；ETF交易复盘只作事后事实评价和经验总结；三类任务业务边界相互独立。",
       "三类任务均保持用户唯一交易负责人边界，不自动下单、不自动调仓、不改变交易权限。"
     ],
-    "rule_alignment_note": "本次仅冻结并登记当前live Prompt/Schedule原文，不修改MASTER或任何线上任务指令。正式决策指令中的固定比例止盈止损及其他交易规则与MASTER的映射关系需单独审计，不可由冻结快照自行补写规则。",
+    "rule_alignment_note": "本次仅如实登记当前live Prompt/Schedule原文；主分支规范与固定时段发现/正式行情交接另在同一集中修复中验收，不以读回代替自然运行。",
     "merge_and_acceptance_status": "PENDING_PR_MERGE_AND_REAL_RUN_ACCEPTANCE",
     "authority_notice": {
       "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
@@ -47,17 +47,22 @@
       "timing_mode": "exact_schedule",
       "thread_mode": "existing_chat",
       "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Shanghai:20261024T090000\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9,10,11,13,14;BYMINUTE=0,30;BYSETPOS=1,3,5,8,10\nEND:VEVENT",
-      "automation_record_updated_at_utc": "2026-12-16T09:41:06.609206+00:00",
-      "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_IN_CHATGPT_SCHEDULED_TASK_UI",
-      "prompt_code_units": 11618,
-      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-18/ETF正式决策.prompt.txt",
-      "prompt_git_blob_sha": "27607752a9cb6faa4a871548581a426dcd758d17",
+      "automation_record_updated_at_utc": "2026-12-30T11:55:36.509023+00:00",
+      "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_FROM_CHATGPT_SAVED_TASK",
+      "prompt_code_units": 14091,
+      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF正式决策.prompt.txt",
+      "prompt_git_blob_sha": "024e1233f6f02615fb8eeca26b8e7bd1f8b394cf",
       "schedule_readback_status": "FULL_CURRENT_SCHEDULE_READ_BACK",
-      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF正式决策.schedule.ics",
+      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF正式决策.schedule.ics",
       "schedule_git_blob_sha": "0d8f3834eef426bc87a6f886fab6419f857348b8",
       "platform_native_hash_status": "NOT_EXPOSED_BY_UI",
       "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY",
-      "maintenance_note": "2026-12-18维护：依据当前live Prompt同步同主题既有持仓及既有Trial的新增资本比较边界；历史2026-12-16快照保留不变。"
+      "maintenance_note": "2026-12-30完整回读并保存实际live Prompt/Schedule；不修改任何线上配置。新指令与代码的自然运行验收仍待完成。",
+      "previous_prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-18/ETF正式决策.prompt.txt",
+      "previous_schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF正式决策.schedule.ics",
+      "last_verified_version": "2026-12-30-live-prompt-readback",
+      "rollback_location": "docs/freezes/archive/live-readbacks/2026-12-18/ETF正式决策.prompt.txt",
+      "prior_readback_version": "2026-12-18"
     },
     {
       "task_id": "ETF交易复盘",
@@ -69,16 +74,22 @@
       "timing_mode": "exact_schedule",
       "thread_mode": "existing_chat",
       "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Shanghai:20261103T123000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SU;BYHOUR=12,20;BYMINUTE=30;BYSETPOS=1,2,3,4,5,6,7,8,9,10,12\nEND:VEVENT",
-      "automation_record_updated_at_utc": "2026-12-16T04:31:51.142607+00:00",
-      "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_IN_CHATGPT_SCHEDULED_TASK_UI",
-      "prompt_code_units": 4826,
-      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF交易复盘.prompt.txt",
-      "prompt_git_blob_sha": "14bd76b097f485817a71701315be7abf0f1b1c81",
+      "automation_record_updated_at_utc": "2026-12-30T04:34:45.169446+00:00",
+      "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_FROM_CHATGPT_SAVED_TASK",
+      "prompt_code_units": 4952,
+      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF交易复盘.prompt.txt",
+      "prompt_git_blob_sha": "6721bc89f62960194e97a62e26076c8aabe6b47c",
       "schedule_readback_status": "FULL_CURRENT_SCHEDULE_READ_BACK",
-      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF交易复盘.schedule.ics",
+      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF交易复盘.schedule.ics",
       "schedule_git_blob_sha": "c2792733fea73b07cea1a2e4ca7698eaa6918219",
       "platform_native_hash_status": "NOT_EXPOSED_BY_UI",
-      "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY"
+      "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY",
+      "previous_prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF交易复盘.prompt.txt",
+      "previous_schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF交易复盘.schedule.ics",
+      "last_verified_version": "2026-12-30-live-prompt-readback",
+      "rollback_location": "docs/freezes/archive/live-readbacks/2026-12-16/ETF交易复盘.prompt.txt",
+      "prior_readback_version": "2026-12-16",
+      "maintenance_note": "2026-12-30完整回读并保存实际live Prompt/Schedule；不修改任何线上配置。新指令与代码的自然运行验收仍待完成。"
     },
     {
       "task_id": "ETF系统复核",
@@ -90,16 +101,22 @@
       "timing_mode": "exact_schedule",
       "thread_mode": "existing_chat",
       "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Shanghai:20260928T083000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SU;BYHOUR=8,19;BYMINUTE=30;BYSECOND=0;BYSETPOS=1,2,3,4,5,6,7,8,9,10,12\nEND:VEVENT",
-      "automation_record_updated_at_utc": "2026-12-16T00:39:37.184731+00:00",
-      "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_IN_CHATGPT_SCHEDULED_TASK_UI",
+      "automation_record_updated_at_utc": "2026-12-30T11:43:43.611691+00:00",
+      "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_FROM_CHATGPT_SAVED_TASK",
       "prompt_code_units": 5332,
-      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF系统复核.prompt.txt",
+      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF系统复核.prompt.txt",
       "prompt_git_blob_sha": "61d53e79b9c81983d120b019ca95bac01ca6ba65",
       "schedule_readback_status": "FULL_CURRENT_SCHEDULE_READ_BACK",
-      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF系统复核.schedule.ics",
+      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF系统复核.schedule.ics",
       "schedule_git_blob_sha": "1c3ceae1061bb0b97e6aa2b49955ded8a5e122b8",
       "platform_native_hash_status": "NOT_EXPOSED_BY_UI",
-      "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY"
+      "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY",
+      "previous_prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF系统复核.prompt.txt",
+      "previous_schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF系统复核.schedule.ics",
+      "last_verified_version": "2026-12-30-live-prompt-readback",
+      "rollback_location": "docs/freezes/archive/live-readbacks/2026-12-16/ETF系统复核.prompt.txt",
+      "prior_readback_version": "2026-12-16",
+      "maintenance_note": "2026-12-30完整回读并保存实际live Prompt/Schedule；不修改任何线上配置。新指令与代码的自然运行验收仍待完成。"
     }
   ],
   "common_chain": [
@@ -129,9 +146,15 @@
     "冻结指针JSON可解析并回读",
     "相关一致性、预检、故障注入和三类任务模拟验收通过"
   ],
-  "evidence_note": "2026-12-16在ChatGPT定时任务界面分别完整回读三类live Prompt；Prompt全文和对应Schedule原文均作为只读审计快照保存。平台原生hash未公开，登记的是仓库快照Git blob SHA。",
-  "alignment_note": "本次同步登记三类任务各自的最小指令修正和刷新回读结果；不实施统一或共享生产链，三类任务继续保持独立。",
-  "repository_sync": {
+  "evidence_note": "2026-12-30完整回读三类实际保存的live Prompt与Schedule，保存逐字节快照及Git blob SHA。原生hash未公开；当前指针不代表新Prompt已自然运行。旧快照原样保留。",
+  "alignment_note": "2026-12-30主分支主动Discovery重构与正式决策交接后的live配置回读；不是运行规则修改，也不是生产自然验收完成。",
+  "authority_notice": {
+    "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
+    "repository_record_role": "This repository freeze is a dated audit snapshot, used to inspect what was read back, detect drift, preserve traceability, and support controlled recovery. It is not a runtime instruction, does not refresh itself, and must not replace or override the current live Prompt.",
+    "on_mismatch": "If the live Prompt and repository snapshot differ, use the live Prompt for that task run; re-read the current UI Prompt and record the discrepancy before refreshing the repository snapshot. Never copy an old repository snapshot into the live task without explicit authorization.",
+    "execution_scope": "The live Prompt governs the scheduled-task instruction text. Its own required current-main rules, facts, and protocols must still be read through ETF_SYSTEM_INDEX.md as directed by that Prompt."
+  },
+  "previous_repository_sync": {
     "main_commit": "c9280ccecbda96abafb322ce4697111c3b68c319",
     "synchronized_at_beijing": "2026-11-11",
     "paths": [
@@ -140,10 +163,14 @@
     ],
     "platform_hash_status": "NOT_EXPOSED_BY_UI"
   },
-  "authority_notice": {
-    "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
-    "repository_record_role": "This repository freeze is a dated audit snapshot, used to inspect what was read back, detect drift, preserve traceability, and support controlled recovery. It is not a runtime instruction, does not refresh itself, and must not replace or override the current live Prompt.",
-    "on_mismatch": "If the live Prompt and repository snapshot differ, use the live Prompt for that task run; re-read the current UI Prompt and record the discrepancy before refreshing the repository snapshot. Never copy an old repository snapshot into the live task without explicit authorization.",
-    "execution_scope": "The live Prompt governs the scheduled-task instruction text. Its own required current-main rules, facts, and protocols must still be read through ETF_SYSTEM_INDEX.md as directed by that Prompt."
+  "repository_sync": {
+    "base_main_commit": "83c2c213f65dfbf969e8c05816b8eedfa643f7a4",
+    "prepared_at_beijing": "2026-12-30T20:04:53+08:00",
+    "status": "PENDING_MERGED_MAIN_AND_REAL_RUN_ACCEPTANCE",
+    "paths": [
+      "docs/freezes/ETF_THREE_TASKS_CURRENT_FREEZE.json",
+      "docs/freezes/archive/registries/ETF三类任务冻结注册表.json"
+    ],
+    "platform_hash_status": "NOT_EXPOSED_BY_UI"
   }
 }

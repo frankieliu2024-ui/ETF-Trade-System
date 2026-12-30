@@ -13,7 +13,7 @@ from pathlib import Path
 try:
     from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from build_stock_context import active_account_asset_codes
-    from market_quote_router import build_market_quote_context
+    from market_quote_router import build_market_quote_context, _snapshot_sha
     from formal_etf_opportunity_discovery import attach_formal_quotes
     from trading_time_semantics import user_visible_trading_time_anchor
     from pulse_history import read_pulse_projection, summarize_hyperliquid_layers
@@ -23,7 +23,7 @@ try:
 except ModuleNotFoundError:
     from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from scripts.build_stock_context import active_account_asset_codes
-    from scripts.market_quote_router import build_market_quote_context
+    from scripts.market_quote_router import build_market_quote_context, _snapshot_sha
     from scripts.formal_etf_opportunity_discovery import attach_formal_quotes
     from scripts.trading_time_semantics import user_visible_trading_time_anchor
     from scripts.pulse_history import read_pulse_projection, summarize_hyperliquid_layers
@@ -237,12 +237,13 @@ def _same_node_persisted_formal_discovery(root: Path, current: dict, universe_id
             or "VERIFIED_NODE_OVERLAY" in str(discovery.get("source") or "")
         )
         if discovery_snapshot and current_snapshot and discovery_snapshot != current_snapshot:
-            # The close producer intentionally does not rewrite CURRENT.  Its
-            # verified same-day close artifact is therefore authoritative for
-            # this legal node even when CURRENT still points at an older
-            # snapshot from the same market date.
-            if not (canonical_node_producer and current_node == "close"):
-                continue
+            continue  # Never reuse an older close or a different snapshot merely because the market date matches.
+        expected_identity=_snapshot_sha(current_snapshot_payload) if current_snapshot_payload else None
+        actual_identity=discovery.get("source_snapshot_identity")
+        if expected_identity and actual_identity!=expected_identity:
+            continue
+        if actual_identity and not expected_identity:
+            continue
         # The market-snapshot producer has already completed the canonical
         # Discovery pipeline for this exact verified node.  A downstream
         # query-context rebuild must consume that result as-is; requiring a
@@ -282,6 +283,8 @@ def _reusable_formal_discovery(root: Path, current: dict, universe_identity: str
         candidate["management_identity"] = "MANAGED" if code in managed_codes else None
         candidates.append(candidate)
     reused["candidates"] = candidates
+    if isinstance(reused.get("discovery"),dict):
+        reused["discovery"]={**reused["discovery"],"candidates":candidates}
     reused["managed_identity_count"] = sum(1 for item in candidates if item.get("management_identity") == "MANAGED")
     reused["reuse"] = {
         "mode": "SAME_MARKET_NODE_LEGAL_DISCOVERY_EVIDENCE_REUSE",
@@ -316,6 +319,8 @@ def _refresh_reused_discovery_external_evidence(discovery: dict, external: dict 
         item.pop("_external_driver_triggers", None)
         refreshed_candidates.append(item)
     refreshed["candidates"] = refreshed_candidates
+    if isinstance(refreshed.get("discovery"),dict):
+        refreshed["discovery"]={**refreshed["discovery"],"candidates":refreshed_candidates}
     return refreshed
 
 
@@ -2192,36 +2197,31 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
                 "consumption_boundary": "QUERY_CONTEXT_CONSUMER_ONLY",
             }
         discovered_codes = [str(x.get("code") or "") for x in (formal_discovery_candidates(formal_discovery) or []) if x.get("code")]
-        existing_quote_symbols = {
-            str(x.get("symbol") or x.get("code") or "").upper().replace(".SH", "").replace(".SZ", "")
-            for x in (market_quote.get("quotes") or []) if isinstance(x, dict)
-        }
-        quote_refresh_codes = [x for x in discovered_codes if x.upper() not in existing_quote_symbols]
-        if discovered_codes and not quote_refresh_codes:
-            formal_discovery = attach_formal_quotes(formal_discovery, market_quote)
-        elif discovered_codes:
-            candidate_quote_started = time.monotonic()
-            candidate_quote = build_market_quote_context(
-                root,
-                force_refresh=True,
-                requested_symbols=quote_refresh_codes,
-                decision_request_time=None,
-            )
-            candidate_quote_elapsed = round(time.monotonic() - candidate_quote_started, 3)
-            discovered_set = {x.upper() for x in discovered_codes}
-            # Preserve both request-bound existing quotes and the refreshed
-            # missing subset before assigning per-candidate formal status.
-            candidate_quote_union = _merge_discovery_candidate_quotes(discovered_codes, market_quote, candidate_quote)
-            formal_discovery = attach_formal_quotes(formal_discovery, candidate_quote_union)
-            for quote in candidate_quote.get("quotes") or []:
-                symbol = str(quote.get("symbol") or quote.get("code") or "").upper().replace(".SH", "").replace(".SZ", "")
-                if symbol in discovered_set and symbol not in existing_quote_symbols:
-                    market_quote.setdefault("quotes", []).append(quote)
-                    existing_quote_symbols.add(symbol)
-            market_quote.setdefault("refresh_failures", []).extend(
-                x for x in (candidate_quote.get("refresh_failures") or [])
-                if str(x.get("symbol") or "").upper().replace(".SH", "").replace(".SZ", "") in discovered_set
-            )
+        if discovered_codes:
+            # First reuse valid formal candidate quotes from the canonical
+            # producer. Raw cached object prices are not formal acquisition
+            # evidence. Only an actual explicit request may repeat acquisition
+            # of still unresolved objects (never the scheduled readback).
+            quote_view={**market_quote,"generated_at_beijing":datetime.now(SHANGHAI).isoformat(timespec="seconds")}
+            formal_discovery=attach_formal_quotes(formal_discovery,quote_view)
+            quote_refresh_codes=[str(x.get("code")) for x in formal_discovery_candidates(formal_discovery)
+                                 if x.get("formal_quote_status") not in {"READY","SESSION_REFERENCE_READY"}]
+            if quote_refresh_codes and (request_file or force_refresh):
+                candidate_quote_started=time.monotonic()
+                candidate_quote=build_market_quote_context(
+                    root,force_refresh=True,requested_symbols=quote_refresh_codes,decision_request_time=None)
+                candidate_quote_elapsed=round(time.monotonic()-candidate_quote_started,3)
+                candidate_quote_union=_merge_discovery_candidate_quotes(discovered_codes,market_quote,candidate_quote)
+                candidate_quote_union["generated_at_beijing"]=datetime.now(SHANGHAI).isoformat(timespec="seconds")
+                formal_discovery=attach_formal_quotes(formal_discovery,candidate_quote_union)
+                requested_set=set(quote_refresh_codes)
+                market_quote.setdefault("refresh_failures",[]).extend(x for x in candidate_quote.get("refresh_failures") or []
+                    if _quote_symbol(x) in requested_set)
+            # Expose exactly the same validated candidates to downstream
+            # quote and problem-graph consumers, with no duplicate raw row.
+            selected={_quote_symbol(x["formal_quote"]):x["formal_quote"] for x in formal_discovery_candidates(formal_discovery)
+                      if x.get("formal_quote_status") in {"READY","SESSION_REFERENCE_READY"} and x.get("formal_quote")}
+            market_quote["quotes"]=[q for q in market_quote.get("quotes") or [] if _quote_symbol(q) not in selected]+list(selected.values())
         discovery_latency = formal_discovery.setdefault("latency_observability", {})
         discovery_latency["candidate_formal_quote_elapsed_seconds"] = candidate_quote_elapsed
         discovery_latency["discovery_pipeline_elapsed_seconds"] = round(time.monotonic() - discovery_pipeline_started, 3) if discovery_pipeline_started is not None else None

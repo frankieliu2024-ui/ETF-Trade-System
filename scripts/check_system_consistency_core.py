@@ -962,6 +962,60 @@ def main() -> int:
         f"discovery_generation={discovery_generation} opportunity_source_generation={opportunity_source_generation}",
         warning=True,
     )
+    # Before this producer contract landed, existing frozen Discovery packets
+    # have no formal quote stage. Keep their actual research evidence and
+    # disclose pending natural production instead of rewriting their facts.
+    # A new packet that declares the stage must read back the exact same
+    # consumer codes/quote statuses. Provider-local unavailable quotes are
+    # allowed only with explicit receipts; no all-market trading permission.
+    discovery_inner = discovery_projection.get("discovery") or {}
+    handoff_receipt = discovery_inner.get("formal_quote_handoff")
+    if isinstance(handoff_receipt, dict) and discovery_snapshot == str(current.get("latest_snapshot") or ""):
+        try:
+            from discovery_status_projection import build_discovery_status
+        except ModuleNotFoundError:
+            from scripts.discovery_status_projection import build_discovery_status
+        stage = build_discovery_status(ROOT, decision_context=decision_context)
+        quote_summary = stage.get("formal_candidate_quotes") or {}
+        producer_rows = {str(row.get("code")): row for row in discovery_inner.get("candidates") or [] if isinstance(row, dict)}
+        consumer_rows = {str(row.get("code")): row for row in (decision_context.get("capital_efficiency_ranking") or {}).get("observation_eligibility_inputs") or [] if isinstance(row, dict)}
+        failures = {str(row.get("symbol") or row.get("code") or "") for row in handoff_receipt.get("refresh_failures") or [] if isinstance(row, dict) and row.get("error")}
+        mismatches = []
+        for code, row in producer_rows.items():
+            consumer = consumer_rows.get(code) or {}
+            evidence = consumer.get("discovery_evidence") or {}
+            producer_status = row.get("formal_quote_status")
+            consumer_status = consumer.get("formal_quote_status")
+            if producer_status == "UNAVAILABLE" and code not in failures:
+                mismatches.append(code + ":PRODUCER_FAILURE_RECEIPT_MISSING")
+                continue
+            if producer_status == consumer_status:
+                continue
+            # A delayed consumer must invalidate an expired live quote
+            # rather than retain false executable fitness. The actual
+            # invalidated producer evidence and revalidation time must
+            # be preserved. Explicit request-local legal quotes can also
+            # independently improve an input without changing Discovery.
+            expired = (producer_status == "READY" and consumer_status == "UNAVAILABLE"
+                       and evidence.get("formal_quote_status_reason") in {
+                           "EXECUTABLE_QUOTE_EXPIRED_BEFORE_CONSUMER", "EXECUTABLE_QUOTE_OUTSIDE_CONTINUOUS_SESSION"}
+                       and evidence.get("formal_quote_invalidated_evidence") == row.get("formal_quote")
+                       and bool(evidence.get("formal_quote_revalidation_cutoff_beijing")))
+            quote = evidence.get("formal_quote") or {}
+            request_local = (consumer_status in {"READY", "SESSION_REFERENCE_READY"}
+                             and quote.get("quote_source_binding") == "REQUEST_LOCAL_ROUTER"
+                             and quote.get("bound_snapshot_identity") == discovery_projection.get("source_snapshot_identity"))
+            if not expired and not request_local:
+                mismatches.append(code + ":UNEXPLAINED_STATUS_DRIFT")
+        quote_bound = quote_summary.get("status") == "SAME_BATCH_FORMAL_CONSUMER_READBACK"
+        no_false_live = discovery_node.lower() not in {"close", "1500", "midday", "1130"} or quote_summary.get("executable_count") == 0
+        check("formal_layers:discovery_formal_quote_handoff",
+              quote_bound and set(producer_rows) == set(consumer_rows) and not mismatches
+              and quote_summary.get("unconfirmed_count") == 0 and no_false_live,
+              f"candidate_count={len(producer_rows)} quotes={quote_summary} mismatches={mismatches}")
+    else:
+        check("formal_layers:discovery_formal_quote_handoff", False,
+              "Existing frozen batch has no current fixed-slot quote handoff receipt; await natural post-merge producer, not a zero opportunity result.", warning=True)
     review_snapshot = str(review_discovery.get("latest_snapshot") or "")
     review_opportunity_snapshot = str(
         review_opportunity.get("source_discovery_latest_snapshot")

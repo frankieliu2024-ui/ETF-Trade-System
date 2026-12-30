@@ -18,7 +18,7 @@
 系统只保留以下五个独立规范域；各规范文件分别是所属域的**唯一规范性规则来源**。INDEX只负责路由，不复制其正文、对象清单、阈值、时段表或当前参数：
 
 - **交易域**：`ETF规则_MASTER.md`。
-- **数据与市场监测域**：`ETF与市场监测数据接口使用规范.md`。负责数据资格、三层监测语义、market phase、Point-in-Time、provider降级、代理、新鲜度、质量验收与查询时补采边界。当前对象、provider顺序和runtime参数读取机器配置，不从INDEX复制。
+- **数据与市场监测域**：`ETF与市场监测数据接口使用规范.md`。负责数据资格、三层监测语义、market phase、Point-in-Time、provider降级、代理、新鲜度、质量验收与查询时补采边界。当前对象、provider顺序和runtime参数读取机器配置，不从INDEX复制。全市场主动收益发现、研究路径与反馈的实现边界读取 [ETF Discovery运行协议](docs/ETF%20Discovery运行协议.md)（本域专项协议，不是独立交易规则源）。
 - **主动通知域**：`docs/ETF主动通知体系.md`。负责通知资格、事件语义、标题、固定节点、可比事实门、去重、恢复和展示边界。
 - **Formal Decision执行域**：`docs/Formal Decision执行与用户回复协议.md`。负责Formal Decision直接消费current main固定时段事实、判断路径、业务回复时序和用户可见边界；不创建本次判断的新事实请求，不定义交易规则，不新增生产链。
 - **生产变更与并发治理域**：`docs/生产变更与并发写入协议_V1.0.md`。负责生产变更准入、writer ownership、latest-main、并发、mutation gateway、状态producer和组合验收。`config/maintenance/production_mutation_protocol.json`只是该规范的机器可执行镜像，不是第二套规则源。
@@ -40,7 +40,7 @@
 
 Formal Decision通知交接使用统一 direct completion writer，并由该运行显式派发既有通知工作流；不使用Actor、BDS或独立completion owner作为生产入口。
 
-Formal Decision不是市场事实生产任务。它不为本次判断创建新的请求，不创建MARKET_QUOTE_REFRESH，不要求父请求、request-bound快照、formal_reply_gate、query_context或decision_context，也不等待新的市场快照。它只消费current main已经形成的最近合法固定时段事实。
+Formal Decision不是市场事实生产任务。它不为本次判断创建新的请求、不创建MARKET_QUOTE_REFRESH、不要求新生成的父请求、request-bound快照、formal_reply_gate或请求型query_context，也不等待新的市场快照。它消费current main已经发布的最近合法固定时段事实和对应同批Discovery、对象级正式行情、decision_context及持仓复核；某项缺失按本次对象边界披露，不触发第二事实生产链。
 
 每次运行只建立本次运行身份：task_id、task_run_id、occurrence_id、requested_at_beijing、runtime_now、source、entry_mode、interaction_scenario、market_date、market_phase和判断事实边界。真实入口映射为：普通对话使用CHATGPT_MANUAL_FORMAL_ANALYSIS/MANUAL_CONVERSATION；任务界面手动运行使用CHATGPT_MANUAL_SCHEDULED_FORMAL_ANALYSIS/MANUAL_SCHEDULED_TASK；系统自动运行使用CHATGPT_SCHEDULED_FORMAL_ANALYSIS/AUTOMATIC_SCHEDULED_TASK。平台未提供task_run_id或occurrence_id时，按本次运行身份生成，不得复用历史身份；这不单独阻断判断。
 
@@ -52,7 +52,7 @@ Formal Decision不是市场事实生产任务。它不为本次判断创建新�
 - 收盘后优先使用当前交易日15:00、质量和PIT验收通过的正式收盘快照；采集时间距运行时间超过15分钟不自动降级；
 - Discovery、观察ETF、机会ETF和实际持仓分别核验，不得互相替代；对象层缺失时可形成受限判断，但不得把缺失写成0或声称全市场比较已完成。
 
-正式判断必须读取MASTER、数据与市场监测规范、账户与成交事实、风险与生命周期事实、Discovery、观察ETF、机会ETF、实际持仓和主动通知规范。事实足以判断时直接形成唯一FINAL_CONTENT；超时判断必须披露事实时点和限制，但不因此停止任务、正文交接或通知链。
+正式判断必须读取MASTER、数据与市场监测规范、[ETF Discovery运行协议](docs/ETF%20Discovery运行协议.md)、账户与成交事实、风险与生命周期事实、同批Discovery正式交接候选及对象级正式行情、观察ETF、机会ETF、实际持仓和主动通知规范。研究路径与行情/执行证据分别读取，不把研究资格当作交易许可；事实足以判断时直接形成唯一FINAL_CONTENT，超时披露时点和限制，不停止任务、正文交接或通知链。
 
 正文冻结并立即发布后，任务在同一运行内直接将统一Scheduled Review completion写入main分支并回读核验；不经过KV、HTTP ingress、consumer或独立completion owner。Formal Decision沿既有统一completion、正式事件和通知链交接，不创建专属第二链路。completion写入、completion回读、正式事件、REPORT、notification、服务商投递和用户收到必须分别核验，后置交接失败不得改写已形成的业务判断，也不得重新生成正文。
 
@@ -84,6 +84,7 @@ Codex协作交接说明：`docs/Codex协作执行说明.md`。它只负责CODEX_
 - 账户事实：`data/state/account_fact.json`
 - 运行健康：`data/state/runtime_health.json`、`data/state/overseas_runtime_health.json`
 - 当前决策证据：`data/state/decision_context.json`
+- 全市场主动收益研究及本节点候选：`data/state/formal_discovery_current.json`；脉冲投影：`data/state/discovery_pulse_latest.json`；全量研究首证据、历史续接及成熟反馈：`data/market/discovery_history/YYYY-MM-DD.json`（按[Discovery运行协议](docs/ETF%20Discovery运行协议.md)透明读回现有日档）。正式机会角色读取`data/state/formal_opportunity_current.json`，待正式决策不表示0机会。
 - 固定比例持仓生命周期与最高收益率：`data/state/fixed_ratio_position_metrics.json`（唯一状态由既有行情快照维护链更新；Dashboard仅展示投影）
 - 查询上下文：`data/state/query_context.json`
 - 交易复盘上下文按交易复盘任务协议和当前运行请求读取，不新设独立收盘复核上下文。周复盘从既有 `data/state/review_context.json` 或 `data/state/query_context.json` 的 `weekly_return_attribution` 读取与本次交易周末同日期、同收盘快照的只读归因；没有同批字段时明示未形成，不回退旧周静态归因，也不把账户总资产差当作ETF收益。
