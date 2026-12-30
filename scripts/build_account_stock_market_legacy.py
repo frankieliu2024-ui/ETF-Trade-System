@@ -192,6 +192,7 @@ def fetch_many(cli: str, stocks: list[dict]) -> dict[str, dict]:
             "volume": item.get("volume"),
             "amount": item.get("turnover"),
             "provider_timestamp_ms": timestamp_ms,
+            "provider_observed_at_beijing": datetime.now(SHANGHAI).isoformat(timespec="seconds"),
             "as_of_beijing": as_beijing(timestamp_ms),
             "market_phase": market_phase(timestamp_ms),
             "provider": "hithink-finance",

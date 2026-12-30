@@ -216,7 +216,21 @@ jobs:
           fi
           restore_derived() {
             if [ "$derived_stash" = "yes" ]; then
-              git stash pop >/dev/null || true
+              git stash pop || true
+              # Peak records are cumulative lifecycle facts, not a disposable
+              # projection. Always start from the just-published latest-main
+              # file, never from a stashed or conflicted snapshot of that file.
+              git restore --source=HEAD --staged --worktree -- data/state/fixed_ratio_position_metrics.json
+              # State-only paths skip the later Dashboard refresh.
+              if [ "${{ steps.request.outputs.state_only }}" = "true" ]; then
+                python - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from sync_formal_files import sync_dashboard_projection
+          print(sync_dashboard_projection(Path.cwd()))
+          PY
+              fi
             fi
           }
           for attempt in 1 2 3; do
@@ -416,6 +430,15 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Do not publish conflict markers or an unreadable lifecycle file as
+          # a newer fact. A malformed peak file is not an empty initial state.
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("data/state/fixed_ratio_position_metrics.json").read_text(encoding="utf-8"))
+          if not isinstance(state.get("positions"), dict):
+              raise SystemExit("fixed-ratio lifecycle state is not valid")
+          PY
           # Publish the canonical fact and every deterministic projection produced from this same fact.
           git add data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
           git diff --cached --quiet && exit 0
@@ -448,7 +471,7 @@ jobs:
               unexpected_conflicts=""
               while IFS= read -r path; do
                 case "$path" in
-                  data/state/maintenance_health.json|ETF当前状态_DASHBOARD.md|data/state/CURRENT.json|data/state/stock_context.json|data/state/stock_market_context.json) ;;
+                  data/state/maintenance_health.json|ETF当前状态_DASHBOARD.md|data/state/CURRENT.json|data/state/stock_context.json|data/state/stock_market_context.json|data/state/fixed_ratio_position_metrics.json) ;;
                   *) unexpected_conflicts="${unexpected_conflicts}${path}" ;;
                 esac
               done <<< "$conflicted"
@@ -457,6 +480,7 @@ jobs:
                 git fetch origin main
                 git reset --hard origin/main
                 restore_derived
+                git restore --source=HEAD --staged --worktree -- data/state/fixed_ratio_position_metrics.json
                 if [ "${{ steps.request.outputs.trade_only }}" != "true" ]; then
                   # Rebuild the account mirror after resetting to latest main.
                   # Projection builders do not refresh CURRENT.json, so a
@@ -476,6 +500,16 @@ jobs:
                   python scripts/build_stock_context.py
                   python scripts/build_account_stock_market.py
                   python scripts/rebuild_etf_strategy_equity.py --output data/state/etf_strategy_equity.json
+                  python - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from sync_formal_files import sync_dashboard_projection
+          print(sync_dashboard_projection(Path.cwd()))
+          PY
+                else
+                  # A trade-only retry also needs one deterministic refresh
+                  # from the latest lifecycle and account facts.
                   python - <<'PY'
           from pathlib import Path
           import sys

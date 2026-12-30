@@ -157,6 +157,25 @@ class AccountClosePublicationTests(unittest.TestCase):
         self.assertLess(publish.index(marker), publish.index("git add -- data/state/review_context.json"))
         self.assertLess(publish.index("git add -- data/state/review_context.json"), publish.index("git push origin HEAD:main"))
 
+    def test_peak_lifecycle_is_rebuilt_from_latest_main_not_stashed_or_cached_state(self):
+        account = (ROOT / ".github/workflows/account-fact-maintenance.yml").read_text()
+        canonical = account.split("- name: Publish canonical account fact immediately", 1)[1].split("- name: Rebuild execution quality projection", 1)[0]
+        restore = "git restore --source=HEAD --staged --worktree -- data/state/fixed_ratio_position_metrics.json"
+        self.assertLess(canonical.index("git stash pop"), canonical.index(restore))
+        self.assertIn("sync_dashboard_projection(Path.cwd())", canonical)
+        derived = account.split("- name: Commit derived account projections", 1)[1]
+        self.assertIn("fixed-ratio lifecycle state is not valid", derived)
+        self.assertLess(derived.index("git reset --hard origin/main"), derived.index(restore))
+        self.assertIn("|data/state/fixed_ratio_position_metrics.json)", derived)
+
+        market = (ROOT / ".github/workflows/market-snapshot.yml").read_text()
+        publish = market.split("- name: Publish complete A-share snapshot batch", 1)[1]
+        skip = 'if [ "$file" = "data/state/fixed_ratio_position_metrics.json" ]; then continue; fi'
+        self.assertLess(publish.index("git reset --hard origin/main"), publish.index(skip))
+        self.assertLess(publish.index(skip), publish.index('cp "/tmp/etf-a-share-batch-publish/$file" "$file"'))
+        self.assertLess(publish.index("sync_dashboard_projection(Path.cwd())"), publish.index("update_holding_risk_projection(root, context)"))
+        self.assertLess(publish.index("update_holding_risk_projection(root, context)"), publish.index('git add -- "${publish_paths[@]}" data/state/snapshot_publish_manifest.json'))
+
     def test_deferred_check_explicitly_says_no_full_report(self):
         workflow = (ROOT / ".github/workflows/system-consistency.yml").read_text()
         gate = workflow.split("- name: Gate consistency on canonical derived recovery", 1)[1].split("- name: Run full system consistency check", 1)[0]

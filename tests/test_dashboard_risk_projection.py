@@ -27,7 +27,8 @@ class DashboardRiskProjectionTests(unittest.TestCase):
             reviews = build_holding_risk_reviews(root, {"account_updated_at":"2026-12-28T14:44:00+08:00", "positions":[{
                 "code":"159530","name":"机器人ETF易方达","quantity":3700,"cost":1.360,
                 "current_price":1.344,"market_as_of_beijing":"2026-12-28T14:44:00+08:00",
-                "market_quality_status":"PASS"}]})
+                "market_quality_status":"PASS",
+                "fixed_ratio_quote":{"eligible":True,"effective_as_of":"2026-12-28T14:44:00+08:00"}}]})
         self.assertEqual(len(reviews), 1)
         self.assertTrue(reviews[0]["fixed_ratio_triggered"])
         self.assertEqual(reviews[0]["forced_management_action"], "全部退出")

@@ -512,6 +512,50 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         self.assertIsNone(self._formal_content_event_for(weak))
 
 
+    def test_formal_runtime_date_matches_run_not_prior_close(self):
+        from unittest.mock import patch
+        from scripts.scheduled_review_completion import build_formal_runtime_completion_request, validate_formal_runtime_completion_contract
+        import json
+        import tempfile
+        run = {"task_id": "actual-platform-task-id", "request_id": "etf-formal-20261230-085754",
+               "task_run_id": "actual-platform-run-id", "occurrence_id": "same-run",
+               "requested_at_beijing": "2026-12-30T08:57:54+08:00",
+               "entry_mode": "AUTOMATIC_SCHEDULED_TASK"}
+        content = ("【ETF正式决策】2026-12-30 08:57 正式判断\n\n【判断时点与事实边界】\n"
+                   "判断截止时间为2026-12-30 08:57（北京时间）。采用2026-12-29收盘事实。")
+        summary = {"fact_binding": {"market_date": "2026-12-29", "latest_snapshot": "close.json",
+                                    "latest_valid_node": "close", "captured_at_beijing": "2026-12-29T21:00:53+08:00",
+                                    "fact_status": "READY/PASS"}}
+        with tempfile.TemporaryDirectory() as tmp, patch("scripts.scheduled_review_completion.validate_user_visible_content"):
+            root = Path(tmp)
+            (root / "close.json").write_text(json.dumps({"market_date": "2026-12-29", "quality_status": "PASS"}))
+            payload = build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-30",
+                final_content=content, decision_path="formal", fact_summary=summary)
+            self.assertEqual(payload["market_date"], "2026-12-30")
+            self.assertEqual(payload["fact_binding"]["market_date"], "2026-12-29")
+            self.assertEqual(payload["final_content"], content)
+            self.assertEqual(payload["task_id"], run["task_id"])
+            self.assertEqual(payload["task_name"], "ETF正式决策")
+            self.assertEqual(payload["request_id"], run["request_id"])
+            self.assertEqual(payload["presentation_binding"]["task_id"], run["task_id"])
+            self.assertEqual(payload["presentation_binding"]["request_id"], run["request_id"])
+            self.assertEqual(validate_formal_runtime_completion_contract(payload, root=root)["fact_binding"]["market_date"], "2026-12-29")
+            with self.assertRaisesRegex(ValueError, "Beijing run date"):
+                validate_formal_runtime_completion_contract({**payload, "market_date": "2026-12-29"}, root=root)
+            no_platform = build_formal_runtime_completion_request(run_identity={**run, "task_id": ""},
+                market_date="2026-12-30", final_content=content, decision_path="formal")
+            self.assertEqual(no_platform["task_id"], "")
+            self.assertEqual(no_platform["task_name"], "ETF正式决策")
+            with self.assertRaisesRegex(ValueError, "Beijing run date"):
+                build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-29",
+                    final_content=content, decision_path="formal", fact_summary=summary)
+            with self.assertRaisesRegex(ValueError, "title does not match"):
+                build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-30",
+                    final_content=content.replace("2026-12-30", "2026-12-29", 1), decision_path="formal")
+            with self.assertRaisesRegex(ValueError, "cutoff does not match"):
+                build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-30",
+                    final_content=content.replace("截止时间为2026-12-30", "截止时间为2026-12-29"), decision_path="formal")
+
     def test_formal_completion_rejects_holdings_without_zero_base_counterfactual(self):
         from scripts.scheduled_review_completion import build_formal_runtime_completion_request
 

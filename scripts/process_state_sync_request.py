@@ -30,7 +30,7 @@ try:
     from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
 except ModuleNotFoundError:
     from scripts.fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
-from sync_formal_files import sync_formal_files, sync_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, overlay_latest_market_prices
+from sync_formal_files import sync_formal_files, sync_dashboard_projection, latest_canonical_formal_decision, format_position_pnl, overlay_latest_market_prices, fixed_ratio_metrics
 from observation_etf_management import (
     ObservationUniverseResourceLimitError,
     persist_monitor_universe,
@@ -207,6 +207,7 @@ def account_snapshot_transaction(root: Path):
         root / "data/state/review_context.json",
         root / "data/state/formal_opportunity_current.json",
         root / "data/state/etf_strategy_equity.json",
+        root / "data/state/fixed_ratio_position_metrics.json",
         root / "data/state/execution_quality.json",
         root / "data/state/maintenance_health.json",
         root / "config/market/etf_monitor_universe.json",
@@ -591,33 +592,9 @@ def sync_current_account_mirror(root: Path, account: dict) -> None:
 
 
 
-def fixed_ratio_metrics(position: dict, record: dict | None = None) -> tuple[str, str, str, str]:
-    quantity = int(position.get("quantity") or 0)
-    if quantity <= 0:
-        return ("—", "—", "—", "无当前持仓")
-    cost = float(position.get("cost") or position.get("cost_price") or 0)
-    current = position_metric(position, "current_price", "last_price")
-    if cost <= 0:
-        return ("无法确认", "无法确认", "无法确认", "成本缺失")
-    current_pct = (current - cost) / cost * 100
-    stored_high = record.get("high_water_return_pct") if isinstance(record, dict) else None
-    try:
-        highest_pct = max(float(stored_high), 0.0)
-    except (TypeError, ValueError):
-        highest_pct = max(0.0, current_pct)
-    highest_pct = max(highest_pct, current_pct if record is None else highest_pct)
-    drawdown = highest_pct - current_pct
-    return (
-        f"{current_pct:+.2f}%",
-        f"{highest_pct:+.2f}%",
-        f"{drawdown:.2f}%",
-        (str(record.get("coverage_as_of") or "").replace("T", " ").split("+", 1)[0][:16]
-         if isinstance(record, dict) and record.get("coverage_as_of") else "未覆盖"),
-    )
-
 def build_dashboard_block(account: dict, decision: dict | None, request: dict) -> str:
     positions = overlay_latest_market_prices(ROOT, account.get("positions") or [])
-    fixed_ratio_records = refresh_fixed_ratio_metrics(root, account)
+    fixed_ratio_records = refresh_fixed_ratio_metrics(ROOT, {**account, "positions": positions})
     membership = active_account_asset_codes(ROOT, account)
     etfs = [p for p in positions if normalize_code(p.get("code")) in membership["etf"]]
     stocks = [p for p in positions if normalize_code(p.get("code")) in membership["stocks"]]

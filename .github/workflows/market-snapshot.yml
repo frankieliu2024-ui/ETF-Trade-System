@@ -595,6 +595,10 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             while IFS= read -r -d '' file; do
+              # The peak lifecycle is cumulative across account/market writers.
+              # Keep the latest main state and let the existing Dashboard
+              # owner apply this market fact after the account mirror resolves.
+              if [ "$file" = "data/state/fixed_ratio_position_metrics.json" ]; then continue; fi
               mkdir -p "$(dirname "$file")"
               cp "/tmp/etf-a-share-batch-publish/$file" "$file"
             done < /tmp/etf-a-share-batch-files
@@ -644,6 +648,31 @@ jobs:
           from scripts.sync_formal_files import sync_dashboard_projection
           result = sync_dashboard_projection(Path.cwd())
           print(json.dumps(result, ensure_ascii=False))
+          PY
+          # The cached decision context was built before the final rebase.
+          # Refresh its risk projection from the exact state just rendered by
+          # the Dashboard owner. If the account batch changed, rebuild that
+          # existing context rather than publish mixed old/new account fields.
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+          root = Path.cwd()
+          sys.path.insert(0, str(root / "scripts"))
+          from build_state_context import update_holding_risk_projection
+          from state_manager import atomic_json_write
+          path = root / "data/state/decision_context.json"
+          context = json.loads(path.read_text(encoding="utf-8"))
+          current = json.loads((root / "data/state/CURRENT.json").read_text(encoding="utf-8"))
+          if (context.get("current") or {}).get("latest_snapshot") != current.get("latest_snapshot"):
+              raise SystemExit("risk refresh context snapshot mismatch")
+          if any((context.get("current") or {}).get(key) != current.get(key)
+                 for key in ("account_snapshot_id", "account_snapshot_version", "account_fact_updated_at")):
+              subprocess.run([sys.executable, "scripts/build_state_context.py", "--decision-ready-only"], check=True)
+          else:
+              update_holding_risk_projection(root, context)
+              atomic_json_write(path, context)
           PY
           # The explicit midday and close review nodes need their exact
           # same-batch review context. Other live nodes retain the latest

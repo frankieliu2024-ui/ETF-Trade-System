@@ -6,8 +6,10 @@ from pathlib import Path
 
 try:
     from state_manager import atomic_json_write, now_utc, read_account_fact, read_json
+    from fixed_ratio_position_metrics import risk_quote_evidence
 except ModuleNotFoundError:
     from scripts.state_manager import atomic_json_write, now_utc, read_account_fact, read_json
+    from scripts.fixed_ratio_position_metrics import risk_quote_evidence
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 POLICY_PATH = ROOT / "config" / "market" / "stock_monitor_policy.json"
@@ -140,6 +142,9 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
     account = account if account is not None else read_account_fact(root)
     etf_codes = load_etf_codes(root)
     snapshot_ref, market_rows, market_snapshot = _canonical_market_quotes(root)
+    fresh_max_age_seconds = int(read_json(root / "config/runtime_policy.json", {}).get("fresh_max_age_seconds", 900))
+    stock_context = read_json(root / "data/state/stock_market_context.json", {})
+    stock_rows = stock_context.get("objects") or {} if stock_context.get("source_market_snapshot") == snapshot_ref and snapshot_ref else {}
     positions = []
     seen_codes: set[str] = set()
     for position in account.get("positions") or []:
@@ -152,11 +157,19 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
         seen_codes.add(code)
         is_etf = looks_like_etf(position, code, etf_codes)
         code_price = market_rows.get(code)
+        stock_row = stock_rows.get(code) if not is_etf else None
+        risk_quote = risk_quote_evidence(code_price, market_snapshot, fresh_max_age_seconds=fresh_max_age_seconds)
         if isinstance(code_price, dict) and code_price.get("close") is not None:
             current_price = numeric(code_price.get("close"))
             price_source = "CURRENT.latest_snapshot"
-            price_as_of = str(code_price.get("as_of_beijing") or market_snapshot.get("captured_at_beijing") or "")
+            price_as_of = str(code_price.get("as_of_beijing") or "")
             price_quality = str(code_price.get("quality_status") or market_snapshot.get("quality_status") or "")
+        elif isinstance(stock_row, dict) and stock_row.get("close") is not None:
+            current_price = numeric(stock_row.get("close"))
+            price_source = "stock_market_context.objects"
+            price_as_of = str(stock_row.get("as_of_beijing") or "")
+            price_quality = str(stock_row.get("quality_status") or "")
+            risk_quote = risk_quote_evidence(stock_row, market_snapshot, observed_at=stock_context.get("generated_at"), fresh_max_age_seconds=fresh_max_age_seconds)
         elif is_etf and snapshot_ref:
             current_price = None
             price_source = "CURRENT.latest_snapshot_MISSING_OBJECT"
@@ -195,7 +208,8 @@ def build_managed_position_projection(root: Path | None = None, account: dict | 
             "market_as_of_beijing": price_as_of,
             "market_quality_status": price_quality,
             "price_source": price_source,
-            "source": "account_fact.positions+CURRENT.latest_snapshot" if price_source == "CURRENT.latest_snapshot" else "account_fact.positions",
+            "fixed_ratio_quote": risk_quote,
+            "source": "account_fact.positions+" + price_source if price_source in {"CURRENT.latest_snapshot", "stock_market_context.objects"} else "account_fact.positions",
         })
     return {
         "status": str(account.get("status") or "MISSING"),

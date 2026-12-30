@@ -29,9 +29,9 @@ try:
 except ModuleNotFoundError:
     from scripts.build_stock_context import active_account_asset_codes, normalize_code, position_metric
 try:
-    from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
+    from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics, position_risk_quote, risk_quote_evidence
 except ModuleNotFoundError:
-    from scripts.fixed_ratio_position_metrics import refresh_fixed_ratio_metrics
+    from scripts.fixed_ratio_position_metrics import refresh_fixed_ratio_metrics, position_risk_quote, risk_quote_evidence
 try:
     from formal_file_mutation_gateway import (
         replace_managed_block as replace_block,
@@ -254,6 +254,41 @@ def _expected_same_day_close_account_update(decision: dict, decision_stamp, acco
     source = str(account.get("source") or "").upper()
     return "CLOSE" in source or "收盘" in source or str(account.get("capture_mode") or "").upper() == "CLOSE"
 
+def _formal_clock_time(value: object) -> datetime | None:
+    """Normalize explicit decision clocks; never substitute publication time."""
+    try:
+        parsed = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+        return (parsed if parsed.tzinfo else parsed.replace(tzinfo=SHANGHAI)).astimezone(SHANGHAI)
+    except (TypeError, ValueError):
+        return None
+
+
+def _formal_completion_clock(path: Path, event: dict, content: str) -> tuple[datetime | None, str]:
+    """Read a frozen run's clock without turning prior market data into its date.
+
+    The explicit request clock (or timestamped canonical completion filename)
+    precedes body title. Legacy title drift is visible, not edited in place.
+    """
+    content = content.replace("\\n", "\n")
+    title = re.match(r"^【ETF正式决策】\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) (?:正式判断|降级判断|超时判断)", content)
+    cutoff = re.search(r"判断截止时间(?:为|[：:])\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})", content)
+    filename = re.search(r"(20\d{2}-?\d{2}-?\d{2})[-T](\d{6})", path.name)
+    file_time = None
+    if filename:
+        day, raw = filename.group(1).replace("-", ""), filename.group(2)
+        file_time = _formal_clock_time(f"{day[:4]}-{day[4:6]}-{day[6:]}T{raw[:2]}:{raw[2:4]}:{raw[4:]}+08:00")
+    request_time = _formal_clock_time(event.get("requested_at_beijing"))
+    explicit_cutoff = _formal_clock_time(cutoff.group(1)) if cutoff else None
+    title_time = _formal_clock_time(title.group(1)) if title else None
+    clock = request_time or file_time or explicit_cutoff or title_time
+    note = []
+    if clock:
+        for name, compare in (("请求文件", file_time), ("正文截止", explicit_cutoff), ("正文标题", title_time)):
+            if compare and compare.strftime("%Y-%m-%d %H:%M") != clock.strftime("%Y-%m-%d %H:%M"):
+                note.append(f"{name}时点{compare.strftime('%Y-%m-%d %H:%M')}不一致")
+    return clock, "；".join(note)
+
+
 def latest_canonical_formal_decision(root: Path = ROOT) -> dict:
     """Return the newest canonical decision/report, explicitly marked when stale.
 
@@ -318,10 +353,12 @@ def latest_canonical_formal_decision(root: Path = ROOT) -> dict:
                 "data_as_of_beijing": event.get("reviewed_at_beijing") or event.get("market_date"),
             }
         stamp = event.get("decision_time_beijing") or event.get("decision_effective_at_beijing") or decision.get("decision_time") or decision.get("decision_effective_at_beijing") or event.get("reviewed_at_beijing") or event.get("recorded_at_beijing")
-        if not stamp and is_scheduled_formal_completion:
-            title_match = re.search(r"【ETF正式决策】\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\s+正式判断", str(event.get("final_content") or ""))
-            if title_match:
-                stamp = title_match.group(1) + ":00+08:00"
+        if is_scheduled_formal_completion and path.parent.name == "live_snapshot":
+            # The legacy frozen title can refer to the prior market fact date.
+            # Preserve it, but use the same business clock as the day index.
+            completion_time, _ = _formal_completion_clock(path, event, str(event.get("final_content") or ""))
+            if completion_time:
+                stamp = completion_time.isoformat()
         try:
             from datetime import datetime
             parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
@@ -487,11 +524,15 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 event = load_json(path)
             except (OSError, json.JSONDecodeError, TypeError):
                 continue
-            if (
+            is_completion = (
                 path.parent.name == "live_snapshot"
                 and path.name.endswith("__scheduled_review_completion.json")
-                and str(event.get("task_id") or event.get("task_name") or "").strip() == "ETF正式决策"
-            ):
+                and (
+                    str(event.get("task_name") or event.get("task_id") or "").strip() == "ETF正式决策"
+                    or str(event.get("report_type") or "").upper() == "ETF_FORMAL_DECISION"
+                )
+            )
+            if is_completion:
                 event = dict(event)
                 event["event_type"] = "FORMAL_DECISION_REPORT"
                 event["decision_time_beijing"] = event.get("requested_at_beijing")
@@ -501,14 +542,11 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             if str(event.get("event_type") or "").upper() not in {"FORMAL_DECISION", "FORMAL_DECISION_REPORT"}:
                 continue
             stamp = event.get("decision_time_beijing") or event.get("decision_effective_at_beijing") or event.get("reviewed_at_beijing") or event.get("recorded_at_beijing")
-            # Direct scheduled Formal Decision completions may contain only the
-            # frozen body and request_id. Recover the timestamp from the
-            # immutable request filename for Dashboard projection only; this
-            # never promotes the payload to a canonical event.
-            if not stamp and path.parent.name == "live_snapshot":
-                match = re.search(r"(?:etf-)?formal-(\d{8})-(\d{6})", path.name)
-                if match:
-                    stamp = f"{match.group(1)[:4]}-{match.group(1)[4:6]}-{match.group(1)[6:]}T{match.group(2)[:2]}:{match.group(2)[2:4]}:{match.group(2)[4:]}+08:00"
+            clock_note = ""
+            if is_completion:
+                completion_time, clock_note = _formal_completion_clock(path, event, str(event.get("final_content") or ""))
+                if completion_time:
+                    stamp = completion_time.isoformat()
             try:
                 parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
                 if parsed.tzinfo is None:
@@ -533,9 +571,6 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             if completion_identity:
                 aliases.add(completion_identity)
             key = completion_identity or identity
-            if key in seen:
-                seen[key]["attribution_aliases"] = sorted(set(seen[key]["attribution_aliases"]) | aliases)
-                continue
             binding = event.get("presentation_binding") or {}
             content = str(binding.get("full_content") or event.get("final_content") or "")
             decision = event.get("formal_decision") or event.get("decision") or event.get("decision_response") or {}
@@ -566,7 +601,10 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                 found = re.search(r"建议新增部署\s*([^，。；\n]+)", content)
                 amount = "新增部署" + found.group(1).strip() if found else "未提供"
             if new_amount not in (None, ""):
-                amount = f"{amount}；{float(new_amount):,.2f}元"
+                try:
+                    amount = f"{amount}；{float(new_amount):,.2f}元"
+                except (TypeError, ValueError):
+                    amount = f"{amount}；金额未结构化"
             # Project the node-level opportunity ETF separately from the
             # action summary. Only explicit formal text is accepted here;
             # Dashboard must not infer a holding or a trade.
@@ -682,6 +720,22 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
             record = {"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity, "_content": content, "attribution_aliases": sorted(aliases)}
+            record.update(completion_readback=is_completion, completion_body_readback=bool(is_completion and content),
+                          event_readback=not is_completion, clock_note=clock_note)
+            if key in seen:
+                existing = seen[key]
+                merged_aliases = sorted(set(existing["attribution_aliases"]) | aliases)
+                completion_readback = existing["completion_readback"] or is_completion
+                completion_body_readback = existing["completion_body_readback"] or bool(is_completion and content)
+                event_readback = existing["event_readback"] or not is_completion
+                # Prefer the frozen completion's body and business clock over
+                # a sparse downstream event; keep explicit event aliases.
+                if (is_completion and content) or (not existing.get("_content") and content):
+                    existing.update(record)
+                existing.update(attribution_aliases=merged_aliases, completion_readback=completion_readback,
+                                completion_body_readback=completion_body_readback, event_readback=event_readback,
+                                clock_note=clock_note or existing["clock_note"])
+                continue
             seen[key] = record
             records.append(record)
     records.sort(key=lambda item: (item["stamp"], item["identity"]))
@@ -701,8 +755,43 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         or account.get("updated_at")
         or ""
     )[:10]
+    fact_market_date = market_date
+    # A genuine pre-open run can precede the first market snapshot of its day.
+    # The decision index follows the actual run, while retaining the prior
+    # close date as market evidence. Never infer a run from a planned node.
+    for path in (root / "requests/live_snapshot").glob("*formal*__scheduled_review_completion.json"):
+        name_clock, _ = _formal_completion_clock(path, {}, "")
+        if not name_clock or name_clock.date().isoformat() <= market_date:
+            continue
+        try:
+            completion = load_json(path)
+            content = str(completion.get("final_content") or "")
+            clock, _ = _formal_completion_clock(path, completion, content)
+            if (completion.get("report_type") == "ETF_FORMAL_DECISION" and clock and content
+                    and "【ETF正式决策】" in content
+                    and clock.date() == name_clock.date()):
+                market_date = clock.date().isoformat()
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
     records = _formal_decision_index_records(root, market_date) if market_date else []
-    lines = ["### 当日正式决策索引", "", f"> 市场日期：{market_date or '未确认'}；这里只展示正式决策的可回读投影。", ""]
+    unreadable = []
+    # A malformed, explicitly named Formal Decision completion is evidence of
+    # a readback/archival fault, not of a completed run with zero actions.
+    for path in sorted((root / "requests/live_snapshot").glob("*formal*__scheduled_review_completion.json")):
+        clock, _ = _formal_completion_clock(path, {}, "")
+        if not clock or clock.date().isoformat() != market_date:
+            continue
+        try:
+            candidate = load_json(path)
+            if isinstance(candidate, dict):
+                continue
+        except (OSError, json.JSONDecodeError, TypeError):
+            pass
+        unreadable.append(f"- {clock.strftime('%H:%M')}：发现正式决策完成记录路径，内容无法回读（归档异常）；实际运行未确认。")
+    date_description = f"市场日期：{market_date or '未确认'}"
+    if fact_market_date and market_date != fact_market_date:
+        date_description = f"正式决策日期：{market_date}；市场日期：{fact_market_date}（最近合法行情）"
+    lines = ["### 当日正式决策索引", "", f"> {date_description}；这里只展示正式决策的可回读投影。", ""]
     fills = _dashboard_executed_fills(root, market_date) if market_date else []
 
     def unresolved_note(matched: set[str]) -> list[str]:
@@ -713,7 +802,7 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         return ["", f"- 当日已确认成交但未关联到唯一正式动作：{len(unmatched)} 笔（{labels}）。不归入任何判断行。"]
 
     if not records:
-        return "\n".join(lines + ["- 未回读到该市场日的正式决策记录；不据此判断任务是否运行或当日是否成交。"] + unresolved_note(set()))
+        return "\n".join(lines + ["- 未回读到该市场日的正式决策记录；运行或归档状态尚未确认，不据此判断任务是否运行或当日是否成交。"] + unreadable + unresolved_note(set()))
     lines += [
         "仅列当日【ETF正式决策】的核心管理动作摘要；同一判断包含多个核心动作时分别列行，重试不重复计数。",
         "",
@@ -788,9 +877,29 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         return rows
 
     rows = []
+    run_status = []
     actions_by_identity: dict[tuple[str, str, str], set[int]] = {}
     for item in records:
-        for core_action, target, action_funding in dict.fromkeys(action_rows(item)):
+        core_rows = list(dict.fromkeys(action_rows(item)))
+        final_section = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", str(item.get("_content") or "").replace("\\n", "\n"), re.S)
+        final_text = final_section.group(1) if final_section else ""
+        # A missing/unsupported action parser result is not proof of a zero
+        # action. Require an explicit recommended (not executed) zero in both
+        # capital directions, and do not infer it from an account snapshot.
+        zero_buy = re.search(r"建议(?:新增部署|部署|新增金额)\s*[:：]?\s*0(?:\.0+)?\s*元", final_text)
+        zero_sell = re.search(r"建议(?:释放|卖出|退出)\s*[:：]?\s*0(?:\.0+)?\s*(?:元|份|股)", final_text)
+        if core_rows:
+            action_state = f"核心动作{len(core_rows)}项"
+        elif zero_buy and zero_sell and not re.search(r"新建|升级|退出|释放", str(item.get("action_status") or "")):
+            action_state = "明确无核心动作"
+        else:
+            action_state = "核心动作未提取（不能判定无动作）"
+        archive = "正式事件已回读" if item["event_readback"] else "正式事件未回读"
+        if item["completion_readback"]:
+            archive = ("正文已回读" if item["completion_body_readback"] else "完成记录缺正文（归档异常）") + "；" + archive
+        note = "；" + item["clock_note"] if item["clock_note"] else ""
+        run_status.append(f"- {item['stamp'].strftime('%H:%M')}：{archive}；{action_state}{note}")
+        for core_action, target, action_funding in core_rows:
             side = "SELL" if core_action == "全部退出" else "BUY"
             code_match = re.search(r"（(\d{6})）", target)
             code = code_match.group(1) if code_match else ""
@@ -829,6 +938,9 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{status}|")
     if not rows:
         lines = lines[:4] + ["- 已回读正式决策，未提取到可展示的核心动作。"]
+    # Keep run/archival coverage independent of the six-column core-action
+    # table. A no-action run or incomplete event projection must remain visible.
+    lines[4:4] = ["正式决策运行及归档回读（未列时点的运行/归档状态尚未确认，不表示零动作）：", *run_status, *unreadable, ""]
     return "\n".join(lines + unresolved_note(attributed))
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
@@ -1079,20 +1191,24 @@ def fixed_ratio_metrics(position: dict, record: dict | None = None) -> tuple[str
     current = position_metric(position, "current_price", "last_price")
     if cost <= 0:
         return ("无法确认", "无法确认", "无法确认", "成本缺失")
-    current_pct = (current - cost) / cost * 100
+    current_pct = (current - cost) / cost * 100 if current > 0 else None
     stored_high = record.get("high_water_return_pct") if isinstance(record, dict) else None
+    if isinstance(record, dict) and not (record.get("coverage_as_of") or record.get("high_water_at")):
+        stored_high = None
+    if isinstance(record, dict) and record.get("baseline_cost") not in (None, "") and abs(float(record["baseline_cost"]) - cost) > 1e-9:
+        stored_high = None
     try:
         highest_pct = max(float(stored_high), 0.0)
     except (TypeError, ValueError):
-        highest_pct = max(0.0, current_pct)
-    highest_pct = max(highest_pct, current_pct if record is None else highest_pct)
-    drawdown = highest_pct - current_pct
+        highest_pct = None
+    quote = position_risk_quote(position, record)
+    drawdown = highest_pct - current_pct if quote.get("eligible") is True and current_pct is not None and highest_pct is not None else None
     coverage_as_of = str(record.get("coverage_as_of") or "").strip() if isinstance(record, dict) else ""
     snapshot_time = _dashboard_fact_time(coverage_as_of, "未覆盖")
     return (
-        f"{current_pct:+.2f}%",
-        f"{highest_pct:+.2f}%",
-        f"{drawdown:.2f}%",
+        (f"{current_pct:+.2f}%" + ("（参考）" if quote.get("eligible") is not True else "")) if current_pct is not None else "无法确认",
+        f"{highest_pct:+.2f}%" if highest_pct is not None else "无法确认",
+        f"{drawdown:.2f}%" if drawdown is not None else "无法确认",
         snapshot_time,
     )
 
@@ -1113,12 +1229,15 @@ def overlay_latest_market_prices(root: Path, positions: list[dict]) -> list[dict
             for row in (snapshot.get("rows") or [])
             if isinstance(row, dict)
         }
+        policy_path = root / "config/runtime_policy.json"
+        fresh_max_age_seconds = int(load_json(policy_path).get("fresh_max_age_seconds", 900)) if policy_path.exists() else 900
         stock_context = load_json(root / "data/state/stock_market_context.json") if (root / "data/state/stock_market_context.json").exists() else {}
         stock_rows = stock_context.get("objects") if isinstance(stock_context, dict) else {}
         result = []
         for position in positions:
             item = dict(position)
             row = rows.get(str(item.get("code") or "").strip())
+            item["fixed_ratio_quote"] = risk_quote_evidence(row, snapshot, fresh_max_age_seconds=fresh_max_age_seconds)
             if not row:
                 stock_row = stock_rows.get(str(item.get("code") or "").strip()) if isinstance(stock_rows, dict) else None
                 if isinstance(stock_row, dict) and stock_row.get("close") is not None:
@@ -1126,12 +1245,14 @@ def overlay_latest_market_prices(root: Path, positions: list[dict]) -> list[dict
                     item["last_price"] = stock_row["close"]
                     item["_market_snapshot_as_of"] = stock_row.get("as_of_beijing") or ""
                     item["_market_snapshot_quality"] = stock_row.get("quality_status") or ""
+                    if stock_context.get("source_market_snapshot") == current.get("latest_snapshot"):
+                        item["fixed_ratio_quote"] = risk_quote_evidence(stock_row, snapshot, observed_at=stock_context.get("generated_at"), fresh_max_age_seconds=fresh_max_age_seconds)
                     result.append(item)
                     continue
             if row and row.get("close") is not None:
                 item["current_price"] = row["close"]
                 item["last_price"] = row["close"]
-                item["_market_snapshot_as_of"] = row.get("as_of_beijing") or snapshot.get("captured_at_beijing") or ""
+                item["_market_snapshot_as_of"] = row.get("as_of_beijing") or ""
                 item["_market_snapshot_quality"] = row.get("quality_status") or snapshot.get("quality_status") or ""
             result.append(item)
         return result
@@ -1200,7 +1321,7 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         "### 账户资金与风险", "",
     ] + lines[table_start:] + [
         "", "### 当前持仓事实", "",
-        "券商浮盈按页首账户时点。行情收益率按本行现价与成本计算；行情未覆盖时，现价回用账户值，不标成最新行情。报价时间和高水位覆盖时间均为北京时间，分别显示，不能互相补填。",
+        "券商浮盈按页首账户时点。行情收益率按本行现价与成本计算；行情未覆盖时，现价回用账户值，不标成最新行情。报价时间和高水位覆盖时间均为北京时间，分别显示，不能互相补填。标注“参考”的报价不更新高水位，固定比例回落幅度无法确认。",
         "",
         "|标的|数量|成本|现价|券商市值|券商浮动盈亏|现价较成本|最高收益率|回落幅度|报价时点|高水位覆盖时点|", "|-|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|",
     ]
