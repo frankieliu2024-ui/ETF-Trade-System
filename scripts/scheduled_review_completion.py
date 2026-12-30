@@ -1284,6 +1284,21 @@ def build_formal_runtime_completion_request(
     decision_id = f"ETF_FORMAL_DECISION:{task_run_id}"
     evidence_audit = build_formal_evidence_consumption_audit(fact_summary, content)
     validate_formal_hyperliquid_time_binding(fact_summary, content)
+    # The task validates its draft before freezing. At this post-freeze
+    # boundary record the same check without blocking original-body delivery.
+    display = (fact_summary or {}).get("formal_fact_display")
+    if isinstance(display, dict):
+        try:
+            from formal_opportunity_projection import validate_formal_fact_display
+        except ModuleNotFoundError:
+            from scripts.formal_opportunity_projection import validate_formal_fact_display
+        try:
+            validate_formal_fact_display(display, content)
+            evidence_audit["fact_display"] = {"status": "MATCH"}
+        except ValueError as exc:
+            evidence_audit["fact_display"] = {"status": "MISMATCH", "reason": str(exc)}
+    else:
+        evidence_audit["fact_display"] = {"status": "NOT_RECORDED"}
     # Evidence-consumption completeness is an audit result, not a delivery gate.
     # A frozen, uniquely identified FINAL_CONTENT must still reach the existing
     # original-body notification path when optional audit projections are

@@ -599,7 +599,9 @@ def build_etf_strategy_risk_metrics(root: Path) -> dict[str, Any]:
 def build_account_funding_summary(account: dict[str, Any]) -> dict[str, Any]:
     return {
         "cash": account.get("cash"),
-        "reserved_cash_for_settlement": account.get("reserved_cash_for_settlement", 0),
+        "account_snapshot_id": account.get("account_snapshot_id"),
+        "account_updated_at": account.get("updated_at"),
+        "reserved_cash_for_settlement": account.get("reserved_cash_for_settlement"),
         "deployable_cash": account.get("deployable_cash"),
         "settlement_obligations": account.get("settlement_obligations") or [],
         "settlement_constraint_status": account.get("settlement_constraint_status", "NONE"),

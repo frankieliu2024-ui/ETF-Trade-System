@@ -1693,6 +1693,30 @@ def _validate_cross_object_account_closure(report: dict, *, include_discovery: b
             attribution_mismatches.append(f"{path.name}:stored={requested or 'MISSING'}:resolved={resolved or 'MISSING'}:{status}")
     if attribution_mismatches:
         errors.append("current_account:trade_decision_provenance_mismatch:" + "|".join(attribution_mismatches))
+    # Validate the lifecycle consumer, not merely the ledger's own link.
+    # Include resolved rows and Confirm openings; canonical corrections are
+    # authoritative even if an old immutable trade carries a legacy link.
+    lifecycle_mismatches = []
+    trades_by_id = {}
+    for path in sorted(trade_dir.glob("*.json")):
+        event = _read_json(str(path.relative_to(ROOT)))
+        if event.get("event_id"):
+            trades_by_id[str(event["event_id"])] = event
+    for item in lifecycle_items:
+        event = trades_by_id.get(str(item.get("source_trade_event_id") or ""))
+        if event:
+            resolved, _, _ = resolve_link(ROOT, event, str(event.get("linked_decision_id") or ""))
+            if resolved and resolved != item.get("source_decision_id"):
+                lifecycle_mismatches.append(f"{item.get('security_code')}:canonical={resolved}:lifecycle={item.get('source_decision_id')}")
+        resolution = item.get("resolution") or {}
+        if resolution.get("resolution_reason") == "LATEST_FORMAL_DECISION_COVERAGE" and not (
+            resolution.get("decision_id") and resolution.get("decision_time_beijing")
+        ):
+            lifecycle_mismatches.append(f"{item.get('security_code')}:terminal_provenance_missing")
+    if lifecycle_mismatches:
+        errors.append("current_account:lifecycle_attribution_mismatch:" + "|".join(lifecycle_mismatches))
+    details.append(f"lifecycle_provenance_checked={len(lifecycle_items)} mismatches={lifecycle_mismatches}")
+
     details.append(f"trade_provenance_checked={len(same_day_buys)} mismatches={attribution_mismatches}")
 
     # CURRENT must identify the same account snapshot as the canonical account

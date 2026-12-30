@@ -185,3 +185,64 @@ def refresh_pending_opportunity_from_discovery(root: Path = ROOT, discovery: dic
     }
     atomic_json_write(path, opportunity)
     return {"status": "REFRESHED", "market_date": market_date, "latest_valid_node": node, "source_discovery_generated_at_beijing": generated, "source_discovery_latest_snapshot": snapshot}
+
+
+def build_formal_fact_display(context: dict) -> dict:
+    """Render the existing same-batch facts, not a second account/risk owner.
+
+    The task copies these compact Chinese lines before freezing its judgment.
+    Null facts stay unknown; no new decision or permission is generated.
+    """
+    def number(value, unit="", signed=False):
+        decimal = _decimal(value)
+        if decimal is None:
+            return "尚未确认"
+        return (f"{decimal:+,.2f}" if signed else f"{decimal:,.2f}") + unit
+
+    funding = context.get("account_funding") or {}
+    cash_line = (
+        f"账面现金：{number(funding.get('cash'), '元')}；"
+        f"锁定资金：{number(funding.get('reserved_cash_for_settlement'), '元')}；"
+        f"可部署现金：{number(funding.get('deployable_cash'), '元')}。"
+    )
+    managed = context.get("managed_position_sell_review") or {}
+    codes = {str(item.get("code")) for item in managed.get("positions") or []
+             if item.get("management_scope") == "HELD_ETF" or item.get("asset_class") in {"ETF", "ETF_FUND"}}
+    rows = {}
+    for item in context.get("holding_risk_reviews") or []:
+        code = str(item.get("code") or "")
+        if code not in codes:
+            continue
+        peak = item.get("highest_return_pct")
+        threshold = item.get("applicable_drawdown_threshold_pct")
+        threshold_text = ("尚未确认" if peak is None else
+                          "未启动" if threshold is None else number(threshold, "个百分点"))
+        trigger = item.get("fixed_ratio_triggered")
+        trigger_text = "触发（全部退出）" if trigger is True else "未触发" if trigger is False else "尚未确认"
+        rows[code] = (
+            f"{code}：当前收益率{number(item.get('current_return_pct'), '%', True)}；"
+            f"最高收益率{number(peak, '%', True)}；"
+            f"回落{number(item.get('drawdown_pct'), '个百分点')}；"
+            f"回落阈值{threshold_text}；固定比例{trigger_text}。"
+        )
+    return {
+        "schema_version": "1",
+        "account_snapshot_id": funding.get("account_snapshot_id"),
+        "account_updated_at": managed.get("account_updated_at"),
+        "snapshot": managed.get("market_snapshot"),
+        "funding_line": cash_line,
+        "holding_risk_lines": rows,
+        "holding_risk_missing_codes": sorted(codes - rows.keys()),
+        "boundary": "现有同批事实的确定性表达；复制资金行和各ETF风险行，不改数值或符号；缺失仅影响相应对象；商业判断独立。",
+    }
+
+
+def validate_formal_fact_display(display: dict, content: str) -> None:
+    """Draft-only check. It must never suppress an already frozen notification."""
+    funding_line = display.get("funding_line")
+    if not funding_line or funding_line not in content:
+        raise ValueError("formal draft funding line does not match canonical account facts")
+    missing = [code for code, line in (display.get("holding_risk_lines") or {}).items()
+               if line not in content]
+    if missing:
+        raise ValueError("formal draft risk lines missing or changed: " + ",".join(missing))

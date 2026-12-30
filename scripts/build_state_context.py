@@ -25,6 +25,7 @@ from sync_formal_files import sync_dashboard_projection
 from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics, position_risk_quote
 from market_quote_router import _snapshot_sha
 from formal_etf_opportunity_discovery import attach_formal_quotes
+from formal_opportunity_projection import build_formal_fact_display
 from zoneinfo import ZoneInfo
 
 
@@ -201,6 +202,7 @@ def update_holding_risk_projection(root: Path, context: dict) -> None:
         "purpose": "为正式决策提供逐持仓固定比例止盈止损的确定性事实，不自动下单、不阻断正文。",
         "missing_fact_policy": "仅限制受影响对象的判断置信度，不将缺失改写为未触发。",
     }
+    context["formal_fact_display"] = build_formal_fact_display(context)
 
 def compact_contribution_audit(audit: dict) -> dict:
     return {

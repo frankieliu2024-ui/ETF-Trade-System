@@ -163,111 +163,63 @@ def _formal_decisions(root: Path) -> list[dict[str, Any]]:
     return result
 
 
-def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Recover executed Trial identity from the linked canonical completion.
+def _trial_statement(content: str, code: str) -> bool:
+    """Require a positive, object-local Trial statement, not a nearby keyword."""
+    for clause in re.split(r"[。；;\n]", content.replace("\\n", "\n")):
+        codes = set(re.findall(r"(?<!\d)\d{6}(?!\d)", clause))
+        if codes != {code} or re.search(r"不(?:建议|进入|新建|建立|通过|允许)|未(?:达到|通过)|若|如果|取消|暂缓|否决", clause):
+            continue
+        if re.search(r"Trial评估成立|达到Trial评估标准|建议Trial|新建Trial|Trial金额|Trial通过审查|优先Trial|进入Trial并", clause):
+            return True
+    return False
 
-    No hypothesis ID is fabricated: the completion identity remains the
-    attribution key, and this projection never grants trading authority.
-    """
+
+def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Canonical linked execution owns its Trial; legacy recovery is unique only."""
     result = []
+    completion_dir = root / "requests" / "live_snapshot"
+    completions = {}
+    for path in sorted(completion_dir.glob("*__scheduled_review_completion.json")):
+        completion = _load(path, {})
+        if not _is_production_fact(completion):
+            continue
+        if completion.get("report_type") != "ETF_FORMAL_DECISION" and not (
+            not completion.get("report_type") and str(completion.get("task_name") or completion.get("task_id") or "") == "ETF正式决策"
+        ):
+            continue
+        identity, when = _completion_identity_and_time(path, completion)
+        binding = completion.get("presentation_binding") or {}
+        content = str(completion.get("final_content") or binding.get("full_content") or "")
+        if identity and when and content:
+            completions.setdefault(f"FORMAL_COMPLETION:{identity}", []).append((when, content))
     for execution in executions:
         if str(execution.get("side") or "").upper() != "BUY":
             continue
-        linked = str(execution.get("linked_decision_id") or "")
-        prefix = "FORMAL_COMPLETION:"
-        if not linked.startswith(prefix):
+        linked = str(execution.get("linked_decision_id") or "").strip()
+        code = str(execution.get("code") or "").strip()
+        if not code:
             continue
-        request_id = linked[len(prefix):]
-        if not request_id or "/" in request_id or "\\\\" in request_id:
+        if linked:
+            # Never override a supplied canonical link with a different report;
+            # a broker-confirmed Trial role is independent of prose spelling.
+            matches = [(linked, when) for when, content in completions.get(linked, [])
+                       if str(execution.get("lifecycle") or "") == "Trial" or _trial_statement(content, code)]
+        else:
+            when = parse_time(execution.get("executed_at_beijing") or execution.get("execution_date"))
+            # No receipt-time matching. Only an independently identified
+            # same-day opening with one positive object-specific statement.
+            matches = [(identity, t) for identity, entries in completions.items()
+                       for t, content in entries if when and t.date() == when.date()
+                       and t <= when and _trial_statement(content, code)]
+        if len(matches) != 1:
             continue
-        completion_path = root / "requests" / "live_snapshot" / (request_id + "__scheduled_review_completion.json")
-        completion = _load(completion_path, {})
-        completion_identity, decision_time = _completion_identity_and_time(completion_path, completion)
-        if completion_identity != request_id or completion.get("report_type") != "ETF_FORMAL_DECISION":
-            continue
-        binding = completion.get("presentation_binding") or {}
-        content = str(completion.get("final_content") or binding.get("full_content") or "")
-        code = str(execution.get("code") or "")
-        opportunity_section = content
-        if "【机会ETF逐只评估】" in content:
-            opportunity_section = content.split("【机会ETF逐只评估】", 1)[1].split("【", 1)[0]
-        if code not in opportunity_section or not any(
-            phrase in opportunity_section for phrase in ("Trial评估成立", "达到Trial评估标准", "建议Trial", "Trial金额")
-        ):
-            continue
+        identity, when = matches[0]
         result.append({
-            "decision_id": linked,
-            "candidate_code": code,
-            "candidate_name": execution.get("name"),
-            "hypothesis_id": None,
-            "decision_time_beijing": decision_time.isoformat() if decision_time else completion.get("requested_at_beijing"),
-            "_linked_execution_id": execution.get("event_id"),
-            "_completion_trial": True,
+            "decision_id": identity, "candidate_code": code,
+            "candidate_name": execution.get("name"), "hypothesis_id": None,
+            "decision_time_beijing": when.isoformat(),
+            "_linked_execution_id": execution.get("event_id"), "_completion_trial": True,
         })
-    # Recovery path for confirmed executions whose ingress retained an old
-    # or missing decision attribution.  The completion is the canonical frozen
-    # Formal Decision record; it may identify the same security and Trial
-    # judgement even when the broker sync carried a stale linked_decision_id.
-    # This is projection-only: it never mutates the trade fact or creates a
-    # permission.  Ambiguous/multiple same-window Trial judgements fail closed.
-    completions = []
-    completion_dir = root / "requests" / "live_snapshot"
-    for path in sorted(completion_dir.glob("*__scheduled_review_completion.json")) if completion_dir.exists() else []:
-        completion = _load(path, {})
-        if str(completion.get("task_name") or completion.get("task_id") or "").strip() != "ETF正式决策" or (completion.get("report_type") and completion.get("report_type") != "ETF_FORMAL_DECISION"):
-            continue
-        decision_id, decision_time = _completion_identity_and_time(path, completion)
-        binding = completion.get("presentation_binding") or {}
-        content = str(completion.get("final_content") or binding.get("full_content") or "")
-        if not decision_id or not decision_time or not content:
-            continue
-        for execution in executions:
-            if str(execution.get("side") or "").upper() != "BUY":
-                continue
-            code = str(execution.get("code") or "").strip()
-            if not code or decision_time > (parse_time(execution.get("confirmed_at_beijing") or execution.get("executed_at_beijing")) or datetime.max.replace(tzinfo=SHANGHAI)):
-                continue
-            if code not in content:
-                continue
-            # Candidate-level Trial wording is required; generic risk or
-            # portfolio wording must not manufacture a lifecycle.  Support the
-            # live decision wording “建议人工确认…Trial” while keeping the
-            # security-code match and completion identity mandatory.
-            opportunity_text = content
-            if "【机会ETF逐只评估】" in content:
-                opportunity_text = content.split("【机会ETF逐只评估】", 1)[1].split("【", 1)[0]
-            if code not in opportunity_text or not any(
-                phrase in opportunity_text
-                for phrase in (
-                    "Trial通过审查",
-                    "进入Trial审查",
-                    "Trial评估成立",
-                    "达到Trial评估标准",
-                    "建议人工确认",
-                    "优先Trial",
-                    "建议Trial",
-                    "Trial金额",
-                )
-            ):
-                continue
-            canonical_decision_id = f"FORMAL_COMPLETION:{decision_id}"
-            existing = [
-                x for x in result + completions
-                if x["decision_id"] == canonical_decision_id and x["candidate_code"] == code
-            ]
-            if existing:
-                continue
-            completions.append({
-                "decision_id": canonical_decision_id,
-                "candidate_code": code,
-                "candidate_name": execution.get("name"),
-                "hypothesis_id": None,
-                "decision_time_beijing": decision_time.isoformat(),
-                "_linked_execution_id": execution.get("event_id"),
-                "_completion_trial": True,
-                "_attribution_recovery": "FROZEN_FORMAL_COMPLETION_SECURITY_MATCH",
-            })
-    result.extend(completions)
     return result
 
 
@@ -299,7 +251,7 @@ def _state_sync_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
             "candidate_code": code,
             "candidate_name": execution.get("name"),
             "hypothesis_id": execution.get("hypothesis_id"),
-            "decision_time_beijing": execution.get("confirmed_at_beijing") or execution.get("executed_at_beijing"),
+            "decision_time_beijing": execution.get("executed_at_beijing") or execution.get("confirmed_at_beijing"),
             "_linked_execution_id": event_id,
             "_state_sync_trial": True,
         })
@@ -418,13 +370,13 @@ def _resolution(
         if code and code not in event_text and (not str(trial.get("candidate_name") or "").strip() or str(trial.get("candidate_name") or "").strip() not in event_text):
             continue
         event_time = parse_time(event.get("decision_time_beijing"))
-        if decision_time and (event_time or decision_time) < decision_time:
+        if not event_time or event_time.date() > as_of or (decision_time and event_time < decision_time):
             continue
         formal = event.get("formal_decision") or {}
         lifecycle = str(formal.get("lifecycle") or "")
         if event.get("hypothesis_closed") or str(formal.get("hypothesis_status") or "").upper() == "CLOSED":
             status = "FAILED_EXIT_EVALUATION" if ("退出" in lifecycle or "失败" in lifecycle) else "RESOLVED"
-        elif "Confirm" in lifecycle:
+        elif "Confirm" in lifecycle and not re.search(r"不(?:升级|进入|建议|允许)Confirm|未(?:升级|达到|通过)|暂缓|若|如果", lifecycle):
             status = "CONFIRM_EVALUATION"
         else:
             continue
@@ -488,41 +440,51 @@ def _resolution(
             # lifecycle outcomes.  Classify from the subject's own line first;
             # using the whole report lets another symbol's Confirm keyword
             # incorrectly resolve every overdue Trial as CONFIRM_EVALUATION.
-            subject_lines = [
-                line for line in str(event.get("final_content") or binding.get("full_content") or "").splitlines()
-                if (code and code in line) or (name and name in line)
-            ]
-            numbered_subject_lines = [
-                line for line in subject_lines
-                if re.match(r"\s*\d+[.)]\s*", line)
-            ]
-            if numbered_subject_lines:
-                subject_lines = numbered_subject_lines
-            subject_text = " ".join(subject_lines) or text
-            if not any(token in subject_text for token in ("持有", "追加", "Trial", "Confirm", "退出", "减持", "卖出", "观察")):
-                continue
-            subject_failure_lines = [
-                line for line in subject_lines
-                if any(token in line for token in ("失败并转入持仓管理", "Trial失败", "退出", "减持", "卖出"))
-            ]
-            if subject_failure_lines:
-                status = (
-                    "HOLDING_MANAGEMENT"
-                    if any("失败并转入持仓管理" in line for line in subject_failure_lines)
-                    else "FAILED_EXIT_EVALUATION"
-                )
-            elif "Confirm" in subject_text or "确认部署" in subject_text:
-                status = "CONFIRM_EVALUATION"
-            else:
-                status = "HOLDING_MANAGEMENT"
-            explicit.append((event_time, status, event))
+            body = str(event.get("final_content") or binding.get("full_content") or "")
+            # A resolution is a terminal Trial judgment, not any ordinary
+            # holding review. Segment mixed groups and conditional clauses.
+            status = None
+            for clause in re.split(r"[。；;\n]", body):
+                if not ((code and code in clause) or (name and name in clause)):
+                    continue
+                if re.search(r"若|如果|一旦|倘若|则|条件|尚未|未到期|不判定", clause):
+                    continue
+                if re.search(r"失败(?:并|后)?转入?持仓管理", clause):
+                    # Do not associate another group's terminal action with
+                    # an explicitly continuing object on the same line.
+                    before = re.split(r"失败(?:并|后)?转入?持仓管理", clause, maxsplit=1)[0]
+                    groups = re.split(r"继续但不追加[，,、：: ]*|继续验证[，,、：: ]*|未到期Trial[：: ]*", before)
+                    group = groups[-1]
+                    if not ((code and code in group) or (name and name in group)):
+                        continue
+                    status = "HOLDING_MANAGEMENT"
+                    break
+                if "Trial" in clause and re.search(r"判定(?:为)?失败|Trial失败", clause) and re.search(r"全部退出|退出评估", clause):
+                    status = "FAILED_EXIT_EVALUATION"
+                    break
+            if not status and not body and str(event.get("candidate_code") or formal.get("candidate_code") or "") == code:
+                structured = str(formal.get("lifecycle") or event.get("lifecycle") or "")
+                if not re.search(r"若|如果|则|尚未|不升级|未通过", structured):
+                    if "持有管理" in structured or "转入持仓管理" in structured:
+                        status = "HOLDING_MANAGEMENT"
+                    elif "Confirm" in structured:
+                        status = "CONFIRM_EVALUATION"
+                    elif "Trial失败" in structured and "退出" in structured:
+                        status = "FAILED_EXIT_EVALUATION"
+            if status and event_time.date() <= as_of:
+                identity = (f"FORMAL_COMPLETION:{_completion_identity_and_time(path, event)[0]}"
+                            if path.parent == completion_dir else event.get("decision_id"))
+                if identity:
+                    explicit.append((event_time, status, identity))
         if explicit:
-            _, status, event = max(explicit, key=lambda x: x[0])
+            # First actual terminal commitment retains provenance. Later
+            # reviews cannot reopen or disguise it.
+            when, status, identity = min(explicit, key=lambda x: x[0])
             return {
                 "status": status,
                 "resolution_reason": "LATEST_FORMAL_DECISION_COVERAGE",
-                "decision_id": event.get("decision_id"),
-                "decision_time_beijing": event.get("decision_time_beijing", ""),
+                "decision_id": identity,
+                "decision_time_beijing": when.isoformat(),
             }
 
     # The lifecycle projection already loaded the canonical execution facts
@@ -658,7 +620,7 @@ def _completion_followup_resolution(root: Path, trial: dict[str, Any]) -> dict[s
         text = str(formal.get("lifecycle") or event.get("lifecycle") or "")
         if event.get("hypothesis_closed") or str(formal.get("hypothesis_status") or "").upper() == "CLOSED":
             status = "FAILED_EXIT_EVALUATION" if any(token in text for token in ("退出", "失败")) else "RESOLVED"
-        elif "Confirm" in text or "确认部署" in text:
+        elif ("Confirm" in text or "确认部署" in text) and not re.search(r"不(?:升级|进入|建议|允许)Confirm|未(?:升级|达到|通过)|暂缓|若|如果", text):
             status = "CONFIRM_EVALUATION"
         else:
             continue
@@ -720,7 +682,7 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
                 and (not candidate_code or str(x.get("code") or "").strip() == candidate_code)
                 and (
                     str(x.get("linked_decision_id") or "") == str(decision.get("decision_id") or "")
-                    or (x.get("hypothesis_id") and x.get("hypothesis_id") == decision.get("hypothesis_id"))
+                    or (not x.get("linked_decision_id") and x.get("hypothesis_id") and x.get("hypothesis_id") == decision.get("hypothesis_id"))
                     or (decision.get("_completion_trial") and str(x.get("event_id") or "") == str(decision.get("_linked_execution_id") or ""))
                 )
             )
