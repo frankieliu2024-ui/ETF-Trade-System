@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   account-fact-maintenance:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.execution_quality_only }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || !inputs.execution_quality_only) && (github.event_name != 'workflow_dispatch' || !startsWith(inputs.request_path, 'requests/trade_fact_correction/')) }}
     runs-on: ubuntu-latest
     # Fast account-derived lane; historical replay, discovery and research
     # remain asynchronous in their existing owners.
@@ -670,3 +670,69 @@ jobs:
           done
           echo "Could not verify current projection on main after three attempts." >&2
           exit 1
+
+  trade-fact-correction:
+    if: ${{ github.event_name == 'workflow_dispatch' && startsWith(inputs.request_path, 'requests/trade_fact_correction/') && !inputs.execution_quality_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ETF_SYSTEM_ROOT: ${{ github.workspace }}
+      REQUEST_PATH: ${{ inputs.request_path }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Validate correction request path
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$REQUEST_PATH" in
+            requests/trade_fact_correction/*.json) ;;
+            *) echo "invalid trade-fact correction request path" >&2; exit 1 ;;
+          esac
+          test -s "$REQUEST_PATH"
+          python - "$REQUEST_PATH" <<'PY'
+          import json, sys
+          from pathlib import Path
+          obj=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if str(obj.get("correction_type") or "").upper() != "DECISION_ATTRIBUTION":
+              raise SystemExit("only canonical DECISION_ATTRIBUTION correction is supported in this lane")
+          for key in ("request_id","trade_event_id","linked_decision_id","provenance"):
+              if not obj.get(key):
+                  raise SystemExit(f"missing correction field: {key}")
+          print("validated correction request:", sys.argv[1])
+          PY
+      - name: Apply canonical trade fact correction
+        run: |
+          set -euo pipefail
+          python scripts/apply_trade_fact_correction.py "$REQUEST_PATH"
+      - name: Publish correction and projections
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add events/trades data/state requests/trade_fact_correction ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: apply canonical trade fact correction"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
+      - name: Read back correction receipt
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test -s data/state/trade_fact_correction_receipt.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          receipt=json.loads(Path("data/state/trade_fact_correction_receipt.json").read_text(encoding="utf-8"))
+          if receipt.get("trade_event_id") != "broker-trade-20261230-093821-511270-buy-v1":
+              raise SystemExit("correction receipt trade event mismatch")
+          if receipt.get("status") not in {"APPLIED","RECONCILED"}:
+              raise SystemExit("correction receipt is not applied")
+          print("trade fact correction readback passed")
+          PY
