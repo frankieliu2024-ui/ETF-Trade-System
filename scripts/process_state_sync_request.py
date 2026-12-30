@@ -5769,6 +5769,11 @@ def main() -> int:
                 if not final_positions:
                     supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
                 write_intraday_trade_overlay(supplied_account, request, trades)
+            # Cash and settlement are canonical account facts, not transport
+            # aliases. Re-derive deployable cash from the post-merge cash and
+            # the canonical reserve after every trade refresh, including a
+            # refresh carrying a complete holdings snapshot.
+            supplied_account = _canonicalize_settlement_account(supplied_account)
             # TRADE_FACT_REFRESH carries a confirmed-trade envelope, not an
             # account snapshot status.  After deterministic derivation the
             # resulting account fact is the canonical valid projection; do not
