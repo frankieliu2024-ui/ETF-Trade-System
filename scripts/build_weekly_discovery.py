@@ -87,6 +87,7 @@ def build(*, probe_held_only: bool = False) -> dict:
     }
     verified_spot_rows = [
         {
+            **row,
             "code": str(row.get("symbol") or ""),
             "name": str(row.get("provider_name") or row.get("symbol") or ""),
             "close": row.get("close"), "change_pct": row.get("change_pct"),
@@ -126,6 +127,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         held_codes=held_codes,
         history_by_code=load_discovery_history_snapshot(ROOT, market_date) if probe_held_only else None,
         verified_spot_rows=verified_spot_rows,
+        quote_snapshot=snapshot,
         external_driver_context={"latest": hyperliquid_latest, "mapping": (hyperliquid_latest or {}).get("mapping") or {}, "node_binding": hyperliquid_node},
         probe_held_only=probe_held_only,
     )

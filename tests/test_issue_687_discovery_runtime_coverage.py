@@ -252,7 +252,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(result["history_failure_count"], 1)
 
     def test_complete_fallback_scan_is_degraded_but_coverage_complete(self) -> None:
-        rows = [spot("510001")]
+        rows = [{**spot("510001"), "provider_timestamp": "2026-09-18T15:00:00+08:00"}]
         fallback_meta = {
             "universe_mode": "HITHINK_TENCENT_PRIMARY",
             "fallback_used": False,
@@ -271,6 +271,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             result = discovery.discover_formal_candidates(
                 discovery.Path(td), market_date="2026-09-18",
                 required_history_end_date="2026-09-18", managed_codes=set(),
+                quote_snapshot={"node":"close","market_phase":"POST_CLOSE_GRACE"},
             )
         self.assertEqual(result["status"], "READY")
         self.assertEqual(result["coverage_status"], "COMPLETE")
@@ -278,7 +279,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(result["history_failure_count"], 0)
 
     def test_incomplete_fallback_quote_coverage_remains_partial(self) -> None:
-        rows = [spot("510001")]
+        rows = [{**spot("510001"), "provider_timestamp": "2026-09-18T15:00:00+08:00"}]
         fallback_meta = {
             "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
             "fallback_used": True,
@@ -297,6 +298,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             result = discovery.discover_formal_candidates(
                 discovery.Path(td), market_date="2026-09-18",
                 required_history_end_date="2026-09-18", managed_codes=set(),
+                quote_snapshot={"node":"close","market_phase":"POST_CLOSE_GRACE"},
             )
         self.assertEqual(result["status"], "DEGRADED")
         self.assertEqual(result["coverage_status"], "PARTIAL")

@@ -591,17 +591,52 @@ jobs:
             mkdir -p "/tmp/etf-a-share-batch-publish/$(dirname "$file")"
             cp "$file" "/tmp/etf-a-share-batch-publish/$file"
           done < /tmp/etf-a-share-batch-files
+          # Freeze the current identity even for a reference-only batch whose
+          # CURRENT bytes were unchanged and therefore not in the staged list.
+          mkdir -p /tmp/etf-a-share-batch-publish/data/state
+          cp data/state/CURRENT.json /tmp/etf-a-share-batch-publish/data/state/CURRENT.json
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
+            # A previously published fresher snapshot cannot be overwritten by
+            # this attempt. A same-batch retry is safe and remains idempotent.
+            superseded=$(python - <<'PY'
+          from pathlib import Path
+          from scripts.pulse_history import discovery_publication_is_superseded
+          print("true" if discovery_publication_is_superseded(Path.cwd(), Path("/tmp/etf-a-share-batch-publish")) else "false")
+          PY
+            )
+            if [ "$superseded" = "true" ]; then
+              echo "A-share publication superseded by newer main snapshot; not restoring stale batch."
+              exit 0
+            fi
             while IFS= read -r -d '' file; do
               # The peak lifecycle is cumulative across account/market writers.
               # Keep the latest main state and let the existing Dashboard
               # owner apply this market fact after the account mirror resolves.
               if [ "$file" = "data/state/fixed_ratio_position_metrics.json" ]; then continue; fi
+              # Discovery index/latest are cumulative. Apply the single
+              # canonical node to latest-main after restoring the batch.
+              case "$file" in
+                data/state/discovery_pulse_index.json|data/state/discovery_pulse_latest.json) continue ;;
+                data/market/discovery_history/*.json)
+                  python - "$file" <<'PY'
+          import sys
+          from pathlib import Path
+          from scripts.pulse_history import merge_discovery_history_cache
+          relative = Path(sys.argv[1])
+          merge_discovery_history_cache(relative, Path("/tmp/etf-a-share-batch-publish") / relative)
+          PY
+                  continue ;;
+              esac
               mkdir -p "$(dirname "$file")"
               cp "/tmp/etf-a-share-batch-publish/$file" "$file"
             done < /tmp/etf-a-share-batch-files
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.pulse_history import reapply_discovery_pulse_after_rebase
+          print(reapply_discovery_pulse_after_rebase(Path.cwd()))
+          PY
           # Reconcile the account-owned mirror after rebasing the market batch.
           # The market workspace may have started from an older CURRENT.json;
           # canonical account_fact.json is authoritative for these fields.
