@@ -44,6 +44,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+      - name: Repair and validate CURRENT before state processing
+        shell: bash
+        run: python scripts/repair_current_json.py
       - name: Select one canonical account-sync request
         id: request
         shell: bash
