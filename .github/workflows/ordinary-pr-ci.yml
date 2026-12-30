@@ -45,7 +45,8 @@ jobs:
             scripts/check_system_consistency_core.py \
             scripts/validate_stock_projection_batch.py \
             scripts/semantic_latest_main.py \
-            scripts/state_manager.py
+            scripts/state_manager.py \
+            scripts/context_read_projection.py
       - name: Run affected notification, contract, and state-consistency tests
         run: |
           python -m unittest -v \
@@ -57,6 +58,7 @@ jobs:
             tests.test_account_sync_maintenance_readback \
             tests.test_global_fact_lifecycle_closure \
             tests.test_formal_decision_learning_closure \
+            tests.test_context_read_projection.ContextReadProjectionTests \
             tests.test_lifecycle_state \
             tests.test_broker_account_fact_ingress_contract \
             tests.test_system_review_notification_run_readback \

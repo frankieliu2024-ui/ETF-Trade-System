@@ -389,6 +389,10 @@ def build(root: Path = ROOT) -> dict:
     prior_ranking = _read(root / "data/state/capital_efficiency_ranking.json", {})
     ranking = _build_ranking(current, account, e2e, equity, prior_ranking)
     trigger = _build_trigger(current, account, e2e, equity, prior_trigger, ranking, delta)
+    binding = {"market_date":current.get("market_date"),"source_snapshot":current.get("latest_snapshot"),
+               **{k:current.get(k) for k in ("account_snapshot_id","account_snapshot_version","account_fact_updated_at")}}
+    ranking.update(binding)
+    trigger.update(binding)
     _write(root / "data/state/decision_trigger.json", trigger)
     _write(root / "data/state/capital_efficiency_ranking.json", ranking)
     return {"decision_trigger": trigger, "capital_efficiency_ranking": ranking}

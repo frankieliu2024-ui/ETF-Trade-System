@@ -18,8 +18,10 @@ except ModuleNotFoundError:
     from scripts.rules_version import current_rule_version
 try:
     from lifecycle_state import build_lifecycle_projection
+    from context_read_projection import read_market_projection, read_phase4_projection
 except ModuleNotFoundError:
     from scripts.lifecycle_state import build_lifecycle_projection
+    from scripts.context_read_projection import read_market_projection, read_phase4_projection
 
 
 VALID_NODE_STATUS = {"READY", "DEGRADED", "BLOCKED", "NON_TRADING_DAY"}
@@ -311,9 +313,15 @@ def build_research_evidence_summary(root: Path) -> dict[str, Any]:
     relative = read_json(root / "data" / "state" / "relative_strength.json", {"items": [], "read_only": True})
     delta = read_json(root / "data" / "state" / "research_evidence_delta.json", {"items": [], "read_only": True})
     skfolio_risk = read_json(root / "data" / "state" / "skfolio_risk_evidence.json", {"status": "MISSING", "decision_eligible": False, "trade_signal": None, "read_only": True})
-    delta_map = {str(x.get("code")): x for x in (delta.get("items") or []) if x.get("code")}
+    current = read_current(root)
+    valid_relative = bool(current.get("latest_snapshot") and relative.get("source_snapshot")==current.get("latest_snapshot")
+                          and relative.get("market_date")==current.get("market_date"))
+    valid_delta = bool(valid_relative and delta.get("source_snapshot")==relative.get("source_snapshot")
+                       and delta.get("market_date")==relative.get("market_date") and delta.get("as_of_beijing")==relative.get("as_of_beijing"))
+    delta_map = {str(x.get("code")): x for x in (delta.get("items") or []) if x.get("code")} if valid_delta else {}
+
     items = []
-    for row in relative.get("items") or []:
+    for row in (relative.get("items") or []) if valid_relative else []:
         code = str(row.get("code") or "")
         name = str(row.get("name") or "")
         if not code:
@@ -331,12 +339,18 @@ def build_research_evidence_summary(root: Path) -> dict[str, Any]:
             "capital_efficiency_score": None,
         })
     return {
-        "status": research.get("status", "MISSING"), "market_date": relative.get("market_date") or research.get("market_date"),
-        "as_of_beijing": relative.get("as_of_beijing"), "evidence_time_semantics": delta.get("evidence_time_semantics", "UNKNOWN"),
-        "prior_research_as_of_beijing": delta.get("prior_as_of_beijing", ""), "etf_evidence": items,
+        "status": "READY" if valid_relative and items else "MISSING_SAME_BATCH", "market_date": current.get("market_date"),
+        "source_snapshot": relative.get("source_snapshot") if valid_relative else None,
+        "as_of_beijing": relative.get("as_of_beijing") if valid_relative else None,
+        "evidence_time_semantics": delta.get("evidence_time_semantics", "UNKNOWN") if valid_delta else "NO_SAME_NODE_DELTA",
+        "prior_research_as_of_beijing": delta.get("prior_as_of_beijing", "") if valid_delta else "", "etf_evidence": items,
+        "coverage_scope": relative.get("coverage_scope") if valid_relative else None,
+        "observed_etf_count": relative.get("observed_etf_count") if valid_relative else None,
+        "configured_etf_count": relative.get("configured_etf_count") if valid_relative else None,
+        "historical_research_source": {"path":"data/state/research_context.json","market_date":research.get("market_date"),"status":research.get("status"),"boundary":"historical research is not the current relative-strength node"},
         "skfolio_risk_evidence": skfolio_risk,
         "historical_evidence_status": "ACCUMULATING" if research.get("status") == "READY" else "INSUFFICIENT_OR_MISSING",
-        "use_in_current_decision": True,
+        "use_in_current_decision": bool(valid_relative and items),
         "interpretation_rule": "盘中优先解释相对上一研究节点真正新增、增强或减弱的证据，并结合价格结构、成交承接、生命周期和风险收益进行统一比较；当日收益排名仅为描述维度，不是资本效率排名。",
         "output_rule": "正式输出若研究证据变化能改变候选比较、机会状态、金额、持仓资本效率、0元主因或最大风险，应自然语言说明变化；无决策影响时不重复陈列全部指标。",
         "capital_efficiency_rule": "不生成综合资本效率分数或机械排名。不同ETF表达不同风险因子；下一单位资本效率由多维研究证据与MASTER完整决策链共同判断。",
@@ -853,7 +867,7 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         build_analysis_coverage(root, snapshot, account, quality), formal_discovery
     )
     capital_comparison = _extend_capital_comparison_with_discovery(
-        read_json(root / "data" / "state" / "capital_efficiency_ranking.json", {"status": "NOT_BUILT", "ordered_candidates": [], "read_only": True}),
+        read_phase4_projection(root,current,"capital_efficiency_ranking"),
         formal_discovery,
     )
     ranking_source = capital_comparison if isinstance(capital_comparison, dict) else {}
@@ -865,10 +879,10 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         # owns the request-bound quote snapshot. Reusing that exact context
         # prevents a second refresh/read from shifting the PIT boundary.
         "market_quote_router": market_quote_context if market_quote_context is not None else build_market_quote_context(root, decision_request_time=decision_request_time), "lifecycle_projection": build_lifecycle_projection(root),
-        "decision_trigger": read_json(root / "data" / "state" / "decision_trigger.json", {"status": "NOT_BUILT", "requires_formal_reassessment": False, "read_only": True}),
+        "decision_trigger": read_phase4_projection(root,current,"decision_trigger"),
         "capital_efficiency_ranking": capital_comparison,
         "discovery_opportunity_batch_consistency": batch_consistency,
-        "intraday_path_features": read_json(root / "data" / "state" / "intraday_path_features.json", {"status": "MISSING", "features": []}), "research_evidence": build_research_evidence_summary(root),
+        "intraday_path_features": read_market_projection(root,current,"intraday_path_features"), "research_evidence": build_research_evidence_summary(root),
         "research_context_file": "data/state/research_context.json", "relative_strength_file": "data/state/relative_strength.json", "research_evidence_delta_file": "data/state/research_evidence_delta.json",
         "research_master_feedback": {"current_decision": "研究证据及其节点变化直接进入机会判断、统一资本比较、持仓资本效率与正式输出解释。", "master_maintenance": "研究结论只有通过MASTER第8.1正式研究转化机制后才可修改MASTER；自动程序只提供证据，不修改规则。"},
         "dashboard_source": str(dashboard.relative_to(root)).replace("\\", "/"), "dashboard_summary": {"maintenance_mode": "candidate_only", "automatic_overwrite": False, "automatic_trade_output": False}, "account_fact_status": account["status"], "needs_account_screenshot": account["status"] != "VALID",

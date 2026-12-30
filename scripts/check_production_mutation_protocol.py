@@ -231,9 +231,19 @@ def _is_direct_main_writer(text: str) -> bool:
 
 
 def _git_add_mentions(text: str, path: str) -> bool:
-    for line in text.splitlines():
-        s = line.strip()
-        if s.startswith("git add") and path in s:
+    # Shell continuation is a single command; canonical market publication
+    # also stages an explicit, bounded bash array. A path in an unrelated
+    # comment or unused array is not a registered writer.
+    joined = re.sub(r"\\\s*\n\s*", " ", text)
+    commands = [line.strip() for line in joined.splitlines() if line.strip().startswith("git add")]
+    if any(path in command.split() for command in commands):
+        return True
+    # Preserve existing exact quoted/pathspec matching.
+    if any(path in command for command in commands):
+        return True
+    for match in re.finditer(r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)=\(\s*(.*?)\)", joined, re.S):
+        name, values = match.groups()
+        if path in values.split() and any("${"+name+"[@]}" in command for command in commands):
             return True
     return False
 

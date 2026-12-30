@@ -450,7 +450,7 @@ jobs:
           # today's valuation against the new valid snapshot; do not replay
           # history or rebuild E2E synchronously in the pulse.
           python scripts/rebuild_etf_strategy_equity.py --output data/state/etf_strategy_equity.json --current-only || true
-          python scripts/build_state_context.py --decision-ready-only
+          python scripts/build_state_context.py --decision-ready-only --manual-close-recovery
           python - <<'PY'
           import json
           from pathlib import Path
@@ -544,6 +544,14 @@ jobs:
             data/state/discovery_pulse_latest.json \
             data/state/discovery_pulse_index.json \
             data/state/decision_context.json \
+            data/state/market_regime_context.json \
+            data/state/market_structure_context.json \
+            data/state/intraday_path_features.json \
+            data/state/decision_trigger.json \
+            data/state/capital_efficiency_ranking.json \
+            data/state/relative_strength.json \
+            data/state/research_evidence_delta.json \
+            events/research/evidence_snapshots \
             data/state/dashboard_update_candidate.json \
             data/state/e2e_status.json \
             data/state/stock_context.json \
@@ -587,6 +595,8 @@ jobs:
               # canonical node to latest-main after restoring the batch.
               case "$file" in
                 data/state/discovery_pulse_index.json|data/state/discovery_pulse_latest.json) continue ;;
+                events/research/evidence_snapshots/*.json)
+                  if [ -f "$file" ]; then continue; fi ;;
                 data/market/discovery_history/*.json)
                   python - "$file" <<'PY'
           import sys
@@ -672,7 +682,7 @@ jobs:
               raise SystemExit("risk refresh context snapshot mismatch")
           if any((context.get("current") or {}).get(key) != current.get(key)
                  for key in ("account_snapshot_id", "account_snapshot_version", "account_fact_updated_at")):
-              subprocess.run([sys.executable, "scripts/build_state_context.py", "--decision-ready-only"], check=True)
+              subprocess.run([sys.executable, "scripts/build_state_context.py", "--decision-ready-only", "--manual-close-recovery"], check=True)
           else:
               update_holding_risk_projection(root, context)
               atomic_json_write(path, context)
