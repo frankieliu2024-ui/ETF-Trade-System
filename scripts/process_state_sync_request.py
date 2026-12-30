@@ -5278,14 +5278,20 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         if isinstance(cash, (int, float)):
             derived_cash = round(float(cash) + net_cash_delta, 2)
             result["cash"] = derived_cash
+            # A confirmed trade changes usable cash even when the fee is
+            # not shown in the screenshot. Keep the cash fact explicitly gross
+            # pending fees, but always derive deployable cash from the new cash
+            # and the canonical settlement reserve.
+            result["available_cash"] = derived_cash
+            reserved = float(result.get("reserved_cash_for_settlement") or 0.0)
+            result["deployable_cash"] = round(max(derived_cash - reserved, 0.0), 2)
+            result["deployable_cash_before_settlement"] = derived_cash
             if fee_pending:
                 result["cash_derived_before_unconfirmed_fees"] = derived_cash
                 result["cash_fact_status"] = "DERIVED_GROSS_PENDING_FEES"
                 result["cash_fact_source"] = "confirmed_trades_plus_prior_cash_before_fees"
                 result["cash_precision"] = "GROSS_BEFORE_UNCONFIRMED_FEES"
             else:
-                result["available_cash"] = derived_cash
-                result["deployable_cash_before_settlement"] = derived_cash
                 result["cash_fact_status"] = "DERIVED_FROM_CONFIRMED_TRADE"
                 result["cash_fact_source"] = "confirmed_trades_plus_prior_cash"
                 result["cash_precision"] = "NET_AFTER_CONFIRMED_FEES"

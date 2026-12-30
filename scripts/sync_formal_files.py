@@ -793,11 +793,16 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         for core_action, target, action_funding in dict.fromkeys(action_rows(item)):
             side = "SELL" if core_action == "全部退出" else "BUY"
             code_match = re.search(r"（(\d{6})）", target)
-            if code_match:
-                code = code_match.group(1)
+            code = code_match.group(1) if code_match else ""
+            if code:
                 for alias in item["attribution_aliases"]:
                     actions_by_identity.setdefault((alias, code, side), set()).add(len(rows))
-            rows.append((item, core_action, target, action_funding))
+            # Keep the action's explicit security identity with the row. The
+            # previous implementation attached status at decision-record level,
+            # so any later decision for any other ETF marked this row as
+            # "已被后续判断覆盖". Coverage is only valid for a later action on
+            # the same security, not for a later global decision.
+            rows.append((item, core_action, target, action_funding, code))
 
     attributed = set()
     confirmed_rows = set()
@@ -811,12 +816,17 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         confirmed_rows.add(row_idx)
         attributed.add(fill["id"])
 
-    for index, (item, core_action, target, action_funding) in enumerate(rows):
+    for index, (item, core_action, target, action_funding, code) in enumerate(rows):
         funding = action_funding or (item["amount"] if core_action in {"新建 Trial", "升级 Confirm", "直接 Confirm"} else item["release"])
         if funding == "未提供" and core_action == "全部退出":
             funding = "全部退出"
         execution = "已确认成交；归因已确认" if index in confirmed_rows else "本判断未确认成交"
-        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{item['status']}|")
+        later_same_security = any(
+            later_code == code and later_item["stamp"] > item["stamp"]
+            for later_item, _, _, _, later_code in rows[index + 1:]
+        ) if code else False
+        status = "已被后续判断覆盖" if later_same_security else "当前判断"
+        lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{status}|")
     if not rows:
         lines = lines[:4] + ["- 已回读正式决策，未提取到可展示的核心动作。"]
     return "\n".join(lines + unresolved_note(attributed))

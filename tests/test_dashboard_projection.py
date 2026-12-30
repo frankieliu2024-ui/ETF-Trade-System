@@ -14,6 +14,22 @@ from process_state_sync_request import latest_formal_review_decision
 
 
 class DashboardProjectionTests(unittest.TestCase):
+    def test_same_day_projection_keeps_all_formal_completion_nodes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "requests/live_snapshot").mkdir(parents=True)
+            (root / "data/state").mkdir(parents=True)
+            (root / "data/state/CURRENT.json").write_text(json.dumps({"market_date": "2026-12-30"}), encoding="utf-8")
+            for stamp, code in (("100319", "511270"), ("105750", "563900")):
+                content = f"【ETF正式决策】2026-12-30 {stamp[:2]}:{stamp[2:4]} 正式判断\\n\\n【最终管理动作】\\n1. 标的（{code}）：新建Trial，金额5,000元。"
+                path = root / "requests/live_snapshot" / f"etf-formal-20261230-{stamp}__scheduled_review_completion.json"
+                path.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION", "market_date": "2026-12-30", "final_content": content}, ensure_ascii=False), encoding="utf-8")
+            records = _formal_decision_index_records(root, "2026-12-30")
+            self.assertEqual([item["stamp"].strftime("%H:%M") for item in records], ["10:03", "10:57"])
+            rendered = render_same_day_formal_decision_index(root, {})
+            self.assertIn("|10:03|", rendered)
+            self.assertIn("|10:57|", rendered)
+
     def test_confirm_upgrade_parser_ignores_negated_phrase_and_accepts_explicit_amount(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
