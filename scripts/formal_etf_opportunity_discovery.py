@@ -113,13 +113,14 @@ def _spot_row(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def fetch_broad_etf_spot() -> list[dict[str, Any]]:
+def fetch_broad_etf_spot(timeout=None) -> list[dict[str, Any]]:
     def fetch_page(page: int) -> tuple[list[dict[str, Any]], int]:
-        payload = _request_json(SPOT_URL, {
+        parameters = {
             "pn": page, "pz": 100, "po": 0, "np": 1,
             "ut": "bd1d9ddb04089700cf9c27f6f7426281", "fltt": 2, "invt": 2,
             "fid": "f12", "fs": ETF_FS, "fields": FIELDS,
-        })
+        }
+        payload = _request_json(SPOT_URL, parameters, timeout=timeout) if timeout is not None else _request_json(SPOT_URL, parameters)
         data = payload.get("data") or {}
         diff = data.get("diff") or []
         return [_spot_row(x) for x in diff if isinstance(x, dict)], int(data.get("total") or 0)
@@ -214,6 +215,8 @@ def _tencent_spot_row(identity: dict[str, Any], quote: dict[str, Any]) -> dict[s
         "open": _num(quote.get("open_price")), "prev_close": _num(quote.get("prev_price")),
         "return_60d_pct": None, "return_ytd_pct": None, "listing_date": "",
         "provider_timestamp": quote.get("provider_timestamp_ms"),
+        "provider_symbol": quote.get("provider_symbol"),
+        "provider_status_code": quote.get("provider_status_code"),
         "trading_status": quote.get("trading_status"), "tradable": quote.get("tradable"),
         "broad_quote_source": "TENCENT_QQ", "identity_source": identity.get("identity_source"),
     }
@@ -238,10 +241,12 @@ def _hydrate_tencent_identities(identities: list[dict[str, Any]]) -> tuple[list[
         except Exception as exc:
             return offset, [], {"offset": offset, "count": len(batch), "error": str(exc)[-240:]}
         batch_rows = []
+        observed = datetime.now(BEIJING).isoformat(timespec="microseconds")
         for identity, symbol in zip(batch, symbols):
             quote = quotes.get(symbol.upper())
             if quote:
-                batch_rows.append(_tencent_spot_row(identity, quote))
+                batch_rows.append({**_tencent_spot_row(identity, quote),
+                                   "broad_provider_observed_at_beijing": observed})
         return offset, batch_rows, None
 
     completed: dict[int, tuple[list[dict[str, Any]], dict[str, Any] | None]] = {}
@@ -275,14 +280,49 @@ def _hydrate_tencent_identities(identities: list[dict[str, Any]]) -> tuple[list[
     }
 
 
-def fetch_reconciled_broad_etf_spot(market_date: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def _identity_catalog(rows, market_date):
+    identities = sorted([{"code": str(row.get("code") or ""), "market_id": row.get("market_id"),
+                          "name": str(row.get("name") or row.get("code") or ""),
+                          "identity_source": "HITHINK_ETF_CATEGORY_ENUMERATION"}
+                         for row in rows], key=lambda row: row["code"])
+    codes = [row["code"] for row in identities]
+    if (len(codes) < MIN_BROAD_ETF_UNIVERSE_COUNT or len(set(codes)) != len(codes)
+            or any(not re.fullmatch(r"\d{6}", code) for code in codes)
+            or any(row["market_id"] not in {0, 1} for row in identities)):
+        return None
+    digest = hashlib.sha256(json.dumps(identities, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {"market_date": market_date, "source": "HITHINK_ETF_CATEGORY_ENUMERATION",
+            "observed_at_beijing": datetime.now(BEIJING).isoformat(timespec="seconds"),
+            "identity_digest": digest, "identities": identities,
+            "semantics": "IDENTITY_ONLY_NEVER_REUSE_QUOTES_OR_CANDIDATES"}
+
+
+def _prior_identity_catalog(root, market_date, required_history_end_date):
+    try:
+        artifact = json.loads((root / "data/state/formal_discovery_current.json").read_text(encoding="utf-8"))
+        catalog = (artifact.get("discovery") or {}).get("identity_catalog") or {}
+        if catalog.get("market_date") not in {market_date, required_history_end_date}:
+            return None
+        if str(artifact.get("market_date") or "") > market_date:
+            return None
+        observed = _quote_datetime(catalog.get("observed_at_beijing"))
+        if not observed or observed.date().isoformat() != catalog.get("market_date") or observed > datetime.now(BEIJING):
+            return None
+        rebuilt = _identity_catalog(catalog.get("identities") or [], catalog["market_date"])
+        if rebuilt and rebuilt["identity_digest"] == catalog.get("identity_digest"):
+            return catalog
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return None
+
+
+def fetch_reconciled_broad_etf_spot(market_date: str, prior_catalog=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Build the broad ETF universe from the stable identity-plus-quote path.
 
     Hithink supplies the ETF identity master and Tencent supplies current
     quotes. Eastmoney remains available for supplemental validation, but its
     availability no longer gates Discovery.
     """
-    del market_date
     hithink_started = time.monotonic()
     try:
         hithink_master = fetch_hithink_etf_master()
@@ -292,27 +332,54 @@ def fetch_reconciled_broad_etf_spot(market_date: str) -> tuple[list[dict[str, An
     else:
         hithink_error = None
     hithink_elapsed = round(time.monotonic() - hithink_started, 3)
+    primary_identity_count = len(hithink_master)
+    supplemental_error = None
+    supplemental_used = False
+    current_catalog = _identity_catalog(hithink_master, market_date)
+    # A failed or implausibly truncated enumeration never destroys the
+    # previous full roster. A previous roster supplies identities only.
+    fallback = bool(prior_catalog and (not current_catalog or
+                    len(current_catalog["identities"]) < len(prior_catalog["identities"]) * 0.9))
+    if fallback:
+        hithink_master = prior_catalog["identities"]
+        current_catalog = prior_catalog
     if not hithink_master:
-        raise RuntimeError(f"ETF identity master unavailable; hithink={hithink_error}")
+        # Cold start only: existing supplemental enumeration may supply a
+        # partial identity set, never its prices or a verified full catalogue.
+        try:
+            by_code = {}
+            for row in fetch_broad_etf_spot(timeout=6):
+                code = str(row.get("code") or "")
+                if re.fullmatch(r"\d{6}", code) and row.get("market_id") in {0,1}:
+                    by_code[code] = {"code": code, "name": str(row.get("name") or code),
+                                     "market_id": row["market_id"], "identity_source": "EASTMONEY_SUPPLEMENTAL_ENUMERATION"}
+            hithink_master = list(by_code.values())
+            supplemental_used = bool(hithink_master)
+        except Exception as exc:
+            supplemental_error = str(exc)[-300:]
+    if not hithink_master:
+        raise RuntimeError(f"ETF identity master unavailable; hithink={hithink_error}; supplemental={supplemental_error}")
 
     hydration_started = time.monotonic()
     hydrated, hydration_meta = _hydrate_tencent_identities(hithink_master)
     hydration_elapsed = round(time.monotonic() - hydration_started, 3)
-    if not hydrated:
-        raise RuntimeError(
-            "ETF identity master available but Tencent quote hydration produced no usable ETF quotes; "
-            f"hithink={hithink_error}; tencent_quote_failures={hydration_meta.get('tencent_failures')}"
-        )
     return hydrated, {
         **hydration_meta,
-        "universe_mode": "HITHINK_TENCENT_PRIMARY",
+        "universe_mode": ("HITHINK_RETAINED_IDENTITY_TENCENT_REHYDRATION" if fallback else
+                          "SUPPLEMENTAL_IDENTITY_TENCENT_REHYDRATION" if supplemental_used else "HITHINK_TENCENT_PRIMARY"),
         "primary_source": "HITHINK_ETF_MASTER_PLUS_TENCENT",
-        "eastmoney_count": 0,
-        "hithink_identity_count": len(hithink_master),
-        "eastmoney_error": None,
+        "eastmoney_count": len(hithink_master) if supplemental_used else 0,
+        "hithink_identity_count": primary_identity_count,
+        "eastmoney_error": supplemental_error,
         "hithink_error": hithink_error,
-        "fallback_used": False,
-        "fallback_source": None,
+        "fallback_used": fallback or supplemental_used,
+        "fallback_source": "RETAINED_VERIFIED_IDENTITY_CATALOG" if fallback else
+                           "EASTMONEY_SUPPLEMENTAL_IDENTITY_ONLY" if supplemental_used else None,
+        "identity_catalog": current_catalog,
+        "identity_catalog_status": "PREVIOUS_IDENTITY_ONLY" if fallback else
+                                  "SUPPLEMENTAL_IDENTITY_ONLY" if supplemental_used else
+                                  ("CURRENT" if current_catalog else "UNVERIFIED"),
+        "identity_catalog_count": len(hithink_master),
         "reconciled_count": len(hydrated),
         "source_elapsed_seconds": {"hithink": hithink_elapsed, "tencent": hydration_elapsed},
         "source_join_elapsed_seconds": hithink_elapsed + hydration_elapsed,
@@ -480,16 +547,125 @@ def load_discovery_history_snapshot(root: Path, market_date: str) -> dict[str, l
     return {str(code): rows for code, rows in histories.items() if isinstance(rows, list) and len(rows) >= MIN_HISTORY}
 
 
-def persist_discovery_history_snapshot(root: Path, market_date: str, histories: dict[str, list[dict[str, Any]]]) -> None:
+def persist_discovery_history_snapshot(root: Path, market_date: str, histories: dict[str, list[dict[str, Any]]], broad_close_reference=None) -> None:
     path = _history_snapshot_path(root, market_date)
     path.parent.mkdir(parents=True, exist_ok=True)
+    old_reference = {}
+    if path.exists():
+        old_reference = json.loads(path.read_text(encoding="utf-8")).get("broad_close_reference") or {}
+    reference = old_reference
+    if broad_close_reference and len(broad_close_reference.get("bars") or {}) > len(old_reference.get("bars") or {}):
+        reference = broad_close_reference
     payload = {
         "schema_version": "1.0",
         "market_date": market_date,
         "semantics": "NODE_LOCAL_REUSABLE_COMPLETED_HISTORY_INPUT_NOT_MANAGEMENT_STATE_NOT_TRADE_AUTHORITY",
         "histories": histories,
     }
+    if reference:
+        payload["broad_close_reference"] = reference
     path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def _broad_close_reference(rows, snapshot, market_date):
+    if str(snapshot.get("node") or "").lower() not in {"close", "1500"}:
+        return None
+    if snapshot.get("market_date") != market_date or snapshot.get("quality_status") != "PASS" or snapshot.get("market_phase") != "POST_CLOSE_GRACE":
+        return None
+    bars = {}
+    for row in rows:
+        proof = row.get("_discovery_quote_time") or {}
+        quote_time = _quote_datetime(proof.get("effective_market_time_beijing"))
+        if proof.get("status") != "DIRECTIONAL_ELIGIBLE" or not quote_time or quote_time.date().isoformat() != market_date or quote_time.time() != clock_time(15,0):
+            continue
+        verified = row.get("_verified_spot_row") or {}
+        provider = verified.get("provider_used") or verified.get("provider") if verified else row.get("broad_quote_source")
+        if str(provider or "").lower() != "tencent_qq":
+            continue
+        fields = {k: _num(row.get(k)) for k in ("price", "open", "high", "low", "volume", "amount", "prev_close")}
+        if (any(v is None or v <= 0 for v in fields.values()) or
+                not fields["low"] <= min(fields["open"], fields["price"]) <= max(fields["open"], fields["price"]) <= fields["high"]):
+            continue
+        bars[str(row["code"])] = {**fields, "close": fields["price"], "date": market_date,
+            "_provider": "tencent_qq_verified_close_reference",
+            "effective_market_time_beijing": quote_time.isoformat(),
+            "provider_observed_quote_time_beijing": (row.get("_retained_same_day_close_reference") or {}).get("provider_observed_quote_time_beijing")
+                 if proof.get("reason") == "RETAINED_VERIFIED_COMPLETED_CLOSE_REFERENCE" else proof.get("provider_observed_quote_time_beijing")}
+        bars[str(row["code"])].pop("price", None)
+    return {"market_date": market_date, "source": "TENCENT_QQ",
+            "source_snapshot_digest": hashlib.sha256(json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+            "source_snapshot_as_of_beijing": snapshot.get("captured_at_beijing"),
+            "semantics": "COMPLETED_SESSION_LIGHTWEIGHT_FEATURES_NOT_FULL_HISTORY_NOT_TRADE_QUOTE",
+            "bars": bars} if bars else None
+
+
+def _same_day_close_reference(root, market_date, snapshot):
+    """Read only the already verified completed-close batch for late close nodes."""
+    if str(snapshot.get("node") or "").lower() not in {"close", "1500"}:
+        return {}
+    try:
+        payload = json.loads(_history_snapshot_path(root, market_date).read_text(encoding="utf-8"))
+        packet = payload.get("broad_close_reference") or {}
+        observed = _quote_datetime(packet.get("source_snapshot_as_of_beijing"))
+        cutoff = _quote_datetime(snapshot.get("captured_at_beijing"))
+        if (packet.get("market_date") != market_date or packet.get("source") != "TENCENT_QQ"
+                or not observed or not cutoff or observed > cutoff or observed.date().isoformat() != market_date):
+            return {}
+        original = json.loads((root / "data/market/snapshots" / observed.strftime("%Y-%m-%d_%H%M%S.json")).read_text(encoding="utf-8"))
+        digest = hashlib.sha256(json.dumps(original, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        if digest != packet.get("source_snapshot_digest") or original.get("node") != "close" or original.get("market_date") != market_date or original.get("quality_status") != "PASS":
+            return {}
+        return packet.get("bars") or {}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def _load_broad_close_history(root, dates):
+    result, dated = {}, {}
+    for day in dates:
+        path = _history_snapshot_path(root, day)
+        if not path.is_file():
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if payload.get("market_date") != day:
+                continue
+            if day in dates[-5:]:
+                for code, history in (payload.get("histories") or {}).items():
+                    if isinstance(history, list) and history:
+                        old_end = max((str(x.get("date") or "") for x in dated.get(code, [])), default="")
+                        new_end = max((str(x.get("date") or "") for x in history), default="")
+                        if new_end in dates[-5:] and new_end < day and new_end > old_end:
+                            dated[code] = history
+            ref = payload.get("broad_close_reference") or {}
+            if ref.get("market_date") != day or ref.get("source") != "TENCENT_QQ" or not ref.get("source_snapshot_digest"):
+                continue
+            for code, bar in (ref.get("bars") or {}).items():
+                if (bar.get("date") == day and bar.get("_provider") == "tencent_qq_verified_close_reference"
+                        and bar.get("effective_market_time_beijing") == f"{day}T15:00:00+08:00"
+                        and (_num(bar.get("close")) or 0) > 0):
+                    result.setdefault(code, []).append(bar)
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return result, dated
+
+
+def _dated_repair_lead(row, history, dates):
+    # An explicitly dated prior structural clue can earn validation work, not
+    # current feature status. No use of a future archive or stale price.
+    if not history or row.get("_pit_completed_features") or row.get("_product_evidence_guard") or (row.get("_discovery_quote_time") or {}).get("status") != "DIRECTIONAL_ELIGIBLE":
+        return row
+    end = max((str(bar.get("date") or "") for bar in history), default="")
+    if end not in dates[-5:] or end == dates[-1]:
+        return row
+    last = next((bar.get("close") for bar in history if bar.get("date") == end), None)
+    proof = (_pit_feature_history({"prev_close": last}, (history,), dates[:dates.index(end)+1]).get("_pit_completed_features") or {})
+    returns = proof.get("returns_pct") or {}
+    r20, r60 = _num(returns.get("20")), _num(returns.get("60"))
+    if r20 is not None and r60 is not None and r20 > 0 and r60 <= 0:
+        return {**row, "_dated_repair_lead": {"status": "DATED_VALIDATION_LEAD_ONLY", "as_of": end,
+                    "returns_pct": returns, "provider": proof.get("provider"), "current_feature_status": "NOT_CONFIRMED"}}
+    return row
 
 
 def load_validated_history(root: Path, code: str, required_history_end_date: str, limit: int = 90) -> list[dict[str, Any]] | None:
@@ -758,7 +934,7 @@ def _apply_cached_low_cost_history(row: dict[str, Any], cached: list[dict[str, A
         return row
     current = _num(usable[-1].get("close"))
     result = dict(row)
-    for window, key in ((5, "_low_cost_return_5d_pct"), (20, "_low_cost_return_20d_pct"), (60, "_low_cost_return_60d_pct")):
+    for window, key in ((5, "_low_cost_return_5d_pct"), (10, "_low_cost_return_10d_pct"), (20, "_low_cost_return_20d_pct"), (60, "_low_cost_return_60d_pct")):
         if len(usable) > window:
             prior = _num(usable[-1 - window].get("close"))
             if prior and current is not None:
@@ -771,6 +947,97 @@ def _apply_cached_low_cost_history(row: dict[str, Any], cached: list[dict[str, A
     result["_low_cost_history_status"] = "CACHED"
     return result
 
+def _pit_feature_history(row, histories, dates):
+    """Choose one contiguous, same-provider, current completed-session suffix."""
+    if not dates:
+        return row
+    chosen = []
+    for history in histories:
+        if not history:
+            continue
+        by_date = {}
+        duplicate = False
+        for bar in history:
+            day = str(bar.get("date") or "")
+            if day in dates:
+                if day in by_date:
+                    duplicate = True
+                by_date[day] = bar
+        if duplicate or not by_date.get(dates[-1]):
+            continue
+        provider = by_date[dates[-1]].get("_provider")
+        previous = _num(row.get("prev_close"))
+        last = _num(by_date[dates[-1]].get("close"))
+        if not provider or not previous or not last or not math.isclose(last, previous, abs_tol=1e-6):
+            continue
+        suffix = []
+        following = None
+        for day in reversed(dates):
+            bar = by_date.get(day)
+            if not bar or bar.get("_provider") != provider or not (_num(bar.get("close")) or 0) > 0:
+                break
+            if following and following.get("prev_close") is not None and not math.isclose(_num(bar["close"]), _num(following["prev_close"]) or 0, abs_tol=1e-6):
+                break
+            suffix.append(bar)
+            following = bar
+        if len(suffix) > len(chosen):
+            chosen = suffix[::-1]
+    if len(chosen) < 6:
+        return row
+    clean = {k: v for k, v in row.items() if not k.startswith("_low_cost_") and k != "_pit_completed_features"}
+    out = _apply_cached_low_cost_history(clean, chosen, dates[-1])
+    out["_pit_completed_features"] = {
+        "status": "CONFIRMED", "provider": chosen[-1]["_provider"],
+        "start_date": chosen[0]["date"], "end_date": dates[-1], "sample_count": len(chosen),
+        "reference_prev_close": chosen[-1]["close"],
+        "returns_pct": {str(n): out.get(f"_low_cost_return_{n}d_pct") for n in (5,10,20,60)},
+        "basis": "CONTIGUOUS_CANONICAL_SESSIONS_SAME_PROVIDER_PREV_CLOSE_MATCH",
+    }
+    lows = [_num(bar.get("low")) for bar in chosen[-5:]]
+    if all(x is not None and x > 0 for x in lows):
+        out["_pit_completed_features"]["prior_5d_low"] = min(lows)
+    out["_pit_completed_features"]["volume_amount_trend"] = _volume_amount_trend(chosen[-25:])
+    return out
+
+
+def _effective_completed_r60(row):
+    # The raw spot return remains untouched; completed-history return is a
+    # distinct, independently qualified fallback for current path selection.
+    raw = _num(row.get("return_60d_pct"))
+    if raw is not None:
+        return raw
+    proof = row.get("_pit_completed_features") or {}
+    return _num((proof.get("returns_pct") or {}).get("60")) if proof.get("status") == "CONFIRMED" else None
+
+
+def _research_pullback_evidence(row, broad_median=None):
+    proof = row.get("_pit_completed_features") or {}
+    if proof.get("status") != "CONFIRMED" or row.get("_product_evidence_guard"):
+        return None
+    if (row.get("_discovery_quote_time") or {}).get("status") != "DIRECTIONAL_ELIGIBLE":
+        return None
+    r = proof.get("returns_pct") or {}
+    r5, r10, r20, r60 = (_num(r.get(str(n))) for n in (5,10,20,60))
+    daily, low, price, prior_low = (_num(x) for x in (row.get("change_pct"), row.get("low"), row.get("price"), proof.get("prior_5d_low")))
+    if None in (r5, r10, r20, daily, low, price, prior_low) or not 0 < prior_low <= low <= price:
+        return None
+    trends = proof.get("volume_amount_trend") or {}
+    if (r60 is not None and r20 > 0 and r60 <= 0 and r5 > 0 and daily <= 0
+            and all((trends.get(k) or {}).get("status") == "CONFIRMED"
+                    and trends[k].get("trend") != "CONTRACTING" for k in ("volume", "amount"))):
+        return {"path": "MEDIUM_REPAIR_PULLBACK", "status": "INDEPENDENT_EARLY_EVIDENCE",
+                "history": proof, "current_low": low, "current_return_pct": daily,
+                "falsifier": "BREAK_PRIOR_5_SESSION_LOW_OR_LOSS_OF_MEDIUM_REPAIR",
+                "authority": "EARLY_DISCOVERY_ONLY"}
+    if (r20 < 0 and r5 > r20/4 and r5 >= r10/2 and broad_median is not None and daily >= broad_median):
+        return {"path": "WEAK_REPAIR_STABILIZATION", "status": "VALIDATION_LEAD_ONLY",
+                "history": proof, "current_low": low, "current_return_pct": daily,
+                "relative_return_pct": daily-broad_median,
+                "falsifier": "BREAK_PRIOR_5_SESSION_LOW_OR_RELATIVE_STABILIZATION",
+                "authority": "VALIDATION_ONLY_EXISTING_ADMISSION_GATE"}
+    return None
+
+
 def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None = None) -> list[str]:
     """Classify low-cost active-return directions before scarce history validation.
 
@@ -778,7 +1045,7 @@ def _active_opportunity_classes(row: dict[str, Any], broad_median: float | None 
     Confirm, capital, or order authority.
     """
     daily = _num(row.get("change_pct"))
-    r60 = _num(row.get("return_60d_pct"))
+    r60 = _effective_completed_r60(row)
     r20 = _num(row.get("_low_cost_return_20d_pct"))
     r5 = _num(row.get("_low_cost_return_5d_pct"))
     volume_ratio = _num(row.get("volume_ratio"))
@@ -819,7 +1086,7 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
     """Cheap evidence-acquisition classes. They are not trade/capital rankings."""
     if (_num(row.get("amount")) or 0) < MIN_AMOUNT or (_num(row.get("price")) or 0) <= 0:
         return []
-    r60 = _num(row.get("return_60d_pct"))
+    r60 = _effective_completed_r60(row)
     r20 = _num(row.get("_low_cost_return_20d_pct"))
     r5 = _num(row.get("_low_cost_return_5d_pct"))
     # Keep the traded price in the packet, but not as directional evidence
@@ -850,12 +1117,25 @@ def _information_classes(row: dict[str, Any], broad_median: float | None) -> lis
         classes.append("SHORT_HISTORY_CURRENT_CHANGE")
     if row.get("_external_driver_triggers"):
         classes.append("EXTERNAL_DRIVER_TRIGGER")
-    return classes
+    research = _research_pullback_evidence(row, broad_median)
+    if research:
+        classes.extend([research["path"], "ACTIVE_PULLBACK" if research["path"] == "MEDIUM_REPAIR_PULLBACK" else "ACTIVE_RECOVERY"])
+    elif (row.get("_dated_repair_lead") or {}).get("status") == "DATED_VALIDATION_LEAD_ONLY":
+        classes.append("HISTORICAL_REPAIR_LEAD")
+    # Uncached objects may compete on genuine intraday rejection of lows, not
+    # on being positive or negative. This is a validation lead, never admission.
+    if (not classes and not row.get("_pit_completed_features")
+            and (row.get("_discovery_quote_time") or {}).get("status") == "DIRECTIONAL_ELIGIBLE"
+            and not row.get("_product_evidence_guard")):
+        price, opening, low, previous = (_num(row.get(k)) for k in ("price", "open", "low", "prev_close"))
+        if None not in (price, opening, low, previous) and 0 < low < opening <= price and previous > 0:
+            classes.append("UNCACHED_STRUCTURE_PROBE")
+    return list(dict.fromkeys(classes))
 
 
 def _potential_families(row: dict[str, Any]) -> list[str]:
     """Compatibility view for history-state alignment; scheduling uses information classes."""
-    r60 = _num(row.get("return_60d_pct"))
+    r60 = _effective_completed_r60(row)
     daily = _num(row.get("change_pct"))
     vr = _num(row.get("volume_ratio"))
     families = []
@@ -990,6 +1270,8 @@ _VALIDATION_PATHS = (
     ("NEW_RELATIVE_DIVERGENCE", "RELATIVE_DIVERGENCE"),
     ("STRUCTURAL_CHANGE", "STRUCTURAL_CHANGE"),
     ("SHORT_HISTORY_CURRENT_CHANGE", "SHORT_HISTORY_CURRENT_CHANGE"),
+    ("HISTORICAL_REPAIR_LEAD", "RECOVERY_LEAD"),
+    ("UNCACHED_STRUCTURE_PROBE", "STRUCTURE_PROBE"),
 )
 
 
@@ -1167,9 +1449,40 @@ def _discovery_quote_time_evidence(row: dict[str, Any], market_date: str,
             return result("DIRECTIONAL_ELIGIBLE", "VERIFIED_MORNING_REFERENCE", stamp)
         return result("REFERENCE_ONLY", "MIDDAY_EFFECTIVE_MARKET_TIME_UNVERIFIED")
     if node in {"close", "1500"}:
-        # A broad post-close response has no independently bound 15:00 time.
         if stamp.time() == clock_time(15,0):
             return result("DIRECTIONAL_ELIGIBLE", "EXACT_SESSION_CLOSE_REFERENCE", stamp)
+        # The same direct Tencent regular-session OHLCV snapshot has the
+        # same close contract as the core producer, but only inside the
+        # verified close capture window. Never pretend observation is a trade.
+        close = _quote_datetime(snapshot.get("effective_market_time_beijing"))
+        captured = _quote_datetime(snapshot.get("captured_at_beijing"))
+        receipt = _quote_datetime(row.get("broad_provider_observed_at_beijing"))
+        grace = (snapshot.get("runtime") or {}).get("close_grace_seconds")
+        price, opening, high, low, volume, amount, previous = (
+            _num(row.get(k)) for k in ("price", "open", "high", "low", "volume", "amount", "prev_close"))
+        expected_symbol = ("sh" if row.get("market_id") == 1 else "sz") + str(row.get("code") or "")
+        if (snapshot.get("planned_time") == "15:00" and phase == "POST_CLOSE_GRACE"
+                and str(snapshot.get("quality_status") or "").upper() == "PASS"
+                and close and close.time() == clock_time(15,0) and close.date().isoformat() == market_date
+                and captured and receipt and isinstance(grace, (int, float)) and grace > 0
+                and close <= captured <= receipt <= observed
+                and close <= stamp <= receipt <= close + timedelta(seconds=grace)
+                and (receipt - stamp).total_seconds() <= fresh_max_age_seconds
+                and row.get("broad_quote_source") == "TENCENT_QQ"
+                and row.get("provider_symbol") == expected_symbol and row.get("tradable") is True
+                and None not in (price, opening, high, low, volume, amount, previous)
+                and 0 < low <= min(price, opening) <= max(price, opening) <= high
+                and previous > 0 and volume > 0 and amount > 0):
+            return result("DIRECTIONAL_ELIGIBLE", "DIRECT_TENCENT_SESSION_CLOSE_REFERENCE", close)
+        retained = row.get("_retained_same_day_close_reference") or {}
+        if (close and close.date().isoformat() == market_date and close.time() == clock_time(15,0)
+                and close <= stamp <= observed and row.get("broad_quote_source") == "TENCENT_QQ"
+                and row.get("provider_symbol") == expected_symbol and row.get("tradable") is True
+                and retained.get("date") == market_date and retained.get("_provider") == "tencent_qq_verified_close_reference"
+                and retained.get("effective_market_time_beijing") == close.isoformat()
+                and all(_num(row.get(src)) is not None and _num(row.get(src)) == _num(retained.get(dst))
+                        for src,dst in (("price","close"),("open","open"),("high","high"),("low","low"),("volume","volume"),("amount","amount"),("prev_close","prev_close")))):
+            return result("DIRECTIONAL_ELIGIBLE", "RETAINED_VERIFIED_COMPLETED_CLOSE_REFERENCE", close)
         return result("REFERENCE_ONLY", "CLOSE_EFFECTIVE_MARKET_TIME_UNVERIFIED")
     valid_time = (clock_time(9,30) <= stamp.time() <= clock_time(11,30)
                   or clock_time(13,0) <= stamp.time() <= clock_time(15,0)
@@ -1301,7 +1614,7 @@ def _management_review_contract(code: str, managed_codes: set[str], held_codes: 
 def _full_history_active_route(
     row: dict[str, Any], info_classes: list[str], state_names: set[str],
 ) -> str | None:
-    r60 = _num(row.get("return_60d_pct"))
+    r60 = _effective_completed_r60(row)
     if r60 is not None and r60 > 0 and {"PERSISTENT_TREND", "TREND_CHANGE"} & state_names:
         return "TREND_CONTINUATION"
     if "NEW_RELATIVE_DIVERGENCE" in info_classes and (
@@ -1331,6 +1644,9 @@ def _formal_admission_basis(
     if route:
         status = "ADMITTED"
         discovery_tier = "A"
+    elif ((_research_pullback_evidence(row, _num(row.get("_broad_return_median_pct"))) or {}).get("status") == "INDEPENDENT_EARLY_EVIDENCE"
+          and "MEDIUM_REPAIR_PULLBACK" in info_classes):
+        route, status, discovery_tier = "MEDIUM_REPAIR_PULLBACK", "OBSERVATION_EARLY", "B"
     elif (
         "EXTERNAL_DRIVER_TRIGGER" in info_classes
         or bool(state_names) and bool(
@@ -1366,7 +1682,9 @@ def _has_independent_candidate_basis(audit: dict[str, Any]) -> bool:
         return True
     # An A route can now be reflected accurately even when only SHORT_TERM_CHANGE
     # is present. It must not bypass the same independent-evidence veto.
-    return audit.get("gate_status") == "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"
+    return (audit.get("gate_status") == "ACCEPTED_SHORT_HISTORY_EVALUATION_INPUT"
+            or (audit.get("gate_status") == "ACCEPTED_EARLY_OBSERVATION_INPUT"
+                and (audit.get("research_path_evidence") or {}).get("status") == "INDEPENDENT_EARLY_EVIDENCE"))
 
 
 def _candidate_gate_audit(
@@ -1407,6 +1725,11 @@ def _candidate_gate_audit(
     audit["state_confirmation"] = sorted(state_names)
     trend_values = _volume_amount_trend(completed)
     audit["volume_amount_trend"] = trend_values
+    research = _research_pullback_evidence(row, _num(row.get("_broad_return_median_pct")))
+    if research and research.get("path") in info_classes:
+        audit["research_path_evidence"] = research
+    if row.get("_pit_completed_features"):
+        audit["completed_session_features"] = row["_pit_completed_features"]
     trends = {
         (trend_values.get("volume") or {}).get("trend"),
         (trend_values.get("amount") or {}).get("trend"),
@@ -1693,16 +2016,25 @@ def discover_formal_candidates(
     if required_history_end_date is None:
         required_history_end_date = required_completed_history_date(root, generated_dt.date().isoformat())
     broad_started = time.monotonic()
+    held_codes = {str(x) for x in (held_codes or set())}
+    prior_catalog = _prior_identity_catalog(root, market_date, required_history_end_date) if spot_rows is None else None
     try:
         if spot_rows is not None:
             broad = list(spot_rows)
             broad_source_meta = {"injected_spot_rows": len(broad)}
         else:
-            broad, broad_source_meta = fetch_reconciled_broad_etf_spot(market_date)
+            broad, broad_source_meta = (fetch_reconciled_broad_etf_spot(market_date, prior_catalog)
+                                        if prior_catalog else fetch_reconciled_broad_etf_spot(market_date))
     except Exception as exc:
         return {
-            "status": "DEGRADED", "generated_at_beijing": generated, "source": "EASTMONEY_PRIMARY_WITH_HITHINK_SECONDARY_FALLBACK",
+            "status": "DEGRADED", "generated_at_beijing": generated,
+            "source": "HITHINK_IDENTITY_TENCENT_QUOTES_UNAVAILABLE",
+            "coverage_status": "UNAVAILABLE", "empty_reason": "BROAD_IDENTITY_OR_QUOTE_ACQUISITION_FAILED",
             "broad_universe_count": 0, "candidates": [], "error": str(exc)[-500:],
+            "identity_catalog": prior_catalog,
+            "holding_reviews": [{"code": code, "object_role": "HOLDING",
+                "evaluation_status": "DISCOVERY_EVIDENCE_UNAVAILABLE", "data_availability": "NOT_CONFIRMED",
+                "sell_conclusion": "NO_SELL_CONCLUSION"} for code in sorted(held_codes)],
             "broad_acquisition_elapsed_seconds": round(time.monotonic() - broad_started, 3),
             "decision_boundary": "广域发现失败不删除持仓/观察ETF，也不阻塞其现有正式MASTER链。",
         }
@@ -1762,6 +2094,10 @@ def discover_formal_candidates(
             freshness_limit = int(json.loads((root / "config/runtime_policy.json").read_text()).get("fresh_max_age_seconds", 900))
         except (FileNotFoundError, ValueError, TypeError):
             freshness_limit = 900
+        retained_close = _same_day_close_reference(root, market_date, quote_context)
+        if retained_close:
+            broad = [{**row, "_retained_same_day_close_reference": retained_close.get(str(row.get("code") or ""))}
+                     for row in broad]
         broad = [{**row, "_discovery_quote_time": _discovery_quote_time_evidence(
             row, market_date, quote_context, observed, freshness_limit
         )} for row in broad]
@@ -1776,14 +2112,16 @@ def discover_formal_candidates(
     broad_source_meta["unverified_directional_quote_count"] = unverified_directional_count
     broad_median = _broad_return_median(directional)
     rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
-    broad = [
-        _apply_cached_low_cost_history(
-            row,
-            rolling_history.get(str(row.get("code") or "")),
-            required_history_end_date,
-        )
-        for row in broad
-    ]
+    feature_dates = _pullback_history_dates(root, market_date, required_history_end_date)
+    lightweight_history, dated_history = _load_broad_close_history(root, feature_dates) if history_by_code is None and feature_dates else ({}, {})
+    feature_inputs = rolling_history if history_by_code is None else (history_by_code if quote_snapshot else {})
+    broad = [_pit_feature_history(row, (feature_inputs.get(str(row.get("code") or "")),
+                     lightweight_history.get(str(row.get("code") or ""))), feature_dates)
+             for row in broad]
+    broad = [_dated_repair_lead(row, dated_history.get(str(row.get("code") or "")), feature_dates) for row in broad]
+    broad_source_meta["dated_repair_lead_count"] = sum(bool(row.get("_dated_repair_lead")) for row in broad)
+    broad_source_meta["pit_feature_coverage_count"] = sum(bool(row.get("_pit_completed_features")) for row in broad)
+    broad_source_meta["broad_close_feature_history_code_count"] = len(lightweight_history)
     unvalidated_codes = {
         str(row.get("code") or "")
         for row in broad
@@ -1961,10 +2299,18 @@ def discover_formal_candidates(
             if code not in held_codes:
                 opportunity_history_succeeded += 1
             effective_row = row
+            if feature_dates and (history_by_code is None or quote_snapshot):
+                validated_input = {k: v for k, v in row.items() if k != "_dated_repair_lead"}
+                enriched = _pit_feature_history(validated_input, (history,), feature_dates)
+                if enriched is not validated_input:
+                    effective_row = {**enriched, "_discovery_information_classes": _information_classes(enriched, broad_median)}
+                elif row.get("_pit_completed_features") or row.get("_dated_repair_lead"):
+                    clean = {k: v for k, v in validated_input.items() if not k.startswith("_low_cost_") and k != "_pit_completed_features"}
+                    effective_row = {**clean, "_discovery_information_classes": _information_classes(clean, broad_median)}
             displaced = row.get("_pullback_displaced_code")
             pullback = _continuation_pullback_evidence(row, history, market_date, pullback_dates) if displaced else None
-            if pullback and _num(row.get("return_60d_pct")) is None:
-                effective_row = {**row, "return_60d_pct": pullback["completed_return_60d_pct"]}
+            if pullback and _effective_completed_r60(effective_row) is None:
+                effective_row = {**effective_row, "return_60d_pct": pullback["completed_return_60d_pct"]}
             time_proof = row.get("_discovery_quote_time") or {}
             reference_only = time_proof.get("status") == "REFERENCE_ONLY"
             if reference_only:
@@ -1982,6 +2328,8 @@ def discover_formal_candidates(
                 "competition_bucket": row.get("_queue_competition_bucket"),
                 "validation_competition_lane": row.get("_validation_competition_lane"),
                 "exposure_key": _exposure_key(row),
+                "queue_information_classes": row.get("_discovery_information_classes") or [],
+                "dated_repair_lead": row.get("_dated_repair_lead"),
             })
             item = _candidate(
                 effective_row, history, required_history_end_date,
@@ -2005,6 +2353,10 @@ def discover_formal_candidates(
             if item:
                 if time_proof:
                     item["discovery_spot"]["quote_time_evidence"] = time_proof
+                if audit.get("completed_session_features"):
+                    item["completed_session_features"] = audit["completed_session_features"]
+                if audit.get("research_path_evidence"):
+                    item["research_path_evidence"] = audit["research_path_evidence"]
                 if reference_only and code in held_codes:
                     item["_holding_review_only"] = True
                     item["default_recommendation"] = None
@@ -2041,6 +2393,8 @@ def discover_formal_candidates(
                 classes = set(audit.get("information_classes") or [])
                 active_paths = sorted(classes & {
                     "ACTIVE_RECOVERY",
+                    "MEDIUM_REPAIR_PULLBACK",
+                    "WEAK_REPAIR_STABILIZATION",
                     "ACTIVE_CONTINUATION",
                     "ACTIVE_ROTATION_DIFFUSION",
                     "NEW_RELATIVE_DIVERGENCE",
@@ -2078,8 +2432,9 @@ def discover_formal_candidates(
                     holding_evidence_by_code[item_code] = item
                 else:
                     candidates.append(item)
-    if history_by_code is None and snapshot_dirty:
-        persist_discovery_history_snapshot(root, market_date, node_history)
+    close_reference = _broad_close_reference(broad, quote_snapshot or {}, market_date) if history_by_code is None and not probe_held_only else None
+    if history_by_code is None and (snapshot_dirty or close_reference):
+        persist_discovery_history_snapshot(root, market_date, node_history, close_reference)
     elapsed = round(time.monotonic() - started, 3)
     # Validation priority only decides who receives bounded history work.
     # Candidate admission is expressed by evidence tier and active-return paths;
@@ -2154,10 +2509,12 @@ def discover_formal_candidates(
     # fields to start the required historical validation, so it must remain
     # visibly degraded and must not be consumed as a legal empty set.
     empty_reason = ""
-    if not prefiltered:
+    if not broad:
+        empty_reason = "BROAD_QUOTES_UNAVAILABLE"
+    elif not prefiltered:
         empty_reason = "NO_ELIGIBLE_OBJECTS_FOR_HISTORY_VALIDATION"
     fallback_quote_coverage_complete = True
-    if broad_source_meta.get("fallback_used"):
+    if "requested_identity_count" in broad_source_meta:
         requested_quotes = int(broad_source_meta.get("requested_identity_count") or 0)
         returned_quotes = int(broad_source_meta.get("tencent_quote_count") or 0)
         reconciled_quotes = int(broad_source_meta.get("reconciled_count") or 0)
@@ -2165,6 +2522,7 @@ def discover_formal_candidates(
             requested_quotes > 0
             and requested_quotes == returned_quotes == reconciled_quotes == len(broad)
             and int(broad_source_meta.get("tencent_failed_batch_count") or 0) == 0
+            and broad_source_meta.get("identity_catalog_status") not in {"UNVERIFIED", "PREVIOUS_IDENTITY_ONLY", "SUPPLEMENTAL_IDENTITY_ONLY"}
         )
     history_validation_status = (
         "UNAVAILABLE" if not prefiltered or history_succeeded == 0
@@ -2194,7 +2552,7 @@ def discover_formal_candidates(
         and unverified_directional_count == 0
     )
     coverage_status = (
-        "INCOMPLETE" if not prefiltered
+        "UNAVAILABLE" if not broad else "INCOMPLETE" if not prefiltered
         else (
             "UNAVAILABLE" if history_succeeded == 0
             else "COMPLETE" if history_validation_window_complete
@@ -2219,10 +2577,11 @@ def discover_formal_candidates(
         for tag in sorted({tag for item in prefiltered for tag in _theme_audit_tags(item)})
     }
     return {
-        "schema_version": "1.0", "status": "READY" if directional and prefiltered and not failures and fallback_quote_coverage_complete and unverified_directional_count == 0 else "DEGRADED",
+        "schema_version": "1.0", "status": "READY" if coverage_status == "COMPLETE" else "DEGRADED",
         "generated_at_beijing": generated, "market_date": market_date,
         "required_history_end_date": required_history_end_date,
         "source": "HITHINK_PRIMARY_TENCENT_QUOTES_EASTMONEY_SUPPLEMENTAL_VALIDATION_PLUS_VERIFIED_NODE_OVERLAY_AND_BOUNDED_HISTORY_REPAIR",
+        "identity_catalog": broad_source_meta.pop("identity_catalog", None),
         "broad_source_reconciliation": broad_source_meta,
         "product_evidence_audit": [
             {"code": row["code"], "holding_review_preserved": row["code"] in held_codes, **row["_product_evidence_guard"]}
@@ -2233,6 +2592,8 @@ def discover_formal_candidates(
             for row in broad if row.get("_economic_opportunity_evidence") and not row.get("_product_evidence_guard")
         ],
         "source_role": "DISCOVERY_ONLY; formal trade decision remains MASTER-owned",
+        "completed_close_feature_capture_count": len((close_reference or {}).get("bars") or {}),
+        "feature_boundary": "PIT same-provider completed sessions; broad close cache is reference evidence only, never full history or executable price",
         "probe_held_only": probe_held_only,
         "broad_universe_count": len(broad),
         "directional_quote_eligible_count": len(directional),
@@ -2297,6 +2658,8 @@ def discover_formal_candidates(
                 "code": str(item.get("code") or ""),
                 "name": str(item.get("name") or ""),
                 "information_classes": list(item.get("_discovery_information_classes") or []),
+                "completed_feature_status": (item.get("_pit_completed_features") or {}).get("status") or "UNAVAILABLE",
+                "dated_repair_lead_as_of": (item.get("_dated_repair_lead") or {}).get("as_of"),
                 "theme_audit_tags": _theme_audit_tags(item),
                 "queue_position": item.get("_queue_position"),
                 "unified_opportunity_rank": item.get("_unified_opportunity_rank"),
