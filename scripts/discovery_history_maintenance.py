@@ -237,6 +237,86 @@ def merge_incremental(seed, fetched, completed_dates, prev_close):
     return joined if joined and joined[-1]["date"]==completed_dates[-1] and equal_price(joined[-1]["close"],prev_close) else []
 
 
+def _earliest(a, b):
+    if not a:
+        return b
+    if not b:
+        return a
+    return min((a,b),key=lambda x:(x.get("formed_at_beijing",""),x.get("source_snapshot_identity","")))
+
+
+def _merge_trace(a, b):
+    """Retain compact first object/path/validation/highlight evidence by identity."""
+    nodes=dict(a.get("nodes") or {})
+    for key,row in (b.get("nodes") or {}).items():
+        nodes[key]=_earliest(nodes.get(key),row)
+    objects=dict(a.get("objects") or {})
+    for code,row in (b.get("objects") or {}).items():
+        old=objects.get(code) or {}
+        paths=dict(old.get("first_paths") or {})
+        for path,v in (row.get("first_paths") or {}).items():
+            paths[path]=_earliest(paths.get(path),v)
+        legal_paths=dict(old.get("first_eligible_paths") or {})
+        for path,v in (row.get("first_eligible_paths") or {}).items():
+            legal_paths[path]=_earliest(legal_paths.get(path),v)
+        frontiers=dict(old.get("first_frontiers") or {})
+        for key,v in (row.get("first_frontiers") or {}).items():
+            frontiers[key]=_earliest(frontiers.get(key),v)
+        merged={"first":_earliest(old.get("first"),row.get("first")),"first_paths":paths,"first_eligible_paths":legal_paths}
+        if frontiers:merged["first_frontiers"]=frontiers
+        for key in ("first_validated","first_candidate","first_eligible","first_formal_handoff"):
+            v=_earliest(old.get(key),row.get(key))
+            if v:merged[key]=v
+        objects[code]=merged
+    return {"nodes":nodes,"objects":objects}
+
+
+def _trace_packet(artifact, snap_path, identity, stamp, day):
+    raw=(artifact.get("discovery") or {}).get("research_trace")
+    if not isinstance(raw,dict) or not isinstance(raw.get("objects"),list):
+        return {}
+    objects={}
+    for item in raw["objects"]:
+        if not isinstance(item,dict) or not item.get("code"):continue
+        code=str(item["code"])
+        if code in objects:
+            # Duplicates cannot certify a complete universe.
+            return {}
+        paths=sorted(set(str(x) for x in item.get("paths") or [] if isinstance(x,str) and x))
+        proof=item.get("quote_time_evidence") or {}
+        eligible=bool(item.get("economic_eligible") is not False and proof.get("status")=="DIRECTIONAL_ELIGIBLE" and
+                      str(proof.get("effective_market_time_beijing") or "").startswith(day) and
+                      (number(item.get("price")) or 0)>0)
+        row={"code":code,"exposure_key":str(item.get("exposure_key") or ""),
+             "features":item.get("features") if isinstance(item.get("features"),dict) else {},
+             "paths":paths,"validated":item.get("validated"),"candidate":item.get("candidate"),
+             "is_holding":bool(item.get("is_holding") or item.get("holding") or item.get("object_role")=="HOLDING"),
+             "economic_eligible":item.get("economic_eligible"),
+             "formal_handoff_candidate":item.get("formal_handoff_candidate"),
+             "reason":str(item.get("reason") or ""),"quote_eligible":eligible,
+             "formed_at_beijing":stamp,"source_snapshot_identity":identity,"source_snapshot":snap_path}
+        entry={"first":row,"first_paths":{path:row for path in paths}}
+        if eligible:
+            entry["first_eligible"]=row
+            entry["first_eligible_paths"]={path:row for path in paths}
+            frontier={}
+            for h,values in (item.get("path_frontier") or {}).items():
+                if h not in {"T+5","T+10"} or not isinstance(values,dict):continue
+                for path,rank in values.items():
+                    if path in paths and isinstance(rank,int) and 1<=rank<=6:
+                        frontier[f"{h}:{path}"]={**row,"frontier_rank":rank}
+            if frontier:entry["first_frontiers"]=frontier
+        if item.get("validated") is True:entry["first_validated"]=row
+        if item.get("candidate") is True:entry["first_candidate"]=row
+        if item.get("formal_handoff_candidate") is True:entry["first_formal_handoff"]=row
+        objects[code]=entry
+    node={"formed_at_beijing":stamp,"source_snapshot_identity":identity,"source_snapshot":snap_path,
+          "coverage_status":raw.get("coverage_status"),"object_count":len(objects),
+          "candidate_count":sum(v["first"]["candidate"] is True for v in objects.values()),
+          "candidate_status_unknown_count":sum(v["first"]["candidate"] not in (True,False) for v in objects.values())}
+    return {"nodes":{identity:node},"objects":objects}
+
+
 def merge_research_fields(current, incoming):
     """Merge only commutative research/cooldown fields during publication rebase."""
     result = {}
@@ -282,6 +362,19 @@ def merge_research_fields(current, incoming):
                 coverage[key]=row
     if coverage or "research_coverage" in current or "research_coverage" in incoming:
         result["research_coverage"]=coverage
+    trace=_merge_trace(current.get("research_trace") or {},incoming.get("research_trace") or {})
+    if trace.get("nodes"):
+        result["research_trace"]=trace
+        trace_digest=digest(trace)
+        mature={}
+        for candidates in (current.get("research_trace_outcomes") or {},incoming.get("research_trace_outcomes") or {}):
+            for key,row in candidates.items():
+                if row.get("trace_digest")!=trace_digest:continue
+                old=mature.get(key) or {}
+                rank=lambda r:(r.get("status")=="OBSERVED_TRACE_COHORT",r.get("observed_count",0),r.get("checked_through",""))
+                if rank(row)>=rank(old):mature[key]=row
+        if mature or "research_trace_outcomes" in current or "research_trace_outcomes" in incoming:
+            result["research_trace_outcomes"]=mature
     attempts=dict(current.get("maintenance_attempts") or {})
     for code,row in (incoming.get("maintenance_attempts") or {}).items():
         prior=attempts.get(code,{})
@@ -328,7 +421,8 @@ def record_first_seen(root, artifact):
             "active_early_evidence":item.get("active_early_evidence"),"research_path_evidence":item.get("research_path_evidence"),
             "admission_basis":item.get("admission_basis"),"maturity":item.get("opportunity_maturity"),
             "scope":"FIRST_RECORDED_UNDER_RESEARCH_CONTRACT_NOT_FIRST_EVER_NOT_TRADE"}
-    fields=merge_research_fields(payload,{"research_first_seen":incoming})
+    trace=_trace_packet(artifact,snap_path,identity,stamp,day)
+    fields=merge_research_fields(payload,{"research_first_seen":incoming,"research_trace":trace})
     if any(payload.get(k)!=v for k,v in fields.items()):
         payload.update(fields);write_archive(root,day,payload)
     return len(incoming)
@@ -363,6 +457,192 @@ def _cohort_research_receipt(first, cohort, horizon, anchor_date, target, packet
             "interpretation":"Unrecorded in the durable first-seen contract is not a proven eligible missed opportunity; no past decision is reconstructed."}
 
 
+def _trace_outcome(trace, byday, day, target, horizon, packets, window, through, payloads=None):
+    """Use only frozen trace members and contiguous verified closes."""
+    nodes=trace.get("nodes") or {}
+    groups={}; unknown=[]
+    for code,entry in (trace.get("objects") or {}).items():
+        first=entry.get("first_eligible") or {}
+        exposure=first.get("exposure_key")
+        bars=[m.get(code) for m in byday]
+        if not exposure:
+            unknown.append(code);continue
+        # Keep the anchor universe intact when a proxy later lacks evidence.
+        # The choice of representative must not depend on which outcomes exist.
+        valid=all(bars) and all(equal_price(bars[k-1]["close"],bars[k]["prev_close"]) for k in range(1,len(bars)))
+        amount=number((first.get("features") or {}).get("anchor_amount"))
+        if amount is None and bars[0]:
+            amount=number(bars[0].get("amount"))
+        # The first quote may precede legal feature acquisition. Use only
+        # the first actual validated feature observation on this same anchor,
+        # retaining its own timestamp and snapshot rather than backdating it.
+        feature_source=entry.get("first_validated") or first
+        sample={**first,"features":feature_source.get("features") or {},
+                "feature_formed_at_beijing":feature_source.get("formed_at_beijing"),
+                "feature_source_snapshot_identity":feature_source.get("source_snapshot_identity"),
+                "anchor_market_date":day,"target_market_date":target,"horizon":horizon,
+                "anchor_amount":amount,"outcome_observed":valid,
+                "candidate":bool(entry.get("first_candidate")),"validated":bool(entry.get("first_validated")),
+                "formal_handoff_candidate":bool(entry.get("first_formal_handoff")),
+                "paths":sorted((entry.get("first_eligible_paths") or {}).keys()),
+                "frontier_paths":sorted(k.split(":",1)[1] for k in (entry.get("first_frontiers") or {}) if k.startswith(f"T+{horizon}:")),
+                "path_features":{path:v.get("features") or {} for path,v in (entry.get("first_eligible_paths") or {}).items()}}
+        if valid:
+            anchor=bars[0]["close"];final=bars[-1]["close"]
+            sample.update(endpoint_return_pct=(final/anchor-1)*100,
+                          mfe_pct=(max(b["high"] for b in bars[1:])/anchor-1)*100,
+                          mae_pct=(min(b["low"] for b in bars[1:])/anchor-1)*100)
+        else:
+            unknown.append(code)
+        groups.setdefault(exposure,[]).append(sample)
+    representatives=[]
+    for exposure,items in sorted(groups.items()):
+        # Choose a representative by an anchor-known liquidity measure,
+        # never by future return. Fixed code order is the unknown/tie fallback.
+        leader=sorted(items,key=lambda r:(-(r["anchor_amount"] or 0),r["code"]))[0]
+        if not leader["outcome_observed"]:
+            # Heal a missing broad close only from complete same-provider
+            # history with a legally observed canonical endpoint and
+            # exact matching overlaps. Never substitute another proxy.
+            code=leader["code"]
+            known_endpoint=code in byday[0] or code in byday[-1]
+            if known_endpoint:
+                candidates=[(source_day,source) for source_day,source in sorted((payloads or {}).items())
+                            if source_day>=target and code in (source.get("histories") or {})]
+                for source_day,source in candidates[:4]:
+                    h=provider_suffix((source.get("histories") or {}).get(code),window)
+                    if len(h)!=len(window) or h[-1]["date"]!=target:continue
+                    known=[(v,packet[code]) for v,packet in zip(h,byday) if code in packet]
+                    if (not known or any(not equal_price(v["close"],b["close"]) for v,b in known)
+                            or any(not (0<(number(v.get("low")) or 0)<=(number(v.get("close")) or 0)<=(number(v.get("high")) or 0)) for v in h)):
+                        continue
+                    anchor=h[0]["close"]
+                    leader={**leader,"outcome_observed":True,
+                            "endpoint_return_pct":(h[-1]["close"]/anchor-1)*100,
+                            "mfe_pct":(max(b["high"] for b in h[1:])/anchor-1)*100,
+                            "mae_pct":(min(b["low"] for b in h[1:])/anchor-1)*100,
+                            "provider_history_proof":{"archive_date":source_day,"provider":h[-1]["_provider"],
+                                "window_digest":digest(h),"matched_canonical_dates":[v["date"] for v,b in known]}}
+                    unknown=[v for v in unknown if v!=code]
+                    break
+            if not leader["outcome_observed"]:
+                continue  # missing representative cannot be replaced ex post
+        representatives.append({**leader,"group_paths":sorted({x for r in items for x in r["paths"]}),
+                                "group_frontier_paths":sorted({x for r in items for x in r["frontier_paths"]}),
+                                "group_candidate":any(r["candidate"] for r in items if not r.get("is_holding")),
+                                "group_validated":any(r["validated"] for r in items if not r.get("is_holding")),
+                                "group_holding_only":all(r.get("is_holding") for r in items),
+                                "observable_proxy_count":sum(bool(r["outcome_observed"]) for r in items),
+                                "proxy_selection_basis":"ANCHOR_CLOSE_AMOUNT_THEN_FIXED_CODE",
+                                "proxy_control_codes":sorted(r["code"] for r in items if r["code"]!=leader["code"])})
+    ranked=sorted(representatives,key=lambda r:(-r["endpoint_return_pct"],r["exposure_key"]))
+    receipt={"status":"PENDING_EVIDENCE","trace_digest":digest(trace),"anchor_market_date":day,
+             "target_market_date":target,"horizon":horizon,"checked_through":through,
+             "observed_count":len(ranked),"unknown_code_count":len(unknown),"unknown_codes":sorted(unknown),
+             "node_count":len(nodes),"candidate_count":sum(bool(v.get("first_candidate")) for v in (trace.get("objects") or {}).values()),
+             "close_packet_digests":{d:packets[d]["source_snapshot_digest"] for d in window if d in packets},
+             "scope":"RECORDED_TRACE_CONTIGUOUS_CLOSE_DEDUP_TOPIC_COHORT_NOT_TRADES"}
+    if not ranked:return receipt
+    n=len(ranked)
+    median=(ranked[(n-1)//2]["endpoint_return_pct"]+ranked[n//2]["endpoint_return_pct"])/2
+    cutoff=ranked[max(0,math.ceil(n*.10)-1)]["endpoint_return_pct"]
+    complete=all(v.get("coverage_status")=="COMPLETE" and not v.get("candidate_status_unknown_count") for v in nodes.values())
+    paths={};frontiers={}
+    for sample in ranked:
+        relative_leader=sample["endpoint_return_pct"]>=cutoff
+        positive_return=sample["endpoint_return_pct"]>0
+        winner=positive_return and relative_leader
+        sample.update(winner=winner,relative_leader=relative_leader,positive_return=positive_return)
+        sample["relative_return_pct"]=sample["endpoint_return_pct"]-median
+        # Not highlighted is a recorded-node observation, not proof of a
+        # miss on unrecorded nodes or in the unobserved market.
+        sample["recognition_stage"]=(
+            "HIGHLIGHTED" if sample["group_candidate"] else
+            "HOLDING_RESEARCH_ONLY" if sample["group_holding_only"] else
+            "VALIDATED_NOT_HIGHLIGHTED_ON_RECORDED_NODES" if sample["group_paths"] and sample["group_validated"] else
+            "PATH_MATCH_NOT_VALIDATED_ON_RECORDED_NODES" if sample["group_paths"] else
+            "NO_PATH_MATCH_ON_RECORDED_NODES" if sample["group_validated"] else
+            "UNKNOWN_INCOMPLETE_TRACE")
+        for stats_bucket,key in ((paths,"group_paths"),(frontiers,"group_frontier_paths")):
+            for path in sample[key]:
+                score=stats_bucket.setdefault(path,{"observed":0,"hits":0,"relative_sum":0.,"mfe_sum":0.,"mae_sum":0.})
+                score["observed"]+=1;score["hits"]+=int(winner)
+                score["relative_sum"]+=sample["relative_return_pct"]
+                score["mfe_sum"]+=sample["mfe_pct"]
+                score["mae_sum"]+=sample["mae_pct"]
+    hits=sum(x["winner"] for x in ranked)
+    receipt.update(status="OBSERVED_TRACE_COHORT",samples=ranked,paths=paths,frontier_paths=frontiers,winner_count=hits,
+                   relative_leader_count=sum(x["relative_leader"] for x in ranked),
+                   positive_return_count=sum(x["positive_return"] for x in ranked),
+                   winner_definition="POSITIVE_ENDPOINT_AND_OBSERVED_TOP_DECILE; RELATIVE_LEADERS_RECORDED_SEPARATELY",
+                   cohort_base_hit_rate=hits/n,cohort_median_return_pct=median,top_decile_cutoff_return_pct=cutoff,
+                   cohort_mfe_sum=sum(x["mfe_pct"] for x in ranked),
+                   highlighted_winner_count=sum(x["winner"] and x["group_candidate"] for x in ranked),
+                   trace_node_coverage_complete=complete)
+    return receipt
+
+
+def load_mature_research_learning(root, decision_date):
+    """Read only outcomes already mature before the current decision date."""
+    paths={};frontier_paths={};samples=[]
+    calendar=sessions(root)
+    prior=[d for d in calendar if d<decision_date]
+    # A current node can consume no label ending today. Limit each horizon to
+    # the recent 20 mature trading anchors (at most 25 daily archive reads
+    # across T+5/T+10), with explicit coverage for missing outcomes.
+    windows={f"T+{h}":set(prior[:-h][-20:]) for h in (5,10)}
+    eligible_dates=sorted(set().union(*windows.values()))
+    coverage={key:{"window_anchor_count":len(days),"observed_anchor_count":0,
+                   "first_anchor":min(days,default=None),"last_anchor":max(days,default=None)}
+              for key,days in windows.items()}
+    for day in eligible_dates:
+        p=archive(root,day);trace=p.get("research_trace") or {}
+        if not trace:continue
+        for key,row in (p.get("research_trace_outcomes") or {}).items():
+            if (day not in windows.get(key,set()) or row.get("trace_digest")!=digest(trace) or row.get("status")!="OBSERVED_TRACE_COHORT"
+                    or not row.get("target_market_date") or row["target_market_date"]>=decision_date
+                    or not row.get("checked_through") or row["checked_through"]>=decision_date):
+                continue
+            coverage[key]["observed_anchor_count"]+=1
+            samples.extend(row.get("samples") or [])
+            for target, field in ((paths,"paths"),(frontier_paths,"frontier_paths")):
+                for path,score in (row.get(field) or {}).items():
+                    total=target.setdefault(path,{}).setdefault(key,{"observed":0,"hits":0,"dates":[],"base_observed":0,"base_hits":0,
+                                  "return_evidence_count":0,"relative_sum":0.,"mfe_sum":0.,"mae_sum":0.,
+                                  "base_mfe_count":0,"base_mfe_sum":0.})
+                    total["observed"]+=score["observed"];total["hits"]+=score["hits"]
+                    total["dates"].append(day)
+                    total["base_observed"]+=row["observed_count"];total["base_hits"]+=row["winner_count"]
+                    if all(score.get(k) is not None for k in ("relative_sum","mfe_sum","mae_sum")):
+                        total["return_evidence_count"]+=score["observed"]
+                        for k in ("relative_sum","mfe_sum","mae_sum"):total[k]+=score[k]
+                    if row.get("cohort_mfe_sum") is not None:
+                        total["base_mfe_count"]+=row["observed_count"]
+                        total["base_mfe_sum"]+=row["cohort_mfe_sum"]
+    # Prefer the actual path priority frontier when it exists. Older recorded
+    # broad-path evidence remains explicitly distinguishable and can still
+    # seed exploration; do not silently mix two evaluation populations.
+    for path,horizons in paths.items():
+        for key,score in list(horizons.items()):
+            frontier=(frontier_paths.get(path) or {}).get(key)
+            if frontier:
+                horizons[key]={**frontier,"evaluation_basis":"ACTUAL_PATH_PRIORITY_FRONTIER",
+                               "all_matched_path_observed":score["observed"],"all_matched_path_hits":score["hits"]}
+            else:
+                score["evaluation_basis"]="BROAD_MATCHED_PATH_EVIDENCE"
+    for horizons in paths.values():
+        for score in horizons.values():
+            score["hit_rate"]=score["hits"]/score["observed"] if score["observed"] else None
+            score["base_hit_rate"]=score["base_hits"]/score["base_observed"] if score["base_observed"] else None
+            n=score["return_evidence_count"]
+            score["mean_relative_return_pct"]=score["relative_sum"]/n if n else None
+            score["mean_favorable_pct"]=score["mfe_sum"]/n if n else None
+            score["mean_adverse_pct"]=score["mae_sum"]/n if n else None
+            score["base_mean_favorable_pct"]=score["base_mfe_sum"]/score["base_mfe_count"] if score["base_mfe_count"] else None
+    return {"status":"READY" if samples else "INSUFFICIENT_MATURE_TRACE",
+            "paths":paths,"samples":samples,"coverage":coverage,"window_mature_anchors_per_horizon":20}
+
+
 def observation_outcomes(root, through):
     """At verified close, mature actual T+5/T+10 signals using valid daily closes.
 
@@ -379,8 +659,10 @@ def observation_outcomes(root, through):
     updated=0;pending=0;coverage_updated=0;coverage_summaries=[]
     for day,p in payloads.items():
         first=p.get("research_first_seen") or {}
-        if not first:
+        trace=p.get("research_trace") or {}
+        if not first and not trace.get("nodes"):
             continue
+        trace_outcomes=dict(p.get("research_trace_outcomes") or {});trace_before=dict(trace_outcomes)
         outcomes=dict(p.get("research_outcomes") or {})
         before=dict(outcomes)
         coverage=dict(p.get("research_coverage") or {});coverage_before=dict(coverage)
@@ -390,6 +672,13 @@ def observation_outcomes(root, through):
             target=cal[start+horizon]
             window=cal[start:start+horizon+1]
             byday=[(packets.get(x) or {}).get("bars") or {} for x in window]
+            if trace.get("nodes"):
+                key=f"T+{horizon}"
+                fresh=_trace_outcome(trace,byday,day,target,horizon,packets,window,through,payloads)
+                prior=trace_outcomes.get(key) or {}
+                if all(prior.get(k)==v for k,v in fresh.items() if k!="checked_through"):
+                    fresh=prior
+                trace_outcomes[key]=fresh
             cohort={}
             if all(byday):
                 for code in byday[0]:
@@ -455,7 +744,9 @@ def observation_outcomes(root, through):
                         provider_history_proof=provider_proof,
                         close_packet_digests={d:packets[d]["source_snapshot_digest"] for d in window if d in packets})
                 outcomes[oid]=result
-        if outcomes!=before or coverage!=coverage_before:
+        if outcomes!=before or coverage!=coverage_before or trace_outcomes!=trace_before:
+            if trace_outcomes:
+                p["research_trace_outcomes"]=trace_outcomes
             if outcomes:
                 p["research_outcomes"]=outcomes
             if coverage:

@@ -267,14 +267,12 @@ def _hyperliquid_relevant_asset_objects() -> dict[str, list[str]]:
 
 def _pulse_candidate_identity(item: dict) -> str:
     """Return the stable business identity used for Discovery comparison."""
-    return str(
-        item.get("candidate_signature")
-        or item.get("code")
-        or item.get("security_code")
-        or item.get("symbol")
-        or item.get("name")
-        or ""
-    ).strip()
+    explicit = str(item.get("code") or item.get("security_code") or item.get("symbol") or "").strip()
+    if explicit:
+        return explicit
+    signature = str(item.get("candidate_signature") or "").strip()
+    match = re.match(r"^(\d{6})(?::|$)",signature)
+    return match.group(1) if match else signature or str(item.get("name") or "").strip()
 
 
 def _discovery_candidate_fingerprint(item: dict) -> tuple:
@@ -306,6 +304,8 @@ def _discovery_candidate_fingerprint(item: dict) -> tuple:
         str(item.get("object_role") or item.get("role") or "").strip().upper(),
         str(item.get("state") or item.get("status") or item.get("lifecycle") or "").strip().upper(),
         states,
+        tuple(sorted((str(p.get("path") or ""),str(p.get("stage") or ""))
+                     for p in (item.get("path_evidence") or []) if isinstance(p,dict))),
         spot_classes,
         tuple(evidence),
         spot_values,
@@ -531,6 +531,27 @@ def _discovery_reason(item: dict) -> str:
     }
     states_text = [state_names.get(x, x) for x in sorted(states)]
     evidence_parts = []
+    active_path_names = {
+        "DEEP_ADJUSTMENT_REVERSAL":"深度调整后的潜在反转", "COMPRESSION_RELEASE":"波动压缩与释放",
+        "RETURN_ACCELERATION":"收益加速", "RELATIVE_STRENGTH_SWITCH":"相对强弱切换",
+        "TREND_CONTINUATION":"趋势延续", "TREND_PULLBACK":"趋势回调",
+        "PARTICIPATION_RECOVERY":"成交参与度变化", "THEME_ROTATION_DIFFUSION":"主题轮动扩散",
+        "EXTERNAL_DRIVER":"外部驱动", "SHORT_HISTORY_STRUCTURE":"短历史结构",
+        "HISTORICAL_ANALOG":"已成熟历史相似特征",
+    }
+    if item.get("opportunity_path") in active_path_names:
+        name = active_path_names[item["opportunity_path"]]
+        evidence_parts.append("主动收益发现：" + name + "（研究线索，非交易建议）")
+        features = item.get("research_features") or {}
+        details = []
+        for key, label in (("completed_return_20d_pct","此前20日"),("completed_return_5d_pct","此前5日"),("current_return_5d_pct","含本节点5日")):
+            try:
+                if features.get(key) is not None:
+                    details.append(f"{label}{float(features[key]):+.1f}%")
+            except (ValueError,TypeError):
+                pass
+        if details:
+            evidence_parts.append("价格证据：" + "、".join(details))
     if info_classes:
         evidence_parts.append("发现类型：" + "、".join(dict.fromkeys(info_classes)))
     if states_text:

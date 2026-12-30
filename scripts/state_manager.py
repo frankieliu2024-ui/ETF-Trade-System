@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -631,6 +632,83 @@ def build_decision_trace(root: Path, timing: dict[str, str] | None = None) -> di
     return metadata
 
 
+def project_discovery_research_evidence(item: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a temporary research input, never change the archived source.
+
+    Old Discovery artifacts may contain admission tiers and default actions.
+    They are historical producer metadata, not formal eligibility or a vote
+    for/against trade. Preserve actual evidence while avoiding reuse of those
+    legacy decisions in current formal consumer projections.
+    """
+    legacy_decision_fields = {
+        "candidate_selection_tier", "discovery_tier", "default_recommendation",
+        "recommendation_status", "recommendation_boundary", "decision_boundary",
+        "early_trial_evaluation_required", "category", "eligibility", "formal_status",
+        "active_return_status", "candidate_quality_score", "validation_quality_score",
+        "opportunity_quality_score", "validation_priority_score", "candidate_quality_basis",
+        "admission_basis", "disqualification_reason", "trade_signal", "trial_confirm_permission",
+        "decision_output_generated", "auto_promote_to_observation",
+        "active_early_evidence", "research_path_evidence",
+    }
+    evidence = {key: copy.deepcopy(value) for key, value in item.items() if key not in legacy_decision_fields}
+    if not evidence.get("path_evidence"):
+        # Do not turn a historical grade into a modern research rank. Carry
+        # only the independently recorded price/volume/history/path evidence.
+        legacy_basis = item.get("admission_basis") or {}
+        if isinstance(legacy_basis, dict):
+            legacy_basis = {
+                key: copy.deepcopy(value) for key, value in legacy_basis.items()
+                if key not in {"status", "discovery_tier", "rule", "recommendation_status", "authority"}
+            }
+        else:
+            legacy_basis = {}
+        path_evidence = {}
+        if legacy_basis:
+            path_evidence["historical_structure"] = legacy_basis
+        for key in ("active_early_evidence", "research_path_evidence"):
+            value = item.get(key)
+            if isinstance(value, dict) and value:
+                path_evidence[key] = {k: copy.deepcopy(v) for k, v in value.items() if k != "authority"}
+        if path_evidence:
+            evidence["path_evidence"] = path_evidence
+    # A legacy management-review contract may contain suggested decisions.
+    # Existing management identity remains factual; prior recommendation
+    # options cannot constrain the independent, current MASTER evaluation.
+    management = evidence.get("management_review")
+    if isinstance(management, dict):
+        evidence["management_review"] = {
+            key: value for key, value in management.items()
+            if key not in {"allowed_conclusions", "conclusion_status", "direct_conclusion_required", "decision_boundary"}
+        }
+    evidence["category"] = "DISCOVERY_RESEARCH_INPUT"
+    evidence["eligibility"] = "DISCOVERY_RESEARCH_EVIDENCE"
+    evidence["discovery_semantic"] = "NODE_LOCAL_ACTIVE_RETURN_RESEARCH_INPUT"
+    evidence["recommendation_status"] = "DISCOVERY_EVIDENCE_ONLY"
+    evidence["data_availability"] = _research_data_availability(item)
+    evidence["formal_opportunity_qualification"] = "PENDING_MASTER_DECISION"
+    evidence["trial_confirm_permission"] = False
+    evidence["trade_signal"] = None
+    evidence["decision_output_generated"] = False
+    evidence["auto_promote_to_observation"] = False
+    evidence["decision_boundary"] = (
+        "仅为本节点主动收益研究证据；路径、研究优先级、数据可用性不构成机会资格、"
+        "观察身份、Trial/Confirm、金额或买卖建议，须由MASTER逐对象独立完整判断。"
+    )
+    return evidence
+
+
+def _research_data_availability(item: dict[str, Any]) -> str:
+    status = item.get("data_availability")
+    if isinstance(status, str) and status.strip():
+        return status.upper()
+    history_status = str((item.get("historical_context") or {}).get("status") or "").upper()
+    if history_status in {"READY", "PRICE_ONLY", "SHORT_HISTORY_LIMITED"}:
+        return history_status
+    if history_status and history_status not in {"UNAVAILABLE", "MISSING", "FAILED"}:
+        return "DEGRADED"
+    return "UNAVAILABLE"
+
+
 def _extend_analysis_coverage_with_discovery(base: dict[str, Any], formal_discovery: dict[str, Any] | None) -> dict[str, Any]:
     discovery = formal_discovery or {}
     candidates = [x for x in (formal_discovery_candidates(discovery) or []) if isinstance(x, dict)]
@@ -643,6 +721,10 @@ def _extend_analysis_coverage_with_discovery(base: dict[str, Any], formal_discov
         **base,
         "discovered_etfs_total": len(candidates),
         "discovered_etfs_available": available,
+        "discovered_etfs_research_available": sum(
+            _research_data_availability(item) not in {"UNAVAILABLE", "MISSING", "FAILED"}
+            for item in candidates
+        ),
         "formal_discovery_status": discovery.get("status") or "NOT_REQUESTED",
         "formal_discovery_boundary": "节点临时正式评估对象；不改变持仓/观察管理身份。",
     }
@@ -673,21 +755,29 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
             data_availability = "REFERENCE_READY"
         else:
             data_availability = "UNAVAILABLE"
-        early_trial_evaluation_required = item.get("recommendation_status") == "EARLY_TRIAL_EVALUATION_REQUIRED"
+        evidence = project_discovery_research_evidence(item)
         eligibility_inputs.append({
             "display_name": item.get("display_name") or f'{item.get("name", code)}（{code}）',
             "code": code,
+            # Existing formal completion/DWP wire values are retained for
+            # compatibility. They mean an input requiring evaluation, not
+            # a granted Observation identity or opportunity qualification.
             "category": "OBSERVATION_EVALUATION_INPUT",
             "eligibility": "OBSERVATION_FULL_EVALUATION",
+            "research_input": True,
+            "formal_opportunity_qualification": "PENDING_MASTER_DECISION",
+            "research_data_availability": _research_data_availability(item),
             "data_availability": data_availability,
             "formal_quote_status": quote_status,
-            "discovery_evidence": item,
-            **({"early_trial_evaluation_required": True} if early_trial_evaluation_required else {}),
+            "opportunity_path": evidence.get("opportunity_path"),
+            "path_evidence": evidence.get("path_evidence"),
+            "research_priority": evidence.get("research_priority"),
+            "discovery_evidence": evidence,
             "action_boundary": (
-                "独立早期机会必须逐对象评估Trial资格、收益假设、反向证据及具体失效条件；EARLY身份不构成默认观察或0元理由；"
-                "仅MASTER可在正式价格、风险、金额及资本比较通过后确定合法决议。"
-                if early_trial_evaluation_required else
-                "必须先完成本节点机会资格评估；Discovery不产生交易权限。持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；只有正式形成机会资格后才能进入统一资本竞争。"
+                "必须逐对象按MASTER独立完成本节点完整机会资格判断，核实收益假设、支持证据、反向证据、"
+                "具体失效条件及正式行情；发现路径、研究优先级和数据可用性不预设买入、观察或0元。"
+                "持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；"
+                "仅在MASTER机会资格、正式价格、风险、金额及资本比较成立后才产生合法决议。"
             ),
         })
     return {
@@ -713,6 +803,7 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
         ),
         "formal_discovery_coverage_status": discovery.get("coverage_status") or "NOT_REQUESTED",
         "observation_eligibility_inputs": eligibility_inputs,
+        "discovery_input_contract": "RESEARCH_EVIDENCE_ONLY_MASTER_DECIDES_EACH_CANDIDATE",
         "next_unit_capital_use": "由ChatGPT按MASTER对现金、全部持仓、已完成本节点机会资格判断的Discovery/观察机会、可释放资本及其他合法资本状态完成最终比较；Discovery本身不直接形成交易动作或最终排名。",
         "order_semantics": "LEGAL_CAPITAL_UNIVERSE_ONLY_NOT_RANKING",
     }
@@ -780,6 +871,6 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         "research_context_file": "data/state/research_context.json", "relative_strength_file": "data/state/relative_strength.json", "research_evidence_delta_file": "data/state/research_evidence_delta.json",
         "research_master_feedback": {"current_decision": "研究证据及其节点变化直接进入机会判断、统一资本比较、持仓资本效率与正式输出解释。", "master_maintenance": "研究结论只有通过MASTER第8.1正式研究转化机制后才可修改MASTER；自动程序只提供证据，不修改规则。"},
         "dashboard_source": str(dashboard.relative_to(root)).replace("\\", "/"), "dashboard_summary": {"maintenance_mode": "candidate_only", "automatic_overwrite": False, "automatic_trade_output": False}, "account_fact_status": account["status"], "needs_account_screenshot": account["status"] != "VALID",
-        "formal_etf_discovery": formal_discovery or {"status": "NOT_REQUESTED", "candidates": []}, "interaction_boundary": "ChatGPT聊天负责账户截图与正式交易判断；本文件不生成交易动作。正式机会比较完整覆盖全部持仓/观察ETF，并在本节点存在合格池外发现对象时把其作为临时正式评估输入加入同一次MASTER与全资本竞争；发现本身不产生管理身份或交易权限。",
+        "formal_etf_discovery": formal_discovery or {"status": "NOT_REQUESTED", "candidates": []}, "interaction_boundary": "ChatGPT聊天负责账户截图与正式交易判断；本文件不生成交易动作。正式机会比较完整覆盖全部持仓/观察ETF；本节点池外发现对象首先作为主动收益研究证据进入同一次MASTER逐对象正式机会资格评估，只有独立资格成立时才进入全资本竞争；发现本身不产生管理身份、默认动作或交易权限。",
     }
 

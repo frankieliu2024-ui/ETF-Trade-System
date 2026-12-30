@@ -252,7 +252,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(result["history_failure_count"], 1)
 
     def test_complete_fallback_scan_is_degraded_but_coverage_complete(self) -> None:
-        rows = [{**spot("510001"), "provider_timestamp": "2026-09-18T15:00:00+08:00"}]
+        rows = [{**spot("510001"), "provider_timestamp": "2026-09-18T15:00:00+08:00", "prev_close": 1.0}]
         fallback_meta = {
             "universe_mode": "HITHINK_TENCENT_PRIMARY",
             "fallback_used": False,
@@ -266,12 +266,19 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)),
             patch.object(discovery, "load_discovery_history_snapshot", return_value={}),
             patch.object(discovery, "load_validated_history", return_value=None),
-            patch.object(discovery, "fetch_daily_history", return_value=history()),
+            patch.object(discovery, "fetch_daily_history") as fetch,
         ):
+            root=Path(td)
+            cal=root/"config/market/a_share_trading_calendar_2026.json"
+            cal.parent.mkdir(parents=True)
+            cal.write_bytes((Path(__file__).resolve().parents[1]/"config/market/a_share_trading_calendar_2026.json").read_bytes())
+            dates=discovery._pullback_history_dates(root,"2026-09-18","2026-09-17")
+            fetch.return_value=[{"date":day,"close":1.0,"open":1.0,"high":1.01,"low":.99,
+                               "amount":100000000.,"volume":100000000.,"_provider":"hithink_finance_history"} for day in dates]
             result = discovery.discover_formal_candidates(
                 discovery.Path(td), market_date="2026-09-18",
-                required_history_end_date="2026-09-18", managed_codes=set(),
-                quote_snapshot={"node":"close","market_phase":"POST_CLOSE_GRACE"},
+                required_history_end_date="2026-09-17", managed_codes=set(),
+                quote_snapshot={"market_date":"2026-09-18","node":"close","market_phase":"POST_CLOSE_GRACE","captured_at_beijing":"2026-09-18T15:00:00+08:00"},
             )
         self.assertEqual(result["status"], "READY")
         self.assertEqual(result["coverage_status"], "COMPLETE")
@@ -279,7 +286,7 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
         self.assertEqual(result["history_failure_count"], 0)
 
     def test_incomplete_fallback_quote_coverage_remains_partial(self) -> None:
-        rows = [{**spot("510001"), "provider_timestamp": "2026-09-18T15:00:00+08:00"}]
+        rows = [{**spot("510001"), "provider_timestamp": "2026-09-18T15:00:00+08:00", "prev_close": 1.0}]
         fallback_meta = {
             "universe_mode": "HITHINK_TENCENT_SECONDARY_FALLBACK",
             "fallback_used": True,
@@ -293,12 +300,19 @@ class DiscoveryRuntimeCoverageTests(unittest.TestCase):
             patch.object(discovery, "fetch_reconciled_broad_etf_spot", return_value=(rows, fallback_meta)),
             patch.object(discovery, "load_discovery_history_snapshot", return_value={}),
             patch.object(discovery, "load_validated_history", return_value=None),
-            patch.object(discovery, "fetch_daily_history", return_value=history()),
+            patch.object(discovery, "fetch_daily_history") as fetch,
         ):
+            root=Path(td)
+            cal=root/"config/market/a_share_trading_calendar_2026.json"
+            cal.parent.mkdir(parents=True)
+            cal.write_bytes((Path(__file__).resolve().parents[1]/"config/market/a_share_trading_calendar_2026.json").read_bytes())
+            dates=discovery._pullback_history_dates(root,"2026-09-18","2026-09-17")
+            fetch.return_value=[{"date":day,"close":1.0,"open":1.0,"high":1.01,"low":.99,
+                               "amount":100000000.,"volume":100000000.,"_provider":"hithink_finance_history"} for day in dates]
             result = discovery.discover_formal_candidates(
                 discovery.Path(td), market_date="2026-09-18",
-                required_history_end_date="2026-09-18", managed_codes=set(),
-                quote_snapshot={"node":"close","market_phase":"POST_CLOSE_GRACE"},
+                required_history_end_date="2026-09-17", managed_codes=set(),
+                quote_snapshot={"market_date":"2026-09-18","node":"close","market_phase":"POST_CLOSE_GRACE","captured_at_beijing":"2026-09-18T15:00:00+08:00"},
             )
         self.assertEqual(result["status"], "DEGRADED")
         self.assertEqual(result["coverage_status"], "PARTIAL")

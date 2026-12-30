@@ -40,13 +40,18 @@ class DiscoveryResearchTests(TestCase):
             result = d.discover_formal_candidates(root, market_date=day,
                 required_history_end_date="2026-12-22", managed_codes=set(), spot_rows=rows,
                 history_by_code=histories, quote_snapshot={"market_date":day,"node":"close","captured_at_beijing":day+"T15:00:00+08:00"})
-        self.assertEqual(result["history_attempted_count"], 3)  # 560850 actually traded only ~3.69m at T-5
-        self.assertEqual(result["opportunity_history_success_budget"], 12)
-        self.assertEqual({r["code"] for r in result["candidates"]}, set(TECH) - {"560850"})
+        self.assertEqual(result["history_attempted_count"], 0)  # legal caches do not take provider seats
+        self.assertEqual(result["opportunity_history_success_budget"], d.ACTIVE_RETURN_NETWORK_ATTEMPTS)
+        trace = {r["code"]: r for r in result["research_trace"]["objects"]}
+        self.assertEqual(set(trace), set(TECH))
+        self.assertTrue(all(r["validated"] and r["paths"] for r in trace.values()))
+        # 560850 traded only ~3.69m; remains researchable, not a buy gate.
+        self.assertTrue(trace["560850"]["validated"])
+        self.assertTrue({"562570", "159613"} <= {r["code"] for r in result["candidates"]})
         for item in result["candidates"]:
-            self.assertEqual(item["opportunity_path"], "MEDIUM_REPAIR_PULLBACK")
-            self.assertEqual(item["candidate_selection_tier"], "EARLY")
-            self.assertEqual(item["research_path_evidence"]["status"], "INDEPENDENT_EARLY_EVIDENCE")
+            self.assertEqual(item["recommendation_status"], "DISCOVERY_EVIDENCE_ONLY")
+            self.assertNotIn("candidate_selection_tier", item)
+            self.assertTrue(item["path_evidence"])
             self.assertIsNone(item.get("default_recommendation"))
             self.assertFalse(item["trial_confirm_permission"])
             self.assertFalse(item["decision_output_generated"])
@@ -225,9 +230,14 @@ class DiscoveryResearchTests(TestCase):
                 managed_codes={"562570"},held_codes={"562570"},spot_rows=rows,history_by_code=histories,
                 quote_snapshot={"market_date":day,"node":"close","captured_at_beijing":day+"T15:00:00+08:00"})
         self.assertEqual(result["holding_history_success_budget"],1)
-        self.assertEqual(result["opportunity_history_success_budget"],12)
-        self.assertEqual(result["opportunity_history_succeeded_count"],2)
-        self.assertEqual({x["code"] for x in result["candidates"]},{"562920","159613"})
+        self.assertEqual(result["opportunity_history_success_budget"],d.ACTIVE_RETURN_NETWORK_ATTEMPTS)
+        self.assertEqual(result["opportunity_history_succeeded_count"],0)
+        self.assertEqual(result["research_scan"]["local_history_ready_objects"],4)
+        self.assertNotIn("562570",{x["code"] for x in result["candidates"]})
+        self.assertIn("159613",{x["code"] for x in result["candidates"]})
+        trace={x["code"]:x for x in result["research_trace"]["objects"]}
+        self.assertTrue(trace["562570"]["is_holding"])
+        self.assertTrue(trace["562570"]["paths"])
         holding=result["holding_reviews"][0]
         self.assertEqual(holding["code"],"562570")
         self.assertEqual(holding["evaluation_status"],"DISCOVERY_ADMITTED")
@@ -238,7 +248,9 @@ class DiscoveryResearchTests(TestCase):
         # Compatibility with actual older output shape: preserve source bytes
         # but exclude the held object when consuming candidate identity.
         legacy={"discovery":{"candidates":[holding,*result["candidates"]],"holding_reviews":[holding]}}
-        self.assertEqual({x["code"] for x in state_manager.formal_discovery_candidates(legacy)},{"562920","159613"})
+        self.assertEqual({x["code"] for x in state_manager.formal_discovery_candidates(legacy)},
+                         {x["code"] for x in result["candidates"]})
+
 
 
 ACTIVE_FIXTURE = json.loads((ROOT / "tests/replay/discovery_20261230_active_early_fixture.json").read_text())
@@ -333,22 +345,27 @@ class ActiveEarlyDiscoveryTests(TestCase):
                     required_history_end_date="2026-12-29", managed_codes=set(), held_codes={"159307"},
                     spot_rows=rows, history_by_code=histories, quote_snapshot=context)
         items = {c["code"]: c for c in result["candidates"]}
-        for code in ("510100", "561560"):
-            self.assertEqual(items[code]["candidate_selection_tier"], "EARLY")
-            self.assertEqual(items[code]["recommendation_status"], "EARLY_TRIAL_EVALUATION_REQUIRED")
-            self.assertEqual(items[code]["discovery_spot"]["quote_time_evidence"]["effective_market_time_beijing"],
+        trace={x["code"]:x for x in result["research_trace"]["objects"]}
+        for code in ("510100", "561560", "513910", "561580"):
+            self.assertTrue(trace[code]["validated"])
+            self.assertTrue(trace[code]["paths"])
+            self.assertEqual(trace[code]["quote_time_evidence"]["effective_market_time_beijing"],
                              day + "T15:00:00+08:00")
-        for code in ("513910", "561580"):
-            self.assertEqual(items[code]["candidate_selection_tier"], "QUALIFIED")
-            self.assertEqual(items[code]["opportunity_maturity"], "ESTABLISHED_TREND")
+        for item in items.values():
+            self.assertEqual(item["recommendation_status"], "DISCOVERY_EVIDENCE_ONLY")
+            self.assertNotIn("candidate_selection_tier",item)
+            self.assertTrue(item["path_evidence"])
+            self.assertFalse(item["trial_confirm_permission"])
         self.assertNotIn("159307", items)
         self.assertEqual(result["holding_reviews"][0]["code"], "159307")
         projection = state_manager._extend_capital_comparison_with_discovery({}, result)
         inputs = {r["code"]: r for r in projection["observation_eligibility_inputs"]}
-        for code in ("510100", "561560"):
-            self.assertTrue(inputs[code]["early_trial_evaluation_required"])
-            self.assertIn("MASTER", inputs[code]["action_boundary"])
-            self.assertNotIn("159307", inputs)
+        self.assertEqual(set(inputs),set(items))
+        for item in inputs.values():
+            self.assertNotIn("early_trial_evaluation_required",item)
+            self.assertEqual(item["formal_opportunity_qualification"],"PENDING_MASTER_DECISION")
+            self.assertIn("MASTER", item["action_boundary"])
+        self.assertNotIn("159307", inputs)
 
     def test_extension_only_unattempted_independent_and_max_six_no_base_displacement(self):
         # Synthetic identities on real bars test allocation invariants, not real market candidates.
@@ -365,7 +382,7 @@ class ActiveEarlyDiscoveryTests(TestCase):
         self.assertEqual([r["_queue_position"] for r in queue], list(range(1, len(queue)+1)))
         self.assertTrue(all(r["_active_early_extension"] for r in picked))
 
-    def test_real_history_synthetic_queue_executes_base_plus_six_not_mandatory_extra(self):
+    def test_real_cached_history_scan_not_limited_by_provider_seats(self):
         # Synthetic identities and a forced initial ordering exercise the real
         # producer loop; the quote/history bars themselves are archived samples.
         day = ACTIVE_FIXTURE["market_date"]
@@ -397,23 +414,23 @@ class ActiveEarlyDiscoveryTests(TestCase):
             cal.parent.mkdir(parents=True)
             cal.write_bytes((ROOT / "config/market/a_share_trading_calendar_2026.json").read_bytes())
             with patch.object(d, "_bounded_prefilter", side_effect=prescribed_order), patch.object(
-                d, "_discovery_quote_time_evidence", return_value={"status": "DIRECTIONAL_ELIGIBLE"}), patch.object(
+                d, "_discovery_quote_time_evidence", return_value={"status": "DIRECTIONAL_ELIGIBLE", "effective_market_time_beijing":day+"T15:00:00+08:00"}), patch.object(
                 d, "_broad_return_median", return_value=ACTIVE_FIXTURE["broad_median"]):
                 result = d.discover_formal_candidates(root, market_date=day,
                     required_history_end_date="2026-12-29", managed_codes=set(), held_codes={"159307"},
                     spot_rows=rows, history_by_code=histories,
                     quote_snapshot={"market_date": day, "node": "close", "captured_at_beijing": day+"T15:44:00+08:00"})
-        self.assertEqual(result["opportunity_history_success_budget"], 12)
-        self.assertEqual(result["effective_opportunity_history_success_budget"], 18)
-        self.assertEqual(result["opportunity_history_succeeded_count"], 18)
-        self.assertEqual(result["holding_history_success_budget"], 1)
-        self.assertEqual(result["history_attempted_count"], 19)
-        self.assertEqual(result["active_early_validation_extension"]["selected_codes"], [f"EARLY{i:02d}" for i in range(6)])
-        self.assertEqual(result["active_early_validation_extension"]["succeeded_count"], 6)
-        candidates = {r["code"] for r in result["candidates"]}
-        self.assertTrue({"BASE00", "BASE01", *(f"EARLY{i:02d}" for i in range(6))} <= candidates)
-        self.assertNotIn("159307", candidates)
-        self.assertTrue({"EARLY06", "EARLY07"} <= {r["code"] for r in result["history_validation_unattempted_objects"]})
+        self.assertEqual(result["opportunity_history_success_budget"],d.ACTIVE_RETURN_NETWORK_ATTEMPTS)
+        self.assertEqual(result["opportunity_history_succeeded_count"],0)
+        self.assertEqual(result["holding_history_success_budget"],1)
+        self.assertEqual(result["history_attempted_count"],1)
+        self.assertEqual(result["research_scan"]["local_history_ready_objects"],21)
+        self.assertEqual(result["research_scan"]["nonholding_local_history_ready_objects"],20)
+        trace={r["code"]:r for r in result["research_trace"]["objects"]}
+        self.assertTrue(all(trace[f"EARLY{i:02d}"]["validated"] for i in range(8)))
+        self.assertNotIn("159307",{r["code"] for r in result["candidates"]})
+        self.assertEqual(result["active_early_validation_extension"]["selected_codes"],[])
+
 
 
 class DiscoverySelfMaintenanceTests(TestCase):

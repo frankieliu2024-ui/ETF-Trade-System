@@ -251,13 +251,13 @@ def _reusable_formal_discovery(root: Path, current: dict, universe_identity: str
     reused = dict(discovery)
     candidates = []
     for item in formal_discovery_candidates(discovery) or []:
-        candidate = dict(item)
+        try:
+            from state_manager import project_discovery_research_evidence
+        except ModuleNotFoundError:
+            from scripts.state_manager import project_discovery_research_evidence
+        candidate = project_discovery_research_evidence(item)
         code = str(candidate.get("code") or "")
         candidate["management_identity"] = "MANAGED" if code in managed_codes else None
-        candidate["discovery_semantic"] = (
-            "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
-            if code in managed_codes else "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT"
-        )
         candidates.append(candidate)
     reused["candidates"] = candidates
     reused["managed_identity_count"] = sum(1 for item in candidates if item.get("management_identity") == "MANAGED")
