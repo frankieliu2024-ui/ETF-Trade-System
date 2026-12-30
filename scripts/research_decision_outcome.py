@@ -148,7 +148,7 @@ def execution_index(root, aliases):
     all_trades = []
     for path in sorted((root / "events/trades").glob("*.json")):
         d = load(path)
-        if not production(d) or str(d.get("execution_status") or "EXECUTED").upper() != "EXECUTED":
+        if not production(d) or str(d.get("execution_status") or "").upper() != "EXECUTED":
             continue
         linked, _, status = resolve_link(root, d, str(d.get("linked_decision_id") or ""))
         identity = aliases.get(linked, linked)
