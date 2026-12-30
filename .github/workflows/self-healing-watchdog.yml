@@ -262,12 +262,11 @@ jobs:
           # producers remain the sole writers for A-share derived state; this
           # does not rebuild overseas/US/account/lifecycle facts and does not
           # create a second task, completion, event, report, or notification.
-          # Reuse the canonical post-market producer at every valid market
-          # node. review_context is an identity-bound derived projection, not
-          # a close-only artifact; restricting its rebuild to close/1500 leaves
-          # live/1130 CURRENT updates permanently stale and makes the existing
-          # identity gate fail. Context-only mode creates no review event,
-          # report, completion, or notification chain.
+          # Reuse the canonical post-market context-only producer when
+          # deterministic recovery is required. Ordinary live pulses may keep
+          # a verified earlier point-in-time review; only an explicit review
+          # node, incoherent/invalid projection, or rule drift needs recovery.
+          # Context-only mode creates no business event/report/notification.
           python scripts/build_post_market_review.py --context-only
           # Rebuild all derived projections from the same canonical snapshot.
           python scripts/build_query_context.py --run-discovery

@@ -140,17 +140,69 @@ def valid_json(path: Path) -> bool:
     return isinstance(load_json(path), dict)
 
 
-def derived_context_identity_drift(current: dict, review_context: dict) -> bool:
-    """Detect stale review projection, not an absent pre-close review."""
+def derived_context_identity_drift(current: dict, review_context: dict, *, root: Path | None = None) -> bool:
+    """Review is a point-in-time projection, not a continuously refreshed pulse.
+
+    At explicit review nodes require the same underlying snapshot. At ordinary
+    live nodes accept an earlier *internally coherent* review; never disguise
+    a future snapshot or an inconsistent Discovery/Opportunity pair as valid.
+    Align with formal_layers:review_context_aligned in the consistency checker.
+    """
+    exact_required = str(current.get("latest_valid_node") or "").lower() in {"1130", "close", "1500"}
     if not isinstance(review_context, dict) or not review_context:
-        return str(current.get("latest_valid_node") or "").lower() in {"close", "1500"}
+        return exact_required
     review_current = review_context.get("current") or {}
-    if not review_current:
-        return str(current.get("latest_valid_node") or "").lower() in {"close", "1500"}
-    for key in ("market_date", "latest_valid_node", "latest_snapshot", "snapshot_commit"):
-        current_value = str(current.get(key) or "")
-        review_value = str(review_current.get(key) or "")
-        if current_value and review_value and current_value != review_value:
+    if not isinstance(review_current, dict) or not review_current:
+        return exact_required
+    keys = ("market_date", "latest_valid_node", "latest_snapshot", "snapshot_commit")
+    mismatched = any(
+        str(current.get(key) or "") and str(review_current.get(key) or "")
+        and str(current[key]) != str(review_current[key])
+        for key in keys
+    )
+    discovery = review_context.get("formal_discovery") or {}
+    opportunity = review_context.get("formal_opportunity") or {}
+    review_path = str(review_current.get("latest_snapshot") or "")
+    review_date = str(review_current.get("market_date") or "")
+    node = str(review_current.get("latest_valid_node") or "").lower()
+    pair_aligned = bool(
+        isinstance(discovery, dict) and isinstance(opportunity, dict)
+        and review_context.get("market_date") == review_date
+        and discovery.get("latest_snapshot") == review_path
+        and discovery.get("market_date") == review_date
+        and (opportunity.get("source_discovery_latest_snapshot") or opportunity.get("latest_snapshot")) == review_path
+        and opportunity.get("market_date") == review_date
+        and str(discovery.get("latest_valid_node") or "").lower() == node
+        and str(opportunity.get("latest_valid_node") or "").lower() == node
+    )
+    if (discovery or opportunity) and not pair_aligned:
+        return True
+    if exact_required:
+        return mismatched or any(current.get(key) and not review_current.get(key) for key in keys)
+    current_path = str(current.get("latest_snapshot") or "")
+    if not mismatched:
+        # Partial legacy pre-review metadata was never a hard live-node gate.
+        return False
+    # A genuinely earlier same-day or prior-day snapshot is allowed only
+    # where the canonical path and its internal projections prove identity.
+    import re
+    pattern = r"data/market/snapshots/(20\d{2}-\d{2}-\d{2})_\d{6}\.json"
+    cm, rm = re.fullmatch(pattern, current_path), re.fullmatch(pattern, review_path)
+    if not cm or not rm or not review_path < current_path:
+        return True
+    if cm.group(1) != str(current.get("market_date") or "") or rm.group(1) != str(review_current.get("market_date") or ""):
+        return True
+    if not pair_aligned:
+        return True
+    if root is not None:
+        # The earlier review must name a real retained market fact, not a
+        # made-up path with an older timestamp.
+        snapshot = load_json(root / review_path, {}) or {}
+        if not isinstance(snapshot, dict):
+            return True
+        stored_node = str(snapshot.get("node") or "").lower()
+        same_node = stored_node == node or {stored_node, node} <= {"close", "1500"}
+        if snapshot.get("market_date") != review_date or not same_node:
             return True
     return False
 
@@ -457,7 +509,7 @@ def assess(now: datetime | None = None) -> dict:
     review_ver = str(review_context.get("rules_version") or "")
     review_identity_drift = (
         str(current.get("market_date") or "") == now.date().isoformat()
-        and derived_context_identity_drift(current, review_context)
+        and derived_context_identity_drift(current, review_context, root=ROOT)
     )
     discovery_drift = discovery_identity_drift(current, discovery)
 
