@@ -2,57 +2,189 @@
   "schema_version": "2.0",
   "decision_id": "20260910_1320_etf_formal_decision",
   "market_date": "2026-09-10",
+  "referred_market_date": "2026-09-10",
+  "decision_time_beijing": "2026-09-10T13:18:15+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/20260910_1320_etf_formal_decision.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
   "candidate_code": "",
   "candidate_name": "现金",
-  "display_name": "",
-  "action_class": "SELL",
-  "price_at_decision": null,
+  "action_class": "MULTI_OBJECT_OR_NO_PRIMARY_OBJECT",
   "research_evidence_used": [],
-  "horizons": {
-    "T_plus_1": {
-      "status": "DATA_MISSING",
-      "market_date": "2026-09-11",
-      "candidate_close_return_pct": null,
-      "etf_universe_median_return_pct": -1.179,
-      "relative_to_etf_universe_median_pct_points": null,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    },
-    "T_plus_3": {
-      "status": "DATA_MISSING",
-      "market_date": "2026-09-15",
-      "candidate_close_return_pct": null,
-      "etf_universe_median_return_pct": -1.5444,
-      "relative_to_etf_universe_median_pct_points": null,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    },
-    "T_plus_5": {
-      "status": "PENDING",
-      "target_trading_day_index": 5
-    }
-  },
+  "research_attribution_status": "NOT_RECORDED",
   "linked_trades": [
     {
       "event_id": "trade_20260910_133720_515220_sell_3700",
-      "confirmed_at_beijing": "2026-09-10T13:37:20+08:00",
+      "code": "515220",
+      "name": "煤炭ETF",
       "side": "SELL",
       "quantity": 3700,
       "price": 1.324,
-      "pit_link_status": "EXPLICIT_PIT_VALID"
+      "amount": 4898.8,
+      "executed_at_beijing": "2026-09-10T13:37:20+08:00",
+      "confirmed_at_beijing": "2026-09-10T13:37:20+08:00",
+      "execution_date": "2026-09-10",
+      "linked_decision_id": "20260910_1320_etf_formal_decision",
+      "pit_link_status": "EXPLICIT_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 1.324,
+        "executed_at_beijing": "2026-09-10T13:37:20+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-09-11",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -2.4169,
+            "close_proof": {
+              "price": 1.292,
+              "source": "data/market/snapshots/2026-09-11_151418.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-11T15:14:18+08:00",
+              "prev_close": 1.319
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-09-15",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_5": {
+            "market_date": "2026-09-17",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_10": {
+            "market_date": "2026-09-24",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -4.3807,
+            "close_proof": {
+              "price": 1.266,
+              "source": "data/market/snapshots/2026-09-24_150436.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-24T15:04:36+08:00",
+              "prev_close": 1.262
+            }
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
     },
     {
       "event_id": "trade_20260910_133746_301689_sell_500",
-      "confirmed_at_beijing": "2026-09-10T13:37:46+08:00",
+      "code": "301689",
+      "name": "电科思仪",
       "side": "SELL",
       "quantity": 500,
       "price": 51.85,
-      "pit_link_status": "EXPLICIT_PIT_VALID"
+      "amount": 25925.0,
+      "executed_at_beijing": "2026-09-10T13:37:46+08:00",
+      "confirmed_at_beijing": "2026-09-10T13:37:46+08:00",
+      "execution_date": "2026-09-10",
+      "linked_decision_id": "20260910_1320_etf_formal_decision",
+      "pit_link_status": "EXPLICIT_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 51.85,
+        "executed_at_beijing": "2026-09-10T13:37:46+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-09-11",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_3": {
+            "market_date": "2026-09-15",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_5": {
+            "market_date": "2026-09-17",
+            "status": "DATA_MISSING"
+          },
+          "T_plus_10": {
+            "market_date": "2026-09-24",
+            "status": "DATA_MISSING"
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
+  "horizons": {
+    "T_plus_1": {
+      "status": "DATA_MISSING",
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_3": {
+      "status": "DATA_MISSING",
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_5": {
+      "status": "DATA_MISSING",
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_10": {
+      "status": "DATA_MISSING",
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    }
+  },
+  "object_outcomes": [
+    {
+      "code": "515220",
+      "roles": [
+        "EXECUTION"
+      ],
+      "action_class": "JUDGMENT_UNCONFIRMED",
+      "judgment_evidence": "",
+      "reason_tags": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "trade_20260910_133720_515220_sell_3700"
+      ],
+      "start_price": null,
+      "start_proof": {
+        "status": "START_PRICE_UNCONFIRMED"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-11",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_3": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-15",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_5": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-17",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_10": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-24",
+          "reason": "START_PRICE_UNCONFIRMED"
+        }
+      }
     }
   ],
   "read_only": true,
-  "method_note": "严格使用决策日之后已经形成的交易日日线事实；T+1/T+3/T+5未到时保持PENDING，不用未来信息补值。ETF全集相对结果使用决策时点comparison_snapshot中的各ETF价格作为统一起点。",
-  "decision_boundary": "结果只用于判断质量、执行质量和研究贡献复盘；不自动修改MASTER、不生成交易动作、不把相关性解释为因果。"
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
 }

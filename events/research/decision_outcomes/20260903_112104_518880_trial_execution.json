@@ -2,55 +2,148 @@
   "schema_version": "2.0",
   "decision_id": "20260903_112104_518880_trial_execution",
   "market_date": "2026-09-03",
+  "referred_market_date": "2026-09-03",
+  "decision_time_beijing": "2026-09-03T11:17:54+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/20260903_112104_518880_trial_execution.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
   "candidate_code": "518880",
   "candidate_name": "黄金ETF",
-  "display_name": "黄金ETF（518880）",
   "action_class": "BUY",
-  "price_at_decision": 9.072,
   "research_evidence_used": [],
-  "horizons": {
-    "T_plus_1": {
-      "status": "MATURED",
-      "market_date": "2026-09-04",
-      "candidate_close_return_pct": 1.0141,
-      "etf_universe_median_return_pct": 0.0,
-      "relative_to_etf_universe_median_pct_points": 1.0141,
-      "decision_direction_adjusted_return_pct": 1.0141,
-      "decision_direction_adjusted_relative_pct_points": 1.0141,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    },
-    "T_plus_3": {
-      "status": "MATURED",
-      "market_date": "2026-09-08",
-      "candidate_close_return_pct": -0.2756,
-      "etf_universe_median_return_pct": -0.2756,
-      "relative_to_etf_universe_median_pct_points": 0.0,
-      "decision_direction_adjusted_return_pct": -0.2756,
-      "decision_direction_adjusted_relative_pct_points": 0.0,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    },
-    "T_plus_5": {
-      "status": "MATURED",
-      "market_date": "2026-09-10",
-      "candidate_close_return_pct": 0.1213,
-      "etf_universe_median_return_pct": -0.7418,
-      "relative_to_etf_universe_median_pct_points": 0.8631,
-      "decision_direction_adjusted_return_pct": 0.1213,
-      "decision_direction_adjusted_relative_pct_points": 0.8631,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    }
-  },
+  "research_attribution_status": "NOT_RECORDED",
   "linked_trades": [
     {
       "event_id": "20260903_112104_518880_trial_execution",
-      "confirmed_at_beijing": "2026-09-03T11:21:20+08:00",
+      "code": "518880",
+      "name": "黄金ETF",
       "side": "BUY",
       "quantity": 500,
       "price": 9.109,
-      "pit_link_status": "EXPLICIT_PIT_VALID"
+      "amount": 4554.5,
+      "executed_at_beijing": "2026-09-03T11:21:20+08:00",
+      "confirmed_at_beijing": "2026-09-03T11:21:20+08:00",
+      "execution_date": "2026-09-03",
+      "linked_decision_id": "20260903_112104_518880_trial_execution",
+      "pit_link_status": "EXPLICIT_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 9.109,
+        "executed_at_beijing": "2026-09-03T11:21:20+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-09-04",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 0.6038,
+            "close_proof": {
+              "price": 9.164,
+              "source": "data/market/snapshots/2026-09-04_150635.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-04T15:06:35+08:00",
+              "prev_close": 9.105
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-09-08",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -0.6806,
+            "close_proof": {
+              "price": 9.047,
+              "source": "data/market/snapshots/2026-09-08_150739.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-08T15:07:39+08:00",
+              "prev_close": 9.024
+            }
+          },
+          "T_plus_5": {
+            "market_date": "2026-09-10",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -0.2854,
+            "close_proof": {
+              "price": 9.083,
+              "source": "data/market/snapshots/2026-09-10_151504.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-10T15:15:04+08:00",
+              "prev_close": 9.041
+            }
+          },
+          "T_plus_10": {
+            "market_date": "2026-09-17",
+            "status": "DATA_MISSING"
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
+  "horizons": {
+    "T_plus_1": {
+      "status": "DATA_MISSING",
+      "market_date": "2026-09-04",
+      "reason": "START_PRICE_UNCONFIRMED"
+    },
+    "T_plus_3": {
+      "status": "DATA_MISSING",
+      "market_date": "2026-09-08",
+      "reason": "START_PRICE_UNCONFIRMED"
+    },
+    "T_plus_5": {
+      "status": "DATA_MISSING",
+      "market_date": "2026-09-10",
+      "reason": "START_PRICE_UNCONFIRMED"
+    },
+    "T_plus_10": {
+      "status": "DATA_MISSING",
+      "market_date": "2026-09-17",
+      "reason": "START_PRICE_UNCONFIRMED"
+    }
+  },
+  "object_outcomes": [
+    {
+      "code": "518880",
+      "roles": [
+        "EXECUTION",
+        "STRUCTURED"
+      ],
+      "action_class": "JUDGMENT_UNCONFIRMED",
+      "judgment_evidence": "",
+      "reason_tags": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "20260903_112104_518880_trial_execution"
+      ],
+      "start_price": null,
+      "start_proof": {
+        "status": "START_PRICE_UNCONFIRMED"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-04",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_3": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-08",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_5": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-10",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_10": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-17",
+          "reason": "START_PRICE_UNCONFIRMED"
+        }
+      }
     }
   ],
   "read_only": true,
-  "method_note": "严格使用决策日之后已经形成的交易日日线事实；T+1/T+3/T+5未到时保持PENDING，不用未来信息补值。ETF全集相对结果使用决策时点comparison_snapshot中的各ETF价格作为统一起点。",
-  "decision_boundary": "结果只用于判断质量、执行质量和研究贡献复盘；不自动修改MASTER、不生成交易动作、不把相关性解释为因果。"
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
 }

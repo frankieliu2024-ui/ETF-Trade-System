@@ -2,46 +2,114 @@
   "schema_version": "2.0",
   "decision_id": "2026-08-25_6c729f7385b8",
   "market_date": "2026-08-25",
+  "referred_market_date": "2026-08-25",
+  "decision_time_beijing": "2026-08-25T11:38:26+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/2026-08-25_6c729f7385b8.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
   "candidate_code": "",
   "candidate_name": "",
-  "display_name": "",
-  "action_class": "SELL",
-  "price_at_decision": null,
+  "action_class": "MULTI_OBJECT_OR_NO_PRIMARY_OBJECT",
   "research_evidence_used": [],
+  "research_attribution_status": "NOT_RECORDED",
+  "linked_trades": [
+    {
+      "event_id": "historical_20260817104719_513180_BUY_8200",
+      "code": "513180",
+      "name": "恒生科技ETF（513180）",
+      "side": "BUY",
+      "quantity": 8200.0,
+      "price": 0.606,
+      "amount": 4969.2,
+      "executed_at_beijing": "2026-08-17T10:47:19+08:00",
+      "confirmed_at_beijing": "2026-09-16T06:00:00Z",
+      "execution_date": null,
+      "linked_decision_id": "2026-08-25_6c729f7385b8",
+      "pit_link_status": "AUTO_PRIOR_MATCH",
+      "execution_price_outcomes": {
+        "status": "EXECUTION_PRICE_OR_TIME_UNCONFIRMED"
+      }
+    }
+  ],
   "horizons": {
     "T_plus_1": {
       "status": "DATA_MISSING",
-      "market_date": "2026-08-26",
-      "candidate_close_return_pct": null,
-      "etf_universe_median_return_pct": 1.5123,
-      "relative_to_etf_universe_median_pct_points": null,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
     },
     "T_plus_3": {
       "status": "DATA_MISSING",
-      "market_date": "2026-08-28",
-      "candidate_close_return_pct": null,
-      "etf_universe_median_return_pct": 1.4118,
-      "relative_to_etf_universe_median_pct_points": null,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
     },
     "T_plus_5": {
       "status": "DATA_MISSING",
-      "market_date": "2026-09-01",
-      "candidate_close_return_pct": null,
-      "etf_universe_median_return_pct": 0.8877,
-      "relative_to_etf_universe_median_pct_points": null,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_10": {
+      "status": "DATA_MISSING",
+      "object_status_counts": {
+        "DATA_MISSING": 1
+      },
+      "object_count": 1,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
     }
   },
-  "linked_trades": [],
+  "object_outcomes": [
+    {
+      "code": "513180",
+      "roles": [
+        "EXECUTION"
+      ],
+      "action_class": "JUDGMENT_UNCONFIRMED",
+      "judgment_evidence": "",
+      "reason_tags": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "historical_20260817104719_513180_BUY_8200"
+      ],
+      "start_price": null,
+      "start_proof": {
+        "status": "START_PRICE_UNCONFIRMED"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-08-26",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_3": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-08-28",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_5": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-01",
+          "reason": "START_PRICE_UNCONFIRMED"
+        },
+        "T_plus_10": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-08",
+          "reason": "START_PRICE_UNCONFIRMED"
+        }
+      }
+    }
+  ],
   "read_only": true,
-  "method_note": "严格使用决策日之后已经形成的交易日日线事实；T+1/T+3/T+5未到时保持PENDING，不用未来信息补值。ETF全集相对结果使用决策时点comparison_snapshot中的各ETF价格作为统一起点。",
-  "decision_boundary": "结果只用于判断质量、执行质量和研究贡献复盘；不自动修改MASTER、不生成交易动作、不把相关性解释为因果。"
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
 }

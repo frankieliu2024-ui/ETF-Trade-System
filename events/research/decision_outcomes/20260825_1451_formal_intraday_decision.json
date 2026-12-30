@@ -2,46 +2,157 @@
   "schema_version": "2.0",
   "decision_id": "20260825_1451_formal_intraday_decision",
   "market_date": "2026-08-25",
+  "referred_market_date": "2026-08-25",
+  "decision_time_beijing": "2026-08-25T14:50:07+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/20260825_1451_formal_intraday_decision.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
   "candidate_code": "159992",
   "candidate_name": "创新药ETF",
-  "display_name": "创新药ETF（159992）",
   "action_class": "SELL",
-  "price_at_decision": 0.867,
   "research_evidence_used": [],
+  "research_attribution_status": "NOT_RECORDED",
+  "linked_trades": [],
   "horizons": {
     "T_plus_1": {
       "status": "MATURED",
       "market_date": "2026-08-26",
-      "candidate_close_return_pct": 0.1153,
-      "etf_universe_median_return_pct": 0.4848,
-      "relative_to_etf_universe_median_pct_points": -0.3695,
-      "decision_direction_adjusted_return_pct": -0.1153,
-      "decision_direction_adjusted_relative_pct_points": 0.3695,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
+      "close_proof": {
+        "price": 0.868,
+        "source": "data/market/snapshots/2026-08-26_151601.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-08-26T15:16:01+08:00",
+        "prev_close": 0.868
+      },
+      "price_return_pct": 0.1153,
+      "paired_peer_median_pct": 0.5112,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -0.3959,
+      "direction_adjusted_cash_comparison_pct": -0.1153,
+      "missed_positive_price_return_pct": 0.1153
     },
     "T_plus_3": {
       "status": "MATURED",
       "market_date": "2026-08-28",
-      "candidate_close_return_pct": -0.5767,
-      "etf_universe_median_return_pct": 1.0174,
-      "relative_to_etf_universe_median_pct_points": -1.5941,
-      "decision_direction_adjusted_return_pct": 0.5767,
-      "decision_direction_adjusted_relative_pct_points": 1.5941,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
+      "close_proof": {
+        "price": 0.862,
+        "source": "data/market/snapshots/2026-08-28_151238.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-08-28T15:12:38+08:00",
+        "prev_close": 0.875
+      },
+      "price_return_pct": -0.5767,
+      "paired_peer_median_pct": 1.0565,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -1.6332,
+      "direction_adjusted_cash_comparison_pct": 0.5767,
+      "missed_positive_price_return_pct": 0
     },
     "T_plus_5": {
-      "status": "MATURED",
+      "status": "DATA_MISSING",
       "market_date": "2026-09-01",
-      "candidate_close_return_pct": -2.1915,
-      "etf_universe_median_return_pct": 0.1763,
-      "relative_to_etf_universe_median_pct_points": -2.3678,
-      "decision_direction_adjusted_return_pct": 2.1915,
-      "decision_direction_adjusted_relative_pct_points": 2.3678,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
+      "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+    },
+    "T_plus_10": {
+      "status": "MATURED",
+      "market_date": "2026-09-08",
+      "close_proof": {
+        "price": 0.849,
+        "source": "data/market/snapshots/2026-09-08_150739.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-09-08T15:07:39+08:00",
+        "prev_close": 0.841
+      },
+      "price_return_pct": -2.0761,
+      "paired_peer_median_pct": -1.6658,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -0.4103,
+      "direction_adjusted_cash_comparison_pct": 2.0761,
+      "missed_positive_price_return_pct": 0
     }
   },
-  "linked_trades": [],
+  "object_outcomes": [
+    {
+      "code": "159992",
+      "roles": [
+        "STRUCTURED"
+      ],
+      "action_class": "NO_DEPLOYMENT",
+      "judgment_evidence": "新增0元；现有四只ETF继续持有；不回补半导体设备ETF（561980）上午卖出的13,000份；14:50节点不追加减持，现金继续保留，15:00收盘复核。",
+      "reason_tags": [],
+      "execution_status": "NO_LINKED_FILL_RECORDED",
+      "linked_trade_ids": [],
+      "start_price": 0.867,
+      "start_proof": {
+        "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",
+        "source": "data/market/snapshots/2026-08-25_145004.json",
+        "captured_at": "2026-08-25T14:50:07+08:00",
+        "cutoff": "2026-08-25T14:50:07+08:00"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "MATURED",
+          "market_date": "2026-08-26",
+          "close_proof": {
+            "price": 0.868,
+            "source": "data/market/snapshots/2026-08-26_151601.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-08-26T15:16:01+08:00",
+            "prev_close": 0.868
+          },
+          "price_return_pct": 0.1153,
+          "paired_peer_median_pct": 0.5112,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -0.3959,
+          "direction_adjusted_cash_comparison_pct": -0.1153,
+          "missed_positive_price_return_pct": 0.1153
+        },
+        "T_plus_3": {
+          "status": "MATURED",
+          "market_date": "2026-08-28",
+          "close_proof": {
+            "price": 0.862,
+            "source": "data/market/snapshots/2026-08-28_151238.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-08-28T15:12:38+08:00",
+            "prev_close": 0.875
+          },
+          "price_return_pct": -0.5767,
+          "paired_peer_median_pct": 1.0565,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -1.6332,
+          "direction_adjusted_cash_comparison_pct": 0.5767,
+          "missed_positive_price_return_pct": 0
+        },
+        "T_plus_5": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-01",
+          "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+        },
+        "T_plus_10": {
+          "status": "MATURED",
+          "market_date": "2026-09-08",
+          "close_proof": {
+            "price": 0.849,
+            "source": "data/market/snapshots/2026-09-08_150739.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-08T15:07:39+08:00",
+            "prev_close": 0.841
+          },
+          "price_return_pct": -2.0761,
+          "paired_peer_median_pct": -1.6658,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -0.4103,
+          "direction_adjusted_cash_comparison_pct": 2.0761,
+          "missed_positive_price_return_pct": 0
+        }
+      }
+    }
+  ],
   "read_only": true,
-  "method_note": "严格使用决策日之后已经形成的交易日日线事实；T+1/T+3/T+5未到时保持PENDING，不用未来信息补值。ETF全集相对结果使用决策时点comparison_snapshot中的各ETF价格作为统一起点。",
-  "decision_boundary": "结果只用于判断质量、执行质量和研究贡献复盘；不自动修改MASTER、不生成交易动作、不把相关性解释为因果。"
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
 }

@@ -2,11 +2,17 @@
   "schema_version": "2.0",
   "decision_id": "20260826_1453_formal_intraday_decision",
   "market_date": "2026-08-26",
+  "referred_market_date": "2026-08-26",
+  "decision_time_beijing": "2026-08-26T14:48:57+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/20260826_1453_formal_intraday_decision.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
   "candidate_code": "518880",
   "candidate_name": "黄金ETF",
-  "display_name": "黄金ETF（518880）",
   "action_class": "OBSERVE_OR_HOLD",
-  "price_at_decision": 9.527,
   "research_evidence_used": [
     {
       "evidence_id": "market_structure_context:518880",
@@ -19,40 +25,169 @@
       "decision_effect": "提高低相关收益来源的比较优先级，但不绕过风险许可。"
     }
   ],
+  "research_attribution_status": "EXPLICIT",
+  "linked_trades": [],
   "horizons": {
     "T_plus_1": {
       "status": "MATURED",
       "market_date": "2026-08-27",
-      "candidate_close_return_pct": -0.8502,
-      "etf_universe_median_return_pct": 0.6904,
-      "relative_to_etf_universe_median_pct_points": -1.5406,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "观察/持有类决策不计算方向调整收益。"
+      "close_proof": {
+        "price": 9.446,
+        "source": "data/market/snapshots/2026-08-27_152016.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-08-27T15:20:16+08:00",
+        "prev_close": 9.517
+      },
+      "price_return_pct": -0.8502,
+      "paired_peer_median_pct": 0.831,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -1.6812,
+      "direction_adjusted_cash_comparison_pct": 0.8502,
+      "missed_positive_price_return_pct": 0
     },
     "T_plus_3": {
       "status": "MATURED",
       "market_date": "2026-08-31",
-      "candidate_close_return_pct": -4.1146,
-      "etf_universe_median_return_pct": 0.3621,
-      "relative_to_etf_universe_median_pct_points": -4.4767,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "观察/持有类决策不计算方向调整收益。"
+      "close_proof": {
+        "price": 9.135,
+        "source": "data/market/snapshots/2026-08-31_150110.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-08-31T15:01:10+08:00",
+        "prev_close": 9.475
+      },
+      "price_return_pct": -4.1146,
+      "paired_peer_median_pct": 0.3632,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -4.4778,
+      "direction_adjusted_cash_comparison_pct": 4.1146,
+      "missed_positive_price_return_pct": 0
     },
     "T_plus_5": {
       "status": "MATURED",
       "market_date": "2026-09-02",
-      "candidate_close_return_pct": -6.5603,
-      "etf_universe_median_return_pct": -2.6239,
-      "relative_to_etf_universe_median_pct_points": -3.9364,
-      "decision_direction_adjusted_return_pct": null,
-      "decision_direction_adjusted_relative_pct_points": null,
-      "interpretation": "观察/持有类决策不计算方向调整收益。"
+      "close_proof": {
+        "price": 8.902,
+        "source": "data/market/snapshots/2026-09-02_200248.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-09-02T20:02:48+08:00",
+        "prev_close": 9.118
+      },
+      "price_return_pct": -6.5603,
+      "paired_peer_median_pct": -2.5286,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -4.0317,
+      "direction_adjusted_cash_comparison_pct": 6.5603,
+      "missed_positive_price_return_pct": 0
+    },
+    "T_plus_10": {
+      "status": "MATURED",
+      "market_date": "2026-09-09",
+      "close_proof": {
+        "price": 9.041,
+        "source": "data/market/snapshots/2026-09-09_151937.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-09-09T15:19:37+08:00",
+        "prev_close": 9.047
+      },
+      "price_return_pct": -5.1013,
+      "paired_peer_median_pct": -2.4001,
+      "paired_peer_count": 10,
+      "relative_to_paired_peers_pct_points": -2.7012,
+      "direction_adjusted_cash_comparison_pct": 5.1013,
+      "missed_positive_price_return_pct": 0
     }
   },
-  "linked_trades": [],
+  "object_outcomes": [
+    {
+      "code": "518880",
+      "roles": [
+        "STRUCTURED"
+      ],
+      "action_class": "NO_DEPLOYMENT",
+      "judgment_evidence": "新增0元；四只ETF继续持有；可用资金15,319.87元保留，等待15:00正式收盘复核。",
+      "reason_tags": [],
+      "execution_status": "NO_LINKED_FILL_RECORDED",
+      "linked_trade_ids": [],
+      "start_price": 9.527,
+      "start_proof": {
+        "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",
+        "source": "data/market/snapshots/2026-08-26_144857.json",
+        "captured_at": "2026-08-26T14:48:57+08:00",
+        "cutoff": "2026-08-26T14:48:57+08:00"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "MATURED",
+          "market_date": "2026-08-27",
+          "close_proof": {
+            "price": 9.446,
+            "source": "data/market/snapshots/2026-08-27_152016.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-08-27T15:20:16+08:00",
+            "prev_close": 9.517
+          },
+          "price_return_pct": -0.8502,
+          "paired_peer_median_pct": 0.831,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -1.6812,
+          "direction_adjusted_cash_comparison_pct": 0.8502,
+          "missed_positive_price_return_pct": 0
+        },
+        "T_plus_3": {
+          "status": "MATURED",
+          "market_date": "2026-08-31",
+          "close_proof": {
+            "price": 9.135,
+            "source": "data/market/snapshots/2026-08-31_150110.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-08-31T15:01:10+08:00",
+            "prev_close": 9.475
+          },
+          "price_return_pct": -4.1146,
+          "paired_peer_median_pct": 0.3632,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -4.4778,
+          "direction_adjusted_cash_comparison_pct": 4.1146,
+          "missed_positive_price_return_pct": 0
+        },
+        "T_plus_5": {
+          "status": "MATURED",
+          "market_date": "2026-09-02",
+          "close_proof": {
+            "price": 8.902,
+            "source": "data/market/snapshots/2026-09-02_200248.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-02T20:02:48+08:00",
+            "prev_close": 9.118
+          },
+          "price_return_pct": -6.5603,
+          "paired_peer_median_pct": -2.5286,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -4.0317,
+          "direction_adjusted_cash_comparison_pct": 6.5603,
+          "missed_positive_price_return_pct": 0
+        },
+        "T_plus_10": {
+          "status": "MATURED",
+          "market_date": "2026-09-09",
+          "close_proof": {
+            "price": 9.041,
+            "source": "data/market/snapshots/2026-09-09_151937.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-09T15:19:37+08:00",
+            "prev_close": 9.047
+          },
+          "price_return_pct": -5.1013,
+          "paired_peer_median_pct": -2.4001,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -2.7012,
+          "direction_adjusted_cash_comparison_pct": 5.1013,
+          "missed_positive_price_return_pct": 0
+        }
+      }
+    }
+  ],
   "read_only": true,
-  "method_note": "严格使用决策日之后已经形成的交易日日线事实；T+1/T+3/T+5未到时保持PENDING，不用未来信息补值。ETF全集相对结果使用决策时点comparison_snapshot中的各ETF价格作为统一起点。",
-  "decision_boundary": "结果只用于判断质量、执行质量和研究贡献复盘；不自动修改MASTER、不生成交易动作、不把相关性解释为因果。"
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
 }

@@ -1,0 +1,136 @@
+{
+  "schema_version": "2.0",
+  "decision_id": "20260918_1450_manual_intraday_analysis",
+  "market_date": "2026-09-18",
+  "referred_market_date": "2026-09-18",
+  "decision_time_beijing": "2026-09-18T14:50:20+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/20260918_1450_manual_intraday_analysis.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
+  "candidate_code": "561980",
+  "candidate_name": "半导体设备ETF",
+  "action_class": "SELL",
+  "research_evidence_used": [],
+  "research_attribution_status": "NOT_RECORDED",
+  "linked_trades": [],
+  "horizons": {
+    "T_plus_1": {
+      "status": "DATA_MISSING",
+      "market_date": "2026-09-21",
+      "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+    },
+    "T_plus_3": {
+      "status": "MATURED",
+      "market_date": "2026-09-23",
+      "close_proof": {
+        "price": 0.692,
+        "source": "data/market/snapshots/2026-09-23_152738.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-09-23T15:27:38+08:00",
+        "prev_close": 0.693
+      },
+      "price_return_pct": -1.1429,
+      "paired_peer_median_pct": 0.337,
+      "paired_peer_count": 12,
+      "relative_to_paired_peers_pct_points": -1.4799,
+      "direction_adjusted_cash_comparison_pct": 1.1429,
+      "missed_positive_price_return_pct": 0
+    },
+    "T_plus_5": {
+      "status": "MATURED",
+      "market_date": "2026-09-28",
+      "close_proof": {
+        "price": 0.646,
+        "source": "data/market/snapshots/2026-09-28_173122.json",
+        "kind": "VERIFIED_SESSION_CLOSE",
+        "captured_at": "2026-09-28T17:31:22+08:00",
+        "prev_close": 0.675
+      },
+      "price_return_pct": -7.7143,
+      "paired_peer_median_pct": -3.3831,
+      "paired_peer_count": 12,
+      "relative_to_paired_peers_pct_points": -4.3312,
+      "direction_adjusted_cash_comparison_pct": 7.7143,
+      "missed_positive_price_return_pct": 0
+    },
+    "T_plus_10": {
+      "status": "DATA_MISSING",
+      "market_date": "2026-10-12",
+      "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+    }
+  },
+  "object_outcomes": [
+    {
+      "code": "561980",
+      "roles": [
+        "STRUCTURED"
+      ],
+      "action_class": "NO_DEPLOYMENT",
+      "judgment_evidence": "新增0元；保留18,009.45元可部署现金；本节点不释放旧仓。",
+      "reason_tags": [
+        "CASH_COMPETITION"
+      ],
+      "execution_status": "NO_LINKED_FILL_RECORDED",
+      "linked_trade_ids": [],
+      "start_price": 0.7,
+      "start_proof": {
+        "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",
+        "source": "data/market/snapshots/2026-09-18_145020.json",
+        "captured_at": "2026-09-18T14:50:20+08:00",
+        "cutoff": "2026-09-18T14:50:20+08:00"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-21",
+          "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+        },
+        "T_plus_3": {
+          "status": "MATURED",
+          "market_date": "2026-09-23",
+          "close_proof": {
+            "price": 0.692,
+            "source": "data/market/snapshots/2026-09-23_152738.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-23T15:27:38+08:00",
+            "prev_close": 0.693
+          },
+          "price_return_pct": -1.1429,
+          "paired_peer_median_pct": 0.337,
+          "paired_peer_count": 12,
+          "relative_to_paired_peers_pct_points": -1.4799,
+          "direction_adjusted_cash_comparison_pct": 1.1429,
+          "missed_positive_price_return_pct": 0
+        },
+        "T_plus_5": {
+          "status": "MATURED",
+          "market_date": "2026-09-28",
+          "close_proof": {
+            "price": 0.646,
+            "source": "data/market/snapshots/2026-09-28_173122.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-28T17:31:22+08:00",
+            "prev_close": 0.675
+          },
+          "price_return_pct": -7.7143,
+          "paired_peer_median_pct": -3.3831,
+          "paired_peer_count": 12,
+          "relative_to_paired_peers_pct_points": -4.3312,
+          "direction_adjusted_cash_comparison_pct": 7.7143,
+          "missed_positive_price_return_pct": 0
+        },
+        "T_plus_10": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-10-12",
+          "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+        }
+      }
+    }
+  ],
+  "read_only": true,
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
+}

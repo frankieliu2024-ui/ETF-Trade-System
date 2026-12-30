@@ -1,17 +1,20 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-09-15T02:10:21Z",
+  "generated_at": "2026-12-30T13:39:11Z",
   "mode": "RESEARCH_TO_MASTER_MAINTENANCE_FEED",
   "read_only": true,
   "automatic_master_update": false,
-  "purpose": "把研究层长期积累组织成MASTER维护输入；不创建隐藏规则、不自动升级统计规律、不产生交易动作。",
+  "purpose": "把研究层长期积累组织成MASTER维护输入；只消费canonical decision_outcomes schema 2.0中已由completed-session close确认成熟的T+1/T+3/T+5/T+10；不创建隐藏规则、不自动升级统计规律、不产生交易动作。",
   "current_inventory": {
-    "daily_feature_days": 656,
-    "formal_decision_events": 37,
-    "decision_outcomes": 37,
-    "outcomes_with_T_plus_1": 0,
-    "outcomes_with_T_plus_3": 0,
-    "outcomes_with_T_plus_5": 0
+    "daily_feature_days": 685,
+    "formal_decision_events": 85,
+    "canonical_formal_decisions": 355,
+    "canonical_current_outcome_count": 355,
+    "decision_outcomes": 355,
+    "outcomes_with_T_plus_1": 244,
+    "outcomes_with_T_plus_3": 240,
+    "outcomes_with_T_plus_5": 235,
+    "outcomes_with_T_plus_10": 212
   },
   "promotion_gate": [
     "数据质量通过：来源、时点、市场阶段和样本定义可复核",
@@ -25,6 +28,152 @@
     "opportunity_basis": "稳定改善机会判断质量的高质量专项研究，可经正式审查吸收到MASTER第6章既有机会判断依据。",
     "rule_optimization": "多个真实CASE反复暴露同类问题，或高质量专项研究证明既有规则存在系统性缺陷时，可经正式维护修改MASTER既有章节。"
   },
+  "research_review_candidates": [
+    {
+      "action_class": "EXIT",
+      "reason_tag": "CASH_COMPETITION",
+      "horizon": "T_plus_5",
+      "observations": 12,
+      "median_price_return_pct": 0.6183,
+      "positive_price_return_count": 7,
+      "interpretation": "EXPLORATORY_REVIEW_ONLY"
+    },
+    {
+      "action_class": "EXIT",
+      "reason_tag": "FIXED_RISK",
+      "horizon": "T_plus_10",
+      "observations": 5,
+      "median_price_return_pct": 2.6549,
+      "positive_price_return_count": 5,
+      "interpretation": "EXPLORATORY_REVIEW_ONLY"
+    },
+    {
+      "action_class": "NO_DEPLOYMENT",
+      "reason_tag": "PRICE_VOLUME",
+      "horizon": "T_plus_5",
+      "observations": 4,
+      "median_price_return_pct": 5.7467,
+      "positive_price_return_count": 3,
+      "interpretation": "EXPLORATORY_REVIEW_ONLY"
+    },
+    {
+      "action_class": "NO_DEPLOYMENT",
+      "reason_tag": "PRICE_VOLUME",
+      "horizon": "T_plus_10",
+      "observations": 4,
+      "median_price_return_pct": 2.7001,
+      "positive_price_return_count": 3,
+      "interpretation": "EXPLORATORY_REVIEW_ONLY"
+    },
+    {
+      "action_class": "NO_DEPLOYMENT",
+      "reason_tag": "FIXED_RISK",
+      "horizon": "T_plus_5",
+      "observations": 1,
+      "median_price_return_pct": 5.1546,
+      "positive_price_return_count": 1,
+      "interpretation": "EXPLORATORY_REVIEW_ONLY"
+    }
+  ],
+  "missed_upside_review_examples": [
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T100248+0800",
+      "decision_date": "2026-11-27",
+      "code": "588200",
+      "horizon": "T_plus_5",
+      "price_return_pct": 17.5349,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261127T100248+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T100248+0800",
+      "decision_date": "2026-11-27",
+      "code": "588200",
+      "horizon": "T_plus_10",
+      "price_return_pct": 16.0102,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261127T100248+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T100248+0800",
+      "decision_date": "2026-11-27",
+      "code": "588000",
+      "horizon": "T_plus_5",
+      "price_return_pct": 15.5449,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261127T100248+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T100248+0800",
+      "decision_date": "2026-11-27",
+      "code": "588000",
+      "horizon": "T_plus_10",
+      "price_return_pct": 14.3429,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261127T100248+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "20260925_063400_chatgpt_formal_decision_decision",
+      "decision_date": "2026-09-25",
+      "code": "159981",
+      "horizon": "T_plus_5",
+      "price_return_pct": 10.2344,
+      "reason_tags": [
+        "PRICE_VOLUME"
+      ],
+      "source_path": "events/decisions/20260925_063400_chatgpt_formal_decision_decision.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T100248+0800",
+      "decision_date": "2026-11-27",
+      "code": "159781",
+      "horizon": "T_plus_5",
+      "price_return_pct": 9.7525,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261127T100248+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261123T090438+0800",
+      "decision_date": "2026-11-23",
+      "code": "159326",
+      "horizon": "T_plus_5",
+      "price_return_pct": 7.6389,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261123T090438+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:manual-system-review-20261103103106-a0b4aac1e178",
+      "decision_date": "2026-11-03",
+      "code": "588000",
+      "horizon": "T_plus_5",
+      "price_return_pct": 7.4759,
+      "reason_tags": [
+        "PRICE_VOLUME"
+      ],
+      "source_path": "requests/live_snapshot/manual-system-review-20261103103106-a0b4aac1e178__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:scheduled-formal-decision-20261127T100248+0800",
+      "decision_date": "2026-11-27",
+      "code": "159781",
+      "horizon": "T_plus_10",
+      "price_return_pct": 7.278,
+      "reason_tags": [],
+      "source_path": "requests/live_snapshot/scheduled-formal-decision-20261127T100248+0800__scheduled_review_completion.json"
+    },
+    {
+      "decision_id": "FORMAL_COMPLETION:manual-system-review-20261103103106-a0b4aac1e178",
+      "decision_date": "2026-11-03",
+      "code": "513180",
+      "horizon": "T_plus_5",
+      "price_return_pct": 5.1546,
+      "reason_tags": [
+        "FIXED_RISK"
+      ],
+      "source_path": "requests/live_snapshot/manual-system-review-20261103103106-a0b4aac1e178__scheduled_review_completion.json"
+    }
+  ],
+  "research_review_boundary": "探索性队列允许小样本；具体样本、反例与不同市场状态应继续研究，不按后验涨幅倒推交易许可。",
   "candidates": [],
   "candidate_rule": "机器只维护证据库存和审查门槛；具体MASTER维护候选必须由ChatGPT基于专项研究或多个CASE形成明确建议后写入，不自动从胜率、排名、单一阈值或相关性生成规则。"
 }

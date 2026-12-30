@@ -2,55 +2,238 @@
   "schema_version": "2.0",
   "decision_id": "20260903_094725_515880_exit_execution",
   "market_date": "2026-09-03",
+  "referred_market_date": "2026-09-03",
+  "decision_time_beijing": "2026-09-03T09:42:59+08:00",
+  "source_type": "STRUCTURED_EVENT",
+  "source_path": "events/decisions/20260903_094725_515880_exit_execution.json",
+  "source_content_hash": null,
+  "body_status": "BODY_NOT_AVAILABLE",
+  "identity_conflict": false,
+  "repeated_body_identity_count": 1,
   "candidate_code": "518880",
   "candidate_name": "黄金ETF",
-  "display_name": "黄金ETF（518880）",
   "action_class": "SELL",
-  "price_at_decision": 9.067,
   "research_evidence_used": [],
-  "horizons": {
-    "T_plus_1": {
-      "status": "MATURED",
-      "market_date": "2026-09-04",
-      "candidate_close_return_pct": 1.0698,
-      "etf_universe_median_return_pct": 0.2372,
-      "relative_to_etf_universe_median_pct_points": 0.8326,
-      "decision_direction_adjusted_return_pct": -1.0698,
-      "decision_direction_adjusted_relative_pct_points": -0.8326,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    },
-    "T_plus_3": {
-      "status": "MATURED",
-      "market_date": "2026-09-08",
-      "candidate_close_return_pct": -0.2206,
-      "etf_universe_median_return_pct": -0.2206,
-      "relative_to_etf_universe_median_pct_points": 0.0,
-      "decision_direction_adjusted_return_pct": 0.2206,
-      "decision_direction_adjusted_relative_pct_points": -0.0,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    },
-    "T_plus_5": {
-      "status": "MATURED",
-      "market_date": "2026-09-10",
-      "candidate_close_return_pct": 0.1765,
-      "etf_universe_median_return_pct": -0.7418,
-      "relative_to_etf_universe_median_pct_points": 0.9183,
-      "decision_direction_adjusted_return_pct": -0.1765,
-      "decision_direction_adjusted_relative_pct_points": -0.9183,
-      "interpretation": "BUY后上涨为正；SELL后继续下跌为正。相对值用于避免把全市场共同涨跌误记为研究贡献。"
-    }
-  },
+  "research_attribution_status": "NOT_RECORDED",
   "linked_trades": [
     {
       "event_id": "20260903_094725_515880_exit_execution",
-      "confirmed_at_beijing": "2026-09-03T09:47:55+08:00",
+      "code": "515880",
+      "name": "通信ETF",
       "side": "SELL",
       "quantity": 7400,
       "price": 0.648,
-      "pit_link_status": "EXPLICIT_PIT_VALID"
+      "amount": 4795.2,
+      "executed_at_beijing": "2026-09-03T09:47:55+08:00",
+      "confirmed_at_beijing": "2026-09-03T09:47:55+08:00",
+      "execution_date": "2026-09-03",
+      "linked_decision_id": "20260903_094725_515880_exit_execution",
+      "pit_link_status": "EXPLICIT_PIT_VALID",
+      "execution_price_outcomes": {
+        "status": "PRICE_ONLY",
+        "fill_price": 0.648,
+        "executed_at_beijing": "2026-09-03T09:47:55+08:00",
+        "horizons": {
+          "T_plus_1": {
+            "market_date": "2026-09-04",
+            "status": "MATURED",
+            "post_fill_price_return_pct": -1.3889,
+            "close_proof": {
+              "price": 0.639,
+              "source": "data/market/snapshots/2026-09-04_150635.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-04T15:06:35+08:00",
+              "prev_close": 0.646
+            }
+          },
+          "T_plus_3": {
+            "market_date": "2026-09-08",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 3.5494,
+            "close_proof": {
+              "price": 0.671,
+              "source": "data/market/snapshots/2026-09-08_150739.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-08T15:07:39+08:00",
+              "prev_close": 0.677
+            }
+          },
+          "T_plus_5": {
+            "market_date": "2026-09-10",
+            "status": "MATURED",
+            "post_fill_price_return_pct": 3.5494,
+            "close_proof": {
+              "price": 0.671,
+              "source": "data/market/snapshots/2026-09-10_151504.json",
+              "kind": "VERIFIED_SESSION_CLOSE",
+              "captured_at": "2026-09-10T15:15:04+08:00",
+              "prev_close": 0.677
+            }
+          },
+          "T_plus_10": {
+            "market_date": "2026-09-17",
+            "status": "DATA_MISSING"
+          }
+        },
+        "boundary": "成交后的价格表现，不是手续费后实际盈亏；卖出后上涨或下跌只是后验。"
+      }
+    }
+  ],
+  "horizons": {
+    "T_plus_1": {
+      "status": "MATURED",
+      "object_status_counts": {
+        "MATURED": 1,
+        "NOT_APPLICABLE": 1
+      },
+      "object_count": 2,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_3": {
+      "status": "MATURED",
+      "object_status_counts": {
+        "MATURED": 1,
+        "NOT_APPLICABLE": 1
+      },
+      "object_count": 2,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_5": {
+      "status": "MATURED",
+      "object_status_counts": {
+        "MATURED": 1,
+        "NOT_APPLICABLE": 1
+      },
+      "object_count": 2,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    },
+    "T_plus_10": {
+      "status": "DATA_MISSING",
+      "object_status_counts": {
+        "DATA_MISSING": 1,
+        "NOT_APPLICABLE": 1
+      },
+      "object_count": 2,
+      "method": "coverage only; see object_outcomes for individual price outcomes"
+    }
+  },
+  "object_outcomes": [
+    {
+      "code": "515880",
+      "roles": [
+        "EXECUTION"
+      ],
+      "action_class": "JUDGMENT_UNCONFIRMED",
+      "judgment_evidence": "",
+      "reason_tags": [],
+      "execution_status": "CONFIRMED_LINKED_FILL",
+      "linked_trade_ids": [
+        "20260903_094725_515880_exit_execution"
+      ],
+      "start_price": 0.651,
+      "start_proof": {
+        "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",
+        "source": "data/market/snapshots/2026-09-03_094259.json",
+        "captured_at": "2026-09-03T09:42:59+08:00",
+        "cutoff": "2026-09-03T09:42:59+08:00"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "MATURED",
+          "market_date": "2026-09-04",
+          "close_proof": {
+            "price": 0.639,
+            "source": "data/market/snapshots/2026-09-04_150635.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-04T15:06:35+08:00",
+            "prev_close": 0.646
+          },
+          "price_return_pct": -1.8433,
+          "paired_peer_median_pct": 0.2934,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": -2.1367,
+          "direction_adjusted_cash_comparison_pct": null,
+          "missed_positive_price_return_pct": null
+        },
+        "T_plus_3": {
+          "status": "MATURED",
+          "market_date": "2026-09-08",
+          "close_proof": {
+            "price": 0.671,
+            "source": "data/market/snapshots/2026-09-08_150739.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-08T15:07:39+08:00",
+            "prev_close": 0.677
+          },
+          "price_return_pct": 3.0722,
+          "paired_peer_median_pct": -0.2533,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": 3.3255,
+          "direction_adjusted_cash_comparison_pct": null,
+          "missed_positive_price_return_pct": null
+        },
+        "T_plus_5": {
+          "status": "MATURED",
+          "market_date": "2026-09-10",
+          "close_proof": {
+            "price": 0.671,
+            "source": "data/market/snapshots/2026-09-10_151504.json",
+            "kind": "VERIFIED_SESSION_CLOSE",
+            "captured_at": "2026-09-10T15:15:04+08:00",
+            "prev_close": 0.677
+          },
+          "price_return_pct": 3.0722,
+          "paired_peer_median_pct": -0.9429,
+          "paired_peer_count": 10,
+          "relative_to_paired_peers_pct_points": 4.0151,
+          "direction_adjusted_cash_comparison_pct": null,
+          "missed_positive_price_return_pct": null
+        },
+        "T_plus_10": {
+          "status": "DATA_MISSING",
+          "market_date": "2026-09-17",
+          "reason": "TARGET_CLOSE_UNCONFIRMED_OR_CONFLICT"
+        }
+      }
+    },
+    {
+      "code": "518880",
+      "roles": [
+        "STRUCTURED"
+      ],
+      "action_class": "NOT_HELD",
+      "judgment_evidence": "通信ETF（515880）已于09:47:25以0.648元卖出全部7,400份，成交金额4,795.20元；当前持仓数量0。新增买入0元。",
+      "reason_tags": [],
+      "execution_status": "NO_LINKED_FILL_RECORDED",
+      "linked_trade_ids": [],
+      "start_price": 9.067,
+      "start_proof": {
+        "status": "LEGAL_PRE_DECISION_REFERENCE_NOT_PROOF_OF_CONSUMPTION",
+        "source": "data/market/snapshots/2026-09-03_094259.json",
+        "captured_at": "2026-09-03T09:42:59+08:00",
+        "cutoff": "2026-09-03T09:42:59+08:00"
+      },
+      "horizons": {
+        "T_plus_1": {
+          "status": "NOT_APPLICABLE",
+          "market_date": "2026-09-04"
+        },
+        "T_plus_3": {
+          "status": "NOT_APPLICABLE",
+          "market_date": "2026-09-08"
+        },
+        "T_plus_5": {
+          "status": "NOT_APPLICABLE",
+          "market_date": "2026-09-10"
+        },
+        "T_plus_10": {
+          "status": "NOT_APPLICABLE",
+          "market_date": "2026-09-17"
+        }
+      }
     }
   ],
   "read_only": true,
-  "method_note": "严格使用决策日之后已经形成的交易日日线事实；T+1/T+3/T+5未到时保持PENDING，不用未来信息补值。ETF全集相对结果使用决策时点comparison_snapshot中的各ETF价格作为统一起点。",
-  "decision_boundary": "结果只用于判断质量、执行质量和研究贡献复盘；不自动修改MASTER、不生成交易动作、不把相关性解释为因果。"
+  "method_note": "T+1/3/5/10 use exact exchange trading dates; reference prices are not actual executions or proof of task consumption.",
+  "decision_boundary": "只用于研究、复盘及经验维护；不生成交易动作，不修改MASTER。"
 }
