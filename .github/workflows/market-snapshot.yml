@@ -432,13 +432,20 @@ jobs:
               "history_succeeded_count": inner.get("history_succeeded_count"),
               "history_validation_unattempted_count": inner.get("history_validation_unattempted_count"),
               "candidate_count": discovery.get("candidate_count"),
-              "candidate_codes": [{"code": x.get("code"), "name": x.get("name"), "tier": x.get("candidate_selection_tier"), "status": x.get("active_return_status")} for x in discovery.get("candidates") or []],
+              "candidate_codes": [{"code": x.get("code"), "name": x.get("name"), "tier": x.get("candidate_selection_tier"), "status": x.get("active_return_status")} for x in inner.get("candidates") or discovery.get("candidates") or []],
+              "empty_reason": discovery.get("empty_reason"),
+              "error": inner.get("error"),
+              "directional_quote_eligible_count": inner.get("directional_quote_eligible_count"),
+              "directional_quote_reference_only_count": inner.get("directional_quote_reference_only_count"),
+              "pit_feature_coverage_count": (inner.get("broad_source_reconciliation") or {}).get("pit_feature_coverage_count"),
+              "identity_catalog_status": (inner.get("broad_source_reconciliation") or {}).get("identity_catalog_status"),
+              "completed_close_feature_capture_count": inner.get("completed_close_feature_capture_count"),
           }
           print(json.dumps(result, ensure_ascii=False, indent=2))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## ETF market snapshot and Discovery result\\n\\n")
-              summary.write("摘要在 Discovery 生成及 Pulse 身份校验完成后写入；以下为本次正式结果。\\n\\n")
-              summary.write(json.dumps(result, ensure_ascii=False, indent=2) + "\\n")
+              summary.write("## ETF market snapshot and Discovery result\n\n")
+              summary.write("摘要在 Discovery 生成及 Pulse 身份校验完成后写入；以下为本次正式结果。\n\n")
+              summary.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
           PY
 
       - name: Enforce manual close publication contract
@@ -511,6 +518,9 @@ jobs:
                   raise SystemExit(f"derived Discovery {key} mismatch: {discovery.get(key)!r} != {value!r}")
           if str(batch.get("status") or "").upper() != "ALIGNED":
               raise SystemExit(f"decision_context batch consistency is not ALIGNED: {batch}")
+          full_ready = str(discovery.get("status") or "").upper() in {"READY", "PASS"} and discovery.get("coverage_status") == "COMPLETE"
+          if batch.get("analysis_ready") is not full_ready:
+              raise SystemExit(f"decision_context broad readiness mismatch: {batch}")
           e2e = json.loads(Path("data/state/e2e_status.json").read_text(encoding="utf-8"))
           if not e2e:
               raise SystemExit("e2e_status.json is empty after derived projection rebuild")

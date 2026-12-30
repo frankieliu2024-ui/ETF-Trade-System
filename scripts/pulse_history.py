@@ -371,8 +371,19 @@ def merge_discovery_history_cache(target: Path, cached: Path) -> None:
     for code, rows in (incoming.get("histories") or {}).items():
         if code not in merged or rank(rows) > rank(merged[code]):
             merged[code] = rows
-    if merged != current.get("histories"):
+    prev_reference = current.get("broad_close_reference") or {}
+    incoming_reference = incoming.get("broad_close_reference") or {}
+    reference = prev_reference
+    # Keep a whole verified close packet, not synthetic mixed-provider bars.
+    # Preserve current-main on equal coverage; only a larger packet may replace.
+    if (incoming_reference.get("market_date") == current.get("market_date")
+            and incoming_reference.get("source_snapshot_digest")
+            and len(incoming_reference.get("bars") or {}) > len(prev_reference.get("bars") or {})):
+        reference = incoming_reference
+    if merged != current.get("histories") or reference != prev_reference:
         current["histories"] = merged
+        if reference:
+            current["broad_close_reference"] = reference
         target.write_text(json.dumps(current, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 

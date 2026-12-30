@@ -695,13 +695,43 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
         "formal_discovery_included": bool(eligibility_inputs),
         "formal_discovery_candidate_count": len(eligibility_inputs),
         "formal_discovery_ingress_status": (
-            "FORMAL_EVALUATION_INPUT" if eligibility_inputs else "NOT_REQUESTED"
+            "FORMAL_EVALUATION_INPUT" if eligibility_inputs else
+            "COMPLETE_NO_CANDIDATES" if str(discovery.get("status") or "").upper() in {"READY", "PASS"}
+                and str(discovery.get("coverage_status") or "").upper() == "COMPLETE" else
+            "DISCOVERY_UNAVAILABLE" if discovery.get("status") not in (None, "", "NOT_REQUESTED") else "NOT_REQUESTED"
         ),
         "formal_discovery_coverage_status": discovery.get("coverage_status") or "NOT_REQUESTED",
         "observation_eligibility_inputs": eligibility_inputs,
         "next_unit_capital_use": "由ChatGPT按MASTER对现金、全部持仓、已完成本节点机会资格判断的Discovery/观察机会、可释放资本及其他合法资本状态完成最终比较；Discovery本身不直接形成交易动作或最终排名。",
         "order_semantics": "LEGAL_CAPITAL_UNIVERSE_ONLY_NOT_RANKING",
     }
+
+def _discovery_batch_readiness(formal_discovery, ranking_source):
+    """Separate identity alignment from full-market readiness, preserving partial object evidence."""
+    discovery_generation = str((formal_discovery or {}).get("generated_at_beijing") or "")
+    ranking_generation = str(ranking_source.get("source_discovery_generated_at_beijing") or "")
+    discovery_snapshot = str((formal_discovery or {}).get("latest_snapshot") or "")
+    ranking_snapshot = str(ranking_source.get("source_discovery_latest_snapshot") or "")
+    batch_aligned = bool(
+        discovery_generation and ranking_generation
+        and discovery_generation == ranking_generation
+        and discovery_snapshot and discovery_snapshot == ranking_snapshot
+    )
+    return {
+        "status": "ALIGNED" if batch_aligned else "REASSESSMENT_REQUIRED",
+        "discovery_generated_at_beijing": discovery_generation,
+        "opportunity_source_generated_at_beijing": ranking_generation,
+        "discovery_latest_snapshot": discovery_snapshot,
+        "opportunity_source_latest_snapshot": ranking_snapshot,
+        "analysis_ready": batch_aligned and str((formal_discovery or {}).get("status") or "").upper() in {"READY", "PASS"}
+                          and str((formal_discovery or {}).get("coverage_status") or "").upper() == "COMPLETE",
+        "discovery_status": (formal_discovery or {}).get("status") or "NOT_REQUESTED",
+        "discovery_coverage_status": (formal_discovery or {}).get("coverage_status") or "UNAVAILABLE",
+        "partial_object_evidence_available": batch_aligned and bool(ranking_source.get("observation_eligibility_inputs")),
+        "reason": "同批对齐与全市场分析完成分别核验；降级不得说成合法零机会，仍可按对象核实有效证据，不阻塞持仓风险链。",
+        "read_only": True,
+    }
+
 
 def build_decision_context(root: Path | None = None, observability: dict[str, Any] | None = None, formal_discovery: dict[str, Any] | None = None, decision_request_time: datetime | None = None, market_quote_context: dict[str, Any] | None = None) -> dict[str, Any]:
     root = root or root_from_env()
@@ -724,25 +754,7 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         formal_discovery,
     )
     ranking_source = capital_comparison if isinstance(capital_comparison, dict) else {}
-    discovery_generation = str((formal_discovery or {}).get("generated_at_beijing") or "")
-    ranking_generation = str(ranking_source.get("source_discovery_generated_at_beijing") or "")
-    discovery_snapshot = str((formal_discovery or {}).get("latest_snapshot") or "")
-    ranking_snapshot = str(ranking_source.get("source_discovery_latest_snapshot") or "")
-    batch_aligned = bool(
-        discovery_generation and ranking_generation
-        and discovery_generation == ranking_generation
-        and discovery_snapshot and discovery_snapshot == ranking_snapshot
-    )
-    batch_consistency = {
-        "status": "ALIGNED" if batch_aligned else "REASSESSMENT_REQUIRED",
-        "discovery_generated_at_beijing": discovery_generation,
-        "opportunity_source_generated_at_beijing": ranking_generation,
-        "discovery_latest_snapshot": discovery_snapshot,
-        "opportunity_source_latest_snapshot": ranking_snapshot,
-        "analysis_ready": batch_aligned,
-        "reason": "Discovery与机会层必须来自同一生成批次和同一行情快照；不一致时不得把旧机会排名当作当前机会资格。",
-        "read_only": True,
-    }
+    batch_consistency = _discovery_batch_readiness(formal_discovery, ranking_source)
     return {
         "observability": trace, "generated_at": generated, "rules_version": current_rule_version(root) or str(current.get("rules_version") or ""), "market_date": current.get("market_date", ""), "latest_node": current.get("latest_valid_node", ""), "current": current, "latest_snapshot": snapshot, "data_status": evidence_status, "freshness_at_context_build": effective,
         "data_quality_summary": quality, "account_funding": build_account_funding_summary(account), "etf_strategy_risk_metrics": build_etf_strategy_risk_metrics(root), "analysis_coverage": analysis_coverage, "point_in_time": build_point_in_time_summary(current, account, snapshot, generated), "scheduled_pulse_health": build_scheduled_pulse_health(root, current), "formal_action": build_formal_action_summary(account),
