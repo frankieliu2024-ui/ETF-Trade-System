@@ -572,7 +572,8 @@ def sync_current_account_mirror(root: Path, account: dict) -> None:
             "reserved_cash_for_settlement", "deployable_cash",
             "settlement_constraint_status",
             "account_snapshot_id",
-            "account_snapshot_version",
+            "account_snapshot_version", "account_summary_status", "account_summary_as_of_beijing",
+            "account_positions_status", "cash_fact_status", "cash_precision",
         )
     }
     current["settlement_obligations"] = account.get("settlement_obligations") or []
@@ -3409,6 +3410,9 @@ def _trade_idempotency_key(trade: dict, confirmed_at: str) -> str:
     explicit = str(trade.get("idempotency_key") or "").strip()
     if explicit:
         return explicit
+    broker_id = str(trade.get("broker_execution_id") or "").strip()
+    if broker_id:
+        return "broker-execution:" + broker_id
     execution_time = str(
         trade.get("executed_at_beijing")
         or trade.get("executed_at")
@@ -3417,6 +3421,15 @@ def _trade_idempotency_key(trade: dict, confirmed_at: str) -> str:
         or confirmed_at
     ).strip()
     return "|".join(str(trade.get(key) or "") for key in ("code", "side", "quantity", "price")) + "|" + execution_time
+
+
+def _broker_execution_id(trade: dict) -> str:
+    return str(trade.get("broker_execution_id") or "").strip()
+
+
+def _compatible_broker_ids(left: dict, right: dict) -> bool:
+    a, b = _broker_execution_id(left), _broker_execution_id(right)
+    return not (a and b and a != b)
 
 
 def _broker_fill_identity(trade: dict) -> tuple | None:
@@ -3457,7 +3470,8 @@ def resolve_published_broker_fill(trade: dict, events) -> str:
         canonical_id = str(event.get("event_id") or "").strip()
         if not canonical_id:
             continue
-        same_fill = identity is not None and _broker_fill_identity(event) == identity
+        same_fill = (identity is not None and _broker_fill_identity(event) == identity
+                     and _compatible_broker_ids(trade, event))
         if canonical_id == event_id:
             if not same_fill:
                 raise ValueError(f"confirmed trade payload conflicts with event ID: {event_id}")
@@ -3471,35 +3485,36 @@ def resolve_published_broker_fill(trade: dict, events) -> str:
 
 def _find_existing_trade(trade: dict, confirmed_at: str, key: str) -> dict | None:
     directory = ROOT / "events" / "trades"
-    execution_time = str(
-        trade.get("executed_at_beijing")
-        or trade.get("executed_at")
-        or trade.get("trade_time_beijing")
-        or trade.get("trade_time")
-        or ""
-    ).strip()
+    candidates = []
+    identity = _broker_fill_identity(trade)
+    incoming_id = str(trade.get("event_id") or "").strip()
     for path in sorted(directory.glob("*.json")) if directory.exists() else []:
         try:
             prior = load_json(path)
-        except Exception:
+        except (OSError, ValueError):
             continue
         if str(prior.get("execution_status") or "").upper() == "SUPERSEDED":
             continue
-        if prior.get("idempotency_key") == key:
+        same_key = bool(key and prior.get("idempotency_key") == key)
+        same_id = bool(incoming_id and str(prior.get("event_id") or "").strip() == incoming_id)
+        previous = _broker_fill_identity(prior)
+        if same_key or same_id:
+            if not _compatible_broker_ids(trade, prior) or (identity and previous and identity != previous):
+                raise ValueError("trade identity conflicts with canonical fill")
             return prior
-        if str(trade.get("event_id") or "").strip() and str(prior.get("event_id") or "").strip() == str(trade.get("event_id")).strip():
-            return prior
-        core_match = all(str(prior.get(k) or "") == str(trade.get(k) or "") for k in ("code", "side", "quantity", "price"))
-        prior_execution_time = str(
-            prior.get("executed_at_beijing")
-            or prior.get("executed_at")
-            or ""
-        ).strip()
-        if core_match and execution_time and prior_execution_time == execution_time:
-            return prior
-        if core_match and not execution_time and str(prior.get("confirmed_at_beijing") or "") == str(confirmed_at):
-            return prior
-    return None
+        if not _compatible_broker_ids(trade, prior):
+            continue
+        if identity and previous == identity:
+            if _broker_execution_id(trade) and not _broker_execution_id(prior):
+                raise ValueError("broker execution ID cannot be reconciled to an unnumbered prior fill")
+            candidates.append(prior)
+        elif not identity:
+            core = all(str(prior.get(k) or "") == str(trade.get(k) or "") for k in ("code", "side", "quantity", "price"))
+            if core and str(prior.get("confirmed_at_beijing") or "") == str(confirmed_at):
+                candidates.append(prior)
+    if len(candidates) > 1:
+        raise ValueError("ambiguous broker fill; provide a unique broker execution ID")
+    return candidates[0] if candidates else None
 
 
 def _completion_link_for_trade_reference(trade: dict) -> str:
@@ -3780,7 +3795,7 @@ def _apply_trade_to_account(prior: dict, trade: dict) -> dict:
     before = safe_float(position.get("quantity")) or 0.0
     after = before + sign * qty
     if after < -1e-8:
-        return account
+        raise ValueError(f"confirmed sale exceeds known position: {code}; provide complete holdings")
     position["quantity"] = int(after) if abs(after - round(after)) < 1e-8 else after
     if sign < 0 and after <= 1e-8:
         # A fully executed exit must not leave an impossible residual
@@ -4356,9 +4371,11 @@ def _request_trade_events(request: dict) -> list[dict]:
         or account_fact.get("updated_at")
         or request.get("requested_at_beijing")
     )
-    source = account_fact.get("source") or request.get("source") or "BROKER_SCREENSHOT"
+    source = (account_fact.get("source") if isinstance(account_fact, dict) else None) or request.get("source") or "BROKER_SCREENSHOT"
 
     def same_trade(left: dict, right: dict) -> bool:
+        if not _compatible_broker_ids(left, right):
+            return False
         left_code = str(left.get("code") or left.get("security_code") or "").strip()
         right_code = str(right.get("code") or right.get("security_code") or "").strip()
         left_side = str(left.get("side") or left.get("action") or "").upper().strip()
@@ -4661,8 +4678,6 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     # TRADE_FACT_REFRESH intentionally carries only confirmed_trades and
     # derives positions from the prior canonical account fact. It still needs
     # the broker-ingress timestamp normalization below.
-    if not isinstance(positions, list) and request_type != "TRADE_FACT_REFRESH":
-        return supplied, 0
     normalized = json.loads(json.dumps(supplied))
     # A trade-only ingress is an event delta, never a complete account
     # snapshot.  The request adapter may carry legacy account aliases, but an
@@ -4710,7 +4725,7 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
         normalized["updated_at"] = str(receipt_time)
     market_date = str(request.get("market_date") or "").strip()
     market_boundary = str(request.get("market_fact_boundary_beijing") or "").strip()
-    observed_time = supplied.get("source_snapshot_time_beijing") or supplied.get("broker_displayed_at_beijing") or supplied.get("account_snapshot_observed_at")
+    observed_time = supplied.get("source_snapshot_time_beijing") or supplied.get("broker_displayed_at_beijing") or supplied.get("account_screenshot_captured_at_beijing") or supplied.get("account_snapshot_observed_at")
     if not market_boundary and observed_time:
         market_boundary = str(observed_time)
     if not market_date and market_boundary:
@@ -4718,11 +4733,11 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     if market_date:
         normalized["market_date"] = market_date
         normalized["last_confirmed_market_date"] = market_date
-    if market_boundary:
-        normalized["broker_displayed_at_beijing"] = market_boundary
-        normalized["screenshot_display_time"] = market_boundary
-    if receipt_time:
-        normalized["account_screenshot_captured_at_beijing"] = str(receipt_time)
+    if observed_time:
+        normalized["broker_displayed_at_beijing"] = str(observed_time)
+        normalized["screenshot_display_time"] = str(observed_time)
+    if supplied.get("account_screenshot_captured_at_beijing"):
+        normalized["account_screenshot_captured_at_beijing"] = str(supplied["account_screenshot_captured_at_beijing"])
     normalized["account_fact_derivation_note"] = (
         "当前账户金额、现金和持仓来自本次用户提供的券商截图；"
         "未显示代码的可见资产保持未确认，不并入正式ETF持仓。"
@@ -4736,7 +4751,7 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     # Trade-only screenshots are event deltas, not account-summary snapshots.
     # Preserve the last confirmed account totals so a trade refresh cannot
     # turn valid asset data into an artificial unknown value.
-    normalized["_screenshot_clear_missing_fields"] = [] if request_type == "TRADE_FACT_REFRESH" and not _has_broker_snapshot_summary(normalized) else [
+    normalized["_screenshot_clear_missing_fields"] = [] if not _is_complete_account_snapshot(normalized) else [
         field for field in summary_fields
         if field not in supplied and not (
             field == "total_asset" and "total_assets" in supplied
@@ -4764,7 +4779,7 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
         normalized["account_snapshot_id"] = snapshot_id
         normalized["account_snapshot_version"] = snapshot_id
         normalized["account_snapshot_source_request_id"] = str(request.get("request_id") or "")
-        normalized["account_snapshot_observed_at"] = str(normalized.get("broker_displayed_at_beijing") or normalized.get("account_screenshot_captured_at_beijing") or normalized.get("updated_at") or "")
+        normalized["account_snapshot_observed_at"] = str(observed_time or normalized.get("updated_at") or "")
         receipt = request.get("submitted_at_beijing") or request.get("requested_at_beijing")
         if receipt:
             normalized["account_snapshot_received_at"] = str(receipt)
@@ -4865,25 +4880,26 @@ def validate_broker_account_fact_ingress(request: dict, supplied: object) -> str
 def _has_final_broker_positions(supplied: dict) -> bool:
     positions = supplied.get("positions")
     mode = str(supplied.get("positions_completeness") or "").strip().upper()
-    return isinstance(positions, list) and (
-        mode == "COMPLETE" or (not mode and bool(positions))
-    )
+    # Legacy full account screenshots have all three headline fields.
+    # Positions alone, without an explicit completeness declaration, are
+    # only a partial observation, even if several rows are visible.
+    summary = all(any(_snapshot_number(supplied.get(k)) is not None for k in keys)
+                  for keys in (("total_asset", "total_assets"), ("cash", "available_cash"),
+                               ("stock_market_value", "securities_market_value")))
+    return isinstance(positions, list) and (mode == "COMPLETE" or (not mode and bool(positions) and summary))
 
 
 def _has_broker_snapshot_summary(supplied: dict) -> bool:
     source = str(supplied.get("source") or "").upper()
     required = ("total_asset", "cash", "stock_market_value")
     has_core_summary = all(_snapshot_number(supplied.get(field)) is not None for field in required)
-    return ("BROKER" in source or "SCREENSHOT" in source) and has_core_summary and (
-        _has_final_broker_positions(supplied) if supplied.get("_trade_only_ingress")
-        else isinstance(supplied.get("positions"), list)
-    )
+    return ("BROKER" in source or "SCREENSHOT" in source) and has_core_summary and _has_final_broker_positions(supplied)
 
 
 def _is_complete_account_snapshot(supplied: dict) -> bool:
     # Keep the existing full-snapshot validator separate from transport-level
     # trade refresh, whose settlement and event handling are independent.
-    return not supplied.get("_trade_only_ingress") and _has_broker_snapshot_summary(supplied)
+    return _has_final_broker_positions(supplied) and _has_broker_snapshot_summary(supplied)
 
 
 def _snapshot_number(value):
@@ -5007,9 +5023,17 @@ def _canonicalize_account_positions(prior: dict, supplied: dict, merged: dict) -
     # position table from this batch instead of retaining positions absent from
     # the screenshot; event-driven merges continue to preserve prior history.
     snapshot_mode = _is_complete_account_snapshot(supplied)
+    complete_positions = _has_final_broker_positions(supplied) and (
+        "BROKER" in str(supplied.get("source") or "").upper()
+        or "SCREENSHOT" in str(supplied.get("source") or "").upper()
+    ) and str(supplied.get("positions_completeness") or "").upper() != "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA"
     canonical = {}
     order = []
-    source_rows = supplied_rows if snapshot_mode else rows
+    # A positions-only complete screenshot is authoritative for quantities;
+    # partial screenshots must never erase positions outside the frame.
+    source_rows = supplied_rows if complete_positions or snapshot_mode else (
+        list(prior.get("positions") or []) if isinstance(supplied_rows, list) else rows
+    )
     for row in source_rows or []:
         if not isinstance(row, dict):
             continue
@@ -5027,10 +5051,19 @@ def _canonicalize_account_positions(prior: dict, supplied: dict, merged: dict) -
         if prior_row and prior_row.get("name"):
             canonical_row["name"] = prior_row["name"]
         canonical[code] = canonical_row
-    if not snapshot_mode:
+    if not snapshot_mode and not complete_positions:
         for code, row in supplied_by_code.items():
             if code in canonical:
-                canonical[code] = row
+                prior_row = canonical[code]
+                if not _has_final_broker_positions(supplied):
+                    # Missing columns in a partial screenshot are not new facts.
+                    canonical[code] = {**prior_row, **row}
+                    if row.get("quantity") != prior_row.get("quantity") and "quantity" in row:
+                        for field in ("market_value", "holding_pnl", "holding_pnl_pct", "pnl"):
+                            if field not in row:
+                                canonical[code][field] = None
+                else:
+                    canonical[code] = row
             else:
                 order.append(code)
                 canonical[code] = row
@@ -5046,7 +5079,7 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
     # request adapters may omit the internal marker, but an explicit broker
     # screenshot source still makes absent summary fields unknown.
     source = str(supplied.get("source") or "").upper()
-    if not clear_missing and not supplied.get("_trade_only_ingress") and ("BROKER" in source or "SCREENSHOT" in source):
+    if not clear_missing and _is_complete_account_snapshot(supplied) and ("BROKER" in source or "SCREENSHOT" in source):
         aliases = {
             "total_asset": "total_assets",
             "stock_market_value": "securities_market_value",
@@ -5063,7 +5096,7 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
     for field in clear_missing:
         merged[field] = None
     for key, value in (supplied or {}).items():
-        if key not in {"settlement_obligations", "_screenshot_clear_missing_fields", "_trade_only_ingress"} and value is not None:
+        if key not in {"positions", "settlement_obligations", "_screenshot_clear_missing_fields", "_trade_only_ingress"} and value is not None:
             merged[key] = json.loads(json.dumps(value))
 
     if _has_broker_snapshot_summary(supplied):
@@ -5118,6 +5151,30 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
                 "formal_decision", "reconciliation_metadata"):
         if key in (prior or {}) and (key not in (supplied or {}) or supplied.get(key) in (None, [], {})):
             merged[key] = json.loads(json.dumps(prior[key]))
+    if _has_broker_snapshot_summary(supplied):
+        merged.pop("account_summary_status", None)
+        merged.pop("account_summary_as_of_beijing", None)
+        merged.pop("account_positions_status", None)
+    elif isinstance(supplied.get("positions"), list) and str(supplied.get("positions_completeness") or "").upper() != "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA":
+        merged["account_summary_status"] = "LAST_BROKER_SNAPSHOT_AFTER_PARTIAL"
+        merged["account_summary_as_of_beijing"] = prior.get("account_snapshot_observed_at") or prior.get("updated_at")
+        merged["account_positions_status"] = "COMPLETE_POSITIONS_ONLY" if _has_final_broker_positions(supplied) else "PARTIAL_OBSERVATION"
+    elif any(supplied.get(k) is not None for k in ("total_asset", "cash", "stock_market_value")):
+        merged["account_summary_status"] = "PARTIAL_BROKER_SUMMARY"
+        merged["account_summary_as_of_beijing"] = supplied.get("account_snapshot_observed_at") or supplied.get("updated_at")
+    # Confirmation history is cumulative, not the current screenshot's row list.
+    if isinstance(supplied.get("confirmed_trades"), list):
+        history = list(prior.get("confirmed_trades") or [])
+        for row in supplied["confirmed_trades"]:
+            if not isinstance(row, dict):
+                continue
+            eid = str(row.get("event_id") or "").strip()
+            identity = _broker_fill_identity(row)
+            if not any(isinstance(old, dict) and _compatible_broker_ids(row, old) and
+                       ((eid and eid == str(old.get("event_id") or "").strip()) or
+                        (identity is not None and identity == _broker_fill_identity(old))) for old in history):
+                history.append(json.loads(json.dumps(row)))
+        merged["confirmed_trades"] = history
     merged["settlement_obligations"] = _merge_settlement_obligations(prior or {}, supplied or {})
     for key in ("formal_action", "orders", "trades", "fee_facts", "account_reconciliation",
                 "account_change_events_after_confirmed_at", "lifecycle", "confirmed_trades",
@@ -5126,6 +5183,8 @@ def merge_account_fact(prior: dict, supplied: dict) -> dict:
             merged[key] = json.loads(json.dumps(prior[key]))
     _canonicalize_settlement_account(merged)
     _reconcile_known_ipo_events(merged)
+    if isinstance(supplied.get("positions"), list):
+        merged["positions"] = json.loads(json.dumps(supplied["positions"]))
     _canonicalize_account_positions(prior or {}, supplied or {}, merged)
     # Canonical position rebuilding must happen before confirmed-origin
     # annotation; otherwise the rebuild silently drops the origin fact.
@@ -5290,8 +5349,13 @@ def process_historical_backfill_request(request: dict) -> dict:
     return {"ok": True, "ingress_mode": "HISTORICAL_BACKFILL", "created": created, "metadata_enriched": enriched, "current_account_mutated": False, "current_state_mutated": False}
 
 def account_fact_is_older(prior: dict, supplied: dict) -> bool:
-    old_time = parse_time(prior.get("updated_at"))
-    new_time = parse_time(supplied.get("updated_at"))
+    # Compare the broker observation, not the later upload/receipt clock.
+    old_time = parse_time(prior.get("account_snapshot_observed_at") or prior.get("updated_at"))
+    new_time = parse_time(supplied.get("source_snapshot_time_beijing")
+                          or supplied.get("account_snapshot_observed_at")
+                          or supplied.get("broker_displayed_at_beijing")
+                          or supplied.get("account_screenshot_captured_at_beijing")
+                          or supplied.get("updated_at"))
     return bool(old_time and new_time and new_time < old_time)
 
 
@@ -5312,7 +5376,7 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         if not isinstance(trade, dict):
             continue
         event_id = str(trade.get("event_id") or trade.get("idempotency_key") or "").strip()
-        if event_id and event_id in prior_ids and event_id in derived_ids:
+        if event_id and event_id in derived_ids:
             continue
         code = str(trade.get("code") or "").strip()
         side = str(trade.get("side") or "").upper().strip()
@@ -5324,7 +5388,8 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
         # Broker screenshot adapters may assign different event IDs to the
         # same confirmed fill. Do not apply an already-canonical fill twice.
         duplicate_fill = any(
-            str(item.get("code") or item.get("security_code") or "").strip() == code
+            _compatible_broker_ids(trade, item)
+            and str(item.get("code") or item.get("security_code") or "").strip() == code
             and str(item.get("side") or item.get("action") or "").upper().strip() == side
             and float(item.get("quantity") or 0) == quantity
             and float(item.get("price") or 0) == price
@@ -5357,7 +5422,9 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
             row["quantity"] = int(new_qty) if new_qty.is_integer() else new_qty
             # ETF purchases are not assumed available for same-day sale.
         else:
-            new_qty = max(0.0, old_qty - quantity)
+            if quantity > old_qty:
+                raise ValueError(f"trade-derived position oversell: {code} sells {quantity} but holds {old_qty}; provide complete broker holdings")
+            new_qty = old_qty - quantity
             row["quantity"] = int(new_qty) if new_qty.is_integer() else new_qty
             available = float(row.get("available_quantity") or 0)
             row["available_quantity"] = int(max(0.0, available - quantity)) if max(0.0, available - quantity).is_integer() else max(0.0, available - quantity)
@@ -5385,7 +5452,15 @@ def apply_trade_derived_account_state(prior: dict, merged: dict, trades: list[di
                 result["cash_fact_status"] = "DERIVED_FROM_CONFIRMED_TRADE"
                 result["cash_fact_source"] = "confirmed_trades_plus_prior_cash"
                 result["cash_precision"] = "NET_AFTER_CONFIRMED_FEES"
-        result["trade_derived_state"] = {"status": "APPLIED", "applied_trade_ids": applied, "fields": ["positions.quantity", "positions.available_quantity", "positions.cost", "cash"], "market_fields_unchanged": True, "fee_status": "PENDING_CONFIRMATION" if fee_pending else "CONFIRMED", "cash_precision": "GROSS_BEFORE_UNCONFIRMED_FEES" if fee_pending else "NET_AFTER_CONFIRMED_FEES"}
+        else:
+            result["cash_fact_status"] = "UNKNOWN"
+            result["available_cash"] = None
+            result["deployable_cash"] = None
+        # The prior broker valuation is not a new account snapshot. Keep
+        # its values as last-observed, never label them newly confirmed.
+        result["account_summary_status"] = "LAST_BROKER_SNAPSHOT_AFTER_TRADE"
+        result["account_summary_as_of_beijing"] = prior.get("account_snapshot_observed_at") or prior.get("updated_at")
+        result["trade_derived_state"] = {"status": "APPLIED", "applied_trade_ids": sorted(derived_ids | set(applied)), "fields": ["positions.quantity", "positions.available_quantity", "positions.cost", "cash"], "market_fields_unchanged": True, "fee_status": "PENDING_CONFIRMATION" if fee_pending else "CONFIRMED", "cash_precision": "GROSS_BEFORE_UNCONFIRMED_FEES" if fee_pending else "NET_AFTER_CONFIRMED_FEES"}
     return result
 
 def write_intraday_trade_overlay(account: dict, request: dict, trades: list[dict]) -> None:
@@ -5794,7 +5869,13 @@ def main() -> int:
         existing = _find_existing_trade(trade, confirmed_at, replay_key)
         existing_trades.append(existing)
         if request.get("account_fact") is None and existing is None:
-            supplied_account = _apply_trade_to_account(supplied_account or prior_account, trade)
+            if str(request.get("request_type") or "").upper() == "TRADE_FACT_REFRESH":
+                supplied_account = supplied_account or {
+                    "source": request.get("source") or "BROKER_TRADE_SCREENSHOT",
+                    "updated_at": request.get("account_updated_at") or request.get("requested_at_beijing"),
+                }
+            else:
+                supplied_account = _apply_trade_to_account(supplied_account or prior_account, trade)
     with account_snapshot_transaction(ROOT):
         account_sync_status = "NOT_APPLICABLE"
         if is_broker_screenshot_request(request) and not isinstance(supplied_account, dict) and not trades:
@@ -5844,7 +5925,8 @@ def main() -> int:
             supplied_fact = request.get("account_fact") if isinstance(request.get("account_fact"), dict) else {}
             supplied_positions = supplied_fact.get("positions")
             trade_refresh = str(request.get("request_type") or "").strip().upper() == "TRADE_FACT_REFRESH"
-            final_positions = _has_final_broker_positions(supplied_fact) if trade_refresh else bool(supplied_positions)
+            final_positions = _has_final_broker_positions(supplied_fact)
+            incoming_account = supplied_account
             supplied_account = merge_account_fact(prior_account, supplied_account)
             # A broker holdings snapshot is the authoritative final position
             # state for the securities it contains. Preserve merged account
@@ -5858,8 +5940,20 @@ def main() -> int:
                 # them as an additional position/cash delta. Replay is only
                 # valid for trade-only requests without a holdings snapshot.
                 if not final_positions:
-                    supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, trades)
-                write_intraday_trade_overlay(supplied_account, request, trades)
+                    # Partial position observations cannot replace the prior
+                    # ledger or be counted a second time as trade deltas.
+                    partial_rows = (supplied_fact.get("positions") or []
+                                    if str(supplied_fact.get("positions_completeness") or "").upper() != "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA" else [])
+                    supplied_account["positions"] = json.loads(json.dumps(prior_account.get("positions") or []))
+                    new_trades = [trade for trade, existing in zip(trades, existing_trades) if existing is None]
+                    supplied_account = apply_trade_derived_account_state(prior_account, supplied_account, new_trades)
+                    by_code = {str(r.get("code")): r for r in supplied_account["positions"]}
+                    for observed in partial_rows or []:
+                        target = by_code.get(str(observed.get("code"))) or {}
+                        if observed.get("quantity") is not None and float(observed["quantity"]) != float(target.get("quantity") or 0):
+                            raise ValueError("partial broker holdings disagree with derived trade quantity")
+                # Canonical account_fact is the projection owner; a second
+                # unbound overlay can resurrect a rejected or older snapshot.
             # Cash and settlement are canonical account facts, not transport
             # aliases. Re-derive deployable cash from the post-merge cash and
             # the canonical reserve after every trade refresh, including a
@@ -5874,7 +5968,9 @@ def main() -> int:
             else:
                 supplied_account.setdefault("status", "VALID")
             supplied_account.setdefault("validity_mode", "EVENT_DRIVEN_CARRY_FORWARD")
-            if account_fact_is_older(prior_account, supplied_account):
+            has_observation = bool(isinstance(supplied_positions, list) or
+                                   any(incoming_account.get(k) is not None for k in ("total_asset", "cash", "stock_market_value")))
+            if has_observation and account_fact_is_older(prior_account, incoming_account):
                 account_sync_status = "STALE_ACCOUNT_FACT_IGNORED"
             else:
                 # Use the canonicalized event history returned by merge_account_fact:
@@ -5935,7 +6031,7 @@ def main() -> int:
                 # the current account snapshot's updated_at.
                 changed = False
                 requested_confirmed_at = str(trade.get("confirmed_at_beijing") or request.get("requested_at_beijing") or trade.get("executed_at") or "").strip()
-                if requested_confirmed_at and str(event.get("confirmed_at_beijing") or "") != requested_confirmed_at:
+                if requested_confirmed_at and not str(event.get("confirmed_at_beijing") or "").strip():
                     event["confirmed_at_beijing"] = requested_confirmed_at
                     event["confirmation_date"] = trade.get("confirmation_date") or requested_confirmed_at[:10]
                     if trade.get("execution_date"):
@@ -5975,6 +6071,9 @@ def main() -> int:
                 linked_decision_id = resolve_trade_linked_decision_id(link_trade, decision_id)
                 attribution = execution_attribution(link_trade, linked_decision_id)
                 event = {"event_id": event_id, "idempotency_key": idempotency_key, "confirmed_at_beijing": confirmed_at, "executed_at_beijing": trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at, "account_confirmed_at_beijing": trade.get("account_confirmed_at_beijing"), "execution_date": trade.get("execution_date") or str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at)[:10], "confirmation_date": trade.get("confirmation_date") or str(confirmed_at)[:10], "notification_id": trade.get("notification_id"), "name": trade.get("name"), "code": trade.get("code"), "side": trade.get("side"), "quantity": trade.get("quantity"), "price": trade.get("price"), "amount": trade.get("amount"), "lifecycle": trade.get("lifecycle"), "source": trade.get("source", account.get("source")), "source_confidence": trade.get("source_confidence"), "linked_decision_id": linked_decision_id or None, "hypothesis_id": trade.get("hypothesis_id") or attribution.get("hypothesis_id") or None, "execution_status": "EXECUTED", "execution_attribution": attribution}
+                for field in ("broker_execution_id", "fee_amount", "fee_status"):
+                    if trade.get(field) is not None:
+                        event[field] = trade[field]
                 normalize_trade_event_temporal_fields(event)
                 event_path = ROOT / "events" / "trades" / f"{event_id}.json"
                 event_path.parent.mkdir(parents=True, exist_ok=True)

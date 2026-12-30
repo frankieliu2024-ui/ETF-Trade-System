@@ -151,14 +151,19 @@ class AccountFactConsumptionContractTests(unittest.TestCase):
                     "--request-id", "broker",
                     "--request-path", "requests/live_snapshot/broker.json",
                     "--owner-outcome", "success",
+                    "--projection-outcome", "success",
+                    "--execution-quality-outcome", "success",
                     "--run-id", "1",
                 ],
                 check=False,
                 capture_output=True,
                 text=True,
             )
-            self.assertEqual(result.returncode, 0, result.stderr)
+            # The account fact matches, but this isolated fixture has no
+            # CURRENT/Dashboard/lifecycle projections, so full acceptance fails.
+            self.assertNotEqual(result.returncode, 0)
             health = json.loads((state / "maintenance_health.json").read_text(encoding="utf-8"))
+            self.assertEqual(health["status"], "MAINTENANCE_INCOMPLETE")
             self.assertEqual(health["account_sync"]["status"], "PASS")
             self.assertEqual(health["account_sync"]["readback_status"], "CONFIRMED")
 
@@ -206,6 +211,45 @@ class AccountFactConsumptionContractTests(unittest.TestCase):
             self.assertEqual(
                 health["last_non_account_maintenance"]["request_id"], "system-review"
             )
+
+
+class AccountSyncFailureClosureTests(unittest.TestCase):
+    def test_trade_only_cannot_pass_without_exact_event_or_projection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = root / "data/state"
+            state.mkdir(parents=True)
+            request = root / "request.json"
+            trade = {"event_id": "missing", "code": "159001", "side": "BUY", "quantity": 100,
+                     "price": 1, "executed_at_beijing": "2026-12-31T10:00:00+08:00"}
+            request.write_text(json.dumps({"request_type": "TRADE_FACT_REFRESH",
+                "account_fact": {"confirmed_trades": [trade]}}))
+            (state / "account_fact.json").write_text(json.dumps({"positions": []}))
+            result = subprocess.run([sys.executable, "scripts/record_account_sync_maintenance.py",
+                "--root", str(root), "--request-id", "r", "--request-path", "request.json",
+                "--owner-outcome", "success", "--trade-only", "true", "--projection-outcome", "failure",
+                "--execution-quality-outcome", "failure", "--run-id", "1"], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            health = json.loads((state / "maintenance_health.json").read_text())
+            self.assertEqual(health["account_sync"]["readback_status"], "FAILED")
+            self.assertFalse(health["account_sync"]["canonical_fact_persisted"])
+
+    def test_position_quantity_is_actually_compared(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = root / "data/state"
+            state.mkdir(parents=True)
+            (root / "request.json").write_text(json.dumps({"account_fact": {
+                "positions": [{"code": "159001", "quantity": 200}]}}))
+            (state / "account_fact.json").write_text(json.dumps({"positions": [{"code": "159001", "quantity": 100}]}))
+            result = subprocess.run([sys.executable, "scripts/record_account_sync_maintenance.py",
+                "--root", str(root), "--request-id", "r", "--request-path", "request.json",
+                "--owner-outcome", "success", "--projection-outcome", "success",
+                "--execution-quality-outcome", "success", "--run-id", "1"], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            health = json.loads((state / "maintenance_health.json").read_text())
+            self.assertEqual(health["account_sync"]["readback_status"], "FAILED")
+
 
 if __name__ == "__main__":
     unittest.main()

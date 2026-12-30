@@ -1246,7 +1246,8 @@ def overlay_latest_market_prices(root: Path, positions: list[dict]) -> list[dict
             item["fixed_ratio_quote"] = risk_quote_evidence(row, snapshot, fresh_max_age_seconds=fresh_max_age_seconds)
             if not row:
                 stock_row = stock_rows.get(str(item.get("code") or "").strip()) if isinstance(stock_rows, dict) else None
-                if isinstance(stock_row, dict) and stock_row.get("close") is not None:
+                if (isinstance(stock_row, dict) and str(stock_row.get("quality_status") or "").upper() == "PASS"
+                    and stock_row.get("as_of_beijing") and stock_row.get("close") is not None):
                     item["current_price"] = stock_row["close"]
                     item["last_price"] = stock_row["close"]
                     item["_market_snapshot_as_of"] = stock_row.get("as_of_beijing") or ""
@@ -1255,7 +1256,9 @@ def overlay_latest_market_prices(root: Path, positions: list[dict]) -> list[dict
                         item["fixed_ratio_quote"] = risk_quote_evidence(stock_row, snapshot, observed_at=stock_context.get("generated_at"), fresh_max_age_seconds=fresh_max_age_seconds)
                     result.append(item)
                     continue
-            if row and row.get("close") is not None:
+            # A failed or untimed provider row must not masquerade as the
+            # current quote. Reference/last-known account values remain labeled.
+            if row and str(row.get("quality_status") or "").upper() == "PASS" and row.get("as_of_beijing") and row.get("close") is not None:
                 item["current_price"] = row["close"]
                 item["last_price"] = row["close"]
                 item["_market_snapshot_as_of"] = row.get("as_of_beijing") or ""
@@ -1319,6 +1322,10 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         f"|累计已知ETF费用（有效事实）|{money(known_fees)}；已执行成交overlay {money(overlay_fees)}；待确认费用状态：{'存在' if pending else '无'}|",
         f"|账户成交列表已确认费用|{money(confirmed_account_fees)}（不含单列费用凭证；未确认不等于零费用，也不代表历史累计ETF费用）|",
     ]
+    if account.get("account_summary_status") in {"LAST_BROKER_SNAPSHOT_AFTER_TRADE", "LAST_BROKER_SNAPSHOT_AFTER_PARTIAL", "PARTIAL_BROKER_SUMMARY"}:
+        as_of = account.get("account_summary_as_of_beijing") or "未确认"
+        lines.insert(5, f"> 账户汇总未获完整同批确认（参考时点 {as_of}）；数量及现金以各自来源为准，未确认费用不计为已知。")
+        lines = [line.replace(f"约{exposure:.2f}%", "待完整账户快照确认") if "账户总风险暴露率" in line else line for line in lines]
     # Lead with decisions and lifecycle obligations without duplicating their
     # counts in a second "today" block. The formal six-column digest is intact.
     table_start = lines.index("|项目|最新事实|")
@@ -1344,10 +1351,14 @@ def build_dashboard_block(account: dict, equity: dict, existing: str, root: Path
         # Keep each column bound to its canonical semantic source.  In
         # particular, high-water return is never allowed to fall back to
         # account P&L or any monetary field.
+        cost = p.get("cost") if p.get("cost") is not None else p.get("cost_price")
+        price = p.get("current_price") if p.get("current_price") is not None else p.get("last_price")
+        cost_label = f"{float(cost):.3f}" if cost is not None else "—"
+        price_label = f"{float(price):.3f}" if price is not None and float(price) > 0 else "—"
         lines.append(
             f"|{display_name(p)}|{int(p.get('quantity') or 0):,}|"
-            f"{float(p.get('cost') or p.get('cost_price') or 0):.3f}|"
-            f"{position_metric(p, 'current_price', 'last_price'):.3f}|"
+            f"{cost_label}|"
+            f"{price_label}|"
             f"{money(p.get('market_value'))}|{format_position_pnl(p)}|"
             f"{current_return}|{highest_return}|{drawdown}|{quote_time}|{snapshot_time}|"
         )
@@ -1553,7 +1564,8 @@ def sync_current_account_reference(root: Path, account: dict) -> bool:
         "status", "updated_at", "source", "cash",
         "reserved_cash_for_settlement", "deployable_cash",
         "settlement_constraint_status", "account_snapshot_id",
-        "account_snapshot_version",
+        "account_snapshot_version", "account_summary_status", "account_summary_as_of_beijing",
+        "account_positions_status", "cash_fact_status", "cash_precision",
     )
     mirror = {key: account.get(key, "") for key in mirror_keys}
     for key, value in mirror.items():
@@ -1629,6 +1641,12 @@ def load_intraday_trade_overlay(root: Path, account: dict) -> dict:
     except (OSError, json.JSONDecodeError, TypeError):
         return account
     if str(overlay.get("status") or "").upper() != "ACTIVE":
+        return account
+    # Legacy overlays are not an independent account owner. An overlay
+    # without an exact canonical base cannot override a newer broker snapshot.
+    if not overlay.get("base_account_updated_at") or overlay.get("base_account_updated_at") != account.get("updated_at"):
+        return account
+    if overlay.get("positions") != account.get("positions"):
         return account
     projected = json.loads(json.dumps(account or {}))
     if isinstance(overlay.get("positions"), list):

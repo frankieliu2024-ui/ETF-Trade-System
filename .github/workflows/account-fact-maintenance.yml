@@ -172,16 +172,21 @@ jobs:
           # A request carrying a complete broker holdings snapshot is authoritative;
           # do not replace it with a polluted prior canonical snapshot. Only
           # trade-only requests without positions may carry forward prior holdings.
-          if isinstance(fact.get("positions"), list) and (
-              fact.get("positions_completeness") == "COMPLETE"
-              or (not fact.get("positions_completeness") and fact["positions"])
-          ):
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from process_state_sync_request import _has_final_broker_positions
+          if _has_final_broker_positions(fact):
               fact.setdefault("positions_completeness", "COMPLETE")
               fact["account_fact_derivation_note"] = "Complete broker holdings snapshot is authoritative; confirmed trades are recorded but not re-applied to quantities."
+          elif isinstance(fact.get("positions"), list) and str(fact.get("positions_completeness") or "").upper() != "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA":
+              # Preserve the actual partial rows for the owner to reconcile
+              # against the trade-derived ledger; never replace them with a
+              # fabricated complete snapshot.
+              if not isinstance(canonical.get("positions"), list):
+                  raise SystemExit("partial trade request requires prior canonical holdings")
           else:
               prior_positions = canonical.get("positions")
-              if not isinstance(prior_positions, list) or not prior_positions:
-                  raise SystemExit("trade-only request cannot proceed without a non-empty prior canonical holdings set")
+              if not isinstance(prior_positions, list):
+                  raise SystemExit("trade-only request requires prior canonical holdings")
               fact["positions"] = json.loads(json.dumps(prior_positions))
               fact["positions_completeness"] = "CARRY_FORWARD_PLUS_CONFIRMED_TRADE_DELTA"
               fact["account_fact_derivation_note"] = "Trade-only screenshot carries forward the latest canonical holdings; only confirmed trade delta is new evidence."
@@ -204,6 +209,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/state/account_fact.json
           git diff --cached --quiet && exit 0
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           git commit -m "chore: publish canonical account fact immediately"
           # process_state_sync_request.py may also update deterministic derived
           # projections. Keep those changes out of the rebase workspace while
@@ -377,13 +383,14 @@ jobs:
           test -s "$ETF_CONSISTENCY_REPORT_PATH"
 
       - name: Record account sync readback
+        id: record_sync
         shell: bash
         env:
           REQUEST_PATH: ${{ steps.request.outputs.request_path }}
           TRADE_ONLY: ${{ steps.request.outputs.trade_only }}
           RUN_ID: ${{ github.run_id }}
-          OWNER_OUTCOME: ${{ ((steps.request.outputs.trade_only == 'true' && steps.sync.outcome == 'success' && steps.fast_consistency.outcome == 'success') || (steps.request.outputs.trade_only != 'true' && steps.sync.outcome == 'success' && steps.execution_quality.outcome == 'success' && steps.projection.outcome == 'success' && steps.fast_consistency.outcome == 'success')) && 'success' || 'failure' }}
-          PROJECTION_OUTCOME: ${{ steps.projection.outcome }}
+          OWNER_OUTCOME: ${{ (steps.sync.outcome == 'success' && steps.fast_consistency.outcome == 'success') && 'success' || 'failure' }}
+          PROJECTION_OUTCOME: ${{ (steps.projection.outcome == 'success' && steps.dashboard_refresh.outcome == 'success' && steps.stock_market.outcome == 'success') && 'success' || 'failure' }}
           EXECUTION_QUALITY_OUTCOME: ${{ steps.execution_quality.outcome }}
           STOCK_MARKET_OUTCOME: ${{ steps.stock_market.outcome }}
         run: |
@@ -440,7 +447,7 @@ jobs:
               raise SystemExit("fixed-ratio lifecycle state is not valid")
           PY
           # Publish the canonical fact and every deterministic projection produced from this same fact.
-          git add data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
+          git add data/state/maintenance_health.json data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
           git diff --cached --quiet && exit 0
           git commit -m "chore: publish account facts through direct maintenance lane"
           # The owner may generate derived files while applying the canonical fact.
@@ -518,7 +525,7 @@ jobs:
           print(sync_dashboard_projection(Path.cwd()))
           PY
                 fi
-                git add data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
+                git add data/state/maintenance_health.json data/state/CURRENT.json data/state/fixed_ratio_position_metrics.json data/state/etf_strategy_equity.json data/state/stock_context.json data/state/stock_market_context.json data/state/execution_quality.json events/trades events/reviews requests/account_sync requests/report_delivery config/market/etf_monitor_universe.json ETF当前状态_DASHBOARD.md ETF市场行情档案_2026.md ETF交易复盘与经验库_2026.md
                 git diff --cached --quiet && exit 0
                 git commit -m "chore: publish account facts through direct maintenance lane"
                 if git push origin HEAD:main; then
@@ -532,7 +539,7 @@ jobs:
 
       - name: Dispatch market snapshot for newly published account identities
         id: market_refresh
-        if: ${{ always() && steps.commit_derived.outcome == 'success' }}
+        if: ${{ always() && steps.commit_derived.outcome == 'success' && steps.canonical_publish.outcome == 'success' && steps.canonical_publish.outputs.changed == 'true' }}
         # Do not let an intentionally skipped optional projection suppress the
         # canonical market-snapshot handoff after account publication.
         shell: bash
@@ -637,7 +644,7 @@ jobs:
           PY
 
       - name: Fail maintenance when account consistency guard failed
-        if: always() && (steps.fast_consistency.outcome != 'success' || (steps.request.outputs.state_only != 'true' && steps.maintenance_guard.outcome != 'success') || steps.commit_derived.outcome != 'success')
+        if: always() && (steps.record_sync.outcome != 'success' || steps.fast_consistency.outcome != 'success' || (steps.request.outputs.state_only != 'true' && steps.maintenance_guard.outcome != 'success') || steps.commit_derived.outcome != 'success')
         shell: bash
         run: |
           set -euo pipefail
