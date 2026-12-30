@@ -43,6 +43,47 @@ def _completion_identity_and_time(path: Path, completion: dict) -> tuple[str, da
     return identity, _time(stamp)
 
 
+
+def latest_formal_completion(root: Path, through: str = "") -> dict:
+    """Latest actual frozen formal completion, not the account's legacy action mirror.
+
+    Identity/time only: this cannot establish a trade or an action. Conflicting
+    simultaneous completions stay ambiguous instead of choosing by filename.
+    """
+    candidates = []
+    for path in (root / "requests/live_snapshot").glob("*__scheduled_review_completion.json"):
+        item = _load(path)
+        if item.get("consumable_by_business_tasks") is False:
+            continue
+        source = " ".join(str(item.get(k) or "") for k in ("source", "source_type", "environment")).upper()
+        if re.search(r"(?:^|[^A-Z0-9])(?:NON_PRODUCTION|SYNTHETIC|FIXTURE|SIMULATION|TEST)(?:$|[^A-Z0-9])", source):
+            continue
+        if item.get("report_type") != "ETF_FORMAL_DECISION" and not (
+            not item.get("report_type") and item.get("task_name") == "ETF正式决策"
+        ):
+            continue
+        content = item.get("final_content") or (item.get("presentation_binding") or {}).get("full_content")
+        identity, stamp = _completion_identity_and_time(path, item)
+        if not content or not identity or not stamp:
+            continue
+        if through:
+            if stamp.astimezone(timezone(timedelta(hours=8))).date().isoformat() > through[:10]:
+                continue
+            cutoff = _time(through) if len(through) > 10 else None
+            if cutoff and stamp > cutoff:
+                continue
+        candidates.append((stamp, identity, str(path.relative_to(root))))
+    if not candidates:
+        return {}
+    last_time = max(x[0] for x in candidates)
+    latest = [x for x in candidates if x[0] == last_time]
+    identities = {x[1] for x in latest}
+    if len(identities) != 1:
+        return {"status": "AMBIGUOUS", "decision_time": last_time.isoformat()}
+    stamp, identity, path = sorted(latest, key=lambda x: x[2])[0]
+    return {"status": "FROZEN_COMPLETION", "decision_id": "FORMAL_COMPLETION:" + identity,
+            "decision_time": stamp.isoformat(), "source_path": path}
+
 def _decision_mentions_trade(event: dict, trade: dict) -> bool:
     formal = event.get("formal_decision") or {}
     binding = event.get("presentation_binding") or {}

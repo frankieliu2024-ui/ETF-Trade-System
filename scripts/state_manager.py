@@ -422,10 +422,10 @@ def build_scheduled_pulse_health(root: Path, current: dict[str, Any]) -> dict[st
     return {"expected_slots": [], "observed_slots": observed, "missing_slots": [], "status": "WARNING" if current.get("market_date") and not observed else "UNKNOWN", "observation_basis": "仅当前runtime记录，未调用Actions API，无法区分cron未触发与触发后未产出。", "read_only": True}
 
 
-def build_point_in_time_summary(current: dict[str, Any], account: dict[str, Any], snapshot: dict[str, Any], generated_at: str) -> dict[str, Any]:
+def build_point_in_time_summary(current: dict[str, Any], account: dict[str, Any], snapshot: dict[str, Any], generated_at: str, latest_decision: dict | None = None) -> dict[str, Any]:
     account_time = str(account.get("updated_at") or "")
     formal_action = account.get("formal_action") if isinstance(account.get("formal_action"), dict) else {}
-    formal_time = str(formal_action.get("decision_time") or "")
+    formal_time = str((latest_decision if latest_decision is not None else formal_action).get("decision_time") or "")
     relation = "NO_FORMAL_DECISION_TIME"
     if formal_time and account_time:
         try:
@@ -449,8 +449,16 @@ def build_point_in_time_summary(current: dict[str, Any], account: dict[str, Any]
     }
 
 
-def build_formal_action_summary(account: dict[str, Any]) -> dict[str, Any]:
+def build_formal_action_summary(account: dict[str, Any], latest_decision: dict | None = None) -> dict[str, Any]:
     value = account.get("formal_action") or account.get("last_formal_decision")
+    if latest_decision is not None and not latest_decision.get("decision_id"):
+        return {"status": (latest_decision or {}).get("status") or "NOT_PROVIDED",
+                "execution_status": "UNKNOWN", "read_only": True}
+    if latest_decision and latest_decision.get("status") == "FROZEN_COMPLETION":
+        if not isinstance(value, dict) or value.get("decision_id") != latest_decision.get("decision_id") or value.get("decision_time") != latest_decision.get("decision_time"):
+            # Do not relabel the old action as the latest judgment.
+            return {**latest_decision, "execution_status": "UNKNOWN", "read_only": True,
+                    "account_action_projection_status": "NOT_CURRENT"}
     if not isinstance(value, dict): return {"status": "NOT_PROVIDED", "execution_status": "UNKNOWN", "preserve_rule": "普通账户同步不擦除最近正式决策。", "read_only": True}
     return {**value, "read_only": True}
 
@@ -853,6 +861,12 @@ def _discovery_batch_readiness(formal_discovery, ranking_source):
 def build_decision_context(root: Path | None = None, observability: dict[str, Any] | None = None, formal_discovery: dict[str, Any] | None = None, decision_request_time: datetime | None = None, market_quote_context: dict[str, Any] | None = None) -> dict[str, Any]:
     root = root or root_from_env()
     current, account = read_current(root), read_account_fact(root)
+    try:
+        from decision_trade_link import latest_formal_completion
+    except ModuleNotFoundError:
+        from scripts.decision_trade_link import latest_formal_completion
+    cutoff = decision_request_time.isoformat() if decision_request_time else str(current.get("market_date") or "")
+    latest_decision = latest_formal_completion(root, cutoff)
     dashboard = root / "ETF当前状态_DASHBOARD.md"
     latest = current.get("latest_snapshot", "")
     snapshot = read_json(root / latest, {}) if latest else {}
@@ -874,7 +888,7 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
     batch_consistency = _discovery_batch_readiness(formal_discovery, ranking_source)
     return {
         "observability": trace, "generated_at": generated, "rules_version": current_rule_version(root) or str(current.get("rules_version") or ""), "market_date": current.get("market_date", ""), "latest_node": current.get("latest_valid_node", ""), "current": current, "latest_snapshot": snapshot, "data_status": evidence_status, "freshness_at_context_build": effective,
-        "data_quality_summary": quality, "account_funding": build_account_funding_summary(account), "etf_strategy_risk_metrics": build_etf_strategy_risk_metrics(root), "analysis_coverage": analysis_coverage, "point_in_time": build_point_in_time_summary(current, account, snapshot, generated), "scheduled_pulse_health": build_scheduled_pulse_health(root, current), "formal_action": build_formal_action_summary(account),
+        "data_quality_summary": quality, "account_funding": build_account_funding_summary(account), "etf_strategy_risk_metrics": build_etf_strategy_risk_metrics(root), "analysis_coverage": analysis_coverage, "point_in_time": build_point_in_time_summary(current, account, snapshot, generated, latest_decision), "scheduled_pulse_health": build_scheduled_pulse_health(root, current), "formal_action": build_formal_action_summary(account, latest_decision),
         # Query-time formal analysis already completed freshness assurance and
         # owns the request-bound quote snapshot. Reusing that exact context
         # prevents a second refresh/read from shifting the PIT boundary.

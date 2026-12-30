@@ -612,6 +612,22 @@ def _cohort_research_receipt(first, cohort, horizon, anchor_date, target, packet
             "interpretation":"Unrecorded in the durable first-seen contract is not a proven eligible missed opportunity; no past decision is reconstructed."}
 
 
+def research_objectives(sample):
+    """Independent retrospective labels, not a trade signal or composite score.
+
+    Missing evidence is unknown. Excursion balance does not imply a realizable
+    trade: the order of intraday high/low is not known from daily bars.
+    """
+    endpoint = number(sample.get("endpoint_return_pct"))
+    mfe, mae = number(sample.get("mfe_pct")), number(sample.get("mae_pct"))
+    leader = sample.get("relative_leader")
+    return {
+        "positive_endpoint": endpoint > 0 if endpoint is not None else None,
+        "relative_leader": leader if isinstance(leader, bool) else None,
+        "favorable_excursion": (max(0, mfe) > max(0, -mae)) if mfe is not None and mae is not None else None,
+    }
+
+
 def _trace_outcome(trace, byday, day, target, horizon, packets, window, through, payloads=None):
     """Use only frozen trace members and contiguous verified closes."""
     nodes=trace.get("nodes") or {}
@@ -708,6 +724,7 @@ def _trace_outcome(trace, byday, day, target, horizon, packets, window, through,
         positive_return=sample["endpoint_return_pct"]>0
         winner=positive_return and relative_leader
         sample.update(winner=winner,relative_leader=relative_leader,positive_return=positive_return)
+        sample["research_objectives"] = research_objectives(sample)
         sample["relative_return_pct"]=sample["endpoint_return_pct"]-median
         # Not highlighted is a recorded-node observation, not proof of a
         # miss on unrecorded nodes or in the unobserved market.
@@ -729,7 +746,8 @@ def _trace_outcome(trace, byday, day, target, horizon, packets, window, through,
     receipt.update(status="OBSERVED_TRACE_COHORT",samples=ranked,paths=paths,frontier_paths=frontiers,winner_count=hits,
                    relative_leader_count=sum(x["relative_leader"] for x in ranked),
                    positive_return_count=sum(x["positive_return"] for x in ranked),
-                   winner_definition="POSITIVE_ENDPOINT_AND_OBSERVED_TOP_DECILE; RELATIVE_LEADERS_RECORDED_SEPARATELY",
+                   objective_definition="INDEPENDENT_ENDPOINT_RELATIVE_AND_EXCURSION_LABELS; NOT_EXECUTABLE_PNL",
+                   winner_definition="LEGACY_POSITIVE_ENDPOINT_AND_OBSERVED_TOP_DECILE",
                    cohort_base_hit_rate=hits/n,cohort_median_return_pct=median,top_decile_cutoff_return_pct=cutoff,
                    cohort_mfe_sum=sum(x["mfe_pct"] for x in ranked),
                    highlighted_winner_count=sum(x["winner"] and x["group_candidate"] for x in ranked),
@@ -760,6 +778,10 @@ def load_mature_research_learning(root, decision_date):
                 continue
             coverage[key]["observed_anchor_count"]+=1
             samples.extend(row.get("samples") or [])
+            # Read old immutable samples too. Never backfill missing labels as
+            # losses, and compare each path against the same observed cohort.
+            cohort = row.get("samples") or []
+            objectives = [(sample, research_objectives(sample)) for sample in cohort]
             for target, field in ((paths,"paths"),(frontier_paths,"frontier_paths")):
                 for path,score in (row.get(field) or {}).items():
                     total=target.setdefault(path,{}).setdefault(key,{"observed":0,"hits":0,"dates":[],"base_observed":0,"base_hits":0,
@@ -767,6 +789,19 @@ def load_mature_research_learning(root, decision_date):
                                   "base_mfe_count":0,"base_mfe_sum":0.})
                     total["observed"]+=score["observed"];total["hits"]+=score["hits"]
                     total["dates"].append(day)
+                    objective_totals = total.setdefault("objectives", {})
+                    membership = "group_paths" if field == "paths" else "group_frontier_paths"
+                    for objective in ("positive_endpoint", "relative_leader", "favorable_excursion"):
+                        base = [labels[objective] for _, labels in objectives if labels[objective] is not None]
+                        matched = [labels[objective] for sample, labels in objectives
+                                   if path in (sample.get(membership) or []) and labels[objective] is not None]
+                        if not base or not matched:
+                            continue
+                        dest = objective_totals.setdefault(objective, {"observed": 0, "hits": 0, "base_observed": 0, "base_hits": 0})
+                        dest["observed"] += len(matched)
+                        dest["hits"] += sum(matched)
+                        dest["base_observed"] += len(base)
+                        dest["base_hits"] += sum(base)
                     total["base_observed"]+=row["observed_count"];total["base_hits"]+=row["winner_count"]
                     if all(score.get(k) is not None for k in ("relative_sum","mfe_sum","mae_sum")):
                         total["return_evidence_count"]+=score["observed"]
@@ -787,6 +822,9 @@ def load_mature_research_learning(root, decision_date):
                 score["evaluation_basis"]="BROAD_MATCHED_PATH_EVIDENCE"
     for horizons in paths.values():
         for score in horizons.values():
+            for objective in (score.get("objectives") or {}).values():
+                objective["edge"] = (objective["hits"]/objective["observed"] -
+                                     objective["base_hits"]/objective["base_observed"])
             score["hit_rate"]=score["hits"]/score["observed"] if score["observed"] else None
             score["base_hit_rate"]=score["base_hits"]/score["base_observed"] if score["base_observed"] else None
             n=score["return_evidence_count"]

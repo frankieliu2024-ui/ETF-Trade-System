@@ -191,7 +191,7 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
         binding = completion.get("presentation_binding") or {}
         content = str(completion.get("final_content") or binding.get("full_content") or "")
         if identity and when and content:
-            completions.setdefault(f"FORMAL_COMPLETION:{identity}", []).append((when, content))
+            completions.setdefault(f"FORMAL_COMPLETION:{identity}", []).append((when, content, completion))
     for execution in executions:
         if str(execution.get("side") or "").upper() != "BUY":
             continue
@@ -202,21 +202,42 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
         if linked:
             # Never override a supplied canonical link with a different report;
             # a broker-confirmed Trial role is independent of prose spelling.
-            matches = [(linked, when) for when, content in completions.get(linked, [])
+            matches = [(linked, when, completion, content) for when, content, completion in completions.get(linked, [])
                        if str(execution.get("lifecycle") or "") == "Trial" or _trial_statement(content, code)]
         else:
             when = parse_time(execution.get("executed_at_beijing") or execution.get("execution_date"))
             # No receipt-time matching. Only an independently identified
             # same-day opening with one positive object-specific statement.
-            matches = [(identity, t) for identity, entries in completions.items()
-                       for t, content in entries if when and t.date() == when.date()
+            matches = [(identity, t, completion, content) for identity, entries in completions.items()
+                       for t, content, completion in entries if when and t.date() == when.date()
                        and t <= when and _trial_statement(content, code)]
         if len(matches) != 1:
             continue
-        identity, when = matches[0]
+        identity, when, completion, content = matches[0]
+        # Only explicit, object-local, frozen hypothesis evidence can attach a
+        # hypothesis to this exact linked opening. Never reconstruct old text.
+        summary = completion.get("fact_summary") or {}
+        objects = summary.get("research_decision_objects") or [] if isinstance(summary, dict) else []
+        explicit = []
+        for obj in objects:
+            if not isinstance(obj, dict) or str(obj.get("code") or "") != code or obj.get("action_class") != "BUY":
+                continue
+            quote = str(obj.get("source_text") or "")
+            hypothesis = str(obj.get("hypothesis") or "").strip()
+            invalidation = str(obj.get("invalidation_condition") or "").strip()
+            codes = set(re.findall(r"(?<!\d)\d{6}(?!\d)", quote))
+            if quote and quote in content and codes == {code} and hypothesis and invalidation and hypothesis in quote and invalidation in quote:
+                explicit.append((hypothesis, invalidation))
+        hypothesis_id = None
+        if len(set(explicit)) == 1:
+            import hashlib
+            # This identifies the documented hypothesis; it does not invent
+            # a hypothesis or replace the original decision/trade identity.
+            hypothesis_id = "HYP_" + hashlib.sha256((identity + "|" + code + "|" + explicit[0][0] + "|" + explicit[0][1]).encode()).hexdigest()[:24]
         result.append({
             "decision_id": identity, "candidate_code": code,
-            "candidate_name": execution.get("name"), "hypothesis_id": None,
+            "candidate_name": execution.get("name"), "hypothesis_id": hypothesis_id,
+            "hypothesis_evidence": {"hypothesis": explicit[0][0], "invalidation_condition": explicit[0][1]} if hypothesis_id else None,
             "decision_time_beijing": when.isoformat(),
             "_linked_execution_id": execution.get("event_id"), "_completion_trial": True,
         })
@@ -738,6 +759,7 @@ def build_lifecycle_projection(root: Path, as_of_market_date: str | None = None)
             "source_trade_event_id": execution.get("event_id"),
             "hypothesis_id": decision.get("hypothesis_id"),
             "hypothesis_link_status": "RESOLVED" if decision.get("hypothesis_id") else "UNRESOLVED",
+            "hypothesis_evidence": decision.get("hypothesis_evidence"),
             "security_code": decision.get("candidate_code") or execution.get("code"),
             "security_name": decision.get("candidate_name") or execution.get("name"),
             "lifecycle": "Trial",
