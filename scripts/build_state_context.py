@@ -205,6 +205,10 @@ def update_holding_risk_projection(root: Path, context: dict) -> None:
     context["formal_fact_display"] = build_formal_fact_display(context)
 
 def compact_contribution_audit(audit: dict) -> dict:
+    try:
+        from research_decision_outcome import learning_source_identity
+    except ModuleNotFoundError:
+        from scripts.research_decision_outcome import learning_source_identity
     learning=audit.get("decision_learning") or {}
     return {
         "status": audit.get("status"),
@@ -216,11 +220,42 @@ def compact_contribution_audit(audit: dict) -> dict:
         "recent_trades": audit.get("recent_trades") or [],
         "redundancy_review": audit.get("redundancy_review") or {},
         "learning_market_date": audit.get("market_date"),
+        "learning_close_snapshot": audit.get("close_snapshot"),
+        "learning_source_identity": learning_source_identity(audit),
         "object_learning": {"source_counts":learning.get("source_counts",{}),
                             "outcome_cohorts":learning.get("outcome_cohorts",{}),
                             "missed_upside_review_examples":(learning.get("missed_upside_review_examples") or [])[:5],
                             "boundary":"探索性后验证据，不是交易授权；与本次实时判断分离。"},
     }
+
+
+def refresh_published_learning_summary(root: Path) -> dict:
+    """Existing decision-context writer: consume the latest *published* close
+    learning, without rebuilding quotes, Discovery, or historical decisions.
+    """
+    current=read_current(root)
+    path=root/"data/state/decision_context.json"
+    context=load_json(path,{})
+    audit=load_json(root/"data/state/research_contribution_audit.json",{})
+    feedback=load_json(root/"data/state/research_master_candidates.json",{})
+    mirror=context.get("current") or {}
+    snapshot=current.get("latest_snapshot")
+    if not snapshot or audit.get("status")!="READY" or audit.get("close_snapshot")!=snapshot or audit.get("market_date")!=current.get("market_date"):
+        return {"status":"NOT_CURRENT_CLOSE","changed":False}
+    if any(str(mirror.get(k) or "")!=str(current.get(k) or "") for k in ("latest_snapshot","market_date","account_snapshot_id","account_snapshot_version","account_fact_updated_at")):
+        return {"status":"DECISION_CONTEXT_BATCH_MISMATCH","changed":False}
+    summary=compact_contribution_audit(audit)
+    if (feedback.get("current_inventory") or {}).get("canonical_current_outcome_count")!=(audit.get("decision_learning") or {}).get("outcome_file_count"):
+        return {"status":"FEEDBACK_INVENTORY_MISMATCH","changed":False}
+    old=(context.get("research_evidence") or {}).get("research_contribution_audit")
+    changed=old!=summary or context.get("research_master_candidates")!=feedback
+    if changed:
+        context.setdefault("research_evidence",{})["research_contribution_audit"]=summary
+        context["research_master_candidates"]=feedback
+        atomic_json_write(path,context)
+    return {"status":"READY","changed":changed,"snapshot":snapshot,"learning_source_identity":summary["learning_source_identity"],
+            "decision_count":summary["decision_attribution"].get("total_decisions")}
+
 
 
 def _minute_item_usable(item: dict | None) -> bool:
@@ -406,7 +441,11 @@ def main() -> None:
         action="store_true",
         help="rebuild current derived state without reusing request-bound query identity or PIT time",
     )
+    parser.add_argument("--learning-summary-only",action="store_true",help="consume same-close published learning only; do not rebuild market facts")
     args = parser.parse_args()
+    if args.learning_summary_only:
+        print(json.dumps(refresh_published_learning_summary(ROOT),ensure_ascii=False))
+        return
     decision_ready_only = bool(args.decision_ready_only)
     manual_close_recovery = bool(args.manual_close_recovery)
     timing = {"state_builder_started_at": now_utc()}
@@ -604,7 +643,7 @@ def main() -> None:
     context["formal_decision_research_attribution_contract"] = {
         "field": "research_evidence_used",
         "max_items": 3,
-        "item_fields": ["evidence_id", "change", "decision_effect"],
+        "item_fields": ["evidence_id", "security_code", "change", "decision_effect"],
         "rule": "只记录实际改变本次机会、金额、持仓或卖出判断的研究证据；若研究没有实质贡献，显式写空列表。不得自动把decision_context中存在的证据视为已使用。",
     }
     required_context_present = {

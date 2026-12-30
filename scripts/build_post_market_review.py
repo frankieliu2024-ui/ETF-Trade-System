@@ -302,6 +302,14 @@ def build(root: Path = ROOT, *, refresh_learning: bool = False) -> dict:
 
 def main() -> None:
     result = build(ROOT,refresh_learning="--defer-learning" not in sys.argv[1:])
+    if (result["review"].get("decision_learning") or {}).get("status")=="READY" and "--defer-learning" not in sys.argv[1:]:
+        # The canonical decision-context owner ran before the close review.
+        # Refresh only its research summary after the same-batch audit exists.
+        try:
+            from build_state_context import refresh_published_learning_summary
+        except ModuleNotFoundError:
+            from scripts.build_state_context import refresh_published_learning_summary
+        result["review"]["decision_learning"]["formal_consumer_handoff"]=refresh_published_learning_summary(ROOT)
     atomic_json_write(ROOT / "data" / "state" / "review_context.json", result["review"])
     context_only = "--context-only" in sys.argv[1:]
     if context_only:

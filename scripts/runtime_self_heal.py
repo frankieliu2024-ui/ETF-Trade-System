@@ -140,6 +140,26 @@ def valid_json(path: Path) -> bool:
     return isinstance(load_json(path), dict)
 
 
+def derived_learning_handoff_drift(current: dict, *, root: Path | None = None) -> bool:
+    """A same-close audit must not leave its formal consumer on the old batch."""
+    root=root or ROOT
+    if str(current.get("latest_valid_node") or "") not in {"close","1500"}:
+        return False
+    audit=load_json(root/"data/state/research_contribution_audit.json",{}) or {}
+    context=load_json(root/"data/state/decision_context.json",{}) or {}
+    mirror=context.get("current") or {}
+    if not current.get("latest_snapshot") or audit.get("status")!="READY" or audit.get("close_snapshot")!=current.get("latest_snapshot") or audit.get("market_date")!=current.get("market_date"):
+        return False
+    if any(str(mirror.get(k) or "")!=str(current.get(k) or "") for k in ("latest_snapshot","market_date","account_snapshot_id","account_snapshot_version","account_fact_updated_at")):
+        return False # existing broader recovery owns actual batch drift
+    try:
+        from research_decision_outcome import learning_source_identity
+    except ModuleNotFoundError:
+        from scripts.research_decision_outcome import learning_source_identity
+    summary=(context.get("research_evidence") or {}).get("research_contribution_audit") or {}
+    return summary.get("learning_source_identity")!=learning_source_identity(audit)
+
+
 def derived_context_identity_drift(current: dict, review_context: dict, *, root: Path | None = None) -> bool:
     """Review is a point-in-time projection, not a continuously refreshed pulse.
 
@@ -527,6 +547,8 @@ def assess(now: datetime | None = None) -> dict:
         classification, action, reason = "DERIVED_CONTEXT_RULES_VERSION_DRIFT", "REBUILD_DERIVED_CONTEXTS", f"MASTER={master_ver}, REVIEW_CONTEXT={review_ver}"
     elif review_identity_drift:
         classification, action, reason = "DERIVED_CONTEXT_IDENTITY_DRIFT", "REBUILD_DERIVED_CONTEXTS", "review_context identity does not match canonical CURRENT market snapshot"
+    elif enabled and derived_learning_handoff_drift(current,root=ROOT):
+        classification, action, reason = "DERIVED_RESEARCH_HANDOFF_DRIFT", "REBUILD_DERIVED_CONTEXTS", "same-close learning published but formal summary is stale"
     elif not enabled:
         classification, action, reason = "DISABLED", "NONE", "self-healing disabled by runtime policy"
     elif consistency_gate["blocks_market_recovery"]:

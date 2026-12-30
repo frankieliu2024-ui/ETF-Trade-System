@@ -32,6 +32,13 @@ def load(path):
         return {}
 
 
+def learning_source_identity(audit):
+    """Canonical digest of one published retrospective artifact."""
+    if not isinstance(audit,dict) or not audit.get("market_date") or not audit.get("close_snapshot"):
+        return ""
+    return hashlib.sha256(json.dumps(audit,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
 def finite(value):
     try:
         x = float(value)

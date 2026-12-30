@@ -1770,6 +1770,16 @@ def _validate_decision_learning_handoff(report: dict) -> None:
             issues.append("duplicate executed trade identity")
         if (feedback.get("current_inventory") or {}).get("canonical_current_outcome_count")!=len(ids) or feedback.get("automatic_master_update") is not False:
             issues.append("research feedback inventory or authority mismatch")
+        decision = _read_json("data/state/decision_context.json")
+        try:
+            from research_decision_outcome import learning_source_identity
+        except ModuleNotFoundError:
+            from scripts.research_decision_outcome import learning_source_identity
+        consumer=(decision.get("research_evidence") or {}).get("research_contribution_audit") or {}
+        if (consumer.get("learning_source_identity")!=learning_source_identity(audit)
+            or (consumer.get("decision_attribution") or {}).get("total_decisions")!=len(ids)
+            or decision.get("research_master_candidates")!=feedback):
+            issues.append("formal decision consumer learning digest mismatch")
         status="FAIL" if issues else "PASS"
         detail=f"snapshot={snapshot}; decisions={len(actual)}; executed_trades={len(trades)}; canonical_outcomes={len(ids)}; issues={issues}"
         report.setdefault("checks",[]).append({"name":"research:decision_learning_same_close_handoff","status":status,"detail":detail})

@@ -258,6 +258,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # A same-close learning-only drift must not re-run Discovery or
+          # quote capture. Use the existing decision-context writer and the
+          # same publication handoff after rebasing onto latest main.
+          if [ "${{ steps.assess.outputs.classification }}" = "DERIVED_RESEARCH_HANDOFF_DRIFT" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git reset --hard origin/main
+              python scripts/build_state_context.py --learning-summary-only
+              git add -- data/state/decision_context.json
+              if git diff --cached --quiet; then
+                echo "Learning summary already current or batch advanced."
+                exit 0
+              fi
+              git commit -m "ops: align published close learning with decision context"
+              if git push origin HEAD:main; then
+                echo "published_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            exit 1
+          fi
           # The watchdog is only a recovery trigger. The existing canonical
           # producers remain the sole writers for A-share derived state; this
           # does not rebuild overseas/US/account/lifecycle facts and does not
@@ -401,7 +424,7 @@ jobs:
           PY
             then
               python scripts/build_post_market_review.py --context-only
-              git add -- data/state/review_context.json
+              git add -- data/state/review_context.json data/state/decision_context.json
               if python - <<'PY'
           import json
           from pathlib import Path
