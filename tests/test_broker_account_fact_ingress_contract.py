@@ -144,13 +144,16 @@ class AccountClosePublicationTests(unittest.TestCase):
         self.assertEqual(replay["positions"][0]["quantity"], 4300)
         self.assertEqual(replay["cash"], 5700)
 
-    def test_close_publication_is_after_rebase_and_does_not_generate_business_outputs(self):
+    def test_review_node_publication_rebuilds_context_after_rebase(self):
         workflow = (ROOT / ".github/workflows/market-snapshot.yml").read_text()
         publish = workflow.split("- name: Publish complete A-share snapshot batch", 1)[1]
         marker = "python scripts/build_post_market_review.py --context-only"
         self.assertLess(publish.index("git reset --hard origin/main"), publish.index(marker))
         self.assertLess(publish.index("current[\"account_snapshot_id\"]"), publish.index(marker))
-        self.assertIn('current.get("latest_valid_node") in {"close", "1500"}', publish)
+        self.assertIn('current.get("latest_valid_node") in {"1130", "close", "1500"}', publish)
+        self.assertLess(publish.index(marker), publish.index("review context same-batch publication verified"))
+        self.assertIn('"latest_snapshot", "snapshot_commit"', publish)
+        self.assertIn('"account_snapshot_id", "account_fact_updated_at"', publish)
         self.assertLess(publish.index(marker), publish.index("git add -- data/state/review_context.json"))
         self.assertLess(publish.index("git add -- data/state/review_context.json"), publish.index("git push origin HEAD:main"))
 

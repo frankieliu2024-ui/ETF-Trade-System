@@ -645,17 +645,35 @@ jobs:
           result = sync_dashboard_projection(Path.cwd())
           print(json.dumps(result, ensure_ascii=False))
           PY
-          # Build only the existing read-only review context, after rebasing
-          # to the account actually going out with this batch. Never generate
-          # a report, event, notification, or extra intraday work.
+          # The explicit midday and close review nodes need their exact
+          # same-batch review context. Other live nodes retain the latest
+          # internally aligned point-in-time review, not a second 10MB
+          # projection on every pulse. Always build after latest-main rebase.
+          # Context-only never creates a business report/event/notification.
           if python - <<'PY'
           import json
           from pathlib import Path
           current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
-          raise SystemExit(0 if current.get("latest_valid_node") in {"close", "1500"} else 1)
+          raise SystemExit(0 if current.get("latest_valid_node") in {"1130", "close", "1500"} else 1)
           PY
           then
             python scripts/build_post_market_review.py --context-only
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          current = json.loads(Path("data/state/CURRENT.json").read_text(encoding="utf-8"))
+          review = json.loads(Path("data/state/review_context.json").read_text(encoding="utf-8"))
+          mirror = review.get("current") or {}
+          if not current.get("latest_snapshot") or not current.get("market_date"):
+              raise SystemExit("review context publication requires a valid CURRENT identity")
+          for key in ("market_date", "latest_valid_node", "latest_snapshot", "snapshot_commit",
+                      "account_snapshot_id", "account_fact_updated_at"):
+              if current.get(key) != mirror.get(key):
+                  raise SystemExit(f"review context publication identity mismatch: {key}")
+          if review.get("rules_version") != current.get("rules_version"):
+              raise SystemExit("review context publication rule version mismatch")
+          print("review context same-batch publication verified")
+          PY
             git add -- data/state/review_context.json
           fi
           git add -- "${publish_paths[@]}" data/state/snapshot_publish_manifest.json

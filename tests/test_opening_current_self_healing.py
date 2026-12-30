@@ -151,6 +151,29 @@ class OpeningCurrentSelfHealingTests(unittest.TestCase):
         self.assertEqual(status["recommended_action"], "REBUILD_DERIVED_CONTEXTS")
         self.assertTrue(status["review_context_identity_drift"])
 
+    def test_live_pulse_accepts_coherent_prior_review_not_a_future_or_mixed_pair(self):
+        current = {"market_date": "2026-12-30", "latest_valid_node": "live",
+                   "latest_snapshot": "data/market/snapshots/2026-12-30_131704.json", "snapshot_commit": "current"}
+        old = {"market_date": "2026-12-30", "latest_valid_node": "live",
+               "latest_snapshot": "data/market/snapshots/2026-12-30_130638.json", "snapshot_commit": "older"}
+        review = {"market_date": old["market_date"], "current": old,
+                  "formal_discovery": dict(old),
+                  "formal_opportunity": {**old, "source_discovery_latest_snapshot": old["latest_snapshot"]}}
+        self.assertFalse(runtime_self_heal.derived_context_identity_drift(current, review))
+        import tempfile, json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertTrue(runtime_self_heal.derived_context_identity_drift(current, review, root=root))
+            source = root / old["latest_snapshot"]
+            source.parent.mkdir(parents=True)
+            source.write_text(json.dumps({"market_date": old["market_date"], "node": "live"}))
+            self.assertFalse(runtime_self_heal.derived_context_identity_drift(current, review, root=root))
+        self.assertTrue(runtime_self_heal.derived_context_identity_drift(current | {"latest_valid_node": "1130"}, review))
+        self.assertTrue(runtime_self_heal.derived_context_identity_drift(current | {"latest_valid_node": "close"}, review))
+        self.assertTrue(runtime_self_heal.derived_context_identity_drift(current, review | {"formal_opportunity": {**old, "source_discovery_latest_snapshot": current["latest_snapshot"]}}))
+        self.assertTrue(runtime_self_heal.derived_context_identity_drift(current, review | {"current": old | {"latest_snapshot": "data/market/snapshots/2026-12-30_140000.json"}}))
+        self.assertTrue(runtime_self_heal.derived_context_identity_drift(current, review | {"current": current | {"snapshot_commit": "conflicting"}}))
+
     def test_previous_day_current_is_an_explicit_opening_recovery(self):
         status = self._assess(
             current={
