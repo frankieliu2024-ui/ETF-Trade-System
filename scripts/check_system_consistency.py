@@ -6,6 +6,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import os
 import re
+from collections import Counter
 
 from check_production_mutation_protocol import run as run_mutation_protocol
 import check_system_consistency_core as consistency_core
@@ -584,12 +585,20 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
     except OSError:
         experience = ""
     pending_index = _pending_case_rows(experience)
+    from historical_case_closure import validate as validate_historical_closure
+    audited, audit_errors = validate_historical_closure(ROOT)
+    if audit_errors:
+        audited = {}
+    # Audited rows cannot inherit older code/date-only ownership guesses.
+    pending_index = {**pending_index, **{event_id: [] for event_id in audited}}
     mappings: dict[str, list[dict]] = {}
     review_dir = ROOT / "events" / "reviews"
     if not review_dir.exists():
         return mappings
 
     def add(trade_event_id: str, decision_id: str, case_id: str, security_code: str, case_status: str = "", mapping_reason: str = "", allocation_quantity: int | None = None) -> None:
+        if trade_event_id in audited and mapping_reason != "verified historical closure receipt":
+            return
         entry = {"trade_event_id": trade_event_id, "decision_id": decision_id, "case_id": case_id, "security_code": security_code, "case_status": case_status, "mapping_reason": mapping_reason}
         if allocation_quantity is not None:
             entry["allocation_quantity"] = int(allocation_quantity)
@@ -614,6 +623,10 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
             for value in node:
                 visit(value)
 
+    for event_id,item in audited.items():
+        for allocation in item.get("case_allocations") or []:
+            add(event_id,item.get("effective_decision_id") or "",allocation["case_id"],item["security_code"],item["disposition"],"verified historical closure receipt",allocation["allocation_quantity"])
+
     for path in sorted(review_dir.glob("*.json")):
         try:
             review_event = json.loads(path.read_text(encoding="utf-8"))
@@ -637,7 +650,7 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
                 continue
             trade_event_id = str(trade.get("event_id") or "")
             trade_date = str(trade.get("confirmed_at_beijing") or trade.get("executed_at_beijing") or "")[:10]
-            if trade_event_id and trade_event_id not in pending_index and str(trade.get("code") or "") == code and trade_date and trade_date <= review_date:
+            if trade_event_id and trade_event_id not in pending_index and str(trade.get("code") or "") == code and trade_date and trade_date <= review_date and trade_date <= LEGACY_CASE_AUDIT_CUTOFF:
                 add(trade_event_id, str(trade.get("linked_decision_id") or ""), case_id, code, str(review.get("case_mode") or ""), "canonical review case owner")
 
     # A formal-file transaction row can already carry an authoritative CASE
@@ -708,6 +721,14 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
             continue
         if str(current.get("side") or "").upper() != "BUY":
             continue
+        if str(current.get("execution_date") or current.get("executed_at_beijing") or "")[:10] > LEGACY_CASE_AUDIT_CUTOFF:
+            from historical_case_closure import exact_prior_case_owner
+            from decision_trade_link import resolve_link
+            link,_,_=resolve_link(ROOT,current,str(current.get("linked_decision_id") or ""))
+            owner=exact_prior_case_owner(ROOT,current,experience) if link else ""
+            if owner:
+                add(current_id,link,owner,str(current.get("code") or ""),"PROJECTED_FORMAL_CASE","exact prior open CASE quantity and binding")
+            continue
         if str(current.get("lifecycle") or "").strip().lower() != "confirm":
             continue
         code = str(current.get("code") or "")
@@ -744,6 +765,14 @@ def _canonical_case_mappings() -> dict[str, list[dict]]:
     for current in trades:
         current_id = str(current.get("event_id") or "")
         if current_id in mappings or current_id in pending_index or str(current.get("side") or "").upper() != "SELL":
+            continue
+        if str(current.get("execution_date") or current.get("executed_at_beijing") or "")[:10] > LEGACY_CASE_AUDIT_CUTOFF:
+            from historical_case_closure import exact_prior_case_owner
+            from decision_trade_link import resolve_link
+            link,_,_=resolve_link(ROOT,current,str(current.get("linked_decision_id") or ""))
+            owner=exact_prior_case_owner(ROOT,current,experience) if link else ""
+            if owner:
+                add(current_id,link,owner,str(current.get("code") or ""),"PROJECTED_FORMAL_CASE","exact prior open CASE quantity and binding")
             continue
         linked_decision = str(current.get("linked_decision_id") or "").strip()
         if not linked_decision:
@@ -969,7 +998,9 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
     mappings = _canonical_case_mappings()
     pending_index = _pending_case_rows(experience)
     historical_pending = []
-    errors = []
+    from historical_case_closure import validate as validate_historical_closure, read_receipt
+    audited,audit_errors=validate_historical_closure(ROOT)
+    errors = ["historical_case_receipt:"+x for x in audit_errors]
     checked = 0
     trade_dir = ROOT / "events" / "trades"
     for path in sorted(trade_dir.glob("*.json")) if trade_dir.exists() else []:
@@ -984,7 +1015,7 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
             continue
         checked += 1
         verified_gap = _is_verified_legacy_case_gap(event, pending_index.get(event_id))
-        if verified_gap and not mappings.get(event_id):
+        if verified_gap and not mappings.get(event_id) and event_id not in audited:
             historical_pending.append(event_id)
         try:
             normalize_trade_event_temporal_fields(dict(event))
@@ -1007,7 +1038,8 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                 mapping_error = _validate_canonical_case_mapping(event, mappings)
                 explicit_ineligibility = _canonical_case_ineligibilities().get(event_id)
                 event_ineligibility = _event_level_canonical_ineligibility(event)
-                if mapping_error and (explicit_ineligibility or event_ineligibility) and not terminal:
+                audited_noncase = event_id in audited and not audited[event_id].get("case_allocations")
+                if mapping_error and (explicit_ineligibility or event_ineligibility or audited_noncase) and not terminal:
                     continue
                 if mapping_error and not terminal:
                     if not (verified_gap and mapping_error == "formal_case_mapping_count=0"):
@@ -1020,6 +1052,16 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                         errors.append(f"{event_id}:formal_case_sections_missing={missing_sections}")
     status = "FAIL" if errors else "PASS"
     report.setdefault("checks", []).append({"name": "formal_files:executed_trade_event_sync", "status": status, "detail": f"executed_events_checked={checked} historical_case_pending={len(historical_pending)} missing={errors}"})
+    if read_receipt(ROOT):
+        receipt=read_receipt(ROOT)
+        counts=Counter(x["disposition"] for x in audited.values())
+        detail=f"audited={len(audited)}/{receipt.get('expected_count')}; dispositions={dict(counts)}; errors={audit_errors}"
+        report["checks"].append({"name":"formal_files:historical_case_closure","status":"FAIL" if audit_errors else "PASS","detail":detail})
+        if receipt.get("open_economic_review"):
+            overlap=receipt["open_economic_review"]
+            # Explicitly separate the unresolved economic question from CASE closure.
+            report["checks"].append({"name":"formal_files:historical_trade_source_overlap","status":"WARNING","detail":overlap["reason"]})
+            report.setdefault("warnings",[]).append("formal_files:historical_trade_source_overlap:"+str(overlap.get("security_code")))
     if historical_pending:
         # A warning reports archival uncertainty without making old CASEs
         # usable as active owners or falsifying current runtime health.
@@ -1083,6 +1125,9 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
         rows.append(cols)
     mappings = _canonical_case_mappings()
     pending_index = _pending_case_rows(experience)
+    from historical_case_closure import validate as validate_historical_closure
+    audited, receipt_errors=validate_historical_closure(ROOT)
+    errors.extend("receipt:"+x for x in receipt_errors)
     # Keep superseded rows in the human-readable audit index, but do not treat
     # them as active executions for CASE mapping. The replacement event is the
     # sole current fact; history remains readable and immutable.
@@ -1111,6 +1156,13 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
     stock_count = 0
     for cols in rows:
         dt, name, code, side, qty, price, principal, fee, cashflow, _remark = cols[:10]
+        exact_marker=re.search(r"<!--\s*TRADE_EVENT:([^\s>]+)\s*-->", "|".join(cols[10:])+_remark)
+        if exact_marker and exact_marker[1] in audited:
+            # Receipt has already checked immutable economic identity, exact
+            # CASE allocations and projection. No date/code fallback.
+            if "ETF" in name:etf_count += 1
+            else:stock_count += 1
+            continue
         row_key = (dt[:10], code, side.upper(), qty.replace(",", ""), price)
         if row_key in superseded_rows or (dt[:10], code) in superseded_day_codes:
             continue
@@ -1138,6 +1190,10 @@ def _validate_historical_trade_case_mapping(report: dict) -> None:
         marker = re.search(r"<!--\s*TRADE_EVENT:([^\s>]+)\s*-->", "|".join(cols[10:]) + _remark)
         audit_event_id = marker[1] if marker else ""
         legacy_gap = False
+        if audit_event_id:
+            # Bind all marked rows to their original event rather than another
+            # execution of the same security on the same day.
+            event_ids = [item for item in event_ids if item == audit_event_id]
         if pending:
             # Never use another trade's ownership merely because it shares this
             # security and date with the explicitly pending execution.
@@ -1780,6 +1836,11 @@ def _validate_decision_learning_handoff(report: dict) -> None:
             or (consumer.get("decision_attribution") or {}).get("total_decisions")!=len(ids)
             or decision.get("research_master_candidates")!=feedback):
             issues.append("formal decision consumer learning digest mismatch")
+        from historical_case_closure import receipt_digest
+        case_digest=receipt_digest(ROOT)
+        if case_digest and (audit.get("historical_case_closure_sha256")!=case_digest or
+                            (decision.get("execution_quality") or {}).get("historical_case_closure_sha256")!=case_digest):
+            issues.append("historical CASE closure not consumed by learning/quality")
         status="FAIL" if issues else "PASS"
         detail=f"snapshot={snapshot}; decisions={len(actual)}; executed_trades={len(trades)}; canonical_outcomes={len(ids)}; issues={issues}"
         report.setdefault("checks",[]).append({"name":"research:decision_learning_same_close_handoff","status":status,"detail":detail})

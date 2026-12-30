@@ -398,7 +398,12 @@ def build(root: Path, as_of_market_date: str | None = None) -> dict:
     # Recent-day unique records and currently actual trades are independent.
     learning["current_day"]={"market_date":as_of,"decisions":latest_today,
                              "trades":[x for x in trade_rows if str(x.get("execution_date") or x.get("executed_at_beijing") or "")[:10]==as_of]}
+    try:
+        from historical_case_closure import receipt_digest
+    except ModuleNotFoundError:
+        from scripts.historical_case_closure import receipt_digest
     return {"status":"READY","mode":"EXPLICIT_RESEARCH_CONTRIBUTION_AND_OUTCOME_AUDIT","read_only":True,
+        "historical_case_closure_sha256":receipt_digest(root),
         "market_date":as_of,"rule":"读取正式完成记录与旧正式事件的唯一归因；只统计显式research_evidence_used；后验按真实交易日成熟，不倒填历史证据。",
         "decision_attribution":{"total_decisions":total,"explicit_attribution_or_none":explicit,
             "explicit_coverage_ratio":round(explicit/total,4) if total else 0.0,"status_counts":dict(decision_status_counts),

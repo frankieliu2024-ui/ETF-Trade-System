@@ -169,31 +169,48 @@ def _completion_candidates(root: Path, trade: dict, trade_time: datetime) -> lis
 
 
 def completion_action_matches(content: str, trade: dict) -> bool:
-    """Bind a positive action to the named security, not a token elsewhere."""
+    """Read object-local, positive human execution advice, not execution itself.
+
+    "不自动下单" and "实际成交尚未确认/实际部署0" describe the
+    pre-execution boundary, not a refusal of an affirmative recommendation.
+    Conversely, a name appearing in unrelated discussion or a denied action
+    is not a buy/sell decision.
+    """
     code = str(trade.get("code") or trade.get("security_code") or "").strip()
     name = str(trade.get("name") or "").strip()
     side = str(trade.get("side") or "").upper()
-    if not code or side not in {"BUY", "B", "买", "买入", "SELL", "S", "卖", "卖出"}:
+    if not code or side not in {"BUY","B","买","买入","SELL","S","卖","卖出"}:
         return False
     final = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", content, re.S)
     scope = final.group(1) if final else content
-    buy = side in {"BUY", "B", "买", "买入"}
-    pattern = (r"新建\s*Trial|(?:升级|新建|直接|建立)\s*Confirm|Confirm\s*升级|买入"
-               if buy else r"全部(?:退出|卖出|释放|减持)|卖出|降低风险|部分(?:释放|减持)|减持")
-    for clause in re.split(r"[\n；;。]", scope):
-        if code not in clause and (not name or name not in clause):
+    buy = side in {"BUY","B","买","买入"}
+    amount=r"[\d,，.]+\s*(?:元|万元)?"
+    pattern=(r"(?:建议(?:小额|人工评估|优先|约)?\s*(?:进入|新建|新增|建立|直接)?\s*(?:"+amount+r")?\s*Trial|建议\s*Trial\s*(?:上限)?\s*"+amount+r"|Trial\s*上限\s*[1-9][\d,，.]*\s*(?:元|万元)|新建\s*(?:"+amount+r")?\s*Trial|(?:升级|新建|直接|建立)\s*Confirm|Confirm\s*升级|确认新增\s*"+amount+r"|买入)"
+             if buy else r"全部(?:退出|卖出|释放|减持)|(?:建议|止损|止盈|人工)\s*(?:部分)?(?:退出|卖出|降低风险|释放|减持)|退出\s*[\d,，]+份|卖出|降低风险|部分(?:释放|减持)|减持")
+    for line in scope.splitlines():
+        if code not in line and (not name or name not in line):
             continue
-        if re.search(r"(?:不|未|暂缓|取消|禁止|不得|无需|无须)[^，,；。]{0,6}(?:"+pattern+r")", clause, re.I):
-            continue
-        if re.search(pattern, clause, re.I):
-            return True
+        codes=set(re.findall(r"(?<!\d)\d{6}(?!\d)",line))
+        single_object=(codes=={code})
+        for clause in re.split(r"[；;。]",line):
+            local=(code in clause or (name and name in clause))
+            # A same-line unlabeled subclause following the sole named
+            # object may contain its capital decision, e.g. 确认新增10,000元.
+            if not local and not (single_object and not re.search(r"(?<!\d)\d{6}(?!\d)",clause)):
+                continue
+            clause=re.split(r"(?:若|如果|只有在|否则|改变条件是)",clause,maxsplit=1)[0]
+            if not clause.strip():continue
+            if re.search(r"(?:不|未|暂缓|取消|禁止|不得|无需|无须)[^，,；。]{0,8}(?:新建\s*Trial|新增\s*Trial|升级\s*Confirm|新增|买入|卖出|全部退出|减持)",clause,re.I):
+                continue
+            if re.search(pattern,clause,re.I):
+                return True
     return False
-
 
 def explicit_formal_completion(root: Path, trade: dict, requested_id: str, *, strict: bool = False) -> tuple[str, dict, str]:
     """Resolve only the named frozen completion; never fall back to a different decision."""
     if requested_id.startswith("FORMAL_COMPLETION:"):
-        completion_request_id = requested_id.split(":", 1)[1].strip()
+        completion_request_id = requested_id.split(":", 1)[1].strip().removesuffix("__scheduled_review_completion")
+        requested_id = "FORMAL_COMPLETION:"+completion_request_id
         if not re.fullmatch(r"[A-Za-z0-9_.+-]+", completion_request_id):
             return "", {}, "EXPLICIT_COMPLETION_INVALID"
         completion_path = root / "requests" / "live_snapshot" / f"{completion_request_id}__scheduled_review_completion.json"
@@ -238,7 +255,7 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
     formal decision that actually mentions the traded object and compatible action.
     Never link a trade to a later confirmation event.
     """
-    trade_time = _time(trade.get("confirmed_at_beijing"))
+    trade_time = _time(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("confirmed_at_beijing"))
     decision_dir = root / "events" / "decisions"
     if trade_time is None or not decision_dir.exists():
         return "", {}, "NO_VALID_TRADE_TIME"
@@ -267,11 +284,27 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
         if not _decision_mentions_trade(decision, trade):
             return "", {}, "CORRECTION_ACTION_MISMATCH"
         return corrected_id, decision, correction_status
-    requested_id = str(requested_id or "")
+    requested_id = str(requested_id or trade.get("linked_decision_id") or "")
+    try:
+        from historical_case_closure import audited_item
+    except ModuleNotFoundError:
+        from scripts.historical_case_closure import audited_item
+    disposition = audited_item(root,trade)
+    if disposition:
+        requested_id = str(disposition.get("effective_decision_id") or "")
+        if not requested_id:
+            return "", {}, "HISTORICAL_CASE_AUDITED_NON_FORMAL"
+    audited = bool(disposition) or (trade.get("execution_attribution") or {}).get("resolution","").startswith("HISTORICAL_CASE_AUDITED")
+    executed = _time(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("confirmed_at_beijing"))
+    strict_current = bool(executed and executed.date().isoformat() > "2026-12-25")
+    if not requested_id and ((trade.get("execution_attribution") or {}).get("status")=="NO_LINKED_DECISION" or strict_current):
+        return "", {}, "NO_PRIOR_MATCHING_DECISION"
     if requested_id.startswith("FORMAL_COMPLETION:"):
-        explicit = explicit_formal_completion(root, trade, requested_id)
+        explicit = explicit_formal_completion(root, trade, requested_id,strict=bool(audited or strict_current))
         if explicit[0]:
             return explicit
+        if audited or strict_current:
+            return "", {}, "NO_PRIOR_MATCHING_DECISION"
     if requested_id:
         path = decision_dir / f"{requested_id}.json"
         event = _load(path) if path.exists() else {}
@@ -287,6 +320,8 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
             ):
                 return requested_id, event, "EXPLICIT_ASYNC_CANONICALIZATION"
 
+    if audited or strict_current:
+        return "", {}, "NO_PRIOR_MATCHING_DECISION"
     candidates: list[tuple[datetime, str, dict]] = []
     for path in decision_dir.glob("*.json"):
         event = _load(path)

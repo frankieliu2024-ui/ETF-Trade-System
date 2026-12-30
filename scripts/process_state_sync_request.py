@@ -16,7 +16,8 @@ except ModuleNotFoundError:
     from scripts.trade_review_semantic_guard import normalize_verified_close_data_time, validate_trade_review_presentation_semantics
 from statistics import median
 
-from formal_document_structure import case_ownership_is_pending, is_transaction_index_row
+from formal_document_structure import case_ownership_is_pending, case_ownership_excludes_auto_mapping, is_transaction_index_row
+from historical_case_closure import audited_item, projected_remark, exact_prior_case_owner
 from state_manager import atomic_json_write, build_etf_strategy_risk_metrics, formal_discovery_candidates
 try:
     from emergency_market_evidence import validate_external_market_evidence
@@ -2119,6 +2120,8 @@ def sync_experience_case_mapping_index(review: dict) -> None:
             if len(normalized_parts) < 10:
                 continue
             remark = normalized_parts[9].strip()
+            if "历史核验回执:historical-case-closure-20261230" in line:
+                continue
             if case_ownership_is_pending(line):
                 owners = {owner for trade, owner in mappings if trade == event_id}
                 if owners != {case_id} or "CASE_ALLOCATIONS:" in line:
@@ -2387,7 +2390,7 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
             if len(columns) < 10 or not re.match(r"^\d{6}$", columns[2]):
                 continue
             trade_date = columns[0][:10]
-            if case_ownership_is_pending(line):
+            if case_ownership_excludes_auto_mapping(line):
                 marker = re.search(r"<!--\s*TRADE_EVENT:([^\s>]+)\s*-->", line)
                 if marker:
                     pending_trade_ids.add(marker[1])
@@ -2415,7 +2418,7 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
         event_id = str(trade.get("event_id") or "")
         trade_date = str(trade.get("confirmed_at_beijing") or trade.get("executed_at_beijing") or "")[:10]
         if (not event_id or trade_date > market_date or event_id in mapped_ids or event_id in ineligible_ids
-                or event_id in pending_trade_ids):
+                or event_id in pending_trade_ids or audited_item(ROOT,trade)):
             continue
         code = str(trade.get("code") or "")
         case = prior_cases.get(code)
@@ -2435,6 +2438,29 @@ def _normalize_executed_trade_case_mapping(review: dict, market_date: str) -> di
                 f"executed trade attribution conflict during review normalization: {event_id}"
             )
         effective_id = str(effective_id or trade.get("linked_decision_id") or "")
+        if trade_date > "2026-12-25":
+            # A prior-code lookup is not an ownership proof at current nodes.
+            # Existing exact index mapping, or uniquely open quantity evidence,
+            # is the only automatic continuation.
+            existing_exact=[]
+            if EXPERIENCE.exists():
+                exp_text=EXPERIENCE.read_text(encoding="utf-8")
+                for line in exp_text.splitlines():
+                    if f"TRADE_EVENT:{event_id}" in line and is_transaction_index_row(line) and not case_ownership_excludes_auto_mapping(line):
+                        existing_exact=_explicit_case_ids_from_text(line.split("|")[10])
+                        break
+                owner=exact_prior_case_owner(ROOT,trade,exp_text) if effective_id and not existing_exact else ""
+            else:
+                owner=""
+            if existing_exact and trade_date!=market_date:
+                continue
+            owned=sorted(set(existing_exact or ([owner] if owner else [])))
+            case=(owned[0],"PROJECTED_FORMAL_CASE") if len(owned)==1 else None
+            if effective_id and not case:
+                # Missing owner for a valid explicit decision is not a
+                # declaration of ineligibility. Let the genuine CASE gate
+                # expose the missing mapping instead of suppressing it.
+                continue
         if case:
             existing.append({
                 "trade_event_id": event_id,
@@ -3569,6 +3595,7 @@ def resolve_trade_linked_decision_id(
         # cannot be resolved to one immutable current completion, fail closed;
         # never retain or invent an older decision association.
         return completion_link
+    stamp=str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("confirmed_at_beijing") or "")[:10]
     for value in (
         existing_linked_decision_id,
         trade.get("linked_decision_id"),
@@ -3577,7 +3604,12 @@ def resolve_trade_linked_decision_id(
     ):
         resolved = str(value or "").strip()
         if resolved:
+            if stamp > "2026-12-25" and trade.get("code"):
+                from decision_trade_link import resolve_link
+                return str(resolve_link(ROOT,trade,resolved)[0] or "")
             return resolved
+    if stamp > "2026-12-25":
+        return ""
     try:
         from decision_trade_link import resolve_link
         resolved, _decision, resolution = resolve_link(ROOT, trade, "")
@@ -3785,6 +3817,9 @@ def _review_case_ids_for_trade(event: dict) -> list[str]:
     event_id = str(event.get("event_id") or "").strip()
     if not event_id:
         return []
+    audited=audited_item(ROOT,event)
+    if audited:
+        return [x["case_id"] for x in audited.get("case_allocations",[])]
     found = set()
     review_dir = ROOT / "events" / "reviews"
     for path in sorted(review_dir.glob("*.json")) if review_dir.exists() else []:
@@ -3842,11 +3877,11 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
     # for locating an explicitly marked transaction row.
     if marker:
         for line in text.splitlines():
-            if marker in line and not case_ownership_is_pending(line):
+            if marker in line and not case_ownership_excludes_auto_mapping(line):
                 old_case_ids.extend(_explicit_case_ids_from_text(line))
     table_text = text[table_start:table_end]
     for line in table_text.splitlines():
-        if case_ownership_is_pending(line):
+        if case_ownership_excludes_auto_mapping(line):
             continue
         if (marker and marker in line) or (
             trade_date and f"|{trade_date} " in line and f"|{code}|" in line
@@ -3871,7 +3906,7 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
             and f"{price:.3f}" in section
             and any(token in section for token in date_time_tokens)
         )
-        if (marker and marker in section) or (linked and linked in section) or exact_identity:
+        if (marker and marker in section) or (linked and linked in section and code in section) or exact_identity:
             found.update(_explicit_case_ids_from_text(match.group(1)))
     # An exact TRADE_EVENT row is the strongest existing ownership evidence.
     # The transaction table can sit between CASE headings, so scanning the
@@ -3888,6 +3923,8 @@ def _case_ids_from_existing_experience_for_trade(event: dict, text: str, table_s
     # missing even though an earlier confirmed transaction for the same
     # security already established the lifecycle owner. Recover only the
     # latest prior row's unique CASE; conflicting owners remain unresolved.
+    if trade_date > "2026-12-25":
+        return resolved
     prior_rows: list[tuple[str, set[str]]] = []
     for line in table_text.splitlines():
         if not is_transaction_index_row(line) or "TRADE_EVENT:" not in line or case_ownership_is_pending(line):
@@ -3946,6 +3983,19 @@ def _case_ids_for_transaction_projection(event: dict, text: str, table_start: in
     review_ids = _review_case_ids_for_trade(event)
     if review_ids:
         return review_ids
+    trade_date=str(event.get("executed_at_beijing") or event.get("executed_at") or "")[:10]
+    if trade_date>"2026-12-25":
+        # Preserve an existing immutable owner row, or a single quantity-proven
+        # open CASE only; never use a nearest older same-security case.
+        marker=f"TRADE_EVENT:{event.get('event_id')}"
+        for row in text.splitlines():
+            if marker in row and not case_ownership_excludes_auto_mapping(row):
+                owners=_explicit_case_ids_from_text(row.split("|")[10])
+                if owners:return sorted(set(owners))
+        from decision_trade_link import resolve_link
+        if not resolve_link(ROOT,event,str(event.get("linked_decision_id") or ""))[0]:return []
+        owner=exact_prior_case_owner(ROOT,event,text)
+        return [owner] if owner else []
     # A current broker-confirmed trade explicitly linked to the formal decision
     # must not be re-attributed by scanning historical CASE prose. Historical
     # code/quantity matches can belong to different lifecycle CASEs and turn a
@@ -3964,7 +4014,9 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
     """
     if str(event.get("execution_status") or "").upper() != "EXECUTED":
         return "", text
-    if str(event.get("lifecycle") or "").strip().upper() != "TRIAL":
+    event_date=str(event.get("execution_date") or event.get("executed_at_beijing") or event.get("executed_at") or "")[:10]
+    exit_only=event_date>"2026-12-25" and str(event.get("side") or "").upper()=="SELL"
+    if not exit_only and str(event.get("lifecycle") or "").strip().upper() != "TRIAL":
         return "", text
     linked = str(event.get("linked_decision_id") or "").strip()
     if not linked or not linked.upper().startswith(("FORMAL_COMPLETION:", "FORMAL-")):
@@ -3973,7 +4025,7 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
     code = str(event.get("code") or "").strip()
     if not event_id or not code:
         return "", text
-    if str(event.get("side") or "").strip().upper() not in {"BUY", "B", "买入"}:
+    if not exit_only and str(event.get("side") or "").strip().upper() not in {"BUY", "B", "买入"}:
         return "", text
     # A transaction-index mention elsewhere is not proof of CASE ownership.
     # Require the exact opening trade ID inside that CASE's own detail.
@@ -3992,6 +4044,10 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
     event_date = str(event.get("execution_date") or event.get("executed_at_beijing") or event.get("executed_at") or event.get("trade_time") or "")[:10]
     if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", event_date):
         return "", text
+    if event_date > "2026-12-25":
+        from decision_trade_link import resolve_link
+        if not resolve_link(ROOT,event,linked)[0]:
+            return "",text
     # Do not generate a second owner for a formally ineligible trade.
     terminal_path = ROOT / "events" / "reviews" / f"{event_date}.json"
     if terminal_path.exists():
@@ -4005,8 +4061,9 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
         raise ValueError(f"CASE identity capacity exhausted for {event_date}")
     case_id = f"CASE-{event_date.replace('-', '')}-{daily_ordinal:02d}"
     document_ordinal = max((int(match.group(1)) for match in headings), default=2) + 1
+    title="已执行退出成交归属（原建仓CASE未独立确认）" if exit_only else "已执行Trial成交归属"
     body = (
-        f"### 2.{document_ordinal} {case_id}：已执行Trial成交归属（{code}）\n\n"
+        f"### 2.{document_ordinal} {case_id}：{title}（{code}）\n\n"
         f"- 成交事件：{event_id}\n- 关联正式决策：{linked}\n"
         "- 案例身份由已确认成交与显式正式决策关联生成；本节不新增交易判断。"
     )
@@ -4099,10 +4156,11 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
     # existing owner and must not trigger creation of a new Trial CASE.
     pending_row = next((row for row in text[projection_table_start:projection_table_end].splitlines()
                         if f"<!-- {marker} -->" in row and case_ownership_is_pending(row)), "")
-    case_ids = (_review_case_ids_for_trade(event) if pending_row else _case_ids_for_transaction_projection(
-        event, text, projection_table_start, projection_table_end
-    ))
-    if not case_ids and not pending_row:
+    audited=audited_item(ROOT,event)
+    case_ids = ([x["case_id"] for x in audited.get("case_allocations",[])] if audited else
+                _review_case_ids_for_trade(event) if pending_row else _case_ids_for_transaction_projection(
+                    event, text, projection_table_start, projection_table_end))
+    if not case_ids and not pending_row and not audited:
         generated_case_id, text = _ensure_executed_trial_case_owner(event, text)
         if generated_case_id:
             case_ids = [generated_case_id]
@@ -4113,7 +4171,7 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
         note_parts.append(f"关联决策{linked}")
     note_parts.append("真实成交已执行")
     pending_remark = pending_row.split("|")[10].replace(f"<!-- {marker} -->", "").rstrip() if pending_row else ""
-    note = pending_remark if pending_remark and not case_ids else "；".join(note_parts)
+    note = projected_remark(audited) if audited else pending_remark if pending_remark and not case_ids else "；".join(note_parts)
     row = f"|{dt}|{name}（{code}）|{code}|{side_cn}|{qty:,}|{price:.3f}|{gross:,.2f}|{fee_text}|{cash_text}|{note}| <!-- {marker} -->"
 
     table_start = text.index("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|")
@@ -5854,6 +5912,8 @@ def main() -> int:
                 # A screenshot-local alias is not new evidence for rewriting
                 # the original event's confirmation time or decision binding.
                 event, event_id, trade_event_recorded = existing, str(existing["event_id"]), True
+            elif existing and audited_item(ROOT,existing):
+                event,event_id,trade_event_recorded=existing,str(existing["event_id"]),True
             elif existing:
                 event, event_id, trade_event_recorded = existing, str(existing.get("event_id") or ""), True
                 # A request-scoped replay may repair an earlier unlinked trade, but

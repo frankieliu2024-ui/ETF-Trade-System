@@ -92,6 +92,7 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
                 "### 2.1 2026-07-13以来完整证券成交索引\n"
                 "|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|\n"
                 "|2026-12-31 14:59:00|旧ETF|159307|买入|100|1.100|110.00|待确认|-110.00|CASE-20261231-01| <!-- TRADE_EVENT:old -->\n"
+                "|2027-01-04 09:40:00|旧ETF|159307|卖出|100|1.100|110.00|待确认|110.00|CASE-20261231-01| <!-- TRADE_EVENT:old-exit -->\n"
                 "|2027-01-04 10:03:00|测试ETF|159307|买入|100|1.100|110.00|待确认|-110.00|CASE-20270104-01| <!-- TRADE_EVENT:jan -->\n"
                 "|2027-01-05 10:03:00|测试ETF|159307|卖出|100|1.100|110.00|待确认|110.00|待确认| <!-- TRADE_EVENT:jan-cont -->\n"
                 "### 2.2 银证转账与非交易现金流水\n",
@@ -100,8 +101,13 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
             event = {
                 "event_id":"jan-cont", "execution_status":"EXECUTED", "code":"159307",
                 "executed_at_beijing":"2027-01-05T10:03:00+08:00", "confirmed_at_beijing":"2027-01-05T15:10:00+08:00",
-                "linked_decision_id":"FORMAL_COMPLETION:test", "side":"SELL",
+                "linked_decision_id":"FORMAL_COMPLETION:test", "side":"SELL","quantity":100,"price":1.1,
             }
+            for event_id,stamp,side in (("old","2026-12-31T14:59:00+08:00","BUY"),("old-exit","2027-01-04T09:40:00+08:00","SELL"),("jan","2027-01-04T10:03:00+08:00","BUY")):
+                (root/"events/trades"/(event_id+".json")).write_text(json.dumps({"event_id":event_id,"code":"159307","execution_status":"EXECUTED","side":side,"quantity":100,"price":1.1,"executed_at_beijing":stamp,"confirmed_at_beijing":stamp}))
+            (root/"events/decisions").mkdir(parents=True)
+            (root/"requests/live_snapshot").mkdir(parents=True)
+            (root/"requests/live_snapshot/test__scheduled_review_completion.json").write_text(json.dumps({"request_id":"test","task_name":"ETF正式决策","report_type":"ETF_FORMAL_DECISION","requested_at_beijing":"2027-01-05T10:00:00+08:00","final_content":"【最终管理动作】\n159307全部退出100份。"}))
             path = root / "events/trades/jan-cont.json"
             path.write_text(json.dumps(event), encoding="utf-8")
             with patch.object(state_sync, "ROOT", root), patch.object(state_sync, "EXPERIENCE", exp):
@@ -123,6 +129,9 @@ class ExecutedTradeCaseLifecycleTests(unittest.TestCase):
             e = {"event_id":"late-2026", "code":"513630", "side":"BUY", "lifecycle":"Trial",
                  "execution_status":"EXECUTED", "linked_decision_id":"FORMAL_COMPLETION:explicit",
                  "executed_at_beijing":"2026-12-31T13:10:00+08:00", "confirmed_at_beijing":"2027-01-04T16:00:00+08:00"}
+            (root/"events/decisions").mkdir(parents=True)
+            (root/"requests/live_snapshot").mkdir(parents=True)
+            (root/"requests/live_snapshot/explicit__scheduled_review_completion.json").write_text(json.dumps({"request_id":"explicit","task_name":"ETF正式决策","report_type":"ETF_FORMAL_DECISION","requested_at_beijing":"2026-12-31T13:05:00+08:00","final_content":"【最终管理动作】\n513630新建Trial 5000元，不自动下单。"}))
             body = (
                 "示例 <!-- TRADE_EVENT:late-2026 -->\n"
                 "<!-- AUTO_CASE_DETAILS_START -->\n"

@@ -26,6 +26,13 @@ def case_ownership_is_pending(row_or_remark: str) -> bool:
     return remark.strip().startswith((CASE_OWNERSHIP_PENDING, CASE_OWNERSHIP_UNASSIGNED))
 
 
+CASE_OWNERSHIP_CLOSED_NONCASE = "CASE归属已核验不适用（历史归属结案）"
+
+def case_ownership_excludes_auto_mapping(row_or_remark: str) -> bool:
+    cells = row_or_remark.split("|") if row_or_remark.startswith("|") else []
+    remark = cells[10] if len(cells) >= 11 else row_or_remark
+    return case_ownership_is_pending(row_or_remark) or remark.strip().startswith(CASE_OWNERSHIP_CLOSED_NONCASE)
+
 def is_transaction_index_row(line: str) -> bool:
     """Recognize dated transaction rows without using the archive filename year."""
     return bool(re.match(r"^\|20\d{2}-\d{2}-\d{2}(?=[ T|])", line))

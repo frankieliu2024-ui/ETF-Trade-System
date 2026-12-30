@@ -47,6 +47,15 @@ def canonical_ineligibility(root: Path, trade: dict) -> dict:
     event_id = str(trade.get("event_id") or "").strip()
     if not execution_date or not event_id:
         return {}
+    try:
+        from historical_case_closure import audited_item
+    except ModuleNotFoundError:
+        from scripts.historical_case_closure import audited_item
+    audited=audited_item(root,trade)
+    if audited and not audited.get("effective_decision_id"):
+        return {"trade_event_id":event_id,"eligibility":"EXPLICIT_CANONICAL_INELIGIBILITY",
+                "reason":audited["reason"],"source":"events/reviews/historical-case-closure-20261230.json",
+                "disposition":audited["disposition"]}
     review = load_json(root / "events" / "reviews" / f"{execution_date}.json", {})
     payload = review.get("review") if isinstance(review.get("review"), dict) else review
     mapping = ((payload.get("account_close") or {}).get("case_mapping") or payload.get("case_mapping") or {}) if isinstance(payload, dict) else {}
@@ -250,9 +259,14 @@ def build(root: Path = ROOT) -> dict:
             "mean_verified_adverse_execution_cost_pct": round(mean(verified_prices), 4) if verified_prices and key != "inferred_or_unproven" else None,
         }
 
+    try:
+        from historical_case_closure import receipt_digest
+    except ModuleNotFoundError:
+        from scripts.historical_case_closure import receipt_digest
     return {
         "schema_version": "1.1",
         "generated_at": now_utc(),
+        "historical_case_closure_sha256":receipt_digest(root),
         "mode": "DECISION_EXECUTION_ATTRIBUTION",
         "read_only": True,
         "trade_event_count": len(items),
