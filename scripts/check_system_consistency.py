@@ -1050,6 +1050,10 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
                     missing_sections = [str(item.get("case_id") or "") for item in mappings.get(event_id, []) if not re.search(rf"^###\s+.*?{re.escape(str(item.get('case_id') or ''))}[:：]", experience, re.MULTILINE)]
                     if missing_sections:
                         errors.append(f"{event_id}:formal_case_sections_missing={missing_sections}")
+    from trade_representation_overlap import active_events, ambiguity_groups
+    unresolved=ambiguity_groups([e for e in active_events(ROOT) if e.get("execution_status")=="EXECUTED"])
+    report.setdefault("checks",[]).append({"name":"formal_files:active_trade_representation_ambiguity","status":"FAIL" if unresolved else "PASS","detail":str(unresolved)})
+    if unresolved:errors.append("ambiguous active split/aggregate representations:"+str(unresolved))
     status = "FAIL" if errors else "PASS"
     report.setdefault("checks", []).append({"name": "formal_files:executed_trade_event_sync", "status": status, "detail": f"executed_events_checked={checked} historical_case_pending={len(historical_pending)} missing={errors}"})
     if read_receipt(ROOT):
@@ -1059,9 +1063,16 @@ def _validate_trade_event_formal_sync(report: dict) -> None:
         report["checks"].append({"name":"formal_files:historical_case_closure","status":"FAIL" if audit_errors else "PASS","detail":detail})
         if receipt.get("open_economic_review"):
             overlap=receipt["open_economic_review"]
-            # Explicitly separate the unresolved economic question from CASE closure.
-            report["checks"].append({"name":"formal_files:historical_trade_source_overlap","status":"WARNING","detail":overlap["reason"]})
-            report.setdefault("warnings",[]).append("formal_files:historical_trade_source_overlap:"+str(overlap.get("security_code")))
+            from trade_representation_overlap import validate as validate_overlap
+            try:resolved=validate_overlap(ROOT)
+            except Exception as exc:
+                resolved={}
+                errors.append("representation_resolution:"+str(exc))
+            if resolved and set(overlap["event_ids"])==set([resolved["retired_event_id"]]+resolved["component_event_ids"]):
+                report["checks"].append({"name":"formal_files:historical_trade_source_overlap","status":"PASS","detail":"verified split/aggregate retirement; original broker evidence and component quantities conserved"})
+            else:
+                report["checks"].append({"name":"formal_files:historical_trade_source_overlap","status":"WARNING","detail":overlap["reason"]})
+                report.setdefault("warnings",[]).append("formal_files:historical_trade_source_overlap:"+str(overlap.get("security_code")))
     if historical_pending:
         # A warning reports archival uncertainty without making old CASEs
         # usable as active owners or falsifying current runtime health.
@@ -1468,6 +1479,10 @@ def _validate_execution_quality_projection(report: dict) -> None:
         for field in ("hypothesis_id", "decision_price", "adverse_execution_cost_pct", "status", "code"):
             if actual.get(field) != expected_item.get(field):
                 mismatches.append(f"{event_id}:{field}")
+    from trade_representation_overlap import read as read_resolution
+    retired_id=read_resolution(ROOT).get("retired_event_id")
+    if retired_id in persisted_items:
+        mismatches.append(f"{retired_id}:retired_execution_still_projected")
     projection_required = _execution_quality_projection_required()
     status = "FAIL" if mismatches and projection_required else "WARNING" if mismatches else "PASS"
     report.setdefault("checks", []).append({

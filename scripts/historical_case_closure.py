@@ -51,7 +51,14 @@ def read_receipt(root):
 
 def receipt_digest(root):
     p=Path(root)/RECEIPT_PATH
-    return file_digest(p) if p.is_file() else ""
+    if not p.is_file():return ""
+    original=file_digest(p)
+    try:from trade_representation_overlap import PATH as resolution_path
+    except ModuleNotFoundError:from scripts.trade_representation_overlap import PATH as resolution_path
+    resolution=Path(root)/resolution_path
+    # Preserve the original audit receipt; the learning source changes when
+    # a separately reviewed economic retirement supersedes its overlap entry.
+    return hashlib.sha256((original+":"+file_digest(resolution)).encode()).hexdigest() if resolution.is_file() else original
 
 def learning_handoff_drift(root,current):
     digest=receipt_digest(root)
@@ -182,6 +189,10 @@ def validate(root,receipt=None,*,before_apply=False):
     receipt=receipt if receipt is not None else read_receipt(root)
     if not receipt:return {},[]
     errors=[];items={};cache={}
+    try:from trade_representation_overlap import validate as validate_resolution
+    except ModuleNotFoundError:from scripts.trade_representation_overlap import validate as validate_resolution
+    try:resolution=validate_resolution(root,check_documents=not before_apply)
+    except Exception as exc:resolution={};errors.append("representation_resolution:"+str(exc))
     if receipt.get("event_type")!="HISTORICAL_CASE_ATTRIBUTION_CLOSURE" or receipt.get("audit_id")!=RECEIPT_NAME:
         return {},["receipt identity"]
     rows=receipt.get("items") or []
@@ -195,6 +206,13 @@ def validate(root,receipt=None,*,before_apply=False):
         try:
             if not re.fullmatch(r"[A-Za-z0-9_.+-]+",eid) or eid in items:raise ValueError("duplicate/invalid identity")
             event=_load(root/"events/trades"/(eid+".json"))
+            if eid==resolution.get("retired_event_id"):
+                if item.get("disposition")!="SOURCE_REPRESENTATION_OVERLAP" or item.get("case_allocations") or identity_digest({**event,"execution_status":"EXECUTED"})!=item.get("economic_identity_sha256"):
+                    raise ValueError("retired representation conflicts with prior CASE receipt")
+                _evidence(root,item,cache)
+                _matching_source_trade(root,item,event)
+                items[eid]=item
+                continue
             if event.get("event_id")!=eid or identity_digest(event)!=item.get("economic_identity_sha256"):
                 raise ValueError("trade identity changed")
             if event.get("execution_status")!="EXECUTED":raise ValueError("not executed")
@@ -246,6 +264,12 @@ def audited_item(root, event):
     receipt=read_receipt(root)
     for item in receipt.get("items",[]):
         if item.get("trade_event_id")==event.get("event_id"):
+            if event.get("execution_status")=="SUPERSEDED" and item.get("disposition")=="SOURCE_REPRESENTATION_OVERLAP":
+                try:from trade_representation_overlap import validate as validate_resolution
+                except ModuleNotFoundError:from scripts.trade_representation_overlap import validate as validate_resolution
+                resolution=validate_resolution(root,check_documents=False)
+                if resolution.get("retired_event_id")==event.get("event_id") and identity_digest({**event,"execution_status":"EXECUTED"})==item.get("economic_identity_sha256"):
+                    return item
             if item.get("economic_identity_sha256")!=identity_digest(event) or _linked(event)!=(item.get("effective_decision_id") or ""):
                 raise ValueError("historical audit identity changed: "+str(event.get("event_id")))
             return item
@@ -291,6 +315,7 @@ def _apply(root,receipt):
     # fees, execution status, confirmation time and identity are untouched.
     for eid,item in items.items():
         p=root/"events/trades"/(eid+".json");event=_load(p)
+        if event.get("execution_status")=="SUPERSEDED":continue
         link=item.get("effective_decision_id") or ""
         if _linked(event)!=link:
             event["linked_decision_id"]=link or None

@@ -47,7 +47,8 @@ jobs:
             scripts/semantic_latest_main.py \
             scripts/state_manager.py \
             scripts/context_read_projection.py \
-            scripts/historical_case_closure.py
+            scripts/historical_case_closure.py \
+            scripts/trade_representation_overlap.py
       - name: Run affected notification, contract, and state-consistency tests
         run: |
           python -m unittest -v \
@@ -61,6 +62,7 @@ jobs:
             tests.test_formal_decision_learning_closure \
             tests.test_context_read_projection.ContextReadProjectionTests \
             tests.test_historical_case_closure \
+            tests.test_trade_representation_overlap \
             tests.test_lifecycle_state \
             tests.test_broker_account_fact_ingress_contract \
             tests.test_system_review_notification_run_readback \

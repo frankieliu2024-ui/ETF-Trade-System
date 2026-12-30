@@ -1,0 +1,50 @@
+{
+  "event_type": "TRADE_REPRESENTATION_CLOSURE",
+  "closure_id": "trade-representation-closure-20261230-601899",
+  "retired_event_id": "broker-trade-20261118-144755-601899-chatgpt",
+  "component_event_ids": [
+    "broker-trade-20261118-144755-601899-100-chatgpt",
+    "broker-trade-20261118-144755-601899-200-chatgpt"
+  ],
+  "retired_original_identity_sha256": "d0a321aae83c380feb50c5767bffe60d6e3fa16ca59fa6c17daf79098cf07aa5",
+  "retired_original_file_sha256": "914751ba5ce8770972d1beef1b94e9777798c50e855b75ff77f83a724323d1d8",
+  "component_identity_sha256": {
+    "broker-trade-20261118-144755-601899-100-chatgpt": "1812021151903764dec8b79ba9786f70136f680c2f1e4ad14abe888708a39e24",
+    "broker-trade-20261118-144755-601899-200-chatgpt": "ce3a18876dd9d3ea611d506563981015c81433b35548a5337eb8b2da61d98f8e"
+  },
+  "subsequent_exit_event_id": "broker-trade-20261125-601899-SELL-600-23.050",
+  "original_experience_row": "|2026-11-18 14:47:55|紫金矿业（601899）|601899|买入|300|24.420|7,326.00|待确认|-7,326.00（未含待确认费用）|CASE归属已核验不适用（历史归属结案）；11/19周成交截图的300股与11/18原分笔100+200股同时间同价，三份账户快照均为600股；疑似汇总重叠，不进入CASE或策略决策归因；账本经济字段暂不改。；真实成交已执行；历史核验回执:historical-case-closure-20261230| <!-- TRADE_EVENT:broker-trade-20261118-144755-601899-chatgpt -->",
+  "evidence": [
+    {
+      "role": "original_split",
+      "path": "requests/account_sync/broker-screenshot-20261118-150100-account-close-trades.json",
+      "sha256": "d38bd10b8dfa9a83b755f30d4667a3b803151428364046b77b4c12ecd94d1dd8"
+    },
+    {
+      "role": "later_summary_1",
+      "path": "requests/account_sync/broker-screenshot-20261119-124931-account-holdings-week-trades.json",
+      "sha256": "0fc352470585105c111b5ffd2c766af154c97c177aca81294d0bc7820d4b135e"
+    },
+    {
+      "role": "later_summary_2",
+      "path": "requests/account_sync/broker-screenshot-20261119-154900-account-close-holdings-week-trades-v1.json",
+      "sha256": "e4c772ec5146aefb9da2231f69563af902a8021037927f6be04e4668f087bd12"
+    },
+    {
+      "role": "later_holding",
+      "path": "requests/account_sync/20261123_151900_chatgpt_broker_screenshot_account_sync.json",
+      "sha256": "4b79f546ab81fdf3a4f1b201e7a6ed286dd7bb93713557680bd356094eca79c5"
+    },
+    {
+      "role": "exit_holding",
+      "path": "requests/account_sync/20261125_194050_chatgpt_broker_screenshot_account_sync.json",
+      "sha256": "61e1b8b25424a1d468ef022274a12c28eb0aa09fad17070f12c2c6bab3d5ed6a"
+    },
+    {
+      "role": "opening_holding",
+      "path": "requests/live_snapshot/broker-close-20261110-1633-chatgpt.json",
+      "sha256": "2f364e96766122780c5ce70b41d67121e66ec0277581f83203c611ef0bcc943c"
+    }
+  ],
+  "economic_effect": "取消历史重复表示300股、7326元成交本金；未知费用不分摊；原100+200分笔和600股退出保留；不修改账户、ETF交易规则或真实成交。"
+}
