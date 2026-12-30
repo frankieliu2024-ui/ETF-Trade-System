@@ -16,10 +16,12 @@ try:
     from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
     from formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from state_manager import atomic_json_write
+    from discovery_history_maintenance import record_first_seen, observation_outcomes
 except ModuleNotFoundError:
     from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
     from scripts.formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from scripts.state_manager import atomic_json_write
+    from scripts.discovery_history_maintenance import record_first_seen, observation_outcomes
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 CURRENT_OUTPUT = ROOT / "data/state/formal_discovery_current.json"
@@ -118,6 +120,7 @@ def build(*, probe_held_only: bool = False) -> dict:
     # Use the verified ten-minute snapshot slot as a deterministic validation
     # rotation cursor. Retries of the same snapshot retain the same queue.
     pulse_rotation_slot = int(snapshot_time.timestamp() // 600)
+    previous_artifact = load_json(CURRENT_OUTPUT, {})
     discovery = discover_formal_candidates(
         ROOT,
         market_date=market_date,
@@ -130,6 +133,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         quote_snapshot=snapshot,
         external_driver_context={"latest": hyperliquid_latest, "mapping": (hyperliquid_latest or {}).get("mapping") or {}, "node_binding": hyperliquid_node},
         probe_held_only=probe_held_only,
+        maintain_history=not probe_held_only,
     )
     if probe_held_only:
         return {
@@ -189,6 +193,14 @@ def build(*, probe_held_only: bool = False) -> dict:
         "consumption_rule": "Formal Decision and downstream reviews consume the latest same-node legal Discovery; failure is explicit and never converted to zero candidates.",
         "identity_boundary": "This current-pulse artifact is a discovery input only; it does not establish Observation, opportunity, Trial, Confirm, amount, sell quantity or order.",
     }
+    # Archive the last *actual bound* packet before replacing it. This
+    # preserves a pre-deployment candidate without inventing missed history.
+    # The date archive owns research, not the live decision or account state.
+    previous_count=record_first_seen(ROOT,previous_artifact) if previous_artifact.get("market_date")==market_date else 0
+    recorded=record_first_seen(ROOT,artifact)
+    feedback=observation_outcomes(ROOT,market_date) if node=="close" else {"status":"PENDING_COMPLETED_CLOSE"}
+    discovery["research_feedback"]={"prior_bound_candidates_read":previous_count,"recorded_candidates_read":recorded,
+        "outcomes":feedback,"semantics":"FIRST_RECORDED_EVIDENCE_AND_TRADE_SESSION_OUTCOME_RESEARCH_ONLY"}
     atomic_json_write(CURRENT_OUTPUT, artifact)
     refresh_pending_opportunity_from_discovery(ROOT, artifact)
     try:
