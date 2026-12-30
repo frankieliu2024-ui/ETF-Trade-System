@@ -186,6 +186,21 @@ def _experience_case_evidence(root: Path, text: str, heading: re.Pattern[str]) -
         direct, review = details.get(trade_id, set()), reviewed.get(trade_id, set())
         if trade_id not in excluded and not (direct and review and direct != review):
             result[trade_id] = review or direct
+    # The approved historical correction receipt is the exact owner. Neither
+    # stale CASE prose nor subsequent generic review projections may supersede
+    # a closed historical disposition.
+    try:
+        from historical_case_closure import read_receipt, audited_item
+    except ModuleNotFoundError:
+        from scripts.historical_case_closure import read_receipt, audited_item
+    for row in read_receipt(root).get("items",[]):
+        event_id=row.get("trade_event_id") or ""
+        try:trade=json.loads((root/"events/trades"/(event_id+".json")).read_text(encoding="utf-8"))
+        except (OSError,ValueError):continue
+        if audited_item(root,trade):
+            owners={a["case_id"] for a in row.get("case_allocations") or []}
+            if owners:result[event_id]=owners
+            else:result.pop(event_id,None)
     return result
 
 

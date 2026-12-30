@@ -258,6 +258,47 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # A verified historical CASE correction changes only retrospective
+          # attribution. Rebuild the existing close learning/quality producers
+          # on latest main; never replay trades, accounts, quotes or Discovery.
+          if [ "${{ steps.assess.outputs.classification }}" = "DERIVED_HISTORICAL_CASE_LEARNING_DRIFT" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git reset --hard origin/main
+              if ! python -c 'from pathlib import Path; import json; from scripts.historical_case_closure import learning_handoff_drift; r=Path.cwd(); assert learning_handoff_drift(r,json.loads((r/"data/state/CURRENT.json").read_text()))'; then
+                echo "Historical CASE learning already current or batch advanced."
+                exit 0
+              fi
+              python scripts/build_execution_quality.py
+              python scripts/build_post_market_review.py --context-only
+              python - <<'PY'
+          from pathlib import Path
+          import json
+          from scripts.historical_case_closure import receipt_digest
+          root=Path.cwd()
+          digest=receipt_digest(root)
+          audit=json.loads((root/"data/state/research_contribution_audit.json").read_text())
+          decision=json.loads((root/"data/state/decision_context.json").read_text())
+          review=json.loads((root/"data/state/review_context.json").read_text())
+          assert audit.get("historical_case_closure_sha256")==digest
+          assert decision["execution_quality"].get("historical_case_closure_sha256")==digest
+          assert (review.get("decision_learning") or {}).get("formal_consumer_handoff",{}).get("status")=="READY"
+          PY
+              git add -- data/state/execution_quality.json data/state/review_context.json data/state/decision_context.json data/state/research_contribution_audit.json data/state/research_master_candidates.json events/research/decision_outcomes
+              if git diff --cached --quiet; then
+                echo "Historical CASE learning already aligned."
+                exit 0
+              fi
+              git commit -m "ops: rebuild historical CASE learning on verified close"
+              if git push origin HEAD:main; then
+                echo "published_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            exit 1
+          fi
           # A same-close learning-only drift must not re-run Discovery or
           # quote capture. Use the existing decision-context writer and the
           # same publication handoff after rebasing onto latest main.

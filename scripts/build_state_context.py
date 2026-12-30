@@ -250,6 +250,14 @@ def refresh_published_learning_summary(root: Path) -> dict:
         return {"status":"FEEDBACK_INVENTORY_MISMATCH","changed":False}
     old=(context.get("research_evidence") or {}).get("research_contribution_audit")
     changed=old!=summary or context.get("research_master_candidates")!=feedback
+    case_digest=audit.get("historical_case_closure_sha256")
+    if case_digest:
+        quality=load_json(root/"data/state/execution_quality.json",{})
+        if quality.get("historical_case_closure_sha256")!=case_digest:
+            return {"status":"HISTORICAL_EXECUTION_QUALITY_HANDOFF_MISMATCH","changed":False}
+        if context.get("execution_quality")!=quality:
+            context["execution_quality"]=quality
+            changed=True
     if changed:
         context.setdefault("research_evidence",{})["research_contribution_audit"]=summary
         context["research_master_candidates"]=feedback

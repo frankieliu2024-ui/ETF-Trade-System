@@ -450,6 +450,12 @@ def main() -> int:
     if not args.request_path.strip() or ROOT not in request_path.parents or not request_path.is_file():
         raise RuntimeError("invalid correction request path")
     req = read_json(request_path, {}) or {}
+    if req.get("event_type") == "HISTORICAL_CASE_ATTRIBUTION_CLOSURE":
+        # One approved historical correction receipt, through the existing
+        # fact owner. No account replay or live receipt slot overwrite.
+        from historical_case_closure import apply
+        print(json.dumps(apply(ROOT,req),ensure_ascii=False))
+        return 0
     if str(req.get("correction_type") or "").upper() == "EXECUTION_METADATA_CORRECTION":
         return _apply_execution_metadata_correction(req)
     if str(req.get("correction_type") or "").upper() == "DECISION_ATTRIBUTION":

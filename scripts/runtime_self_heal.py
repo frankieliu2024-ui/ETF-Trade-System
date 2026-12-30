@@ -19,8 +19,10 @@ except ModuleNotFoundError:
 
 try:
     from context_read_projection import read_projection_drift
+    from historical_case_closure import learning_handoff_drift
 except ModuleNotFoundError:
     from scripts.context_read_projection import read_projection_drift
+    from scripts.historical_case_closure import learning_handoff_drift
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / "config" / "runtime_policy.json"
@@ -552,6 +554,8 @@ def assess(now: datetime | None = None) -> dict:
         classification, action, reason = "DERIVED_CONTEXT_RULES_VERSION_DRIFT", "REBUILD_DERIVED_CONTEXTS", f"MASTER={master_ver}, REVIEW_CONTEXT={review_ver}"
     elif review_identity_drift:
         classification, action, reason = "DERIVED_CONTEXT_IDENTITY_DRIFT", "REBUILD_DERIVED_CONTEXTS", "review_context identity does not match canonical CURRENT market snapshot"
+    elif enabled and learning_handoff_drift(ROOT,current):
+        classification, action, reason = "DERIVED_HISTORICAL_CASE_LEARNING_DRIFT", "REBUILD_DERIVED_CONTEXTS", "verified historical CASE attribution changed; same-close learning and execution attribution must be rebuilt"
     elif enabled and derived_learning_handoff_drift(current,root=ROOT):
         classification, action, reason = "DERIVED_RESEARCH_HANDOFF_DRIFT", "REBUILD_DERIVED_CONTEXTS", "same-close learning published but formal summary is stale"
     elif enabled and read_projection_drift(ROOT,current):
