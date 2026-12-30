@@ -53,13 +53,17 @@ def formal_discovery_candidates(formal_discovery: dict[str, Any] | None) -> list
     """
     if not isinstance(formal_discovery, dict):
         return []
-    flat = formal_discovery.get("candidates")
-    if isinstance(flat, list):
-        return [item for item in flat if isinstance(item, dict)]
     nested = formal_discovery.get("discovery")
-    if isinstance(nested, dict) and isinstance(nested.get("candidates"), list):
-        return [item for item in nested["candidates"] if isinstance(item, dict)]
-    return []
+    nested = nested if isinstance(nested, dict) else {}
+    holdings = {str(item.get("code") or "") for item in
+                (formal_discovery.get("holding_reviews") or nested.get("holding_reviews") or [])
+                if isinstance(item, dict)}
+    flat = formal_discovery.get("candidates")
+    rows = flat if isinstance(flat, list) else nested.get("candidates")
+    return [item for item in rows or [] if isinstance(item, dict)
+            and str(item.get("code") or "") not in holdings
+            and str((item.get("management_review") or {}).get("object_role") or item.get("object_role") or "").upper() != "HOLDING"
+            and item.get("category") != "HOLDING_EVIDENCE_REVIEW"]
 
 
 def atomic_json_write(path: Path, value: Any, expected_sha256: str | None = None) -> str:
