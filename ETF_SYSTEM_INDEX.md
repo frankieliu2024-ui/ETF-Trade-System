@@ -98,7 +98,7 @@ Codex协作交接说明：`docs/Codex协作执行说明.md`。它只负责CODEX_
 - A股交易日历：`config/market/a_share_trading_calendar_2026.json`
 - 运行策略和场景路由：`config/runtime_policy.json`
 - 动态个股角色：`data/state/asset_roles.json`、`data/state/stock_context.json`、`data/state/stock_market_context.json`
-- 研究执行桥：`data/state/research_execution_summary.json`
+- 研究执行桥：`data/state/research_execution_summary.json`；正式决策后验研究及经验输入：`data/state/research_contribution_audit.json`、既有 `events/research/decision_outcomes/` 和 `data/state/research_master_candidates.json`。收盘交易复盘优先读取同批 `review_context.decision_learning`，当日判断/成交分别回读；次日正式决策读取既有研究贡献摘要，后验不是实时行情或交易许可。
 - 外部辅助证据能力提示：`config/research/external_auxiliary_capabilities.json`（只读Actor能力登记；不是provider优先级、生产state、DWP producer或交易权限来源）
 - 查询时补采请求：`requests/live_snapshot/*.json`
 - 历史行情事实恢复合同：`scripts/historical_market_fact_recovery.py`（只读评估；正式写入仍归现有market-data writer）

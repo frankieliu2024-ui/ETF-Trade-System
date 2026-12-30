@@ -106,29 +106,25 @@ def load_intraday_formal_decision_index(root: Path, market_date: str) -> dict:
     latest intraday formal decision and its Discovery/Hyperliquid time statements
     for attribution and lifecycle review.
     """
-    directory = root / "events" / "reviews"
-    records = []
-    for path in sorted(directory.glob("formal_*.json")):
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        binding = payload.get("presentation_binding") or {}
-        if binding.get("report_type") != "ETF_FORMAL_DECISION":
-            continue
-        reviewed_at = str(payload.get("reviewed_at_beijing") or "")
-        if not reviewed_at.startswith(str(market_date)):
-            continue
-        content = str(binding.get("full_content") or "")
-        statements = [line.strip() for line in content.splitlines() if line.strip() and ("Discovery" in line or "Hyperliquid" in line)]
+    try:
+        from research_decision_outcome import canonical_records
+    except ModuleNotFoundError:
+        from scripts.research_decision_outcome import canonical_records
+    canonical,_,conflicts=canonical_records(root)
+    records=[]
+    for item in canonical:
+        if item["market_date"]!=market_date:continue
+        payload=item["event"];binding=payload.get("presentation_binding") or {}
+        content=item["content"]
+        statements=[line.strip() for line in content.replace("\\n","\n").splitlines() if line.strip() and ("Discovery" in line or "Hyperliquid" in line)]
         records.append({
-            "decision_id": payload.get("decision_id", ""),
-            "report_id": binding.get("report_id", ""),
-            "request_id": binding.get("request_id", ""),
-            "reviewed_at_beijing": reviewed_at,
-            "source_event": str(path.relative_to(root)),
-            "source_completion_path": payload.get("source_completion_path", ""),
-            "discovery_hyperliquid_statements": statements,
+            "decision_id":item["decision_id"],"report_id":binding.get("report_id",payload.get("report_id","")),
+            "request_id":binding.get("request_id",payload.get("request_id","")),
+            "reviewed_at_beijing":item["decision_time_beijing"] or "",
+            "source_event":item["source_path"] if item["source_type"]!="FROZEN_COMPLETION" else "",
+            "source_completion_path":item["source_path"] if item["source_type"]=="FROZEN_COMPLETION" else payload.get("source_completion_path",""),
+            "source_type":item["source_type"],"content_readback_status":"AVAILABLE" if content else "NOT_AVAILABLE",
+            "identity_conflict":item["decision_id"] in conflicts,"discovery_hyperliquid_statements":statements,
         })
     records.sort(key=lambda item: item.get("reviewed_at_beijing", ""))
     return {
@@ -141,7 +137,45 @@ def load_intraday_formal_decision_index(root: Path, market_date: str) -> dict:
     }
 
 
-def build(root: Path = ROOT) -> dict:
+def refresh_decision_learning(root: Path, current: dict, close_contract: dict) -> dict:
+    """Existing close/review producer, no second task or intraday slow path."""
+    if not close_contract.get("verified_session_close"):
+        return {"status":"NOT_MATURE_CLOSE","market_date":current.get("market_date")}
+    try:
+        from build_research_contribution_audit import build as build_audit
+        from build_research_master_feedback import build as build_feedback
+    except ModuleNotFoundError:
+        from scripts.build_research_contribution_audit import build as build_audit
+        from scripts.build_research_master_feedback import build as build_feedback
+    try:
+        audit=build_audit(root,str(current.get("market_date") or ""))
+        audit["close_snapshot"]=current.get("latest_snapshot")
+        feedback=build_feedback(root,audit=audit)
+        audit_path=root/"data/state/research_contribution_audit.json"
+        feedback_path=root/"data/state/research_master_candidates.json"
+        if load_projection(root,"data/state/research_contribution_audit.json")!=audit:
+            atomic_json_write(audit_path,audit)
+        prior_feedback=load_projection(root,"data/state/research_master_candidates.json")
+        if {k:v for k,v in prior_feedback.items() if k!="generated_at"}=={k:v for k,v in feedback.items() if k!="generated_at"}:
+            feedback["generated_at"]=prior_feedback.get("generated_at")
+        if prior_feedback!=feedback:
+            atomic_json_write(feedback_path,feedback)
+        return {"status":"READY","market_date":audit["market_date"],"close_snapshot":audit["close_snapshot"],
+                "current_day":audit["decision_learning"]["current_day"],
+                "source_counts":audit["decision_learning"]["source_counts"],
+                "outcome_cohorts":audit["decision_learning"]["outcome_cohorts"],
+                "review_candidates":feedback.get("research_review_candidates",[]),
+                "decision_attribution":{k:v for k,v in audit["decision_attribution"].items() if k!="evidence_effectiveness"},
+                "source_file":"data/state/research_contribution_audit.json",
+                "outcomes_dir":"events/research/decision_outcomes",
+                "boundary":"后验研究，不产生买入/卖出或规则修改；未知不当作0；仅日期成熟后的价格表现。"}
+    except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+        # Local evidence failure cannot block a legal market/close publication.
+        # Do not advertise a previous day's audit as today's result.
+        return {"status":"DEGRADED","market_date":current.get("market_date"),"close_snapshot":current.get("latest_snapshot"),"reason":f"{type(exc).__name__}: {exc}"}
+
+
+def build(root: Path = ROOT, *, refresh_learning: bool = False) -> dict:
     current = read_current(root)
     account = read_account_fact(root)
     decision = build_decision_context(root)
@@ -149,6 +183,15 @@ def build(root: Path = ROOT) -> dict:
     data_status = current.get("data_freshness", {})
     market_phase = data_status.get("market_phase", "")
     close_contract = build_close_data_contract(root, current)
+    learning = refresh_decision_learning(root,current,close_contract) if refresh_learning else {}
+    if not learning:
+        audit=load_projection(root,"data/state/research_contribution_audit.json")
+        if audit.get("market_date")==current.get("market_date") and audit.get("close_snapshot")==current.get("latest_snapshot"):
+            learned=audit.get("decision_learning") or {}
+            learning={"status":"READY","market_date":audit["market_date"],"close_snapshot":audit["close_snapshot"],
+                      "current_day":learned.get("current_day",{}),"source_file":"data/state/research_contribution_audit.json"}
+        else:
+            learning={"status":"NOT_CURRENT_CLOSE","market_date":current.get("market_date")}
     discovery_projection = load_projection(root, "data/state/formal_discovery_current.json")
     opportunity_projection = load_projection(root, "data/state/formal_opportunity_current.json")
     intraday_formal_decision_index = load_intraday_formal_decision_index(root, str(current.get("market_date") or ""))
@@ -238,6 +281,7 @@ def build(root: Path = ROOT) -> dict:
         "formal_discovery": discovery_projection,
         "formal_opportunity": opportunity_projection,
         "intraday_formal_decision_index": intraday_formal_decision_index,
+        "decision_learning": learning,
         "discovery_pulse_index": discovery_pulse_index,
         "hyperliquid_pulse_index": hyperliquid_pulse_index,
         "hyperliquid_contribution": hyperliquid_contribution,
@@ -257,7 +301,7 @@ def build(root: Path = ROOT) -> dict:
 
 
 def main() -> None:
-    result = build(ROOT)
+    result = build(ROOT,refresh_learning="--defer-learning" not in sys.argv[1:])
     atomic_json_write(ROOT / "data" / "state" / "review_context.json", result["review"])
     context_only = "--context-only" in sys.argv[1:]
     if context_only:

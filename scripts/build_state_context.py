@@ -205,6 +205,7 @@ def update_holding_risk_projection(root: Path, context: dict) -> None:
     context["formal_fact_display"] = build_formal_fact_display(context)
 
 def compact_contribution_audit(audit: dict) -> dict:
+    learning=audit.get("decision_learning") or {}
     return {
         "status": audit.get("status"),
         "mode": audit.get("mode"),
@@ -214,6 +215,11 @@ def compact_contribution_audit(audit: dict) -> dict:
         "evidence_use_counts": audit.get("evidence_use_counts") or {},
         "recent_trades": audit.get("recent_trades") or [],
         "redundancy_review": audit.get("redundancy_review") or {},
+        "learning_market_date": audit.get("market_date"),
+        "object_learning": {"source_counts":learning.get("source_counts",{}),
+                            "outcome_cohorts":learning.get("outcome_cohorts",{}),
+                            "missed_upside_review_examples":(learning.get("missed_upside_review_examples") or [])[:5],
+                            "boundary":"探索性后验证据，不是交易授权；与本次实时判断分离。"},
     }
 
 

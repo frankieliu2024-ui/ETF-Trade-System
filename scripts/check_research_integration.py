@@ -101,7 +101,9 @@ def main() -> int:
     )
     check(
         "research:archive_is_not_master_conversion",
-        "RESEARCH_ONLY" in archive_text and "ETF规则_MASTER.md" not in archive_text,
+        archive_marker in archive_text and "AUTO_COMPLETED_RESEARCH_ARCHIVE_END" in archive_text
+        and "RESEARCH_ONLY" in archive_text.split(archive_marker,1)[1].split("AUTO_COMPLETED_RESEARCH_ARCHIVE_END",1)[0]
+        and "ETF规则_MASTER.md" not in archive_text.split(archive_marker,1)[1].split("AUTO_COMPLETED_RESEARCH_ARCHIVE_END",1)[0],
         "experience archive remains distinct from MASTER conversion and permissions",
     )
     for artifact_path in completed_artifacts(ROOT):
