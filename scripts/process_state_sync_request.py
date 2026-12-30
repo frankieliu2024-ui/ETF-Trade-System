@@ -3543,7 +3543,16 @@ def _completion_link_for_trade_reference(trade: dict) -> str:
         if not request_id or code not in content:
             continue
         reference_time = re.search(r"(20\d{2}-\d{2}-\d{2})\s+(\d{2}:\d{2})", reference)
-        if not reference_time or not requested.startswith(f"{reference_time.group(1)}T{reference_time.group(2)}"):
+        if not reference_time:
+            continue
+        # The broker reference cites the business decision time, while a
+        # replayed completion may have a later requested_at_beijing.
+        cited_prefix = f"{reference_time.group(1)} {reference_time.group(2)}"
+        title_match = re.search(
+            rf"ETF正式决策[】]?\\s*{re.escape(cited_prefix)}",
+            content,
+        )
+        if not title_match and not requested.startswith(f"{reference_time.group(1)}T{reference_time.group(2)}"):
             continue
         buy_side = str(trade.get("side") or "").upper() in {"BUY", "B", "买", "买入"}
         action_tokens = (
