@@ -20,8 +20,10 @@ from hyperliquid_contribution import build_contribution
 from fixed_ratio_position_metrics import risk_quote_evidence
 try:
     import discovery_history_maintenance as maintenance
+    from discovery_active_return import build_active_return_discovery, add_research_price_features
 except ModuleNotFoundError:
     from scripts import discovery_history_maintenance as maintenance
+    from scripts.discovery_active_return import build_active_return_discovery, add_research_price_features
 
 BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
 SPOT_URL = "https://push2.eastmoney.com/api/qt/clist/get"
@@ -31,7 +33,9 @@ ETF_FS = "b:MK0021,b:MK0022,b:MK0023,b:MK0024,b:MK0827"
 FIELDS = "f2,f3,f6,f7,f8,f10,f12,f13,f14,f15,f16,f17,f18,f24,f25,f26,f124"
 MIN_AMOUNT = 10_000_000.0
 MAX_OBSERVATION_INPUTS_PER_FAMILY = 4
-MAX_OBSERVATION_CANDIDATES = 12
+MAX_OBSERVATION_CANDIDATES = 12  # legacy unbound replay, not live research capacity
+ACTIVE_RETURN_RESEARCH_HIGHLIGHTS = 24  # consumer presentation resource, not scan/eligibility cap
+ACTIVE_RETURN_NETWORK_ATTEMPTS = 18  # existing 12+6 range, only for missing provider evidence
 MAX_HISTORY_SUCCESS_BUDGET = 12
 # Keep opportunity validation capacity independent from read-only holding evidence.
 MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET = 12
@@ -1046,6 +1050,7 @@ def _pit_feature_history(row, histories, dates):
         if len(ranges) == 25 and sum(ranges[:20]) > 0:
             proof["prior_5d_range_vs_preceding_20d"] = (sum(ranges[-5:]) / 5) / (sum(ranges[:20]) / 20)
     proof["volume_amount_trend"] = _volume_amount_trend(chosen[-25:])
+    proof.update(add_research_price_features(out, chosen))
     return out
 
 
@@ -1091,6 +1096,7 @@ def _apply_price_bridge(row, seed, packets, dates):
             if None in (hi,lo,cl) or not 0<lo<=cl<=hi:break
             r.append((hi-lo)/cl)
         if len(r)==25 and sum(r[:20])>0:p["prior_5d_range_vs_preceding_20d"]=(sum(r[-5:])/5)/(sum(r[:20])/20)
+    p.update(add_research_price_features(out, bars))
     return out
 
 
@@ -1469,6 +1475,13 @@ def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, marke
     # are the inputs. No fixed product-category/return threshold or symbol
     # whitelist: a verified independent current repricing hypothesis can
     # return a reviewed object to the same bounded competition on any node.
+    if product.get("economic_exposure") == "CASH_MANAGEMENT":
+        tagged["_product_evidence_guard"] = {
+            "status": "CASH_MANAGEMENT_PRODUCT",
+            "source": product["source"],
+            "economic_exposure": "CASH_MANAGEMENT",
+        }
+        return tagged
     review = product.get("economic_swing_review") or {}
     requires_swing = (
         product.get("economic_exposure") == "SHORT_FINANCING_CARRY"
@@ -1519,7 +1532,7 @@ def _apply_discovery_product_evidence(row: dict[str, Any], products: dict, marke
 
 def _opportunity_eligible(row: dict[str, Any]) -> bool:
     """Cheap economic gate before scarce history work; never grants trade authority."""
-    if (row.get("_product_evidence_guard") or {}).get("status") == "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE":
+    if (row.get("_product_evidence_guard") or {}).get("status") in {"CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE", "CASH_MANAGEMENT_PRODUCT"}:
         return False
     name = "".join(str(row.get("name") or "").upper().split())
     # Cash-management ETFs are designed to preserve near-cash value rather than
@@ -1529,6 +1542,96 @@ def _opportunity_eligible(row: dict[str, Any]) -> bool:
     if any(marker.upper() in name for marker in cash_management_markers):
         return False
     return True
+
+
+def _research_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Economic identity and honest data limits; never capital/trade eligibility."""
+    tagged = dict(row)
+    guard = row.get("_product_evidence_guard") or {}
+    name = "".join(str(row.get("name") or "").upper().split())
+    # Cash management is not an active price opportunity. A verified bond/credit
+    # product is not excluded as a class; a recorded pure-carry review is
+    # evidence about its economic hypothesis, not a volatility cut-off.
+    cash = guard.get("status") == "CASH_MANAGEMENT_PRODUCT" or any(
+        term in name for term in ("货币ETF", "货币A", "货币B", "保证金", "快线ETF", "快钱ETF")
+    )
+    carry = guard.get("status") == "CARRY_WITHOUT_INDEPENDENT_SWING_EVIDENCE"
+    tagged["_research_economic_eligible"] = not (cash or carry)
+    tagged["_research_economic_reason"] = (
+        "CASH_MANAGEMENT_ECONOMIC_ROLE" if cash else
+        "DOCUMENTED_CARRY_NO_CURRENT_REPRICING_HYPOTHESIS" if carry else
+        "PRICE_OPPORTUNITY_RESEARCH_SCOPE"
+    )
+    exposure = _exposure_key(row)
+    if not exposure.startswith("TRACKING_INDEX:"):
+        # Full provider names often prepend the fund manager while short
+        # names append it. Normalize only known issuer prefixes before the
+        # explicit ETF marker; this is still a proxy, not index verification.
+        issuers = ("国联安","汇添富","华泰柏瑞","天弘","易方达","华夏","南方","广发","富国",
+                   "嘉实","博时","鹏华","工银","建信","交银","招商","华安","国泰","银华",
+                   "景顺长城","景顺","华宝","华富","华商","华泰","申万菱信","申万","中银",
+                   "中金","万家","平安","大成","永赢","泰康","东方红","东方","中欧","海富通",
+                   "国投瑞银","中信保诚","民生加银","兴证全球","国联","长城","长盛","国寿安保",
+                   "西部利得","方正富邦","摩根","浦银安盛","东财","金鹰","财通","浙商","诺安",
+                   "宝盈","融通","信达澳亚","华润元大","中邮","泓德","鹏扬","长信","光大保德信")
+        for issuer in sorted(issuers, key=len, reverse=True):
+            if exposure.startswith(issuer) and len(exposure)>len(issuer)+3:
+                exposure=exposure[len(issuer):]
+                break
+        exposure=exposure.replace("交易型开放式指数证券投资基金","ETF")
+        if exposure.endswith("主题ETF"):
+            exposure=exposure[:-5]+"ETF"
+    tagged["exposure_key"] = exposure
+    tagged["exposure_key_basis"] = "SOURCE_BACKED_TRACKING_INDEX" if exposure.startswith("TRACKING_INDEX:") else "NORMALIZED_NAME_PROXY_NOT_OFFICIAL_INDEX"
+    return tagged
+
+
+def _research_candidate(row, obj, highlight, managed_codes):
+    """Project a research highlight, never a purchase/Observation qualification."""
+    code = str(row["code"])
+    proof = row.get("_pit_completed_features") or {}
+    status = proof.get("status")
+    history_status = ("READY" if status == "CONFIRMED" and proof.get("sample_count", 0) >= MIN_HISTORY
+                      else "PRICE_ONLY" if status == "CONFIRMED_PRICE_ONLY"
+                      else "SHORT_HISTORY_LIMITED" if status == "CONFIRMED" else "UNAVAILABLE")
+    features = obj.get("features") or {}
+    paths = obj.get("paths") or []
+    main_path = highlight.get("path") or (paths[0].get("path") if paths and isinstance(paths[0], dict) else None)
+    spot = {k: row.get(k) for k in (
+        "price", "change_pct", "amount", "volume", "amplitude_pct", "turnover_pct",
+        "volume_ratio", "high", "low", "open", "prev_close", "provider_timestamp",
+        "return_60d_pct", "return_ytd_pct",
+    )}
+    spot["quote_time_evidence"] = row.get("_discovery_quote_time") or {}
+    return {
+        "code": code, "name": str(row.get("name") or code),
+        "display_name": f'{row.get("name") or code}（{code}）',
+        "object_role": "DISCOVERY",
+        "category": "DISCOVERY_RESEARCH_INPUT",
+        "eligibility": "DISCOVERY_RESEARCH_EVIDENCE",
+        "recommendation_status": "DISCOVERY_EVIDENCE_ONLY",
+        "discovery_semantic": "NODE_LOCAL_ACTIVE_RETURN_RESEARCH_INPUT",
+        "opportunity_path": main_path,
+        "path_evidence": paths,
+        "active_return_paths": [p.get("path") for p in paths if isinstance(p, dict) and p.get("path")],
+        "research_priority": {k: highlight.get(k) for k in ("path", "horizon", "selection_reason", "path_learning", "path_comparison_basis", "path_comparison_values") if highlight.get(k) is not None},
+        "research_features": features,
+        "completed_session_features": proof,
+        "data_availability": history_status,
+        "historical_context": {"status": history_status, "as_of": proof.get("end_date"), "sample_count": proof.get("sample_count", 0), "provider": proof.get("provider")},
+        "discovery_spot": spot,
+        "exposure_key": row.get("exposure_key"),
+        "price_evidence": row.get("_product_evidence_guard") or {},
+        "external_driver_evidence": features.get("external_driver_evidence") or [],
+        "management_identity": "MANAGED" if code in managed_codes else None,
+        "auto_promote_to_observation": False, "trade_signal": None,
+        "trial_confirm_permission": False, "decision_output_generated": False,
+        "decision_boundary": "潜在主动收益研究证据，不是交易资格或建议。正式机会、风险、执行和资本决议由MASTER独立判断。",
+    }
+
+
+def _research_inputs(rows):
+    return [_research_row(row) for row in rows if str(row.get("code") or "")]
 
 
 def _theme_audit_tags(row: dict[str, Any]) -> list[str]:
@@ -2546,6 +2649,8 @@ def discover_formal_candidates(
             "source": "HITHINK_IDENTITY_TENCENT_QUOTES_UNAVAILABLE",
             "coverage_status": "UNAVAILABLE", "empty_reason": "BROAD_IDENTITY_OR_QUOTE_ACQUISITION_FAILED",
             "broad_universe_count": 0, "candidates": [], "error": str(exc)[-500:],
+            **({"research_trace": {"coverage_status": "UNAVAILABLE", "objects": [],
+                "semantics": "BROAD_ACQUISITION_FAILED_NOT_A_ZERO_DISCOVERY"}} if quote_snapshot is not None and not probe_held_only else {}),
             "identity_catalog": prior_catalog,
             "holding_reviews": [{"code": code, "object_role": "HOLDING",
                 "evaluation_status": "DISCOVERY_EVIDENCE_UNAVAILABLE", "data_availability": "NOT_CONFIRMED",
@@ -2630,7 +2735,10 @@ def discover_formal_candidates(
     )
     broad_source_meta["unverified_directional_quote_count"] = unverified_directional_count
     broad_median = _broad_return_median(directional)
-    rolling_history = load_discovery_history_snapshot(root, market_date) if history_by_code is None else {}
+    active_research = quote_snapshot is not None and not probe_held_only
+    rolling_history = (dict(maintenance.archive(root, market_date).get("histories") or {}) if active_research
+                       and history_by_code is None else load_discovery_history_snapshot(root, market_date)
+                       if history_by_code is None else {})
     feature_dates = _pullback_history_dates(root, market_date, required_history_end_date)
     maintenance_enabled = bool(maintain_history and history_by_code is None and not probe_held_only and quote_snapshot and feature_dates)
     seeds, packets, full_seeds = maintenance.load_rolling_inputs(root, market_date, feature_dates) if maintenance_enabled else ({},{},{})
@@ -2654,6 +2762,12 @@ def discover_formal_candidates(
                     row=bridged
         enriched_broad.append(_dated_repair_lead(row,dated_history.get(code),feature_dates))
     broad=enriched_broad
+    learning = maintenance.load_mature_research_learning(root, market_date) if active_research else {}
+    active_pre = (build_active_return_discovery(
+        _research_inputs(broad), market_date=market_date,
+        path_feedback=learning.get("paths"), historical_samples=learning.get("samples"),
+        pulse_slot=pulse_rotation_slot, max_highlights=ACTIVE_RETURN_RESEARCH_HIGHLIGHTS,
+    ) if active_research else None)
     peer_cohort = _build_peer_cohort(broad)
     broad_source_meta["dated_repair_lead_count"] = sum(bool(row.get("_dated_repair_lead")) for row in broad)
     broad_source_meta["pit_feature_coverage_count"] = sum(bool(row.get("_pit_completed_features")) for row in broad)
@@ -2671,18 +2785,63 @@ def discover_formal_candidates(
         )
     }
     directional = [row for row in broad if (row.get("_discovery_quote_time") or {}).get("status") != "REFERENCE_ONLY"]
-    prefiltered = _bounded_prefilter(
+    prefiltered = [] if active_research else _bounded_prefilter(
         [row for row in directional if str(row.get("code") or "") not in held_codes],
         held_codes, market_date, pulse_slot=pulse_rotation_slot,
         unvalidated_codes=unvalidated_codes,
     )
     pullback_dates = []
     pullback_history = rolling_history if history_by_code is None else history_by_code
-    if not probe_held_only and pullback_history:
+    if not active_research and not probe_held_only and pullback_history:
         pullback_dates = _pullback_history_dates(root, market_date, required_history_end_date)
         prefiltered = _compete_for_continuation_seats(
             prefiltered, pullback_history, held_codes, market_date, pulse_rotation_slot, pullback_dates,
         )
+    if active_research:
+        # All usable cached data were already scanned above. The bounded
+        # queue is ONLY for obtaining missing same-provider evidence.
+        research_rows = _research_inputs(broad)
+        lead_order = {str(x.get("code")): i for i, x in enumerate((active_pre or {}).get("priority_order") or [])}
+        previous_attempts = (maintenance.archive(root, market_date).get("maintenance_attempts") or {}) if maintenance_enabled else {}
+        missing = []
+        for row in research_rows:
+            code = str(row["code"])
+            if code in held_codes or not row["_research_economic_eligible"]:
+                continue
+            if (row.get("_discovery_quote_time") or {}).get("status") != "DIRECTIONAL_ELIGIBLE":
+                continue
+            proof = row.get("_pit_completed_features") or {}
+            if proof.get("status") == "CONFIRMED":
+                continue  # valid full or real short same-provider history is free local evidence
+            receipt = previous_attempts.get(code) or {}
+            if receipt.get("target_date") == required_history_end_date and receipt.get("status") == "FAILED":
+                ts = _quote_datetime(receipt.get("attempted_at_beijing"))
+                if ts and (datetime.now(BEIJING)-ts).total_seconds() < 600:
+                    continue
+            row = dict(row)
+            row["_discovery_information_classes"] = []
+            row["_validation_competition_lane"] = "ACTIVE_RESEARCH_MISSING_PROVIDER"
+            missing.append(row)
+        # Current research highlights with incomplete provider proof first;
+        # the remaining cold objects rotate independently, not by daily rise.
+        missing.sort(key=lambda r: (lead_order.get(r["code"], 10**9),
+            hashlib.sha256(f"{market_date}|{pulse_rotation_slot}|MISSING_PROVIDER|{r['code']}".encode()).hexdigest()))
+        prefiltered = []
+        seen_exposure = set()
+        deferred = []
+        for row in missing:
+            key = row["exposure_key"]
+            if key not in seen_exposure:
+                prefiltered.append(row)
+                seen_exposure.add(key)
+            else:
+                deferred.append(row)
+        prefiltered.extend(deferred)
+        if history_by_code is not None:
+            # Injected point-in-time replays never fetch later provider facts.
+            prefiltered = []
+        for i, row in enumerate(prefiltered, 1):
+            row["_queue_position"] = i
     broad_by_code_for_holdings = {str(item.get("code") or ""): item for item in broad if str(item.get("code") or "")}
     held_rows = [broad_by_code_for_holdings[code] for code in sorted(held_codes) if code in broad_by_code_for_holdings]
     held_row_codes = {str(item.get("code") or "") for item in held_rows}
@@ -2709,7 +2868,8 @@ def discover_formal_candidates(
             prefiltered.append(tagged)
     prefilter_elapsed = round(time.monotonic() - prefilter_started, 3)
     holding_history_success_budget = len(prefiltered) if probe_held_only else len(held_rows)
-    opportunity_history_success_budget = 0 if probe_held_only else MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET
+    opportunity_history_success_budget = (0 if probe_held_only else ACTIVE_RETURN_NETWORK_ATTEMPTS
+                                          if active_research else MAX_OPPORTUNITY_HISTORY_SUCCESS_BUDGET)
     history_success_budget = (
         len(prefiltered)
         if probe_held_only
@@ -2719,6 +2879,8 @@ def discover_formal_candidates(
         )
     )
     max_history_attempts = min(len(prefiltered), history_success_budget * MAX_HISTORY_ATTEMPT_MULTIPLIER)
+    if active_research:
+        max_history_attempts = min(len(prefiltered), holding_history_success_budget + ACTIVE_RETURN_NETWORK_ATTEMPTS)
     # If the bounded first validation window produces no opportunity
     # candidate, production Discovery may inspect a limited number of
     # subsequent queue objects.  This preserves the bounded resource contract
@@ -2727,7 +2889,7 @@ def discover_formal_candidates(
     effective_history_success_budget = history_success_budget
     effective_opportunity_success_budget = opportunity_history_success_budget
     fallback_validation_rounds = 0
-    active_early_extension_checked = False
+    active_early_extension_checked = active_research
     active_early_extension_end = None
     active_early_extension_codes = []
     active_early_extension_succeeded = 0
@@ -2743,6 +2905,7 @@ def discover_formal_candidates(
     history_reused = 0
     history_repair_attempted = 0
     history_validation_audit: list[dict[str, Any]] = []
+    repaired_research_rows = {}
     started = time.monotonic()
     def resolve_history(row: dict[str, Any]) -> tuple[list[dict[str, Any]], str, bool, bool]:
         code = str(row["code"])
@@ -2807,7 +2970,7 @@ def discover_formal_candidates(
                         effective_opportunity_success_budget += len(extension)
                         extended = True
                 if not extended:
-                    if (not candidates and history_by_code is None and fallback_validation_rounds < 2
+                    if (not active_research and not candidates and history_by_code is None and fallback_validation_rounds < 2
                             and opportunity_history_success_budget > 0
                             and effective_opportunity_success_budget < opportunity_history_success_budget * 3):
                         fallback_validation_rounds += 1
@@ -2895,6 +3058,18 @@ def discover_formal_candidates(
                 elif row.get("_pit_completed_features") or row.get("_dated_repair_lead"):
                     clean = {k: v for k, v in validated_input.items() if not k.startswith("_low_cost_") and k != "_pit_completed_features"}
                     effective_row = {**clean, "_discovery_information_classes": _information_classes(clean, broad_median)}
+            if active_research and code not in held_codes:
+                # Network repair produces reusable facts only, not trade-admission decisions.
+                repaired_research_rows[code] = effective_row
+                history_validation_audit.append({
+                    "code": code, "name": row.get("name"), "sample_count": len(history),
+                    "gate_status": "RESEARCH_PROVIDER_EVIDENCE_READY",
+                    "completed_session_features": effective_row.get("_pit_completed_features") or {},
+                    "queue_position": row.get("_queue_position"),
+                    "validation_competition_lane": "ACTIVE_RESEARCH_MISSING_PROVIDER",
+                    "history_source": history_source, "rejection_reasons": [],
+                })
+                continue
             displaced = row.get("_pullback_displaced_code")
             pullback = _continuation_pullback_evidence(row, history, market_date, pullback_dates) if displaced else None
             pullback_fallback_applied = bool(pullback and _effective_completed_r60(effective_row) is None)
@@ -3054,7 +3229,8 @@ def discover_formal_candidates(
     if maintenance_enabled:
         # Do not repeat failed validation work in the extra cache window.
         tried={str(r.get("code") or "") for r in prefiltered[:history_attempted]}
-        warmup_rows=[r for r in prefiltered if str(r.get("code") or "") not in held_codes]
+        warmup_rows=([r for r in _research_inputs(broad) if str(r.get("code") or "") not in held_codes and r["_research_economic_eligible"]]
+                     if active_research else [r for r in prefiltered if str(r.get("code") or "") not in held_codes])
         warmup_attempts,warmup_audit=_warm_price_history_backlog(
             root,market_date,str((quote_snapshot or {}).get("node") or ""),warmup_rows,seeds,packets,
             feature_dates,required_history_end_date,node_history,pulse_rotation_slot,already_attempted=tried)
@@ -3063,13 +3239,85 @@ def discover_formal_candidates(
     # Validation priority only decides who receives bounded history work.
     # Candidate admission is expressed by evidence tier and active-return paths;
     # legacy quality fields remain diagnostic-only and never determine order.
-    candidates.sort(key=_candidate_order_key)
+    active_result = None
+    research_trace = None
+    if active_research:
+        final_rows = []
+        for raw in broad:
+            code = str(raw.get("code") or "")
+            row = repaired_research_rows.get(code, raw)
+            # Newly acquired true history can increase the same-node research
+            # coverage immediately; warmup no longer waits for a later pulse.
+            fresh_history = node_history.get(code)
+            if fresh_history:
+                validated = _fresh_pit_feature_history(raw, (fresh_history,), feature_dates)
+                if (validated.get("_pit_completed_features") or {}).get("status") == "CONFIRMED":
+                    row = validated
+            final_rows.append(_research_row(row))
+        active_result = build_active_return_discovery(
+            final_rows, market_date=market_date, path_feedback=learning.get("paths"),
+            historical_samples=learning.get("samples"), pulse_slot=pulse_rotation_slot,
+            max_highlights=ACTIVE_RETURN_RESEARCH_HIGHLIGHTS,
+        )
+        by_code = {str(x.get("code")): x for x in final_rows}
+        research_objects = {str(x.get("code")): x for x in active_result.get("objects") or []}
+        highlighted = {str(x.get("code")): x for x in active_result.get("highlights") or []}
+        # Research priority remains strictly market/account independent.
+        # The existing formal handoff has a separate presentation allowance;
+        # holdings already receive their own review, so carry on down the
+        # exact same priority order instead of spending a new-object slot.
+        candidates = []
+        for h in active_result.get("priority_order") or []:
+            for code in [str(h.get("code")), *(str(v) for v in (h.get("alternate_proxy_codes") or []))]:
+                if (code in held_codes or code not in by_code or code not in research_objects
+                        or (by_code[code].get("_discovery_quote_time") or {}).get("status") != "DIRECTIONAL_ELIGIBLE"
+                        or not by_code[code].get("_research_economic_eligible")):
+                    continue
+                # Alternate is already a genuine same-path engine record,
+                # not a synthetic conversion of a held ETF.
+                if not any(p.get("path") == h.get("path") for p in research_objects[code].get("paths") or []):
+                    continue
+                chosen = {**h, "code": code}
+                if code != str(h.get("code")):
+                    chosen["selection_reason"] = "SAME_PATH_NONHOLDING_PROXY_HANDOFF"
+                    chosen.pop("path_comparison_values",None)  # original proxy comparator is not the alternate's fact
+                candidates.append(_research_candidate(by_code[code], research_objects[code], chosen, managed_codes))
+                break
+            if len(candidates) >= ACTIVE_RETURN_RESEARCH_HIGHLIGHTS:
+                break
+        published_codes = {x["code"] for x in candidates}
+        trace_rows = []
+        for code, raw in by_code.items():
+            obj = research_objects.get(code) or {}
+            proof = raw.get("_pit_completed_features") or {}
+            features = dict(obj.get("features") or {})
+            features["anchor_amount"] = _num(raw.get("amount"))
+            paths = [p.get("path") for p in obj.get("paths") or [] if isinstance(p, dict) and p.get("path")]
+            trace_rows.append({
+                "code": code, "name": raw.get("name"), "exposure_key": raw.get("exposure_key"),
+                "features": features, "paths": paths, "path_frontier": obj.get("path_frontier") or {},
+                "validated": obj.get("status") == "OBSERVABLE_RESEARCH",
+                "candidate": code in highlighted,  # research highlight, account independent
+                "formal_handoff_candidate": code in published_codes, "held": code in held_codes, "is_holding": code in held_codes,
+                "economic_eligible": raw["_research_economic_eligible"],
+                "reason": ("RESEARCH_HIGHLIGHT" if code in highlighted else
+                           "ECONOMIC_SCOPE_EXCLUDED" if not raw["_research_economic_eligible"] else
+                           (obj.get("not_highlighted_reason") or "VALID_PATH_NOT_HIGHLIGHTED") if paths else
+                           "NO_PATH_MATCH" if obj.get("status") == "OBSERVABLE_RESEARCH" else
+                           str(obj.get("status") or "RESEARCH_EVIDENCE_UNAVAILABLE")),
+                "price": _num(raw.get("price")), "quote_time_evidence": raw.get("_discovery_quote_time") or {},
+            })
+        research_trace = {"objects": trace_rows, "coverage_status": "PENDING",
+                          "semantics": "POINT_IN_TIME_ALL_MARKET_RESEARCH_STAGE_NOT_TRADE_PERMISSION"}
+    else:
+        candidates.sort(key=_candidate_order_key)
     for item in candidates:
         item["final_candidate_rank"] = None
         item["final_candidate_quality_score"] = None
     active_early_capacity_omitted = [item["code"] for item in candidates[MAX_OBSERVATION_CANDIDATES:]
                                       if item.get("active_early_extension")]
-    candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
+    if not active_research:
+        candidates = candidates[:MAX_OBSERVATION_CANDIDATES]
     # Remove legacy composite score fields from the formal Discovery surface.
     # Active-return evidence tiers and paths are the only candidate semantics.
     legacy_score_fields = {
@@ -3168,6 +3416,17 @@ def discover_formal_candidates(
             else "PARTIAL"
         )
     )
+    if active_research and research_trace is not None:
+        rows = research_trace["objects"]
+        eligible_rows = [r for r in rows if r["economic_eligible"] and r["quote_time_evidence"].get("status") == "DIRECTIONAL_ELIGIBLE"]
+        available = sum(r["validated"] for r in eligible_rows)
+        coverage_status = ("UNAVAILABLE" if not broad or not available else
+                           "COMPLETE" if available == len(eligible_rows) and fallback_quote_coverage_complete
+                           and not unverified_directional_count and not failures else "PARTIAL")
+        research_trace["coverage_status"] = coverage_status
+        empty_reason = ("BROAD_QUOTES_UNAVAILABLE" if not broad else
+                        "RESEARCH_HISTORY_UNAVAILABLE" if not available else
+                        "PARTIAL_RESEARCH_NO_HIGHLIGHT" if not candidates and coverage_status!="COMPLETE" else "")
     path_counts = {
         path: sum(1 for item in prefiltered if path in (item.get("_discovery_information_classes") or []))
         for path in ("CONTINUATION_PATH", "RECOVERY_PATH", "ROTATION_DIFFUSION_PATH")
@@ -3212,12 +3471,32 @@ def discover_formal_candidates(
         "held_identity_count": sum(1 for x in broad if x.get("code") in held_codes),
         "managed_excluded_count": 0,
         "history_prefilter_count": len(prefiltered), "candidate_count": len(candidates),
+        **({
+            "research_trace": research_trace,
+            "research_highlights": (active_result or {}).get("highlights") or [],
+            "research_scan": {**{k: v for k, v in (active_result or {}).items() if k not in {"objects", "highlights"}},
+                              "highlight_count": len((active_result or {}).get("highlights") or []),
+                              "formal_handoff_count": len(candidates),
+                              "local_history_ready_objects": sum(r["validated"] for r in research_trace["objects"]),
+                              "nonholding_local_history_ready_objects": sum(r["validated"] and not r["held"] for r in research_trace["objects"]),
+                              "nonholding_full_provider_history_ready_objects": sum(
+                                  x.get("status")=="OBSERVABLE_RESEARCH" and str(x.get("code")) not in held_codes
+                                  and (x.get("features") or {}).get("feature_status")=="CONFIRMED"
+                                  and (x.get("features") or {}).get("sample_count",0)>=MIN_HISTORY
+                                  for x in (active_result or {}).get("objects") or []),
+                              "provider_repair_scope":"MISSING_EVIDENCE_ONLY",
+                              "network_repair_attempt_limit": ACTIVE_RETURN_NETWORK_ATTEMPTS,
+                              "learning_status": learning.get("status"),
+                              "research_coverage_status": coverage_status,
+                              "semantics": "CACHE_SCAN_NOT_BOUNDED_BY_PROVIDER_OR_FORMAL_TRADE_GATE"},
+        } if active_research and research_trace is not None else {}),
         "pulse_rotation_slot": pulse_rotation_slot,
         "low_cost_path_counts": path_counts,
         "unvalidated_low_cost_path_counts": unvalidated_path_counts,
-        "low_cost_path_semantics": "PATH_LABELS_ONLY; NONEMPTY_ACTIVE_LANES_INTERLEAVE_INDEPENDENT_EXPOSURES; UNSEEN_HISTORY_TIE_BREAK_ONLY_WITHIN_EQUIVALENT_EVIDENCE; NO_COMPOSITE_SCORE",
+        "low_cost_path_semantics": ("LEGACY_PATH_COUNTERS_NOT_USED_FOR_ACTIVE_RESEARCH_SELECTION; SEE_RESEARCH_SCAN" if active_research else "PATH_LABELS_ONLY; NONEMPTY_ACTIVE_LANES_INTERLEAVE_INDEPENDENT_EXPOSURES; UNSEEN_HISTORY_TIE_BREAK_ONLY_WITHIN_EQUIVALENT_EVIDENCE; NO_COMPOSITE_SCORE"),
         "history_validation_status": history_validation_status,
         "history_validation_prefilter_count": len(prefiltered),
+        "history_validation_quantity_scope": "PROVIDER_ACQUISITION_AND_HOLDING_REVIEW_ONLY_NOT_RESEARCH_SCAN" if active_research else "LEGACY_BOUNDED_VALIDATION",
         "history_validation_attempted_coverage_ratio": history_validation_attempted_coverage_ratio,
         "history_validation_coverage_ratio": history_validation_coverage_ratio,
         "history_validation_unattempted_count": history_validation_unattempted_count,
@@ -3237,6 +3516,7 @@ def discover_formal_candidates(
         "holding_history_budget_semantics": "UNBOUNDED_BY_DISCOVERY_OPPORTUNITY_CAP; ALL_HELD_OBJECTS_INCLUDED",
         "holding_signal_reuse_semantics": "REUSE_SAME_NODE_HISTORY; NO_ADDITIONAL_MARKET_SNAPSHOT_REQUEST",
         "opportunity_history_success_budget": opportunity_history_success_budget,
+        "opportunity_history_budget_semantics": "MISSING_PROVIDER_REQUEST_RESOURCE_ONLY_LOCAL_RESEARCH_UNBOUNDED" if active_research else "LEGACY_VALIDATION_SUCCESS_SEATS",
         "opportunity_history_succeeded_count": opportunity_history_succeeded,
         "effective_opportunity_history_success_budget": effective_opportunity_success_budget,
         "opportunity_queue_excludes_holdings": True,
@@ -3244,11 +3524,11 @@ def discover_formal_candidates(
         "fallback_validation_rounds": fallback_validation_rounds,
         "history_maintenance": warmup_audit,
         "active_early_validation_extension": {
-            "max_additional_distinct_attempts": MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS,
+            "max_additional_distinct_attempts": 0 if active_research else MAX_ACTIVE_EARLY_EXTRA_ATTEMPTS,
             "selected_codes": active_early_extension_codes,
             "succeeded_count": active_early_extension_succeeded,
             "candidate_capacity_omitted_codes": active_early_capacity_omitted,
-            "semantics": "BASE_12_UNCHANGED; EVIDENCED_DISTINCT_UNATTEMPTED_ONLY; NO_RESERVED_SEAT; ZERO_CANDIDATE_FALLBACK_MAX_36_UNCHANGED",
+            "semantics": ("REPLACED_BY_ALL_CACHE_RESEARCH_AND_BOUNDED_MISSING_PROVIDER_ATTEMPTS" if active_research else "BASE_12_UNCHANGED; EVIDENCED_DISTINCT_UNATTEMPTED_ONLY; NO_RESERVED_SEAT; ZERO_CANDIDATE_FALLBACK_MAX_36_UNCHANGED"),
         },
         "history_attempt_cap": max_history_attempts, "history_fetch_workers": MAX_HISTORY_FETCH_WORKERS,
         "history_attempted_count": history_attempted, "history_succeeded_count": history_succeeded,
@@ -3310,15 +3590,22 @@ def discover_formal_candidates(
         },
         "coverage_status": coverage_status,
         "history_failures": failures, "candidates": candidates, "holding_reviews": holding_reviews,
-        "observation_capacity": {"target_typical": "5-10", "allowed_min": 0, "resource_protection_max": MAX_OBSERVATION_CANDIDATES},
-        "selection_contract": {
+        "observation_capacity": ({"allowed_min": 0, "research_highlight_display_resource": ACTIVE_RETURN_RESEARCH_HIGHLIGHTS,
+                                  "scan_scope": "ALL_LEGAL_AVAILABLE_EVIDENCE", "not_trade_gate": True}
+                                 if active_research else {"target_typical": "5-10", "allowed_min": 0, "resource_protection_max": MAX_OBSERVATION_CANDIDATES}),
+        "selection_contract": ({
+            "all_market_boundary": True, "no_hidden_score": True,
+            "prefilter": "All available legal PIT market evidence is scanned; only missing provider evidence competes for network requests.",
+            "final_ingress": "Distinct independent research paths; historical T+5 and T+10 evidence only from mature observations; highlight cap is presentation, not discovery or trading eligibility.",
+            "no_trade_qualification": True, "no_direction_or_volatility_quota": True,
+        } if active_research else {
             "all_market_boundary": True,
             "no_gain_ranking": True,
             "no_hidden_score": True,
             "prefilter": "single broad cross-section; verified effective quote time and minimum executability; active evidence lanes and independent exposure proxies interleave; no return ranking; unseen-history and pulse rotation apply only within equivalent evidence, baseline is fallback",
             "final_ingress": "history budget counts successful evidence acquisition, with a bounded attempt cap; provider failure is explicit, does not consume a successful-evidence seat, and does not convert successful peers into legal capital competitors",
-        },
-        "decision_boundary": "发现对象是本节点临时正式评估输入，不是第三种ETF身份；不得自动写观察池、生成Trial/Confirm或交易动作。只有在广域获取、预筛选和所需历史验证均完成时，candidate_count=0才表示合法空集合；empty_reason存在或coverage_status不是COMPLETE时，必须按发现未完成/降级处理。",
+        }),
+        "decision_boundary": "发现对象是本节点临时主动收益研究输入，不是第三种ETF身份；正式机会与交易判断由MASTER独立完成。只有广域、有效行情和合法历史证据覆盖完整时，零候选才是完整的零发现；缺口显式降级。",
         "hyperliquid_contribution": hyperliquid_contribution,
     }
 

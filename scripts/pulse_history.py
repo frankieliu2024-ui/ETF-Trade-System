@@ -84,9 +84,22 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
         ),
     }
     if kind == "DISCOVERY":
+        # A new pulse records the research hypothesis and data facts, not
+        # trade eligibility tiers. Existing archived records are not migrated
+        # when a new pulse is appended.
+        nested = payload.get("discovery") if isinstance(payload.get("discovery"), dict) else {}
+        items = payload.get("candidates")
+        if not isinstance(items, list):
+            items = nested.get("candidates")
+        if not isinstance(items, list):
+            items = []
+        if record["candidate_count"] is None:
+            record["candidate_count"] = nested.get("candidate_count")
+        if record["candidate_count"] is None:
+            record["candidate_count"] = len(items)
         record["candidates"] = [
             {
-                "candidate_signature": ":".join(str(item.get(key) or "") for key in ("code", "formal_status", "category", "eligibility")),
+                "candidate_signature": str(item.get("code") or item.get("name") or ""),
                 "code": str(item.get("code") or ""),
                 "name": str(item.get("name") or ""),
                 "display_name": str(item.get("display_name") or ""),
@@ -94,17 +107,27 @@ def append_pulse_history(root: Path, *, kind: str, payload: dict, path: str, ide
                 "discovery_spot": item.get("discovery_spot") or {},
                 "information_classes": item.get("information_classes") or [],
                 "comparison_basis": item.get("comparison_basis") or [],
-                "candidate_selection_tier": item.get("candidate_selection_tier") or "",
-                "active_return_status": item.get("active_return_status") or "",
-                "active_return_paths": item.get("active_return_paths") or [],
                 "opportunity_path": item.get("opportunity_path"),
-                "recommendation_status": item.get("recommendation_status"),
-                "active_early_evidence": item.get("active_early_evidence"),
+                "path_evidence": (item.get("path_evidence") or item.get("research_path_evidence")
+                                  or item.get("active_early_evidence") or {}),
+                "research_priority": item.get("research_priority"),
+                "research_features": {k: v for k, v in (item.get("research_features") or {}).items()
+                                      if k in {"completed_return_5d_pct", "completed_return_20d_pct",
+                                               "current_return_5d_pct", "historical_price_space"}},
+                "data_availability": item.get("data_availability") or (item.get("historical_context") or {}).get("status"),
+                "recommendation_status": "DISCOVERY_EVIDENCE_ONLY",
                 "exposure_key": item.get("exposure_key"),
             }
-            for item in (payload.get("candidates") or [])
+            for item in items
             if isinstance(item, dict) and (item.get("code") or item.get("name"))
         ]
+        # A legacy replay that merely re-appends the same old identity must
+        # not retroactively rewrite the stored detailed legacy evidence.
+        if any(isinstance(item, dict) and ("candidate_selection_tier" in item or "default_recommendation" in item)
+               and not item.get("path_evidence") and item.get("research_priority") is None for item in items):
+            existing = next((row for row in records if str(row.get("identity") or "") == str(identity or "")), None)
+            if existing and isinstance(existing.get("candidates"), list):
+                record["candidates"] = existing["candidates"]
     else:
         def _number(value):
             try:

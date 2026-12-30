@@ -162,6 +162,28 @@ def _hyperliquid_decision_evidence(external: dict, current: dict) -> dict:
     }
 
 
+def _formal_discovery_read_projection(discovery: dict) -> dict:
+    """Keep the legal research handoff, not a second full-market study."""
+    result=dict(discovery)
+    nested=result.get("discovery")
+    source=nested if isinstance(nested,dict) else result
+    if not isinstance(source.get("research_scan"),dict):
+        return result  # historical compatibility
+    compact=dict(source)
+    trace=compact.get("research_trace")
+    if isinstance(trace,dict):
+        compact["research_trace"]={k:v for k,v in trace.items() if k!="objects"}
+        compact["research_trace"]["object_count"]=trace.get("object_count",len(trace.get("objects") or []))
+    scan=compact.get("research_scan") or {}
+    compact["research_scan"]={k:v for k,v in scan.items() if k!="priority_order"}
+    compact.pop("research_highlights",None)  # genuine formal handoff candidates are already retained
+    compact["research_detail_scope"]="CANONICAL_SAME_NODE_DISCOVERY_AND_DAILY_RESEARCH_ARCHIVE"
+    if isinstance(nested,dict):
+        result["discovery"]=compact
+        return result
+    return compact
+
+
 def _same_node_persisted_formal_discovery(root: Path, current: dict, universe_identity: str) -> dict | None:
     """Return an existing valid Discovery instead of treating a downstream rebuild as absence.
 
@@ -233,14 +255,14 @@ def _same_node_persisted_formal_discovery(root: Path, current: dict, universe_id
             and discovery_snapshot == current_snapshot
             and canonical_node_producer
         ):
-            return dict(discovery)
+            return _formal_discovery_read_projection(discovery)
         discovery_universe = str(discovery.get("universe_identity") or "")
         if universe_identity and discovery_universe and discovery_universe != universe_identity:
             continue
         discovery_delta = str(discovery.get("discovery_delta_identity") or "")
         if discovery_delta and current_delta and discovery_delta != current_delta:
             continue
-        return dict(discovery)
+        return _formal_discovery_read_projection(discovery)
     return None
 
 def _reusable_formal_discovery(root: Path, current: dict, universe_identity: str, managed_codes: set[str]) -> dict | None:
@@ -251,13 +273,13 @@ def _reusable_formal_discovery(root: Path, current: dict, universe_identity: str
     reused = dict(discovery)
     candidates = []
     for item in formal_discovery_candidates(discovery) or []:
-        candidate = dict(item)
+        try:
+            from state_manager import project_discovery_research_evidence
+        except ModuleNotFoundError:
+            from scripts.state_manager import project_discovery_research_evidence
+        candidate = project_discovery_research_evidence(item)
         code = str(candidate.get("code") or "")
         candidate["management_identity"] = "MANAGED" if code in managed_codes else None
-        candidate["discovery_semantic"] = (
-            "NODE_LOCAL_ALL_MARKET_OPPORTUNITY_SIGNAL_FOR_EXISTING_MANAGED_ETF"
-            if code in managed_codes else "NODE_LOCAL_OBSERVATION_EVALUATION_INPUT"
-        )
         candidates.append(candidate)
     reused["candidates"] = candidates
     reused["managed_identity_count"] = sum(1 for item in candidates if item.get("management_identity") == "MANAGED")
