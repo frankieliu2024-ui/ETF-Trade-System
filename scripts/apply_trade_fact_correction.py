@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -305,23 +307,18 @@ def _apply_attribution_request(req: dict) -> int:
     if missing: raise RuntimeError("attribution correction missing required fields: " + ", ".join(missing))
     event_id, decision_id = str(req["trade_event_id"]).strip(), str(req["linked_decision_id"]).strip()
     event = read_json(ROOT / "events/trades" / f"{event_id}.json", {}) or {}
+    if not re.fullmatch(r"[A-Za-z0-9_.+-]+", event_id) or not re.fullmatch(r"[A-Za-z0-9_.+:-]+", decision_id):
+        raise RuntimeError("invalid canonical event/decision identity")
+    if not re.fullmatch(r"[A-Za-z0-9_.+-]+", str(req["request_id"])):
+        raise RuntimeError("invalid correction request identity")
     decision_path = ROOT / "events/decisions" / f"{decision_id}.json"
     decision = read_json(decision_path, {}) or {}
-    if not decision and decision_id.startswith("FORMAL_COMPLETION:"):
-        completion_request_id = decision_id.split(":", 1)[1].strip()
-        completion_path = ROOT / "requests/live_snapshot" / f"{completion_request_id}__scheduled_review_completion.json"
-        completion = read_json(completion_path, {}) or {}
-        if completion:
-            decision = {
-                "decision_id": decision_id,
-                "task_name": completion.get("task_name"),
-                "task_id": completion.get("task_id"),
-                "report_type": completion.get("report_type"),
-                "decision_effective_at_beijing": completion.get("requested_at_beijing"),
-                "formal_decision": {"final_content": completion.get("final_content") or ""},
-                "final_content": completion.get("final_content") or "",
-            }
-            decision_path = completion_path
+    if decision_id.startswith("FORMAL_COMPLETION:"):
+        from decision_trade_link import explicit_formal_completion
+        identity, decision, _ = explicit_formal_completion(ROOT, event, decision_id, strict=True)
+        if identity != decision_id:
+            raise RuntimeError("named formal completion failed explicit PIT/action validation")
+        decision_path = ROOT / decision["attribution_source"]
     if not decision:
         # Formal Decision is canonically persisted as a formal review event
         # when the direct Scheduled Review completion path is used. Reuse that
@@ -348,6 +345,8 @@ def _apply_attribution_request(req: dict) -> int:
     existing = [read_json(x, {}) or {} for x in rd.glob("*.json") if str((read_json(x, {}) or {}).get("correction_type") or "").upper() == "DECISION_ATTRIBUTION" and str((read_json(x, {}) or {}).get("trade_event_id") or "") == event_id]
     ids = {str(x.get("linked_decision_id") or "") for x in existing}
     if ids - {decision_id}: raise RuntimeError("existing canonical attribution conflicts with requested Decision Fact")
+    if decision_id.startswith("FORMAL_COMPLETION:") and str(event.get("linked_decision_id") or "") not in {"", decision_id}:
+        raise RuntimeError("existing linked decision conflicts; explicit reconciliation required")
     req = dict(req); req.update({"correction_type":"DECISION_ATTRIBUTION","status":"APPLIED","immutable_trade_source":True})
     if existing and ids != {decision_id}:
         raise RuntimeError("trade already has a different canonical attribution correction")
@@ -357,18 +356,98 @@ def _apply_attribution_request(req: dict) -> int:
             raise RuntimeError("attribution correction request identity conflict")
         if not target.exists():
             write_json(target, req)
-    # The correction is an audit-side canonical input.  Keep the observed
-    # executed trade immutable; decision_trade_link resolves this request at
-    # read time instead of rewriting the original trade fact.
-    print(json.dumps({"status":"RECONCILED" if existing else "APPLIED","trade_event_id":event_id,"linked_decision_id":decision_id,"immutable_trade_source":True},ensure_ascii=False)); return 0
+    # The raw ingress and execution economics remain immutable. A formal
+    # completion correction also materializes the verified association on the
+    # existing trade event: the account consistency contract reads this field.
+    # Do not create a new execution or replay any account-sync request.
+    changed = False
+    if decision_id.startswith("FORMAL_COMPLETION:"):
+        before = dict(event)
+        event["linked_decision_id"] = decision_id
+        event["execution_attribution"] = {
+            "status": "READY", "decision_id": decision_id, "resolution": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
+        }
+        changed = event != before
+        if changed:
+            write_json(ROOT / "events/trades" / f"{event_id}.json", event)
+    receipt_path = ROOT / "data/state/trade_fact_correction_receipt.json"
+    receipt = {
+        "status": "APPLIED" if changed or not existing else "RECONCILED",
+        "correction_type": "DECISION_ATTRIBUTION",
+        "request_id": req["request_id"], "trade_event_id": event_id,
+        "linked_decision_id": decision_id, "provenance": p,
+        "immutable_trade_source": True, "economic_fields_updated": False,
+        "account_fact_updated": False,
+    }
+    prior = read_json(receipt_path, {}) or {}
+    if not changed and all(prior.get(k) == v for k, v in receipt.items() if k != "status") and prior.get("status") in {"APPLIED", "RECONCILED"}:
+        receipt = prior
+    write_json(receipt_path, receipt)
+    print(json.dumps(receipt, ensure_ascii=False))
+    return 0
+
+
+def attribution_readback(root: Path, request_path: str) -> dict:
+    """Verify the precise correction and account mirror, with no writes."""
+    path = (root / request_path).resolve()
+    if not re.fullmatch(r"requests/trade_fact_correction/[A-Za-z0-9_.+-]+\.json", request_path) or path.parent != root / "requests/trade_fact_correction" or not path.is_file():
+        raise RuntimeError("invalid canonical correction request path")
+    req = read_json(path, {}) or {}
+    event_id = str(req.get("trade_event_id") or "")
+    decision_id = str(req.get("linked_decision_id") or "")
+    if req.get("correction_type") != "DECISION_ATTRIBUTION" or not re.fullmatch(r"[A-Za-z0-9_.+-]+", event_id):
+        raise RuntimeError("invalid attribution request")
+    event = read_json(root / "events/trades" / f"{event_id}.json", {}) or {}
+    receipt = read_json(root / "data/state/trade_fact_correction_receipt.json", {}) or {}
+    if (receipt.get("status") not in {"APPLIED", "RECONCILED"} or receipt.get("request_id") != req.get("request_id")
+        or receipt.get("trade_event_id") != event_id or receipt.get("linked_decision_id") != decision_id
+        or receipt.get("provenance") != req.get("provenance")):
+        raise RuntimeError("correction receipt does not identify the selected request")
+    from decision_trade_link import resolve_link
+    resolved, _, _ = resolve_link(root, event, decision_id)
+    attr = event.get("execution_attribution") or {}
+    if (event.get("linked_decision_id") != decision_id or resolved != decision_id
+        or attr.get("status") != "READY" or attr.get("decision_id") != decision_id):
+        raise RuntimeError("stored execution attribution not aligned")
+    account = read_json(root / "data/state/account_fact.json", {}) or {}
+    current = read_json(root / "data/state/CURRENT.json", {}) or {}
+    keys = ("account_snapshot_id", "updated_at", "cash", "reserved_cash_for_settlement", "deployable_cash")
+    mirror = current.get("account_fact") or {}
+    if not account.get("account_snapshot_id") or any(account.get(k) != mirror.get(k) for k in keys):
+        raise RuntimeError("CURRENT account batch or cash mismatch")
+    if any(account.get(k) != current.get(k) for k in ("account_snapshot_id", "reserved_cash_for_settlement", "deployable_cash")):
+        raise RuntimeError("CURRENT top-level account mirror mismatch")
+    cash, reserved, usable = (safe_float(account.get(k)) for k in keys[-3:])
+    if None in (cash, reserved, usable) or abs(max(0.0, cash - reserved) - usable) > 0.01:
+        raise RuntimeError("canonical cash/deployable cash mismatch")
+    quality = read_json(root / "data/state/execution_quality.json", {}) or {}
+    rows = [x for x in quality.get("items", []) if x.get("trade_event_id") == event_id]
+    if len(rows) != 1 or rows[0].get("decision_id") != decision_id or rows[0].get("raw_linked_decision_id") != decision_id:
+        raise RuntimeError("execution-quality readback does not match the stored attribution")
+    from sync_formal_files import render_same_day_formal_decision_index
+    if str(current.get("market_date") or "") == str(event.get("execution_date") or ""):
+        index = render_same_day_formal_decision_index(root, account)
+        dashboard = (root / "ETF当前状态_DASHBOARD.md").read_text(encoding="utf-8")
+        if index.strip() not in dashboard or not any(str(event.get("code")) in line and "归因已确认" in line for line in index.splitlines()):
+            raise RuntimeError("Dashboard attribution projection does not match the current canonical index")
+    def digest(value):
+        return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {"request_id": req["request_id"], "trade_event_id": event_id, "decision_id": decision_id,
+            "account_batch": account["account_snapshot_id"], "account_sha256": digest(account),
+            "current_account_sha256": digest(mirror), "execution_sha256": digest(event),
+            "receipt_sha256": digest(receipt), "execution_quality_row_sha256": digest(rows[0])}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Backfill newly confirmed metadata for an already-recorded trade without creating a new trade.")
     parser.add_argument("request_path")
+    parser.add_argument("--verify-attribution", action="store_true")
     args = parser.parse_args()
+    if args.verify_attribution:
+        print(json.dumps(attribution_readback(ROOT, args.request_path), ensure_ascii=False, sort_keys=True))
+        return 0
     request_path = (ROOT / args.request_path).resolve()
-    if ROOT not in request_path.parents or not request_path.exists():
+    if not args.request_path.strip() or ROOT not in request_path.parents or not request_path.is_file():
         raise RuntimeError("invalid correction request path")
     req = read_json(request_path, {}) or {}
     if str(req.get("correction_type") or "").upper() == "EXECUTION_METADATA_CORRECTION":

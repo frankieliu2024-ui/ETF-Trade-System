@@ -74,6 +74,22 @@ def _load_attribution_correction(root: Path, trade: dict) -> tuple[str, dict, st
             matches.append(obj)
     ids = {str(x.get("linked_decision_id") or "") for x in matches} - {""}
     if not matches:
+        # A materialized formal association and immutable request remain durable
+        # after the latest-receipt slot is used by a subsequent correction.
+        for path in sorted(request_dir.glob("*.json")) if request_dir.exists() else []:
+            obj = _load(path)
+            identity = str(obj.get("linked_decision_id") or "")
+            attr = trade.get("execution_attribution") or {}
+            if (obj.get("correction_type") == "DECISION_ATTRIBUTION"
+                and obj.get("trade_event_id") == event_id
+                and identity
+                and identity == trade.get("linked_decision_id")
+                and attr.get("status") == "READY" and attr.get("decision_id") == identity):
+                matches.append(obj)
+        if matches:
+            if len(matches) != 1:
+                return "", {}, "CORRECTION_CONFLICT"
+            return str(matches[0]["linked_decision_id"]), matches[0], "CANONICAL_CORRECTION"
         # Raw correction ingress is immutable and therefore intentionally does
         # not gain a derived status field.  Once the canonical correction owner
         # has applied it, consume the durable receipt as the effective
@@ -152,6 +168,69 @@ def _completion_candidates(root: Path, trade: dict, trade_time: datetime) -> lis
     return candidates
 
 
+def completion_action_matches(content: str, trade: dict) -> bool:
+    """Bind a positive action to the named security, not a token elsewhere."""
+    code = str(trade.get("code") or trade.get("security_code") or "").strip()
+    name = str(trade.get("name") or "").strip()
+    side = str(trade.get("side") or "").upper()
+    if not code or side not in {"BUY", "B", "买", "买入", "SELL", "S", "卖", "卖出"}:
+        return False
+    final = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", content, re.S)
+    scope = final.group(1) if final else content
+    buy = side in {"BUY", "B", "买", "买入"}
+    pattern = (r"新建\s*Trial|(?:升级|新建|直接|建立)\s*Confirm|Confirm\s*升级|买入"
+               if buy else r"全部(?:退出|卖出|释放|减持)|卖出|降低风险|部分(?:释放|减持)|减持")
+    for clause in re.split(r"[\n；;。]", scope):
+        if code not in clause and (not name or name not in clause):
+            continue
+        if re.search(r"(?:不|未|暂缓|取消|禁止|不得|无需|无须)[^，,；。]{0,6}(?:"+pattern+r")", clause, re.I):
+            continue
+        if re.search(pattern, clause, re.I):
+            return True
+    return False
+
+
+def explicit_formal_completion(root: Path, trade: dict, requested_id: str, *, strict: bool = False) -> tuple[str, dict, str]:
+    """Resolve only the named frozen completion; never fall back to a different decision."""
+    if requested_id.startswith("FORMAL_COMPLETION:"):
+        completion_request_id = requested_id.split(":", 1)[1].strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", completion_request_id):
+            return "", {}, "EXPLICIT_COMPLETION_INVALID"
+        completion_path = root / "requests" / "live_snapshot" / f"{completion_request_id}__scheduled_review_completion.json"
+        completion = _load(completion_path) if completion_request_id else {}
+        completion_id, completion_time = _completion_identity_and_time(completion_path, completion)
+        execution_time = _time(trade.get("executed_at_beijing") or trade.get("confirmed_at_beijing"))
+        content = str(completion.get("final_content") or "")
+        is_formal = (
+            str(completion.get("task_name") or completion.get("task_id") or "").strip() == "ETF正式决策"
+            and (not completion.get("report_type") or str(completion.get("report_type") or "").upper() == "ETF_FORMAL_DECISION")
+        )
+        code = str(trade.get("code") or "")
+        name = str(trade.get("name") or "")
+        mentions_trade = bool(completion and (code in content or (name and name in content)))
+        buy_side = str(trade.get("side") or "").upper() in {"BUY", "B", "买", "买入"}
+        action_match = any(token in content for token in (("Trial", "Confirm", "新增部署", "买入") if buy_side else ("减持", "退出", "释放", "卖出", "降低风险")))
+        if is_formal and requested_id == f"FORMAL_COMPLETION:{completion_id}" and completion_time and execution_time and completion_time < execution_time and mentions_trade and action_match and (not strict or completion_action_matches(content, trade)):
+            proxy = {
+                "event_type": "FORMAL_DECISION_COMPLETION_EVIDENCE",
+                "decision_id": requested_id,
+                "request_id": completion_id,
+                "report_type": completion.get("report_type"),
+                "decision_effective_at_beijing": completion_time.isoformat(),
+                "issued_at_beijing": completion_time.isoformat(),
+                "recorded_at_beijing": completion_time.isoformat(),
+                "decision_effective_ordering": "BEFORE_EXECUTION",
+                "timing_quality": "USER_CONFIRMED_BOUNDED",
+                "candidate_code": code,
+                "candidate_name": name,
+                "formal_decision": {"completion_request_id": completion_request_id, "final_content": content, "source": completion.get("source")},
+                "attribution_source": str(completion_path.relative_to(root)).replace("\\", "/"),
+                "execution_price_references": completion.get("execution_price_references"),
+            }
+            return requested_id, proxy, "EXPLICIT_FORMAL_COMPLETION_PIT_VALID"
+    return "", {}, "EXPLICIT_COMPLETION_INVALID"
+
+
 def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, dict, str]:
     """Return a decision no later than the confirmed trade time.
 
@@ -168,6 +247,9 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
     if correction_status == "CORRECTION_CONFLICT":
         return "", {}, correction_status
     if corrected_id:
+        if corrected_id.startswith("FORMAL_COMPLETION:"):
+            identity, decision, _ = explicit_formal_completion(root, trade, corrected_id, strict=True)
+            return (identity, decision, correction_status) if identity else ("", {}, "CORRECTION_PIT_INVALID")
         decision = _load(decision_dir / f"{corrected_id}.json")
         if not decision:
             # Canonical scheduled Formal Decisions are owned by the review
@@ -187,39 +269,9 @@ def resolve_link(root: Path, trade: dict, requested_id: str = "") -> tuple[str, 
         return corrected_id, decision, correction_status
     requested_id = str(requested_id or "")
     if requested_id.startswith("FORMAL_COMPLETION:"):
-        completion_request_id = requested_id.split(":", 1)[1].strip()
-        completion_path = root / "requests" / "live_snapshot" / f"{completion_request_id}__scheduled_review_completion.json"
-        completion = _load(completion_path) if completion_request_id else {}
-        completion_id, completion_time = _completion_identity_and_time(completion_path, completion)
-        execution_time = _time(trade.get("executed_at_beijing") or trade.get("confirmed_at_beijing"))
-        content = str(completion.get("final_content") or "")
-        is_formal = (
-            str(completion.get("task_name") or completion.get("task_id") or "").strip() == "ETF正式决策"
-            and (not completion.get("report_type") or str(completion.get("report_type") or "").upper() == "ETF_FORMAL_DECISION")
-        )
-        code = str(trade.get("code") or "")
-        name = str(trade.get("name") or "")
-        mentions_trade = bool(completion and (code in content or (name and name in content)))
-        buy_side = str(trade.get("side") or "").upper() in {"BUY", "B", "买", "买入"}
-        action_match = any(token in content for token in (("Trial", "Confirm", "新增部署", "买入") if buy_side else ("减持", "退出", "释放", "卖出", "降低风险")))
-        if is_formal and completion_time and execution_time and completion_time < execution_time and mentions_trade and action_match:
-            proxy = {
-                "event_type": "FORMAL_DECISION_COMPLETION_EVIDENCE",
-                "decision_id": requested_id,
-                "request_id": completion_id,
-                "report_type": completion.get("report_type"),
-                "decision_effective_at_beijing": completion_time.isoformat(),
-                "issued_at_beijing": completion_time.isoformat(),
-                "recorded_at_beijing": completion_time.isoformat(),
-                "decision_effective_ordering": "BEFORE_EXECUTION",
-                "timing_quality": "USER_CONFIRMED_BOUNDED",
-                "candidate_code": code,
-                "candidate_name": name,
-                "formal_decision": {"completion_request_id": completion_request_id, "final_content": content, "source": completion.get("source")},
-                "attribution_source": str(completion_path.relative_to(root)).replace("\\", "/"),
-                "execution_price_references": completion.get("execution_price_references"),
-            }
-            return requested_id, proxy, "EXPLICIT_FORMAL_COMPLETION_PIT_VALID"
+        explicit = explicit_formal_completion(root, trade, requested_id)
+        if explicit[0]:
+            return explicit
     if requested_id:
         path = decision_dir / f"{requested_id}.json"
         event = _load(path) if path.exists() else {}
