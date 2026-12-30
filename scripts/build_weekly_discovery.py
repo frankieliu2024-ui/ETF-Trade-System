@@ -16,12 +16,12 @@ try:
     from formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
     from formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from state_manager import atomic_json_write
-    from discovery_history_maintenance import record_first_seen, observation_outcomes
+    from discovery_history_maintenance import record_first_seen, observation_outcomes, compact_research_trace_for_publication
 except ModuleNotFoundError:
     from scripts.formal_etf_opportunity_discovery import discover_formal_candidates, required_completed_history_date, load_discovery_history_snapshot
     from scripts.formal_opportunity_projection import build_buy_amount_precheck, refresh_pending_opportunity_from_discovery
     from scripts.state_manager import atomic_json_write
-    from scripts.discovery_history_maintenance import record_first_seen, observation_outcomes
+    from scripts.discovery_history_maintenance import record_first_seen, observation_outcomes, compact_research_trace_for_publication
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
 CURRENT_OUTPUT = ROOT / "data/state/formal_discovery_current.json"
@@ -199,7 +199,11 @@ def build(*, probe_held_only: bool = False) -> dict:
     previous_count=record_first_seen(ROOT,previous_artifact) if previous_artifact.get("market_date")==market_date else 0
     recorded=record_first_seen(ROOT,artifact)
     feedback=observation_outcomes(ROOT,market_date) if node=="close" else {"status":"PENDING_COMPLETED_CLOSE"}
+    trace_publication=compact_research_trace_for_publication(ROOT,artifact)
     discovery["research_feedback"]={"prior_bound_candidates_read":previous_count,"recorded_candidates_read":recorded,
+        "trace_publication":trace_publication,
+        "trace_archive_status":("PENDING_ARCHIVE_READBACK" if trace_publication=="FULL_TRACE_RETAINED_ARCHIVE_READBACK_PENDING"
+                                else "VERIFIED" if trace_publication=="FULL_TRACE_READ_BACK_COMPACT_PUBLICATION" else trace_publication),
         "outcomes":feedback,"semantics":"FIRST_RECORDED_EVIDENCE_AND_TRADE_SESSION_OUTCOME_RESEARCH_ONLY"}
     atomic_json_write(CURRENT_OUTPUT, artifact)
     refresh_pending_opportunity_from_discovery(ROOT, artifact)
@@ -217,6 +221,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         "coverage_status": artifact["coverage_status"],
         "generation_identity": artifact["generation_identity"],
         "source_snapshot_identity": snapshot_identity,
+        "research_trace_publication": trace_publication,
         "output": output,
     }
 

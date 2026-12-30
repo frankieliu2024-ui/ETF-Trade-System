@@ -29,6 +29,18 @@ class DiscoveryLearningTests(unittest.TestCase):
             trace=m.archive(root,day)["research_trace"]
             self.assertEqual(next(iter(trace["nodes"].values()))["candidate_count"],0)
             self.assertEqual(len(trace["objects"]),4)
+            self.assertEqual(trace["objects"]["A"]["latest"]["features"],{"r5":1})
+            import copy
+            compact=copy.deepcopy(artifact)
+            self.assertEqual(m.compact_research_trace_for_publication(root,compact),"FULL_TRACE_READ_BACK_COMPACT_PUBLICATION")
+            summary=compact["discovery"]["research_trace"]
+            self.assertEqual(summary["archive_object_count"],4)
+            self.assertNotIn("features",summary["objects"][0])
+            self.assertEqual(m.record_first_seen(root,compact),0)
+            self.assertEqual(m.archive(root,day)["research_trace"],trace)
+            mismatch=copy.deepcopy(artifact);mismatch["discovery"]["research_trace"]["objects"][0]["features"]={"r5":7}
+            self.assertEqual(m.compact_research_trace_for_publication(root,mismatch),"FULL_TRACE_RETAINED_ARCHIVE_READBACK_PENDING")
+            self.assertEqual(mismatch["discovery"]["research_trace"]["objects"][0]["features"],{"r5":7})
             for i,date in enumerate(dates):
                 p=m.archive(root,date) or {"market_date":date,"histories":{}}
                 rates={"A":3,"B":2,"C":1}

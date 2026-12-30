@@ -263,6 +263,9 @@ def _merge_trace(a, b):
         for key,v in (row.get("first_frontiers") or {}).items():
             frontiers[key]=_earliest(frontiers.get(key),v)
         merged={"first":_earliest(old.get("first"),row.get("first")),"first_paths":paths,"first_eligible_paths":legal_paths}
+        latest=[v for v in (old.get("latest"),row.get("latest")) if v]
+        if latest:
+            merged["latest"]=max(latest,key=lambda x:(x.get("formed_at_beijing",""),x.get("source_snapshot_identity","")))
         if frontiers:merged["first_frontiers"]=frontiers
         for key in ("first_validated","first_candidate","first_eligible","first_formal_handoff"):
             v=_earliest(old.get(key),row.get(key))
@@ -273,7 +276,7 @@ def _merge_trace(a, b):
 
 def _trace_packet(artifact, snap_path, identity, stamp, day):
     raw=(artifact.get("discovery") or {}).get("research_trace")
-    if not isinstance(raw,dict) or not isinstance(raw.get("objects"),list):
+    if not isinstance(raw,dict) or raw.get("detail_scope")=="VERIFIED_DAILY_ARCHIVE_FULL_TRACE" or not isinstance(raw.get("objects"),list):
         return {}
     objects={}
     for item in raw["objects"]:
@@ -287,7 +290,8 @@ def _trace_packet(artifact, snap_path, identity, stamp, day):
         eligible=bool(item.get("economic_eligible") is not False and proof.get("status")=="DIRECTIONAL_ELIGIBLE" and
                       str(proof.get("effective_market_time_beijing") or "").startswith(day) and
                       (number(item.get("price")) or 0)>0)
-        row={"code":code,"exposure_key":str(item.get("exposure_key") or ""),
+        row={"code":code,"name":item.get("name"),"exposure_key":str(item.get("exposure_key") or ""),
+             "signal_price":item.get("price"),"quote_time_evidence":proof,"path_frontier":item.get("path_frontier") or {},
              "features":item.get("features") if isinstance(item.get("features"),dict) else {},
              "paths":paths,"validated":item.get("validated"),"candidate":item.get("candidate"),
              "is_holding":bool(item.get("is_holding") or item.get("holding") or item.get("object_role")=="HOLDING"),
@@ -295,7 +299,7 @@ def _trace_packet(artifact, snap_path, identity, stamp, day):
              "formal_handoff_candidate":item.get("formal_handoff_candidate"),
              "reason":str(item.get("reason") or ""),"quote_eligible":eligible,
              "formed_at_beijing":stamp,"source_snapshot_identity":identity,"source_snapshot":snap_path}
-        entry={"first":row,"first_paths":{path:row for path in paths}}
+        entry={"first":row,"latest":row,"first_paths":{path:row for path in paths}}
         if eligible:
             entry["first_eligible"]=row
             entry["first_eligible_paths"]={path:row for path in paths}
@@ -315,6 +319,53 @@ def _trace_packet(artifact, snap_path, identity, stamp, day):
           "candidate_count":sum(v["first"]["candidate"] is True for v in objects.values()),
           "candidate_status_unknown_count":sum(v["first"]["candidate"] not in (True,False) for v in objects.values())}
     return {"nodes":{identity:node},"objects":objects}
+
+
+
+def compact_research_trace_for_publication(root, artifact):
+    """Keep full first/latest evidence in the existing daily archive.
+
+    The live result presents every object's compact stage plus full
+    highlighted/priority evidence. Never discard details unless the exact
+    input snapshot's full object traces have been read back. A compact prior
+    live artifact is not reinterpreted as a new full trace on the next write.
+    """
+    discovery=artifact.get("discovery") or {}
+    trace=discovery.get("research_trace")
+    if not isinstance(trace,dict) or not isinstance(trace.get("objects"),list):
+        return "NOT_APPLICABLE"
+    if trace.get("detail_scope")=="VERIFIED_DAILY_ARCHIVE_FULL_TRACE":
+        return "ALREADY_COMPACT"
+    day=str(artifact.get("market_date") or "")
+    identity=str(artifact.get("source_snapshot_identity") or "")
+    archived=(archive(root,day).get("research_trace") or {})
+    node=(archived.get("nodes") or {}).get(identity) or {}
+    rows=trace["objects"]
+    if not identity or node.get("object_count")!=len(rows):
+        return "FULL_TRACE_RETAINED_ARCHIVE_READBACK_PENDING"
+    actual=archived.get("objects") or {}
+    for item in rows:
+        code=str(item.get("code") or "")
+        latest=(actual.get(code) or {}).get("latest") or {}
+        if (latest.get("source_snapshot_identity")!=identity
+                or latest.get("features")!=(item.get("features") or {})
+                or latest.get("paths")!=sorted(set(p for p in item.get("paths") or [] if isinstance(p,str) and p))
+                or latest.get("signal_price")!=item.get("price")
+                or latest.get("quote_time_evidence")!=(item.get("quote_time_evidence") or {})
+                or latest.get("path_frontier")!=(item.get("path_frontier") or {})
+                or any(latest.get(k)!=item.get(k) for k in ("validated","candidate","formal_handoff_candidate","economic_eligible"))):
+            return "FULL_TRACE_RETAINED_ARCHIVE_READBACK_PENDING"
+    keys=("code","name","exposure_key","paths","path_frontier","validated","candidate","formal_handoff_candidate",
+          "held","is_holding","economic_eligible","reason","price","quote_time_evidence")
+    discovery["research_trace"]={
+        **{k:v for k,v in trace.items() if k!="objects"},
+        "objects":[{k:item[k] for k in keys if k in item} for item in rows],
+        "detail_scope":"VERIFIED_DAILY_ARCHIVE_FULL_TRACE",
+        "archive_path":f"data/market/discovery_history/{day}.json",
+        "archive_node_identity":identity,
+        "archive_object_count":len(rows),
+    }
+    return "FULL_TRACE_READ_BACK_COMPACT_PUBLICATION"
 
 
 def merge_research_fields(current, incoming):

@@ -104,3 +104,22 @@ class DiscoveryResearchConsumerContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CompactResearchReadProjectionTests(unittest.TestCase):
+  def test_compact_research_consumption_projection(self):
+    from scripts.build_query_context import _formal_discovery_read_projection
+    source={"status":"READY","latest_snapshot":"same.json","candidate_count":1,
+            "discovery":{"candidates":[{"code":"159001"}],"holding_reviews":[{"code":"159002"}],
+                         "research_scan":{"priority_order":[{"code":"159001"}],"coverage":{"passed_identity_count":2}},
+                         "research_trace":{"objects":[{"code":"159001","features":{"r5":2}}],"archive_path":"data/market/discovery_history/day.json"},
+                         "research_highlights":[{"code":"159001"}]}}
+    result=_formal_discovery_read_projection(source)
+    assert result["latest_snapshot"]=="same.json"
+    assert result["discovery"]["candidates"]==source["discovery"]["candidates"]
+    assert result["discovery"]["holding_reviews"]==source["discovery"]["holding_reviews"]
+    assert result["discovery"]["research_trace"]["object_count"]==1
+    assert "objects" not in result["discovery"]["research_trace"]
+    assert "priority_order" not in result["discovery"]["research_scan"]
+    assert "objects" in source["discovery"]["research_trace"]
+    assert "priority_order" in source["discovery"]["research_scan"]
