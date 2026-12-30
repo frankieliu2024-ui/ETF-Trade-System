@@ -102,4 +102,87 @@ class DiscoveryLearningTests(unittest.TestCase):
             self.assertEqual(merged["research_trace_outcomes"],{})
 
 
+class DiscoveryArchiveCodecTests(unittest.TestCase):
+    def fixture(self, day="2026-12-30"):
+        observation={"code":"A","formed_at_beijing":day+"T10:00:00+08:00","source_snapshot_identity":"node",
+                     "features":{"r5":1,"nested":{"x":None,"value":3.125}},"reason":"真实证据"}
+        trace={"nodes":{"node":{"formed_at_beijing":observation["formed_at_beijing"],"object_count":1}},
+               "objects":{"A":{"first":observation,"latest":observation,"first_eligible":observation,
+                              "first_paths":{"P":observation},"first_eligible_paths":{"P":observation},
+                              "first_frontiers":{"F":observation},"first_formal_handoff":observation}}}
+        return {"market_date":day,"histories":{"A":[{"date":day,"close":1}]},"research_trace":trace,
+                "research_trace_outcomes":{"T+5":{"trace_digest":m.digest(trace),"status":"OBSERVED_TRACE_COHORT"}}}
+
+    def test_lossless_pool_and_no_shared_mutation(self):
+        import copy
+        source=self.fixture()
+        raw=copy.deepcopy(source)
+        encoded=m.encode_archive_payload(source)
+        self.assertEqual(source,raw)
+        trace=encoded["research_trace"]
+        self.assertEqual(len(trace["observation_pool"]),1)
+        key=next(iter(trace["observation_pool"]))
+        self.assertEqual(len(key),64)
+        self.assertEqual(trace["objects"]["A"]["first_paths"]["P"],key)
+        self.assertEqual(trace["objects"]["A"]["first_frontiers"]["F"],key)
+        decoded=m.decode_archive_payload(encoded)
+        self.assertEqual(decoded,source)
+        self.assertEqual(m.digest(decoded["research_trace"]),source["research_trace_outcomes"]["T+5"]["trace_digest"])
+        self.assertEqual(m.encode_archive_payload(encoded),encoded)
+        decoded["research_trace"]["objects"]["A"]["first"]["features"]["nested"]["value"]=4
+        self.assertEqual(decoded["research_trace"]["objects"]["A"]["latest"]["features"]["nested"]["value"],3.125)
+
+    def test_bad_hash_reference_and_mapping_fail_explicitly(self):
+        import copy
+        source=self.fixture()
+        encoded=m.encode_archive_payload(source)
+        key=next(iter(encoded["research_trace"]["observation_pool"]))
+        for label in ("pool","missing","mapping","format"):
+            damaged=copy.deepcopy(encoded)
+            trace=damaged["research_trace"]
+            if label=="pool":trace["observation_pool"][key]["features"]["r5"]=2
+            elif label=="missing":trace["objects"]["A"]["first"]="a"*64
+            elif label=="mapping":trace["nodes"]["node"]["object_count"]=2
+            else:trace["storage_format"]="UNKNOWN"
+            with self.subTest(label=label),self.assertRaises(ValueError):
+                m.decode_archive_payload(damaged)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);p=m.daily_path(root,source["market_date"]);p.parent.mkdir(parents=True)
+            p.write_text(json.dumps(damaged))
+            before=p.read_bytes()
+            with self.assertRaises(ValueError):m.write_archive(root,source["market_date"],source)
+            self.assertEqual(before,p.read_bytes())
+
+    def test_legacy_and_encoded_concurrent_rebase_preserve_mature_digest(self):
+        from scripts.pulse_history import merge_discovery_history_cache
+        import copy
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); day="2026-12-30"
+            source=self.fixture(day)
+            target=m.daily_path(root,day);target.parent.mkdir(parents=True)
+            target.write_text(json.dumps(source))  # legacy main
+            incoming=root/"cached.json";m.write_archive_path(incoming,source)
+            merge_discovery_history_cache(target,incoming)
+            self.assertEqual(m.archive(root,day),source)
+            self.assertEqual(json.loads(target.read_text())["research_trace"]["storage_format"],m.TRACE_STORAGE_FORMAT)
+            prior=target.read_bytes();merge_discovery_history_cache(target,incoming)
+            self.assertEqual(target.read_bytes(),prior)
+            newer=copy.deepcopy(source)
+            newer["research_trace"]["objects"]["B"]=copy.deepcopy(newer["research_trace"]["objects"]["A"])
+            newer["research_trace"]["objects"]["B"]["first"]={**newer["research_trace"]["objects"]["B"]["first"],"code":"B"}
+            m.write_archive_path(incoming,newer)
+            merge_discovery_history_cache(target,incoming)
+            result=m.archive(root,day)
+            self.assertEqual(set(result["research_trace"]["objects"]),{"A","B"})
+            self.assertEqual(result["research_trace_outcomes"],{})
+            other=self.fixture("2026-12-29");m.write_archive_path(incoming,other)
+            before=target.read_bytes()
+            with self.assertRaisesRegex(ValueError,"market-date mismatch"):
+                merge_discovery_history_cache(target,incoming)
+            self.assertEqual(target.read_bytes(),before)
+            missing=root/"new.json"
+            merge_discovery_history_cache(missing,incoming)
+            self.assertEqual(m.read_archive_path(missing),other)
+
+
 if __name__=="__main__":unittest.main()

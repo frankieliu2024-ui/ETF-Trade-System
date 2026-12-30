@@ -7,6 +7,7 @@ permission. No new workflow, state file or opportunity producer.
 from __future__ import annotations
 
 import hashlib
+import copy
 import json
 import math
 from datetime import date, datetime, timedelta, timezone
@@ -42,6 +43,103 @@ def digest(obj):
     return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+# Physical day-archive format only. The logical research trace and its
+# canonical digest remain unchanged for historical and learning consumers.
+TRACE_STORAGE_FORMAT = "SHA256_OBSERVATION_POOL_V1"
+TRACE_SINGLE_OBSERVATIONS = ("first", "latest", "first_validated", "first_candidate",
+                             "first_eligible", "first_formal_handoff")
+TRACE_MAPPED_OBSERVATIONS = ("first_paths", "first_eligible_paths", "first_frontiers")
+TRACE_STORAGE_FIELDS = ("storage_format", "observation_pool", "logical_trace_sha256")
+
+
+def _map_trace_observations(objects, transform):
+    if not isinstance(objects, dict):
+        raise ValueError("Discovery research trace objects must be an object")
+    result = {}
+    for code, entry in objects.items():
+        if not isinstance(entry, dict):
+            raise ValueError("Discovery research trace object entry is invalid")
+        row = dict(entry)
+        for key in TRACE_SINGLE_OBSERVATIONS:
+            if key in row and row[key] is not None:
+                row[key] = transform(row[key])
+        for key in TRACE_MAPPED_OBSERVATIONS:
+            if key in row and row[key] is not None:
+                if not isinstance(row[key], dict):
+                    raise ValueError("Discovery research trace path map is invalid")
+                row[key] = {k: transform(v) if v is not None else None for k, v in row[key].items()}
+        result[code] = row
+    return result
+
+
+def decode_archive_payload(payload):
+    """Expand only the marked physical encoding, validating every reference.
+
+    Legacy archives return unchanged. Unknown/malformed encoded formats fail
+    explicitly, never masquerade as an empty research archive.
+    """
+    trace = payload.get("research_trace") if isinstance(payload, dict) else None
+    if not isinstance(trace, dict) or not any(k in trace for k in TRACE_STORAGE_FIELDS):
+        return payload
+    if trace.get("storage_format") != TRACE_STORAGE_FORMAT:
+        raise ValueError("unsupported Discovery research trace storage format")
+    pool = trace.get("observation_pool")
+    if not isinstance(pool, dict):
+        raise ValueError("Discovery observation pool is missing or invalid")
+    for key, observation in pool.items():
+        if not isinstance(observation, dict) or digest(observation) != key:
+            raise ValueError("Discovery observation pool SHA256 mismatch")
+    used = set()
+    def expand(reference):
+        if not isinstance(reference, str) or reference not in pool:
+            raise ValueError("Discovery observation pool reference missing or invalid")
+        used.add(reference)
+        # Each logical observation owns its own dictionary, as with legacy
+        # JSON decoding. No mutation on one path may change another path.
+        return copy.deepcopy(pool[reference])
+    logical = {k: v for k, v in trace.items() if k not in TRACE_STORAGE_FIELDS}
+    logical["objects"] = _map_trace_observations(trace.get("objects"), expand)
+    if used != set(pool):
+        raise ValueError("Discovery observation pool contains unreferenced evidence")
+    if digest(logical) != trace.get("logical_trace_sha256"):
+        raise ValueError("Discovery logical research trace SHA256 mismatch")
+    return {**payload, "research_trace": logical}
+
+
+def encode_archive_payload(payload):
+    """Losslessly intern full canonical JSON observations in the same day file."""
+    payload = decode_archive_payload(payload)
+    trace = payload.get("research_trace") if isinstance(payload, dict) else None
+    if not isinstance(trace, dict) or not isinstance(trace.get("objects"), dict):
+        return payload
+    pool = {}
+    def intern(observation):
+        if not isinstance(observation, dict):
+            raise ValueError("Discovery observation must be an object")
+        key = digest(observation)
+        prior = pool.setdefault(key, observation)
+        if prior != observation:
+            raise ValueError("Discovery observation SHA256 collision")
+        return key
+    physical = {**trace, "objects": _map_trace_observations(trace["objects"], intern),
+                "storage_format": TRACE_STORAGE_FORMAT, "observation_pool": pool,
+                "logical_trace_sha256": digest(trace)}
+    return {**payload, "research_trace": physical}
+
+
+def read_archive_path(path):
+    """Strict physical read used by rebase; errors must abort publication."""
+    return decode_archive_payload(json.loads(path.read_text(encoding="utf-8")))
+
+
+def write_archive_path(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = encode_archive_payload(payload)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(encoded, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
 def sessions(root: Path):
     c = read(root / "config/market/a_share_trading_calendar_2026.json", {})
     try:
@@ -62,8 +160,13 @@ def daily_path(root, day):
 
 
 def archive(root, day):
-    x = read(daily_path(root, day), {})
-    return x if isinstance(x, dict) and x.get("market_date") == day else {}
+    path = daily_path(root, day)
+    if not path.exists():
+        return {}
+    x = read_archive_path(path)
+    if not isinstance(x, dict) or x.get("market_date") != day:
+        raise ValueError(f"invalid Discovery day archive identity: {day}")
+    return x
 
 
 def write_archive(root, day, payload):
@@ -71,9 +174,9 @@ def write_archive(root, day, payload):
     p.parent.mkdir(parents=True, exist_ok=True)
     if p.exists() and not archive(root,day):
         raise ValueError(f"cannot overwrite malformed Discovery day archive: {day}")
-    tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    tmp.replace(p)
+    if payload.get("market_date") != day:
+        raise ValueError("Discovery archive write market-date mismatch")
+    write_archive_path(p, payload)
 
 
 def verified_packet(root, day, packet):
@@ -370,6 +473,7 @@ def compact_research_trace_for_publication(root, artifact):
 
 def merge_research_fields(current, incoming):
     """Merge only commutative research/cooldown fields during publication rebase."""
+    current, incoming = decode_archive_payload(current), decode_archive_payload(incoming)
     result = {}
     first = dict(current.get("research_first_seen") or {})
     for key, row in (incoming.get("research_first_seen") or {}).items():

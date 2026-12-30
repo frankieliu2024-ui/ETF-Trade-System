@@ -381,12 +381,15 @@ def merge_discovery_history_cache(target: Path, cached: Path) -> None:
     date, then longer coverage, and keep the main series on ties. Do not
     synthesize daily rows or use cache to revise the frozen Discovery result.
     """
-    incoming = json.loads(cached.read_text(encoding="utf-8"))
+    try:
+        from discovery_history_maintenance import merge_research_fields, read_archive_path, write_archive_path
+    except ModuleNotFoundError:
+        from scripts.discovery_history_maintenance import merge_research_fields, read_archive_path, write_archive_path
+    incoming = read_archive_path(cached)
     if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(cached.read_bytes())
+        write_archive_path(target, incoming)
         return
-    current = json.loads(target.read_text(encoding="utf-8"))
+    current = read_archive_path(target)
     if current.get("market_date") != incoming.get("market_date"):
         raise ValueError("Discovery reusable cache market-date mismatch")
     merged = dict(current.get("histories") or {})
@@ -419,17 +422,20 @@ def merge_discovery_history_cache(target: Path, cached: Path) -> None:
             and incoming_reference.get("source_snapshot_digest")
             and len(incoming_reference.get("bars") or {}) > len(prev_reference.get("bars") or {})):
         reference = incoming_reference
-    try:
-        from discovery_history_maintenance import merge_research_fields
-    except ModuleNotFoundError:
-        from scripts.discovery_history_maintenance import merge_research_fields
     research = merge_research_fields(current,incoming)
-    if merged != current.get("histories") or reference != prev_reference or any(current.get(k)!=v for k,v in research.items()):
+    changed = merged != current.get("histories") or reference != prev_reference or any(current.get(k)!=v for k,v in research.items())
+    if changed:
         current["histories"] = merged
         if reference:
             current["broad_close_reference"] = reference
         current.update(research)
-        target.write_text(json.dumps(current, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    # This target is already within the publication's changed-path set. A
+    # legacy main file can be compacted even when the incoming merge is a
+    # logical no-op; encoded retries remain byte-idempotent.
+    if current.get("research_trace"):
+        write_archive_path(target, current)
+    elif changed:
+        write_archive_path(target, current)
 
 
 def reapply_discovery_pulse_after_rebase(root: Path) -> dict:

@@ -556,12 +556,7 @@ def load_discovery_history_snapshot(root: Path, market_date: str) -> dict[str, l
     path = _history_snapshot_path(root, market_date)
     if not path.exists():
         return {}
-    try:
-        obj = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    if str(obj.get("market_date") or "") != market_date:
-        return {}
+    obj = maintenance.archive(root, market_date)
     histories = obj.get("histories") or {}
     return {str(code): rows for code, rows in histories.items() if isinstance(rows, list) and len(rows) >= MIN_HISTORY}
 
