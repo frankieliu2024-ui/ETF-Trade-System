@@ -9,7 +9,7 @@ from build_intraday_path_features import build as build_intraday_path_features
 from build_minute_path_features import build as build_minute_path_features
 from build_market_regime_context import build as build_market_regime_context
 from build_market_structure_context import build as build_market_structure_context
-from build_research_features import build as build_research_features
+from build_research_features import build as build_research_features, build_daily_features, build_relative_strength
 from build_research_evidence_delta import build as build_research_evidence_delta
 from build_execution_quality import build as build_execution_quality
 from build_skfolio_risk_evidence import build as build_skfolio_risk_evidence
@@ -20,13 +20,14 @@ from build_active_return_evidence import build as build_active_return_evidence
 from build_research_execution_bridge import build as build_research_execution_bridge
 from build_phase4_automation import build as build_phase4_automation
 from build_stock_context import build_managed_position_projection, validate_managed_position_market_alignment
-from state_manager import atomic_json_write, build_dashboard_candidate, build_decision_context, build_decision_trace, now_utc, read_current
+from state_manager import atomic_json_write, build_dashboard_candidate, build_decision_context, build_decision_trace, build_research_evidence_summary, now_utc, read_current
 from sync_formal_files import sync_dashboard_projection
 from fixed_ratio_position_metrics import refresh_fixed_ratio_metrics, position_risk_quote
 from market_quote_router import _snapshot_sha
 from formal_etf_opportunity_discovery import attach_formal_quotes
 from formal_opportunity_projection import build_formal_fact_display
 from zoneinfo import ZoneInfo
+from context_read_projection import compact_decision, market_mirror_updates, same_current
 
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -427,6 +428,25 @@ def load_node_local_formal_discovery(root: Path, current: dict) -> dict | None:
     return projection if projection in candidates else max(candidates, key=generated_at)
 
 
+def refresh_current_relative_research(root: Path, current: dict) -> bool:
+    """Cheap same-node research from existing local prices, not a second scan."""
+    path=current.get("latest_snapshot")
+    snapshot=load_json(root/path,{}) if path else {}
+    if not path or snapshot.get("market_date")!=current.get("market_date") or snapshot.get("quality_status") not in {"PASS","DEGRADED"}:
+        return False
+    relative=build_relative_strength(build_daily_features(root,current,path,snapshot))
+    relative_path=root/"data/state/relative_strength.json"
+    delta_path=root/"data/state/research_evidence_delta.json"
+    prior=load_json(relative_path,{})
+    old_delta=load_json(delta_path,{})
+    if ({k:v for k,v in prior.items() if k!="generated_at"}=={k:v for k,v in relative.items() if k!="generated_at"}
+            and old_delta.get("source_snapshot")==path and old_delta.get("as_of_beijing")==relative.get("as_of_beijing")):
+        return False
+    atomic_json_write(relative_path,relative)
+    atomic_json_write(delta_path,build_research_evidence_delta(root))
+    return True
+
+
 def main() -> None:
     import argparse
 
@@ -439,10 +459,32 @@ def main() -> None:
     parser.add_argument(
         "--manual-close-recovery",
         action="store_true",
-        help="rebuild current derived state without reusing request-bound query identity or PIT time",
+        help="rebuild fixed-slot or manual close derived state without reusing request-bound query identity or PIT time",
     )
     parser.add_argument("--learning-summary-only",action="store_true",help="consume same-close published learning only; do not rebuild market facts")
+    parser.add_argument("--read-projections-only", action="store_true", help="recover verified same-batch Market read mirrors and compact duplicated decision evidence")
     args = parser.parse_args()
+    if args.read_projections_only:
+        current = read_current(ROOT)
+        path = ROOT / "data/state/decision_context.json"
+        decision = load_json(path,{})
+        if not same_current(decision,current):
+            print(json.dumps({"status":"SKIPPED_BATCH_MISMATCH"}))
+            return
+        mirrors = market_mirror_updates(ROOT,current,decision)
+        for name,evidence in mirrors.items():
+            atomic_json_write(ROOT / "data/state" / (name+".json"),evidence)
+        refreshed=refresh_current_relative_research(ROOT,current)
+        compact = compact_decision(decision)
+        summary=build_research_evidence_summary(ROOT)
+        old_evidence=compact.get("research_evidence") or {}
+        # Preserve independent historical outcome/other risk evidence; update
+        # only relative-strength/delta read summary fields.
+        compact={**compact,"research_evidence":{**old_evidence,**{k:v for k,v in summary.items() if k!="skfolio_risk_evidence"}}}
+        if compact != decision:
+            atomic_json_write(path,compact)
+        print(json.dumps({"status":"READY","mirrors":list(mirrors),"decision_compacted":compact!=decision,"relative_rebuilt":refreshed,"snapshot":current.get("latest_snapshot")}))
+        return
     if args.learning_summary_only:
         print(json.dumps(refresh_published_learning_summary(ROOT),ensure_ascii=False))
         return
@@ -463,6 +505,7 @@ def main() -> None:
     atomic_json_write(ROOT / "data" / "state" / "market_structure_context.json", market_structure)
 
     if decision_ready_only:
+        refresh_current_relative_research(ROOT,current)
         # These are canonical, read-only/enrichment facts. Rebuilding them here
         # cannot improve the request-bound decision unless their own evidence
         # has changed; their owners/workflows remain responsible for refresh.
@@ -565,6 +608,8 @@ def main() -> None:
     # Never let an old request-bound context provide identity or requested_at
     # for this run; current formal facts remain the only source for the rebuild.
     query_context = {} if manual_close_recovery else load_json(ROOT / "data" / "state" / "query_context.json", {})
+    if not same_current(query_context,current):
+        query_context = {}
     request_time_text = str(((query_context.get("decision_fact_pack") or {}).get("trigger") or {}).get("requested_at_beijing") or "")
     request_time = None
     if request_time_text and not manual_close_recovery:
@@ -711,7 +756,7 @@ def main() -> None:
     # This does not promote permissions, lifecycle decisions, amounts or orders.
     sync_dashboard_projection(ROOT, decision_context=context)
     context["observability"]["timing"]["decision_context_written_at"] = now_utc()
-    atomic_json_write(ROOT / "data" / "state" / "decision_context.json", context)
+    atomic_json_write(ROOT / "data" / "state" / "decision_context.json", compact_decision(context))
     if decision_ready_only:
         research_execution_summary = load_json(ROOT / "data" / "state" / "research_execution_summary.json", {"mode": "REUSED"})
     else:

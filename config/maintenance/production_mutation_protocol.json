@@ -354,6 +354,10 @@
         ".github/workflows/account-fact-maintenance.yml": {
           "required_script": "sync_formal_files",
           "allowed_mutation": "account_fact mirror and close-review pointer only; no market price, snapshot pointer or market phase mutation"
+        },
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/runtime_self_heal.py",
+          "allowed_mutation": "仅CURRENT.rules_version元数据；重基后重新执行既有修复，不恢复旧CURRENT完整文件。"
         }
       },
       "rule": "行情价格、时点、快照指针和market phase只能来自canonical snapshot producer；自愈不得重建行情事实。"
@@ -376,25 +380,122 @@
           "required_script": "scripts/build_state_context.py --learning-summary-only",
           "allowed_mutation": "同一已发布收盘与账户批次的研究贡献摘要和MASTER研究候选库存回读；不改行情、Discovery、风险、账户或交易权限；既有其他canonical context recovery仍遵守所属规范。"
         }
-      }
+      },
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ]
     },
     "data/state/query_context.json": {
       "state_class": "DERIVED_REBUILDABLE_STATE",
       "canonical_builder": "scripts/build_query_context.py",
       "allowed_writers": [],
-      "rule": "允许A股核心入口重建，但所有持久化版本必须调用同一个canonical builder；海外scheduled pulse只发布海外市场事实与runtime health，正式请求按需从这些事实重建query_context；self-healing-watchdog只可读取query_context识别Formal handoff，不得调用builder或提交query_context；system-consistency只可临时重建用于审计，不应把query_context作为自身owned state提交。"
+      "rule": "所有生成均使用canonical builder；固定时段不覆盖已有有效请求上下文。看门狗的当前临时查询只用于验收，只有main上的query_context缺失或JSON无效才可通过已有builder恢复；system-consistency不得持久化查询上下文。",
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_query_context.py",
+          "allowed_mutation": "仅已发布query_context缺失或JSON无效时恢复无请求只读投影；有效历史请求仅用于原时点，不因CURRENT变化重写。"
+        }
+      }
     },
     "data/state/decision_trigger.json": {
       "state_class": "DERIVED_REBUILDABLE_STATE",
       "canonical_builder": "scripts/build_state_context.py",
       "allowed_writers": [],
-      "rule": "重评触发状态由现有Phase4 builder经canonical owner重建；看门狗只观察运行健康并记录自身状态。"
+      "rule": "现有Phase4 canonical builder随固定时段market owner发布；看门狗只允许调用既有canonical builder恢复同批派生事实或回读已发布且同批的只读投影，不重复创建重评请求或生成交易许可。",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "同市场及账户批次的资本比较读投影、明确无新重评触发的回读修复；若无法验证则不补造。"
+        }
+      }
     },
     "data/state/capital_efficiency_ranking.json": {
       "state_class": "DERIVED_REBUILDABLE_STATE",
       "canonical_builder": "scripts/build_state_context.py",
       "allowed_writers": [],
-      "rule": "该文件只由既有canonical context owner生成；看门狗不得生成、重建或提交资本比较派生状态。"
+      "rule": "现有Phase4 canonical builder随固定时段market owner发布；看门狗只允许调用既有canonical builder恢复同批派生事实或回读已发布且同批的只读投影，不重复创建重评请求或生成交易许可。",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "同市场及账户批次的资本比较读投影、明确无新重评触发的回读修复；若无法验证则不补造。"
+        }
+      }
+    },
+    "data/state/market_regime_context.json": {
+      "state_class": "DERIVED_REBUILDABLE_STATE",
+      "canonical_builder": "scripts/build_state_context.py",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "仅恢复同CURRENT及账户批次、已由canonical builder生成的市场读取投影；不产生行情或交易权限。"
+        }
+      },
+      "rule": "随既有市场批次发布；同批恢复只读嵌入式已发布事实。"
+    },
+    "data/state/market_structure_context.json": {
+      "state_class": "DERIVED_REBUILDABLE_STATE",
+      "canonical_builder": "scripts/build_state_context.py",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "仅恢复同CURRENT及账户批次、已由canonical builder生成的市场读取投影；不产生行情或交易权限。"
+        }
+      },
+      "rule": "随既有市场批次发布；同批恢复只读嵌入式已发布事实。"
+    },
+    "data/state/intraday_path_features.json": {
+      "state_class": "DERIVED_REBUILDABLE_STATE",
+      "canonical_builder": "scripts/build_state_context.py",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "仅恢复同CURRENT及账户批次、已由canonical builder生成的市场读取投影；不产生行情或交易权限。"
+        }
+      },
+      "rule": "随既有市场批次发布；同批恢复只读嵌入式已发布事实。"
+    },
+    "data/state/relative_strength.json": {
+      "state_class": "DERIVED_REBUILDABLE_STATE",
+      "canonical_builder": "scripts/build_state_context.py",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "仅从已发布合法同节点snapshot计算核心已观察相对强弱及有真实prior的变化，不补造历史或新行情。"
+        }
+      },
+      "rule": "既有研究producer生成当前节点只读研究；慢路径经验、研究归因、全市场Discovery各有独立身份。"
+    },
+    "data/state/research_evidence_delta.json": {
+      "state_class": "DERIVED_REBUILDABLE_STATE",
+      "canonical_builder": "scripts/build_state_context.py",
+      "canonical_writers": [
+        ".github/workflows/market-snapshot.yml"
+      ],
+      "bounded_repair_writers": {
+        ".github/workflows/self-healing-watchdog.yml": {
+          "required_script": "scripts/build_state_context.py --read-projections-only",
+          "allowed_mutation": "仅从已发布合法同节点snapshot计算核心已观察相对强弱及有真实prior的变化，不补造历史或新行情。"
+        }
+      },
+      "rule": "既有研究producer生成当前节点只读研究；慢路径经验、研究归因、全市场Discovery各有独立身份。"
     }
   },
   "fact_precedence": [

@@ -51,7 +51,7 @@ def round_or_none(value: float | None, digits: int = 4) -> float | None:
     return None if value is None else round(value, digits)
 
 
-def snapshot_series(root: Path, market_date: str) -> list[tuple[str, dict]]:
+def snapshot_series(root: Path, market_date: str, cutoff: datetime | None = None) -> list[tuple[str, dict]]:
     snapshot_dir = root / "data" / "market" / "snapshots"
     items: list[tuple[str, dict]] = []
     if not snapshot_dir.exists() or not market_date:
@@ -71,6 +71,9 @@ def snapshot_series(root: Path, market_date: str) -> list[tuple[str, dict]]:
             continue
         captured = str(obj.get("captured_at_beijing") or obj.get("captured_at") or "")
         if not captured:
+            continue
+        stamp = parse_time(captured)
+        if cutoff is not None and (stamp is None or stamp.tzinfo is None or stamp > cutoff):
             continue
         items.append((str(path.relative_to(root)).replace("\\", "/"), obj))
     items.sort(key=lambda x: str(x[1].get("captured_at_beijing") or x[1].get("captured_at") or ""))
@@ -286,11 +289,15 @@ def feature_for_symbol(symbol: str, points: list[dict], benchmarks: dict[str, li
 def build(root: Path = ROOT) -> dict:
     current = read_current(root)
     market_date = str(current.get("market_date") or "")
-    items = snapshot_series(root, market_date)
+    cutoff = parse_time(current.get("captured_at") or (current.get("data_freshness") or {}).get("captured_at_beijing") or "")
+    # A CURRENT snapshot may be older than other files in an isolated/rebased workspace.
+    # Do not let those later captures leak into its path.
+    items = snapshot_series(root, market_date, cutoff if cutoff and cutoff.tzinfo is not None else None)
     by_symbol = build_points(items)
     base = {
         "generated_at": now_utc(),
         "market_date": market_date,
+        "source_snapshot": current.get("latest_snapshot"),
         "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
         "read_only": True,
         "decision_boundary": "只描述离散行情脉冲形成的日内路径几何、成交增量、14:30后已观察路径和相对强弱；结构候选标签不是交易信号，不生成风险许可、机会状态、金额或买卖动作。",

@@ -1831,6 +1831,19 @@ def main() -> int:
     _validate_production_mutation_protocol(report)
     _validate_cross_object_account_closure(report)
     _validate_decision_learning_handoff(report)
+    try:
+        from context_read_projection import read_projection_drift, validate_context_references
+    except ModuleNotFoundError:
+        from scripts.context_read_projection import read_projection_drift, validate_context_references
+    current = _read_json("data/state/CURRENT.json")
+    drift = read_projection_drift(ROOT,current)
+    reference_issues=validate_context_references(ROOT,current)
+    detail = f"same-node market mirrors, research and consumer projections; repair_needed={drift}; reference_issues={reference_issues}"
+    status = "FAIL" if drift or reference_issues else "PASS"
+    report.setdefault("checks",[]).append({"name":"context:canonical_read_projection_alignment","status":status,"detail":detail})
+    if drift or reference_issues:
+        report.setdefault("errors",[]).append("context:canonical_read_projection_alignment: "+detail)
+    _recount(report)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": report.get("status"), "hard_error_count": report.get("hard_error_count"), "warning_count": report.get("warning_count"), "async_context_freshness": next((x for x in report.get("checks", []) if x.get("name") == "dynamic_freshness:query_decision_aligned"), {}), "us_phase_freshness": next((x for x in report.get("checks", []) if x.get("name") == "us_extended:live_freshness"), {}), "a_share_market_date_alignment": next((x for x in report.get("checks", []) if x.get("name") == "a_share_runtime:market_date_alignment"), {}), "stock_market_time_alignment": next((x for x in report.get("checks", []) if x.get("name") == "stock_runtime:market_time_alignment"), {}), "formal_trade_event_sync": next((x for x in report.get("checks", []) if x.get("name") == "formal_files:executed_trade_event_sync"), {}), "readme_front_door": next((x for x in report.get("checks", []) if x.get("name") == "readme:canonical_front_door"), {}), "production_mutation_protocol": report.get("production_mutation_protocol") or {}, "errors": report.get("errors") or []}, ensure_ascii=False))

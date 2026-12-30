@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
+    from context_read_projection import read_market_projection, compact_pulse_duplicates, compact_discovery
     from state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from build_stock_context import active_account_asset_codes
     from market_quote_router import build_market_quote_context, _snapshot_sha
@@ -21,6 +22,7 @@ try:
     from build_post_market_review import build_close_data_contract
     from build_weekly_return_attribution import project as project_weekly_return
 except ModuleNotFoundError:
+    from scripts.context_read_projection import read_market_projection, compact_pulse_duplicates, compact_discovery
     from scripts.state_manager import atomic_json_write, build_decision_context, formal_discovery_candidates, now_utc, project_market_evidence_status, read_account_fact, read_current, read_json
     from scripts.build_stock_context import active_account_asset_codes
     from scripts.market_quote_router import build_market_quote_context, _snapshot_sha
@@ -164,6 +166,13 @@ def _hyperliquid_decision_evidence(external: dict, current: dict) -> dict:
 
 def _formal_discovery_read_projection(discovery: dict) -> dict:
     """Keep the legal research handoff, not a second full-market study."""
+    projected=compact_discovery(discovery)
+    if projected!=discovery:
+        return projected
+    # Current protocol may not discard full unverified traces. Legacy
+    # compatibility applies only to archival payloads without node identity.
+    if discovery.get("source_snapshot_identity"):
+        return discovery
     result=dict(discovery)
     nested=result.get("discovery")
     source=nested if isinstance(nested,dict) else result
@@ -1181,8 +1190,8 @@ def build_decision_fact_pack(root: Path, request: dict, current: dict, account: 
         "object-level Trial/Confirm review or a management recommendation."
     )
 
-    regime_context = read_json(root / "data" / "state" / "market_regime_context.json", {})
-    structure_context = read_json(root / "data" / "state" / "market_structure_context.json", {})
+    regime_context = read_market_projection(root,current,"market_regime_context")
+    structure_context = read_market_projection(root,current,"market_structure_context")
     external_quality = str(external_driver.get("quality_status") or "NOT_REQUESTED").upper()
     decision_fact_availability = {
         "account": {
@@ -1337,8 +1346,8 @@ def build_decision_fact_pack(root: Path, request: dict, current: dict, account: 
     # Project already-produced monitoring facts into the request-bound packet.
     # This is a read-only projection: it does not create facts, rank candidates,
     # or grant trade authority.
-    market_regime_context = read_json(root / "data" / "state" / "market_regime_context.json", {})
-    market_structure_context = read_json(root / "data" / "state" / "market_structure_context.json", {})
+    market_regime_context = read_market_projection(root,current,"market_regime_context")
+    market_structure_context = read_market_projection(root,current,"market_structure_context")
     overseas_context = read_json(root / CANONICAL_FILES["overseas_context"], {})
     us_extended_hours_context = read_json(root / CANONICAL_FILES["us_extended_hours_context"], {})
 
@@ -2331,7 +2340,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
         "time_basis": hyperliquid_source.get("time_basis") or "COLLECTION_FINISHED_TIME_AS_VISIBLE_STATE_BOUNDARY",
         "decision_use": "AUXILIARY_ONLY; collection time is not event time",
     }
-    return {
+    return compact_pulse_duplicates({
         "generated_at": now_utc(), "generated_at_beijing": datetime.now(SHANGHAI).isoformat(timespec="seconds"),
         "market_date": current.get("market_date", ""), "latest_valid_node": current.get("latest_valid_node", ""),
         "rules_version": decision.get("rules_version", ""), "current": current, "decision_context": decision,
@@ -2396,7 +2405,7 @@ def build(root: Path = ROOT, *, force_refresh: bool = False, requested_symbols: 
         "formal_reply_freeze": fact_pack.get("formal_reply_freeze", {}),
         "freshness_assurance": {"status": (market_quote.get("decision_freshness") or {}).get("status", "UNKNOWN"), "refresh_mode": market_quote.get("refresh_mode", ""), "decision_request_time": request_time.isoformat() if request_time else "", "decision_request_post_current": (market_quote.get("decision_freshness") or {}).get("post_request", False), "rule": "freshness assurance precedes full decision-context construction; post-refresh CURRENT is re-read before formal decision context construction."},
         "fast_path_latency": latency,
-    }
+    })
 
 
 

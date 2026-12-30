@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 try:
+    from context_read_projection import compact_review, same_current
     from state_manager import atomic_json_write, build_decision_context, now_utc, read_account_fact, read_current
     from rules_version import current_rule_version
     from market_quote_router import build_market_quote_context
@@ -14,6 +15,7 @@ try:
     from hyperliquid_contribution import build_contribution
     from build_weekly_return_attribution import project as project_weekly_return
 except ModuleNotFoundError:
+    from scripts.context_read_projection import compact_review, same_current
     from scripts.state_manager import atomic_json_write, build_decision_context, now_utc, read_account_fact, read_current
     from scripts.rules_version import current_rule_version
     from scripts.market_quote_router import build_market_quote_context
@@ -297,10 +299,18 @@ def build(root: Path = ROOT, *, refresh_learning: bool = False) -> dict:
         "same_day_review_idempotent": True,
         "review_boundary": "15:00后当天首次最终账户截图默认触发正式收盘复盘。A股显式close节点必须把15:00价格有效时点与provider后续查询/观察时间分离；provider时间晚于15:00不等于发生了盘后成交。账户事实只能来自用户或券商确认；重复截图如无账户/成交变化只做差异更新，不重复制造CASE。",
     }
-    return {"event": event, "review": review}
+    return {"event": event, "review": compact_review(review)}
 
 
 def main() -> None:
+    if "--compact-existing" in sys.argv[1:]:
+        path = ROOT / "data/state/review_context.json"
+        review = load_projection(ROOT, "data/state/review_context.json")
+        if same_current(review,read_current(ROOT)):
+            compact = compact_review(review)
+            if compact != review:
+                atomic_json_write(path,compact)
+        return
     result = build(ROOT,refresh_learning="--defer-learning" not in sys.argv[1:])
     if (result["review"].get("decision_learning") or {}).get("status")=="READY" and "--defer-learning" not in sys.argv[1:]:
         # The canonical decision-context owner ran before the close review.

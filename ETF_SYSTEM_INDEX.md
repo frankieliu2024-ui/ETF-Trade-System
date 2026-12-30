@@ -86,7 +86,7 @@ Codex协作交接说明：`docs/Codex协作执行说明.md`。它只负责CODEX_
 - 当前决策证据：`data/state/decision_context.json`
 - 全市场主动收益研究及本节点候选：`data/state/formal_discovery_current.json`；脉冲投影：`data/state/discovery_pulse_latest.json`；全量研究首证据、历史续接及成熟反馈：`data/market/discovery_history/YYYY-MM-DD.json`（按[Discovery运行协议](docs/ETF%20Discovery运行协议.md)透明读回现有日档）。正式机会角色读取`data/state/formal_opportunity_current.json`，待正式决策不表示0机会。
 - 固定比例持仓生命周期与最高收益率：`data/state/fixed_ratio_position_metrics.json`（唯一状态由既有行情快照维护链更新；Dashboard仅展示投影）
-- 查询上下文：`data/state/query_context.json`
+- 查询上下文：`data/state/query_context.json`（请求绑定的时点证据，不要求追随之后的CURRENT，也不得当作新固定时段运行身份）。同批市场层、路径及资本比较的独立读取投影随既有生产批次发布；`decision_context`和`review_context`按任务角色消费。全量Discovery对象证据由同节点canonical Discovery及现有日档保留，重复脉冲明细以同一上下文内`detail_ref`/`pulse_sequence_ref`指向完整索引；摘要不替代正式候选、对象证据、实际持仓、成交或原始回执。
 - 交易复盘上下文按交易复盘任务协议和当前运行请求读取，不新设独立收盘复核上下文。周复盘从既有 `data/state/review_context.json` 或 `data/state/query_context.json` 的 `weekly_return_attribution` 读取与本次交易周末同日期、同收盘快照的只读归因；没有同批字段时明示未形成，不回退旧周静态归因，也不把账户总资产差当作ETF收益。
 - 实时相邻变化：`data/state/market_delta.json`
 - 日内路径：`data/state/intraday_path_features.json`、`scripts/build_intraday_path_features.py`

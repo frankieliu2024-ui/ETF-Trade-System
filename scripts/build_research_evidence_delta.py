@@ -66,7 +66,7 @@ def latest_prior(root: Path, market_date: str, current_as_of: str) -> dict:
     for path in base.glob("*.json"):
         obj = load_json(path, {})
         as_of = str(obj.get("as_of_beijing") or "")
-        if as_of and as_of < current_as_of:
+        if as_of and as_of < current_as_of and obj.get("market_date")==market_date:
             candidates.append((as_of, obj))
     return max(candidates, key=lambda x: x[0])[1] if candidates else {}
 
@@ -118,6 +118,8 @@ def build(root: Path = ROOT) -> dict:
         "generated_at": now_utc(),
         "market_date": market_date,
         "as_of_beijing": as_of,
+        "source_snapshot": relative.get("source_snapshot"),
+        "coverage_scope": relative.get("coverage_scope"),
         "evidence_time_semantics": evidence_semantics(relative),
         "prior_as_of_beijing": prior.get("as_of_beijing", ""),
         "mode": "RESEARCH_EVIDENCE_DELTA",
@@ -129,7 +131,12 @@ def build(root: Path = ROOT) -> dict:
         safe_name = as_of.replace(":", "").replace("+", "_").replace("-", "").replace("T", "_")
         hist_path = root / HISTORY_DIR / market_date / f"{safe_name}.json"
         hist_path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json_write(hist_path, {**relative, "market_phase": relative.get("market_phase"), "archived_for_delta": True})
+        archive={**relative, "market_phase": relative.get("market_phase"), "archived_for_delta": True}
+        # Preserve the first archived observation for this exact timestamp.
+        # A retry must not overwrite historical evidence, even if optional
+        # minute enrichment later changes.
+        if not hist_path.exists():
+            atomic_json_write(hist_path,archive)
     return result
 
 

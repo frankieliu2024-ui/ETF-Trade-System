@@ -281,6 +281,32 @@ jobs:
             done
             exit 1
           fi
+          # Same-node standalone read mirrors and redundant context copies
+          # can be repaired without re-running market, Discovery, or learning.
+          if [ "${{ steps.assess.outputs.classification }}" = "DERIVED_READ_PROJECTION_DRIFT" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git reset --hard origin/main
+              python scripts/build_state_context.py --read-projections-only
+              python scripts/build_post_market_review.py --compact-existing
+              git add -- data/state/decision_context.json data/state/review_context.json \
+                data/state/market_regime_context.json data/state/market_structure_context.json data/state/intraday_path_features.json \
+                data/state/decision_trigger.json data/state/capital_efficiency_ranking.json \
+                data/state/relative_strength.json data/state/research_evidence_delta.json events/research/evidence_snapshots
+              if git diff --cached --quiet; then
+                echo "Read projections already aligned or batch advanced."
+                exit 0
+              fi
+              git commit -m "ops: align and compact same-node read projections"
+              if git push origin HEAD:main; then
+                echo "published_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            exit 1
+          fi
           # The watchdog is only a recovery trigger. The existing canonical
           # producers remain the sole writers for A-share derived state; this
           # does not rebuild overseas/US/account/lifecycle facts and does not
@@ -296,7 +322,7 @@ jobs:
           python scripts/build_stock_context.py
           python scripts/build_account_stock_market.py
           python scripts/validate_stock_projection_batch.py
-          python scripts/build_state_context.py --decision-ready-only
+          python scripts/build_state_context.py --decision-ready-only --manual-close-recovery
           python scripts/build_e2e_status.py
           python - <<'PY'
           import json
@@ -351,12 +377,25 @@ jobs:
             data/state/CURRENT.json \
             data/state/stock_context.json \
             data/state/stock_market_context.json \
-            data/state/query_context.json \
             data/state/decision_context.json \
+            data/state/market_regime_context.json \
+            data/state/market_structure_context.json \
+            data/state/intraday_path_features.json \
+            data/state/decision_trigger.json \
+            data/state/capital_efficiency_ranking.json \
+            data/state/relative_strength.json \
+            data/state/research_evidence_delta.json \
+            events/research/evidence_snapshots \
             data/state/review_context.json \
             data/state/dashboard_update_candidate.json \
             data/state/e2e_status.json \
             ETF当前状态_DASHBOARD.md
+          # Query is a request-scoped archive, not a live fixed-slot mirror.
+          # The working rebuild above is for validation only unless the file
+          # in main is missing or invalid. Never replace a valid prior request.
+          if ! git show HEAD:data/state/query_context.json | python -c 'import json,sys; assert isinstance(json.load(sys.stdin),dict)'; then
+            git add -- data/state/query_context.json
+          fi
           if git diff --cached --quiet; then
             echo "No A-share derived projection change."
             exit 0
@@ -385,7 +424,8 @@ jobs:
           current_snapshot = str(current.get("latest_snapshot") or "")
           staged_snapshot = str((staged.get("current") or {}).get("latest_snapshot") or "")
           version_changed = str(current.get("rules_version") or "") != str(staged_current.get("rules_version") or "")
-          print("true" if current_snapshot != staged_snapshot or version_changed else "false")
+          account_changed = any(current.get(k) != (staged.get("current") or {}).get(k) for k in ("account_snapshot_id","account_snapshot_version","account_fact_updated_at"))
+          print("true" if current_snapshot != staged_snapshot or version_changed or account_changed else "false")
           PY
             )"
             if [ "$rebuild_after_rebase" = "true" ]; then
@@ -396,10 +436,14 @@ jobs:
               python scripts/build_stock_context.py
               python scripts/build_account_stock_market.py
               python scripts/validate_stock_projection_batch.py
-              python scripts/build_state_context.py --decision-ready-only
+              python scripts/build_state_context.py --decision-ready-only --manual-close-recovery
               python scripts/build_e2e_status.py
             else
+              python scripts/runtime_self_heal.py --repair-safe
               while IFS= read -r -d '' file; do
+                if [ "$file" = "data/state/CURRENT.json" ]; then continue; fi
+                if [[ "$file" == events/research/evidence_snapshots/*.json && -f "$file" ]]; then continue; fi
+                if [ "$file" = "data/state/query_context.json" ] && git show HEAD:data/state/query_context.json | python -c 'import json,sys; assert isinstance(json.load(sys.stdin),dict)'; then continue; fi
                 mkdir -p "$(dirname "$file")"
                 cp "/tmp/etf-watchdog-derived-publish/$file" "$file"
               done < /tmp/etf-watchdog-derived-files
@@ -408,12 +452,25 @@ jobs:
               data/state/CURRENT.json \
               data/state/stock_context.json \
               data/state/stock_market_context.json \
-              data/state/query_context.json \
               data/state/decision_context.json \
+              data/state/market_regime_context.json \
+              data/state/market_structure_context.json \
+              data/state/intraday_path_features.json \
+              data/state/decision_trigger.json \
+              data/state/capital_efficiency_ranking.json \
+              data/state/relative_strength.json \
+              data/state/research_evidence_delta.json \
+              events/research/evidence_snapshots \
               data/state/review_context.json \
               data/state/dashboard_update_candidate.json \
               data/state/e2e_status.json \
               ETF当前状态_DASHBOARD.md
+            if ! git show HEAD:data/state/query_context.json | python -c 'import json,sys; assert isinstance(json.load(sys.stdin),dict)'; then
+              if ! python -c 'import json; assert isinstance(json.load(open("data/state/query_context.json")),dict)'; then
+                python scripts/build_query_context.py
+              fi
+              git add -- data/state/query_context.json
+            fi
             # Rescan the existing close learning owner against latest-main
             # decisions and trades after rebase; do not copy stale outcomes.
             if python - <<'PY'
