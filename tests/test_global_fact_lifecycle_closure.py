@@ -84,3 +84,29 @@ class GlobalFactLifecycleClosureTests(unittest.TestCase):
             validate_formal_fact_display(display,content.replace("77,767.46","78,767.46"))
         with self.assertRaises(ValueError):
             validate_formal_fact_display(display,display["funding_line"])
+
+    def test_formal_display_distinguishes_observations_and_due_trials(self):
+        facts = {
+            "account_funding": {"cash": 78766.26, "reserved_cash_for_settlement": 1000, "deployable_cash": 77766.26},
+            "analysis_coverage": {"observed_etfs_total": 2, "observed_etf_objects": [
+                {"code": "588000", "name": "科创50ETF"}, {"code": "159781", "name": "创业板ETF"}]},
+            "formal_etf_discovery": {"discovery": {"candidates": [{"code": "159259"}]}},
+            "lifecycle_projection": {"active_lifecycles": [
+                {"security_code": "159930", "lifecycle_status": "ACTIVE_TRIAL",
+                 "mandatory_decision_market_date": "2026-12-31"},
+                {"security_code": "511270", "lifecycle_status": "ACTIVE_TRIAL",
+                 "mandatory_decision_market_date": "2027-01-05"}]},
+        }
+        display = build_formal_fact_display(facts)
+        base = display["funding_line"] + "\n【全市场发现】159259\n【观察ETF】588000、159781\n"
+        with self.assertRaisesRegex(ValueError, "observation objects missing"):
+            validate_formal_fact_display(display, base.replace("、159781", ""), decision_market_date="2026-12-31")
+        with self.assertRaisesRegex(ValueError, "due Trial"):
+            validate_formal_fact_display(display, base + "159930继续但不追加，若转弱则失败并转入持仓管理。",
+                                         decision_market_date="2026-12-31")
+        validate_formal_fact_display(display, base + "159930判定失败并转入持仓管理。",
+                                     decision_market_date="2026-12-31")
+        validate_formal_fact_display(display, base + "159930关键证据缺失，延期一次至2027-01-04，默认失败。",
+                                     decision_market_date="2026-12-31")
+        with self.assertRaisesRegex(ValueError, "discovery objects missing"):
+            validate_formal_fact_display(display, base.replace("159259", "159258"))

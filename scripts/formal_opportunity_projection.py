@@ -225,19 +225,41 @@ def build_formal_fact_display(context: dict) -> dict:
             f"回落{number(item.get('drawdown_pct'), '个百分点')}；"
             f"回落阈值{threshold_text}；固定比例{trigger_text}。"
         )
+    coverage = context.get("analysis_coverage") or {}
+    observed = coverage.get("observed_etf_objects")
+    lifecycle = context.get("lifecycle_projection") or {}
+    trials = [
+        {key: item.get(key) for key in ("security_code", "security_name", "lifecycle_status",
+         "mandatory_decision_market_date", "current_market_date", "decision_due", "overdue")}
+        for item in lifecycle.get("active_lifecycles") or []
+        if isinstance(item, dict) and item.get("lifecycle_status") == "ACTIVE_TRIAL"
+    ]
+    discovery = context.get("formal_etf_discovery") or {}
+    discovery_source = discovery.get("discovery") if isinstance(discovery.get("discovery"), dict) else discovery
+    candidate_codes = [
+        str(item["code"]) for item in discovery_source.get("candidates") or []
+        if isinstance(item, dict) and item.get("code")
+    ]
     return {
-        "schema_version": "1",
+        "schema_version": "2",
         "account_snapshot_id": funding.get("account_snapshot_id"),
         "account_updated_at": managed.get("account_updated_at"),
         "snapshot": managed.get("market_snapshot"),
         "funding_line": cash_line,
         "holding_risk_lines": rows,
         "holding_risk_missing_codes": sorted(codes - rows.keys()),
+        # None means the producer did not provide the identity list. [] is
+        # meaningful only when the same-batch coverage explicitly reports zero.
+        "observation_objects": observed if isinstance(observed, list) else None,
+        "observation_expected_count": coverage.get("observed_etfs_total"),
+        "discovery_candidate_codes": candidate_codes,
+        "trial_review_objects": trials,
+        "lifecycle_as_of_market_date": lifecycle.get("as_of_market_date"),
         "boundary": "现有同批事实的确定性表达；复制资金行和各ETF风险行，不改数值或符号；缺失仅影响相应对象；商业判断独立。",
     }
 
 
-def validate_formal_fact_display(display: dict, content: str) -> None:
+def validate_formal_fact_display(display: dict, content: str, *, decision_market_date: str = "") -> None:
     """Draft-only check. It must never suppress an already frozen notification."""
     funding_line = display.get("funding_line")
     if not funding_line or funding_line not in content:
@@ -246,3 +268,47 @@ def validate_formal_fact_display(display: dict, content: str) -> None:
                if line not in content]
     if missing:
         raise ValueError("formal draft risk lines missing or changed: " + ",".join(missing))
+    observed = display.get("observation_objects")
+    expected = display.get("observation_expected_count")
+    if isinstance(observed, list) and isinstance(expected, int):
+        if len(observed) != expected:
+            raise ValueError("formal observation identity coverage mismatch")
+        if observed:
+            section = re.search(r"【观察ETF】([\s\S]*?)(?=【[^】]+】|\Z)", content)
+            body = section.group(1) if section else ""
+            absent = [str(x.get("code")) for x in observed if str(x.get("code") or "") not in body]
+            if absent:
+                raise ValueError("formal draft observation objects missing: " + ",".join(absent))
+
+    def section_text(title):
+        match = re.search(re.escape("【" + title + "】") + r"([\s\S]*?)(?=【[^】]+】|\Z)", content)
+        return match.group(1) if match else ""
+
+    # Coverage checks are deliberately not investment decisions. They run
+    # against the draft or as post-freeze audit only, never rewrite a body.
+    candidate_codes = display.get("discovery_candidate_codes")
+    if isinstance(candidate_codes, list) and candidate_codes:
+        candidate_text = section_text("全市场发现") + section_text("全市场机会与资本竞争")
+        absent = [str(code) for code in candidate_codes if str(code) not in candidate_text]
+        if absent:
+            raise ValueError("formal draft discovery objects missing: " + ",".join(absent))
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", decision_market_date or ""):
+        for trial in display.get("trial_review_objects") or []:
+            code = str(trial.get("security_code") or "")
+            deadline = str(trial.get("mandatory_decision_market_date") or "")
+            if not code or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", deadline) or deadline > decision_market_date:
+                continue
+            lines = [line for line in content.splitlines() if code in line]
+            # A conditional future failure is not a current terminal decision.
+            # A one-time extension needs an explicit missing item and date;
+            # its validity remains a business judgment, not an auto-decision.
+            terminal = any(
+                ("失败并转入持仓管理" in line or "成功并完成Confirm" in line or
+                 "成功并在本节点完成Confirm" in line or "判定成功" in line or "判定失败" in line)
+                and not re.search(r"(?:若|如果|一旦|届时).*(?:失败|成功)", line)
+                for line in lines
+            )
+            extension = any("延期一次" in line and "缺" in line and re.search(r"\d{4}-\d{2}-\d{2}", line)
+                            and "默认失败" in line for line in lines)
+            if not terminal and not extension:
+                raise ValueError("formal draft due Trial lacks explicit decision: " + code)

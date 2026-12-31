@@ -9,7 +9,7 @@ from scripts.scheduled_review_completion import validate_formal_runtime_completi
 
 REQUEST_ID = "scheduled-formal-decision-20261112T085539+0800-m4x7q2"
 PLATFORM_TASK_ID = "6adb5dbc116c819185f9c6ab45630baa"
-FINAL_CONTENT = "observed frozen formal decision content"
+FINAL_CONTENT = "【ETF正式决策】2026-11-12 08:55 正式判断\n\n事实边界。"
 CONTENT_HASH = hashlib.sha256(FINAL_CONTENT.encode("utf-8")).hexdigest()
 
 
@@ -67,6 +67,15 @@ class FormalPlatformIdentityBindingTests(unittest.TestCase):
         self.assertEqual(candidate["task_name"], "ETF正式决策")
         self.assertEqual(candidate["presentation_binding"]["task_id"], PLATFORM_TASK_ID)
         self.assertEqual(candidate["presentation_binding"]["task_name"], "ETF正式决策")
+
+    def test_missing_platform_id_does_not_invent_one(self):
+        candidate = payload()
+        candidate.pop("task_id")
+        candidate["presentation_binding"].pop("task_id")
+        validate_formal_runtime_completion_contract(candidate)
+        self.assertNotIn("task_id", candidate)
+        self.assertNotIn("task_id", candidate["presentation_binding"])
+        self.assertEqual(candidate["platform_task_identity_status"], "NOT_PROVIDED")
 
     def test_mismatched_binding_platform_id_is_rejected(self):
         candidate = payload()

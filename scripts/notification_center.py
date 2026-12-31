@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -1210,38 +1211,54 @@ def formal_content_event(source_path: Path) -> dict | None:
     event = read_json(source_path, {})
     binding = event.get("presentation_binding") if isinstance(event.get("presentation_binding"), dict) else {}
     task_id = str(event.get("task_id") or binding.get("task_id") or "").strip()
-    task_name = str(event.get("task_name") or "").strip()
-    direct_content = str(event.get("final_content") or event.get("presentation_content") or "").strip()
+    task_name = str(event.get("task_name") or binding.get("task_name") or "").strip()
     report_type = str(event.get("report_type") or binding.get("report_type") or "").strip().upper()
-    if (task_name == "ETF正式决策" or report_type in {"ETF_FORMAL_DECISION", "ETF正式决策"}) and direct_content:
-        request_id = str(event.get("request_id") or binding.get("request_id") or "").strip()
-        task_run_id = str(event.get("task_run_id") or binding.get("task_run_id") or request_id or source_path.stem).strip()
-        occurrence_id = str(event.get("occurrence_id") or binding.get("occurrence_id") or task_run_id).strip()
-        content_hash = hashlib.sha256(direct_content.encode("utf-8")).hexdigest()
-        return {
-            "key": "report-delivery:ETF_FORMAL_DECISION:" + (request_id or task_run_id),
-            "source_event_id": "direct-formal-decision:" + source_path.name,
-            "event_type": "REPORT_DELIVERY_REQUEST", "notification_channel": "REPORT",
-            "delivery_mode": "FULL_REPORT", "type": "正式报告", "title": "【ETF正式决策】",
-            "content": direct_content, "source": "direct-scheduled-formal-decision:" + source_path.name,
-            "report_type": "ETF_FORMAL_DECISION", "report_id": str(event.get("report_id") or binding.get("report_id") or ("ETF_FORMAL_DECISION:" + task_run_id)),
-            "request_id": request_id, "task_id": "ETF正式决策", "task_run_id": task_run_id,
-            "occurrence_id": occurrence_id, "entry_mode": str(event.get("entry_mode") or "AUTOMATIC_SCHEDULED_TASK"),
-            "idempotency_key": "ETF_FORMAL_DECISION:" + (request_id or task_run_id),
-            "no_trade_authority": True, "content_hash": content_hash,
-        }
-    if report_type in {"ETF_TRADE_REVIEW", "ETF_SYSTEM_REVIEW"} and direct_content:
-        semantic_name = task_name or {
-            "ETF_TRADE_REVIEW": "ETF交易复盘",
-            "ETF_SYSTEM_REVIEW": "ETF系统复核",
-        }[report_type]
-        if semantic_name not in {"ETF交易复盘", "ETF系统复核"}:
+    names = {"ETF_FORMAL_DECISION": "ETF正式决策", "ETF_TRADE_REVIEW": "ETF交易复盘",
+             "ETF_SYSTEM_REVIEW": "ETF系统复核"}
+    # Only the explicitly supplied frozen completion can use this path.
+    # Missing optional audit metadata must not gate delivery; conflicting
+    # metadata, an unsafe/mismatched request path, or a changed body must.
+    if str(event.get("request_type") or "").upper() == "SCHEDULED_REVIEW_COMPLETION":
+        semantic = names.get(report_type)
+        request_id = str(event.get("request_id") or "").strip()
+        direct_content = event.get("final_content")
+        if (not semantic or (task_name and task_name != semantic)
+            or not request_id or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:+-]{0,199}", request_id)
+            or ".." in request_id or source_path.name != request_id + "__scheduled_review_completion.json"
+            or not isinstance(direct_content, str) or not direct_content.strip()
+            or not str(event.get("market_date") or "").strip()):
             return None
-        binding = event.get("presentation_binding") if isinstance(event.get("presentation_binding"), dict) else {}
-        task_run_id = str(event.get("task_run_id") or binding.get("task_run_id") or event.get("request_id") or source_path.stem).strip()
-        report_id = str(event.get("report_id") or binding.get("report_id") or (report_type.lower() + ":" + task_run_id)).strip()
-        title = "【ETF交易复盘】" if report_type == "ETF_TRADE_REVIEW" else "【ETF系统复核】"
-        return {"key": "report-delivery:" + report_type + ":" + task_run_id, "source_event_id": "direct-scheduled-review:" + source_path.name, "event_type": "REPORT_DELIVERY_REQUEST", "notification_channel": "REPORT", "delivery_mode": "FULL_REPORT", "type": "正式报告", "title": title, "content": direct_content, "source": "direct-scheduled-review:" + source_path.name, "report_type": report_type, "report_id": report_id, "request_id": str(event.get("request_id") or binding.get("request_id") or ""), "task_id": task_id, "task_run_id": task_run_id, "occurrence_id": str(event.get("occurrence_id") or binding.get("occurrence_id") or task_run_id), "entry_mode": str(event.get("entry_mode") or "MANUAL_SCHEDULED_TASK"), "idempotency_key": report_type + ":" + task_run_id, "no_trade_authority": True, "content_hash": hashlib.sha256(direct_content.encode("utf-8")).hexdigest()}
+        for key in ("request_id", "report_type", "task_name", "task_id", "task_run_id", "occurrence_id"):
+            if event.get(key) and binding.get(key) and str(event[key]) != str(binding[key]):
+                return None
+        for key in ("full_content", "final_content"):
+            if key in binding and binding[key] != direct_content:
+                return None
+        content_hash = hashlib.sha256(direct_content.encode("utf-8")).hexdigest()
+        for claimed in (event.get("content_hash"), binding.get("content_hash")):
+            if claimed and str(claimed).lower() != content_hash:
+                return None
+        # Keep the existing direct delivery keys for fully identified runs.
+        # When platform fields are absent, the unique request is the fallback,
+        # not a fabricated platform identity or a historical report.
+        task_run_id = str(event.get("task_run_id") or binding.get("task_run_id") or request_id).strip()
+        occurrence_id = str(event.get("occurrence_id") or binding.get("occurrence_id") or task_run_id).strip()
+        report_id = str(event.get("report_id") or binding.get("report_id") or (report_type + ":" + task_run_id))
+        key_id = request_id if report_type == "ETF_FORMAL_DECISION" else task_run_id
+        key = report_type + ":" + key_id
+        return {
+            "key": "report-delivery:" + key,
+            "source_event_id": ("direct-formal-decision:" if report_type == "ETF_FORMAL_DECISION"
+                                else "direct-scheduled-review:") + source_path.name,
+            "event_type": "REPORT_DELIVERY_REQUEST", "notification_channel": "REPORT",
+            "delivery_mode": "FULL_REPORT", "type": "正式报告", "title": "【" + semantic + "】",
+            "content": direct_content, "source": "direct-scheduled-completion:" + source_path.name,
+            "report_type": report_type, "report_id": report_id, "request_id": request_id,
+            "task_name": semantic, "task_id": task_id, "task_run_id": task_run_id,
+            "occurrence_id": occurrence_id, "entry_mode": str(event.get("entry_mode") or ""),
+            "identity_status": "PLATFORM_BOUND" if task_id else "REQUEST_BOUND_PLATFORM_ID_UNAVAILABLE",
+            "idempotency_key": key, "no_trade_authority": True, "content_hash": content_hash,
+        }
 
     # The notification workflow is bound directly to the current BDS. A BDS
     # is already the immutable formal presentation source; requiring a later
@@ -1702,7 +1719,14 @@ def main() -> int:
         print(json.dumps({"status": "FAILED", "error": "provider_claim_failed", "details": claim_response}, ensure_ascii=False))
         return 1
     ok, response = send(token, item["title"], item["content"], template=pushplus_template); stamp = now().isoformat(timespec="seconds"); item["last_attempted_at"] = stamp; item["response"] = response
-    item["lifecycle_status"] = "WAITING_CONFIRMATION" if ok and item["event_type"] in {"PENDING_EXECUTION_CONFIRMATION", "成交确认", "账户确认", "ACCOUNT_FACT_CONFIRMATION", "收盘账户"} else ("SENT" if ok else "FAILED"); item["sent_at"] = stamp if ok else item.get("sent_at")
+    try:
+        provider_code = int(response.get("pushplus_code"))
+    except (TypeError, ValueError):
+        provider_code = 0
+    explicit_provider_failure = response.get("http_status") == 200 and provider_code > 0 and provider_code != 200
+    failed_status = ("DELIVERY_UNKNOWN" if item["event_type"] == "REPORT_DELIVERY_REQUEST"
+                      and not explicit_provider_failure else "FAILED")
+    item["lifecycle_status"] = "WAITING_CONFIRMATION" if ok and item["event_type"] in {"PENDING_EXECUTION_CONFIRMATION", "成交确认", "账户确认", "ACCOUNT_FACT_CONFIRMATION", "收盘账户"} else ("SENT" if ok else failed_status); item["sent_at"] = stamp if ok else item.get("sent_at")
     if existing: notifications = [x for x in notifications if x.get("notification_id") != item["notification_id"]]
     notifications.append(item)
     state = {"schema_version": "2.2", "updated_at": stamp, "last_status": item["lifecycle_status"], "last_type": item["event_type"], "last_title": item["title"], "notifications": notifications[-HISTORY_LIMIT:], "recent": [compact_recent(x) for x in notifications[-HISTORY_LIMIT:]], "pending_questions": [x["notification_id"] for x in notifications if x.get("lifecycle_status") == "WAITING_CONFIRMATION"], "policy": "只推送会改变用户关注、风险许可、机会状态、持仓动作、执行确认或系统可靠性的实质事件；总资产/市值/浮动盈亏等纯盯市变化不作为账户异常；同一实质账户事件和同一正式decision_id不得重复推送；收盘账户提醒仅在A股交易日触发。", "safety_boundary": "通知中心只转发已有正式判断，不生成交易动作，不修改MASTER、风险许可、金额或卖出份额；正式成交只能由用户确认入口提交。"}

@@ -543,9 +543,12 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Beijing run date"):
                 validate_formal_runtime_completion_contract({**payload, "market_date": "2026-12-29"}, root=root)
             no_platform = build_formal_runtime_completion_request(run_identity={**run, "task_id": ""},
-                market_date="2026-12-30", final_content=content, decision_path="formal")
+                market_date="2026-12-30", final_content=content, decision_path="formal", fact_summary=summary)
             self.assertEqual(no_platform["task_id"], "")
             self.assertEqual(no_platform["task_name"], "ETF正式决策")
+            validate_formal_runtime_completion_contract(no_platform, root=root)
+            self.assertNotIn("task_id", no_platform["presentation_binding"])
+            self.assertEqual(no_platform["platform_task_identity_status"], "NOT_PROVIDED")
             with self.assertRaisesRegex(ValueError, "Beijing run date"):
                 build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-29",
                     final_content=content, decision_path="formal", fact_summary=summary)
@@ -587,6 +590,46 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
                 final_content=body,
                 decision_path="formal",
             )
+
+
+class DirectCompletionHandoffTests(unittest.TestCase):
+    def test_same_body_and_request_identity_without_platform_id(self):
+        import json
+        import tempfile
+        body = "【ETF正式决策】2026-12-31 09:00 正式判断\n\n正文保留尾部空白。\n"
+        request_id = "scheduled-formal-20261231-090000"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / (request_id + "__scheduled_review_completion.json")
+            payload = {"request_type": "SCHEDULED_REVIEW_COMPLETION", "request_id": request_id,
+                       "task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                       "market_date": "2026-12-31", "final_content": body}
+            path.write_text(json.dumps(payload, ensure_ascii=False))
+            event = center.formal_content_event(path)
+            self.assertIsNotNone(event)
+            self.assertEqual(event["content"], body)
+            self.assertEqual(event["task_id"], "")
+            self.assertEqual(event["idempotency_key"], "ETF_FORMAL_DECISION:" + request_id)
+            self.assertEqual(event["content_hash"], hashlib.sha256(body.encode()).hexdigest())
+            for change in ({"request_id": ""}, {"request_id": "different"},
+                           {"task_name": "ETF交易复盘"}, {"content_hash": "wrong"},
+                           {"presentation_binding": {"full_content": "changed"}}):
+                path.write_text(json.dumps({**payload, **change}, ensure_ascii=False))
+                self.assertIsNone(center.formal_content_event(path), change)
+
+    def test_review_types_share_request_bound_handoff(self):
+        import json
+        import tempfile
+        for report_type, name in (("ETF_TRADE_REVIEW", "ETF交易复盘"), ("ETF_SYSTEM_REVIEW", "ETF系统复核")):
+            with self.subTest(report_type=report_type), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "review-1__scheduled_review_completion.json"
+                payload = {"request_type": "SCHEDULED_REVIEW_COMPLETION", "request_id": "review-1",
+                           "task_name": name, "report_type": report_type, "market_date": "2026-12-31",
+                           "final_content": "正文"}
+                path.write_text(json.dumps(payload, ensure_ascii=False))
+                event = center.formal_content_event(path)
+                self.assertEqual(event["content"], "正文")
+                self.assertEqual(event["idempotency_key"], report_type + ":review-1")
+                self.assertEqual(event["task_id"], "")
 
 if __name__ == "__main__":
     unittest.main()
