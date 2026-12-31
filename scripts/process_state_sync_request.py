@@ -16,7 +16,7 @@ except ModuleNotFoundError:
     from scripts.trade_review_semantic_guard import normalize_verified_close_data_time, validate_trade_review_presentation_semantics
 from statistics import median
 
-from formal_document_structure import case_ownership_is_pending, case_ownership_excludes_auto_mapping, is_transaction_index_row
+from formal_document_structure import case_ownership_is_pending, case_ownership_excludes_auto_mapping, is_transaction_index_row, normalize_transaction_index_notes
 from historical_case_closure import audited_item, projected_remark, exact_prior_case_owner
 from state_manager import atomic_json_write, build_etf_strategy_risk_metrics, formal_discovery_candidates
 try:
@@ -4101,6 +4101,15 @@ def _ensure_executed_trial_case_owner(event: dict, text: str) -> tuple[str, str]
     return case_id, updated
 
 
+def sync_trade_archive_projection(event: dict) -> None:
+    """Refresh only the existing event-backed archive line."""
+    event_id = str(event.get("event_id") or "")
+    if not event_id:
+        return
+    archive_line = f"- {archive_trade_timing(event)}：{event.get('name')}（{event.get('code')}）{event.get('side')} {int(event.get('quantity') or 0):,}份/股，成交价{event.get('price')}，成交本金{float(event.get('amount') or 0):,.2f}元；来源：{event.get('source')}。"
+    upsert_formal_line(ROOT, ARCHIVE.name, TRADE_START, TRADE_END, event_id, archive_line, before_heading="## 6. 历史Excel与专项数据来源")
+
+
 def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) -> None:
     """Upsert a confirmed trade into Experience §2.1 and keep its counts aligned.
 
@@ -4117,6 +4126,14 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
     if section_end not in text:
         raise RuntimeError("experience transaction-index boundary missing")
 
+    def normalize_index(current: str) -> str:
+        start = current.index("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|")
+        end = current.index(section_end, start)
+        return current[:start] + normalize_transaction_index_notes(current[start:end]) + current[end:]
+
+    # Legacy audit notes may have been placed between transaction rows. Keep
+    # their text, but never append a new fill on the far side of such a note.
+    text = normalize_index(text)
     marker = f"TRADE_EVENT:{event_id}"
     confirmed = str(event.get("confirmed_at_beijing") or "")
     execution_stamp = str(
@@ -4213,19 +4230,21 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
         lines[economic_index] = row
         if marker_index is not None and marker_index != economic_index:
             del lines[marker_index]
-        updated_table = "\n".join(lines)
+        updated_table = "\n".join(lines).rstrip("\n") + "\n" * (len(table) - len(table.rstrip("\n")))
         text = text[:table_start] + updated_table + text[table_end:]
     elif marker_index is not None:
         lines[marker_index] = row
-        updated_table = "\n".join(lines)
+        updated_table = "\n".join(lines).rstrip("\n") + "\n" * (len(table) - len(table.rstrip("\n")))
         text = text[:table_start] + updated_table + text[table_end:]
     elif economic_index is not None:
         lines[economic_index] = row
-        updated_table = "\n".join(lines)
+        updated_table = "\n".join(lines).rstrip("\n") + "\n" * (len(table) - len(table.rstrip("\n")))
         text = text[:table_start] + updated_table + text[table_end:]
     else:
         idx = text.index(section_end)
         text = text[:idx].rstrip() + "\n" + row + "\n" + text[idx:]
+
+    text = normalize_index(text)
 
     # Recompute the unique index counts from the actual table instead of carrying
     # a hand-maintained number that can lag a newly confirmed fill.
@@ -4370,7 +4389,8 @@ def _request_trade_events(request: dict) -> list[dict]:
     if isinstance(confirmed_trades, list) and confirmed_trades:
         statement_trades = list(statement_trades or []) + list(confirmed_trades)
     if not isinstance(statement_trades, list) or not statement_trades:
-        return explicit
+        from security_display_identity import normalize_name
+        return [normalize_name(ROOT, row) for row in explicit]
 
     screenshot_confirmed_at = (
         request.get("screenshot_captured_at_beijing")
@@ -4437,7 +4457,8 @@ def _request_trade_events(request: dict) -> list[dict]:
             normalized[i] = merge_trade_reference_evidence(normalized[i], trade)
         else:
             normalized.append(trade)
-    return normalized
+    from security_display_identity import normalize_name
+    return [normalize_name(ROOT, row) for row in normalized]
 
 def _trade_event_id(request: dict, trade: dict, idempotency_key: str, ordinal: int, total: int) -> str:
     """Use stable, collision-resistant IDs when a batch omits explicit event IDs."""
@@ -4678,6 +4699,61 @@ def is_broker_screenshot_request(request: dict) -> bool:
     )
 
 
+def refresh_confirmed_snapshot_metadata(account: dict, supplied: dict, request: dict) -> dict:
+    """Refresh snapshot-scoped aliases from evidence, never account economics."""
+    if not isinstance(supplied.get("positions"), list) or not _has_broker_snapshot_summary(supplied):
+        return account
+    result = json.loads(json.dumps(account))
+    market_date = str(request.get("market_date") or supplied.get("last_confirmed_market_date") or "")[:10]
+    if not market_date:
+        return result
+    positions = supplied["positions"]
+    confirmed = [t for t in supplied.get("confirmed_trades", []) if _account_fact_trade_is_executable(t)]
+    # Absence of a trade row is not proof of a complete no-trade statement.
+    today_confirmed = [t for t in confirmed
+                       if str(t.get("executed_at_beijing") or t.get("executed_at")
+                              or t.get("trade_time_beijing") or t.get("trade_time") or "")[:10] == market_date]
+    result["no_new_trade_observed"] = False if today_confirmed else None
+    result["no_new_trade_confirmed"] = False if today_confirmed else None
+    dates = [str(t.get("executed_at_beijing") or t.get("executed_at") or
+                 t.get("trade_time_beijing") or t.get("trade_time") or "")[:10] for t in confirmed]
+    dates = [d for d in dates if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", d)]
+    if dates:
+        result["trade_fact_as_of"] = max([str(result.get("trade_fact_as_of") or "")[:10], *dates])
+    statement = supplied.get("etf_trade_statement")
+    if isinstance(statement, dict) and statement.get("market_date") == market_date:
+        result["etf_trade_statement"] = dict(statement)
+    else:
+        etf_codes = {str(p.get("code") or "") for p in positions
+                     if isinstance(p, dict) and str(p.get("asset_type") or "").upper() in {"ETF", "ETF_FUND"}}
+        etf_trades = [t for t in confirmed if str(t.get("code") or "") in etf_codes
+                      and str(t.get("executed_at_beijing") or t.get("executed_at") or "")[:10] == market_date]
+        result["etf_trade_statement"] = {
+            "status": "CONFIRMED_TRADES_PRESENT_SCOPE_UNCONFIRMED" if etf_trades else "SCOPE_UNCONFIRMED",
+            "market_date": market_date,
+            "confirmed_buy_count": sum(str(t.get("side") or "").upper() in {"BUY", "B", "买", "买入"} for t in etf_trades),
+            "confirmed_sell_count": sum(str(t.get("side") or "").upper() in {"SELL", "S", "卖", "卖出"} for t in etf_trades),
+            "source": request.get("source") or supplied.get("source"),
+        }
+    etfs = [p for p in positions if isinstance(p, dict) and str(p.get("asset_type") or "").upper() in {"ETF", "ETF_FUND"}]
+    if etfs and all(safe_float(p.get("market_value")) is not None for p in etfs):
+        result["etf_market_value"] = round(sum(safe_float(p["market_value"]) for p in etfs), 2)
+    if supplied.get("stock_market_value") is not None:
+        result["market_value"] = supplied["stock_market_value"]
+    if supplied.get("screenshot_account_position_pct") is not None:
+        result["position_pct"] = supplied["screenshot_account_position_pct"]
+        result["position_ratio_pct"] = supplied["screenshot_account_position_pct"]
+    # Legacy risk exposure is not the same as the broker's account position ratio.
+    result["exposure_pct"] = supplied.get("exposure_pct")
+    for key in ("source_snapshot_time_beijing", "broker_displayed_at_beijing",
+                "account_screenshot_captured_at_beijing", "screenshot_display_time"):
+        result[key] = supplied.get(key) or None
+    result.pop("carry_forward_reason", None)
+    result["note"] = f"{market_date}账户事实以本次券商快照为准；成交仅按已确认记录，不推断未展示成交。"
+    result["position_projection_note"] = "持仓来自本次完整券商快照；未确认字段不从旧快照继承。"
+    return result
+
+
 def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tuple[object, int]:
     """Move explicitly typed non-security screenshot rows out of positions.
 
@@ -4843,6 +4919,13 @@ def normalize_broker_account_fact_ingress(request: dict, supplied: object) -> tu
     normalized["positions"] = kept
     if moved:
         normalized["unresolved_assets"] = unresolved
+    # Broker labels are retained as evidence, not promoted to canonical names.
+    from security_display_identity import normalize_name
+    for field in ("positions", "confirmed_trades", "trades"):
+        if isinstance(normalized.get(field), list):
+            normalized[field] = [normalize_name(ROOT, row) if isinstance(row, dict) else row
+                                 for row in normalized[field]]
+    normalized = refresh_confirmed_snapshot_metadata(normalized, supplied, request)
     return normalized, moved
 
 
@@ -6089,6 +6172,10 @@ def main() -> int:
                 linked_decision_id = resolve_trade_linked_decision_id(link_trade, decision_id)
                 attribution = execution_attribution(link_trade, linked_decision_id)
                 event = {"event_id": event_id, "idempotency_key": idempotency_key, "confirmed_at_beijing": confirmed_at, "executed_at_beijing": trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at, "account_confirmed_at_beijing": trade.get("account_confirmed_at_beijing"), "execution_date": trade.get("execution_date") or str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at)[:10], "confirmation_date": trade.get("confirmation_date") or str(confirmed_at)[:10], "notification_id": trade.get("notification_id"), "name": trade.get("name"), "code": trade.get("code"), "side": trade.get("side"), "quantity": trade.get("quantity"), "price": trade.get("price"), "amount": trade.get("amount"), "lifecycle": trade.get("lifecycle"), "source": trade.get("source", account.get("source")), "source_confidence": trade.get("source_confidence"), "linked_decision_id": linked_decision_id or None, "hypothesis_id": trade.get("hypothesis_id") or attribution.get("hypothesis_id") or None, "execution_status": "EXECUTED", "execution_attribution": attribution}
+                if not event.get("asset_type"):
+                    matching = [p for p in account.get("positions", []) if p.get("code") == event.get("code")]
+                    if len(matching) == 1 and matching[0].get("asset_type") in {"ETF", "STOCK", "OTHER"}:
+                        event["asset_type"] = matching[0]["asset_type"]
                 for field in ("broker_execution_id", "fee_amount", "fee_status", *TRADE_REFERENCE_FIELDS):
                     if trade.get(field) is not None and field not in {"linked_decision_id"}:
                         event[field] = trade[field]
@@ -6102,9 +6189,8 @@ def main() -> int:
             validate_trade_cross_chain(event)
             # Always reconcile event-backed human-readable records, including idempotent replay.
             # This repairs a missing archive/CASE line without creating a second trade event.
-            archive_line = f"- {archive_trade_timing(event)}：{event.get('name')}（{event.get('code')}）{event.get('side')} {int(event.get('quantity') or 0):,}份/股，成交价{event.get('price')}，成交本金{float(event.get('amount') or 0):,.2f}元；来源：{event.get('source')}。"
+            sync_trade_archive_projection(event)
             case_line = f"- 待复盘CASE｜{event['confirmed_at_beijing']}｜{event.get('name')}（{event.get('code')}）｜{event.get('side')} {int(event.get('quantity') or 0):,}份/股｜生命周期：{event.get('lifecycle') or '待确认'}｜仅登记真实成交，复盘结论留待盘后形成。"
-            upsert_formal_line(ROOT, ARCHIVE.name, TRADE_START, TRADE_END, event_id, archive_line, before_heading="## 6. 历史Excel与专项数据来源")
             upsert_formal_line(ROOT, EXPERIENCE.name, CASE_START, CASE_END, event_id, case_line, before_heading="## 3. 历史研究与专项回测")
             sync_experience_transaction_index(event)
             linked_event_decision_id = str(event.get("linked_decision_id") or "").strip()

@@ -38,6 +38,24 @@ def is_transaction_index_row(line: str) -> bool:
     return bool(re.match(r"^\|20\d{2}-\d{2}-\d{2}(?=[ T|])", line))
 
 
+def normalize_transaction_index_notes(table: str) -> str:
+    """Keep dated transaction rows contiguous; retain interleaved audit notes verbatim."""
+    lines = table.splitlines(keepends=True)
+    rows = [i for i, line in enumerate(lines) if is_transaction_index_row(line)]
+    if len(rows) < 2 or rows[-1] - rows[0] + 1 == len(rows):
+        return table
+    row_set = set(rows)
+    middle = lines[rows[0]:rows[-1] + 1]
+    notes = [line for i, line in enumerate(middle, rows[0])
+             if i not in row_set and line.strip()]
+    if any(not line.lstrip().startswith("- ") for line in notes):
+        raise ValueError("unexpected content inside transaction index; refusing to relocate it")
+    dated = [lines[i] for i in rows]
+    # Keep the notes outside the Markdown table, not between dated rows.
+    return ("".join(lines[:rows[0]]) + "".join(dated) + "\n"
+            + "".join(notes) + "\n" + "".join(lines[rows[-1] + 1:]))
+
+
 def _between(text: str, start: str, end: str) -> str:
     if start not in text or end not in text:
         return ""
