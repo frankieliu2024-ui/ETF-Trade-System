@@ -267,7 +267,11 @@ def object_judgments(record, linked):
     if isinstance(structured,list):
         for item in structured:
             if not isinstance(item,dict):continue
-            code=str(item.get("code") or "");quote=str(item.get("source_text") or "");selected=item.get("action_class")
+            primary=str(item.get("code") or "").strip()
+            alternate=str(item.get("security_code") or "").strip()
+            if primary and alternate and primary != alternate:
+                continue  # conflicting identities are never silently reconciled
+            code=primary or alternate;quote=str(item.get("source_text") or "");selected=item.get("action_class")
             if CODE.fullmatch(code) and quote and quote in content and set(CODE.findall(quote))=={code} and action(quote)==selected:
                 found[code].append(("EXPLICIT_FROZEN_OBJECT",selected,quote))
     # Older canonical envelopes provide actual structured per-object rows;

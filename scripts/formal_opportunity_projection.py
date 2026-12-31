@@ -286,12 +286,10 @@ def validate_formal_fact_display(display: dict, content: str, *, decision_market
 
     # Coverage checks are deliberately not investment decisions. They run
     # against the draft or as post-freeze audit only, never rewrite a body.
-    candidate_codes = display.get("discovery_candidate_codes")
-    if isinstance(candidate_codes, list) and candidate_codes:
-        candidate_text = section_text("全市场发现") + section_text("全市场机会与资本竞争")
-        absent = [str(code) for code in candidate_codes if str(code) not in candidate_text]
-        if absent:
-            raise ValueError("formal draft discovery objects missing: " + ",".join(absent))
+    # Discovery coverage is internal, not a requirement to print every
+    # candidate code. A theme summary can legitimately cover many candidates.
+    # The formal decision owns the comparison; never infer individual
+    # rejections from absent codes in frozen prose.
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", decision_market_date or ""):
         for trial in display.get("trial_review_objects") or []:
             code = str(trial.get("security_code") or "")

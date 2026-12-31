@@ -168,6 +168,22 @@ class ActiveReturnSystemClosureTests(unittest.TestCase):
         self.assertIsNone(history.research_objectives({})['favorable_excursion'])
         self.assertTrue(active._objective_label({'endpoint_return_pct':-2,'relative_leader':True},'relative_leader'))
 
+    def test_structured_security_code_alias_requires_exact_frozen_quote(self):
+        quote = "信息安全ETF嘉实（159613）新建Trial 5,000元。"
+        body = "【ETF正式决策】2026-12-31 14:32 正式判断\n【全市场发现】\n科技组参与比较。\n" + quote
+        item = {"security_code": "159613", "action_class": "BUY", "source_text": quote}
+        record = {"content": body, "event": {"fact_summary": {"research_decision_objects": [item]}}}
+        rows = {x["code"]: x for x in object_judgments(record, [])}
+        self.assertIn("EXPLICIT_FROZEN_OBJECT", rows["159613"]["roles"])
+        self.assertEqual(rows["159613"]["action_class"], "BUY")
+        item["code"] = "562570"
+        rows = {x["code"]: x for x in object_judgments(record, [])}
+        self.assertNotIn("EXPLICIT_FROZEN_OBJECT", rows.get("159613", {}).get("roles", []))
+        item.pop("code")
+        item["source_text"] = "不存在的159613新建Trial。"
+        rows = {x["code"]: x for x in object_judgments(record, [])}
+        self.assertNotIn("EXPLICIT_FROZEN_OBJECT", rows.get("159613", {}).get("roles", []))
+
     def test_explicit_frozen_hypothesis_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); folder=root/'requests/live_snapshot'; folder.mkdir(parents=True)
@@ -183,7 +199,15 @@ class ActiveReturnSystemClosureTests(unittest.TestCase):
             decisions=lifecycle._completion_trial_decisions(root,[fill])
             self.assertTrue(decisions[0]['hypothesis_id'].startswith('HYP_'))
             self.assertEqual(decisions[0]['hypothesis_evidence']['hypothesis'],'需求修复')
-            item['fact_summary']['research_decision_objects'][0]['invalidation_condition']='不存在'
+            obj=item['fact_summary']['research_decision_objects'][0]
+            obj['security_code']=obj.pop('code')
+            (folder/'r1__scheduled_review_completion.json').write_text(json.dumps(item,ensure_ascii=False))
+            self.assertTrue(lifecycle._completion_trial_decisions(root,[fill])[0]['hypothesis_id'].startswith('HYP_'))
+            obj['code']='654321'
+            (folder/'r1__scheduled_review_completion.json').write_text(json.dumps(item,ensure_ascii=False))
+            self.assertIsNone(lifecycle._completion_trial_decisions(root,[fill])[0]['hypothesis_id'])
+            obj.pop('code')
+            obj['invalidation_condition']='不存在'
             (folder/'r1__scheduled_review_completion.json').write_text(json.dumps(item,ensure_ascii=False))
             self.assertIsNone(lifecycle._completion_trial_decisions(root,[fill])[0]['hypothesis_id'])
 

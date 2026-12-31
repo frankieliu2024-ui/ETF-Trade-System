@@ -220,7 +220,11 @@ def _completion_trial_decisions(root: Path, executions: list[dict[str, Any]]) ->
         objects = summary.get("research_decision_objects") or [] if isinstance(summary, dict) else []
         explicit = []
         for obj in objects:
-            if not isinstance(obj, dict) or str(obj.get("code") or "") != code or obj.get("action_class") != "BUY":
+            if not isinstance(obj, dict):
+                continue
+            primary = str(obj.get("code") or "").strip()
+            alternate = str(obj.get("security_code") or "").strip()
+            if (primary and alternate and primary != alternate) or (primary or alternate) != code or obj.get("action_class") != "BUY":
                 continue
             quote = str(obj.get("source_text") or "")
             hypothesis = str(obj.get("hypothesis") or "").strip()

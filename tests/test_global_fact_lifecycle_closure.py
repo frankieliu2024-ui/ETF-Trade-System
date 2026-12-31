@@ -108,5 +108,6 @@ class GlobalFactLifecycleClosureTests(unittest.TestCase):
                                      decision_market_date="2026-12-31")
         validate_formal_fact_display(display, base + "159930关键证据缺失，延期一次至2027-01-04，默认失败。",
                                      decision_market_date="2026-12-31")
-        with self.assertRaisesRegex(ValueError, "discovery objects missing"):
-            validate_formal_fact_display(display, base.replace("159259", "159258"))
+        # A theme-level Discovery summary need not list every candidate.
+        validate_formal_fact_display(display, base.replace("159259", "科技组") + "159930判定失败并转入持仓管理。",
+                                     decision_market_date="2026-12-31")
