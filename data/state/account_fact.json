@@ -180,7 +180,7 @@
       "holding_pnl_pct": 0.746
     },
     {
-      "name": "嘉实信安",
+      "name": "信息安全ETF嘉实",
       "code": "159613",
       "asset_type": "ETF",
       "quantity": 5400,
@@ -189,7 +189,8 @@
       "last_price": 0.931,
       "market_value": 5027.4,
       "holding_pnl": 15.7,
-      "holding_pnl_pct": 0.313
+      "holding_pnl_pct": 0.313,
+      "broker_display_name": "嘉实信安"
     },
     {
       "name": "智领发债",
@@ -206,28 +207,20 @@
   ],
   "validity_mode": "EVENT_DRIVEN_CARRY_FORWARD",
   "formal_action": {
-    "action": "",
+    "action": "新建Trial",
     "quantity": null,
-    "decision_id": "FORMAL_COMPLETION:etf-formal-20261230-085754",
-    "decision_time": "2026-09-29T09:04:12+08:00",
+    "decision_id": "FORMAL_COMPLETION:etf-formal-20261231-143227",
+    "decision_time": "2026-12-31T14:32:27+08:00",
     "source": "CHATGPT_FORMAL_DECISION",
-    "lifecycle": {
-      "宁德时代（300750）": "持有管理",
-      "工业富联（601138）": "持有管理",
-      "科创50ETF（588000）": "持有管理",
-      "纳指ETF（159941）": "持有管理",
-      "科创创业ETF（159781）": "持有管理",
-      "能源化工ETF（159981）": "持有管理"
-    },
-    "applicable_object": "159992",
-    "validity": "ACTIVE",
+    "lifecycle": "Trial",
+    "applicable_object": "159613",
+    "validity": "HISTORICAL",
+    "current_applicability": "NOT_CURRENT",
+    "decision_status": "HISTORICAL",
     "execution_status": "EXECUTED",
     "execution_fact_ref": "events/trades/broker-trade-20261231-143849-159613-buy-v1.json",
     "last_executed_event_id": "broker-trade-20261231-143849-159613-buy-v1",
-    "current_applicability": "NOT_CURRENT",
-    "decision_status": "HISTORICAL",
-    "superseded_by_account_fact_at": "2026-10-16T15:00:00+08:00",
-    "supersession_reason": "后续账户事实与已执行成交覆盖该历史决策生命周期"
+    "supersession_reason": "已执行成交的历史归因；不构成当前交易建议"
   },
   "account_change_events_after_confirmed_at": [
     {
@@ -5677,27 +5670,26 @@
   "settlement_cash_shortfall": 0.0,
   "settlement_constraint_status": "RESERVED",
   "account_fact_derivation_note": "当前账户金额、现金和持仓来自本次用户提供的券商截图；未显示代码的可见资产保持未确认，不并入正式ETF持仓。",
-  "broker_displayed_at_beijing": "2026-12-30T15:53:00+08:00",
+  "broker_displayed_at_beijing": null,
   "total_assets": 164293.56,
   "total_market_value": 90538,
   "available_cash": 73754.56,
   "day_pnl": 399.9,
   "day_pnl_pct": 0.24,
   "floating_pnl": 1231.62,
-  "exposure_pct": 31.1,
-  "carry_forward_reason": "User-provided 2026-09-15 16:18 broker screenshot reflects the 2026-09-15 15:00 close; no account-changing trade was reported and position quantities are unchanged.",
-  "no_new_trade_observed": true,
+  "exposure_pct": null,
+  "no_new_trade_observed": false,
   "screenshot_account_position_pct": 55.1,
-  "note": "当日成交为空；总览显示市值57477.90元，九只明确持仓合计56477.90元，1000元差额不推断为新增持仓；沿用已有待结算事项，不重复扣减，券商可用现金105997.07元。",
-  "position_pct": 31.1,
-  "screenshot_display_time": "2026-12-31T15:53:00+08:00",
-  "market_value": 50923,
+  "note": "2026-12-31账户事实以本次券商快照为准；成交仅按已确认记录，不推断未展示成交。",
+  "position_pct": 55.1,
+  "screenshot_display_time": null,
+  "market_value": 90538,
   "account_name": "中国银河证券",
   "account_suffix": "1636",
   "currency": "CNY",
   "securities_market_value": 90538,
   "unconfirmed_visible_items": [],
-  "account_screenshot_captured_at_beijing": "2026-12-30T15:53:00+08:00",
+  "account_screenshot_captured_at_beijing": null,
   "broker_statement_reconciliation": {
     "period_start": "2026-11-01",
     "period_end": "2026-11-06",
@@ -5742,7 +5734,7 @@
     {
       "event_id": "broker-trade-20261231-143849-159613-buy-v1",
       "code": "159613",
-      "name": "嘉实信安",
+      "name": "信息安全ETF嘉实",
       "side": "BUY",
       "quantity": 5400,
       "price": 0.928,
@@ -5750,7 +5742,10 @@
       "executed_at_beijing": "2026-12-31T14:38:49+08:00",
       "role": "ETF_TRIAL_EXECUTION",
       "lifecycle": "Trial",
-      "source": "CHATGPT_USER_BROKER_SCREENSHOT"
+      "source": "CHATGPT_USER_BROKER_SCREENSHOT",
+      "broker_display_name": "嘉实信安",
+      "linked_decision_id": "FORMAL_COMPLETION:etf-formal-20261231-143227",
+      "asset_type": "ETF"
     }
   ],
   "account_reconciliation_warning": {
@@ -5871,17 +5866,17 @@
     }
   ],
   "formal_fact_type": "BROKER_ACCOUNT_SNAPSHOT",
-  "no_new_trade_confirmed": true,
-  "position_projection_note": "持仓列表沿用最近已确认账户事实；本次新增两只个股仅确认成交数量和成本，当前行情、市值、浮动盈亏尚未取得，不据此填充。",
+  "no_new_trade_confirmed": false,
+  "position_projection_note": "持仓来自本次完整券商快照；未确认字段不从旧快照继承。",
   "reported_stock_market_value": 90538,
   "intraday_reconciliation_drift": 8.2,
   "reported_total_asset": 164293.56,
   "intraday_total_asset_drift": 7.2,
   "etf_trade_statement": {
-    "status": "CONFIRMED_NO_ETF_TRADES_TODAY",
-    "market_date": "2026-12-25",
-    "buy_count": 0,
-    "sell_count": 0,
+    "status": "CONFIRMED_TRADES_PRESENT_SCOPE_UNCONFIRMED",
+    "market_date": "2026-12-31",
+    "confirmed_buy_count": 1,
+    "confirmed_sell_count": 0,
     "source": "CHATGPT_USER_BROKER_SCREENSHOT"
   },
   "historical_trade_review": [
@@ -5988,7 +5983,7 @@
     "status": "PENDING_SNAPSHOT_RECONCILIATION",
     "note": "持仓逐项市值与截图顶部股票市值存在小额盘中行情漂移，保留原始展示值，不归因于费用或现金。"
   },
-  "position_ratio_pct": 12.6,
+  "position_ratio_pct": 55.1,
   "availability_rollover_market_date": "2026-12-30",
   "availability_rollover_at_beijing": "2026-12-30T09:21:02+08:00",
   "availability_rollover_source": "MARKET_SNAPSHOT_PREflight_T_PLUS_1",
@@ -5997,7 +5992,7 @@
     "reason": "恢复仅成交增量同步前被错误缩减的上一份完整账户事实；不把本次成交截图解释为持仓快照",
     "positions_as_of": "2026-12-22"
   },
-  "etf_market_value": 56477.9,
+  "etf_market_value": 89538.0,
   "positions_completeness": "COMPLETE",
   "broker_reported_available_cash": 73754.56,
   "recovery_basis": {
@@ -6016,5 +6011,6 @@
   "cash_fact_status": "BROKER_CONFIRMED",
   "cash_fact_source": "CHATGPT_USER_BROKER_SCREENSHOT",
   "cash_precision": "BROKER_REPORTED",
-  "source_snapshot_time_beijing": "2026-12-30T15:53:00+08:00"
+  "source_snapshot_time_beijing": null,
+  "trade_fact_as_of": "2026-12-31"
 }
