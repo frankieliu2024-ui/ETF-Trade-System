@@ -1,22 +1,22 @@
 {
-  "generated_at": "2026-12-31T07:10:46Z",
+  "generated_at": "2026-12-31T08:08:14Z",
   "market_date": "2026-12-31",
-  "source_snapshot": "data/market/snapshots/2026-12-31_150748.json",
+  "source_snapshot": "data/market/snapshots/2026-12-31_160549.json",
   "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
   "read_only": true,
   "decision_boundary": "只描述离散行情脉冲形成的日内路径几何、成交增量、14:30后已观察路径和相对强弱；结构候选标签不是交易信号，不生成风险许可、机会状态、金额或买卖动作。",
   "label_boundary": "RAPID_RISE/SHARP_DROP/V_RECOVERY/HIGH_ZONE_CONSOLIDATION均为描述性候选标签。必须结合采样覆盖、实际时点、市场阶段及MASTER完整决策链解释。",
   "status": "READY",
-  "snapshot_count": 23,
+  "snapshot_count": 24,
   "first_snapshot": "data/market/snapshots/2026-12-31_093555.json",
-  "latest_snapshot": "data/market/snapshots/2026-12-31_150748.json",
+  "latest_snapshot": "data/market/snapshots/2026-12-31_160549.json",
   "features": [
     {
       "symbol": "000001",
       "asset_class": "A_SHARE_INDEX",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:51+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:27+08:00",
       "first_price": 3583.13,
       "latest_price": 3610.97,
       "path_change_pct": 0.777,
@@ -32,32 +32,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:21+08:00",
         "reference_price": 3608.1,
-        "latest_as_of_beijing": "2026-12-31T15:07:00+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:27+08:00",
         "latest_price": 3610.97,
         "move_from_reference_pct": 0.0795,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 10.85,
-      "recent_move_pct": -0.0216,
-      "recent_slope_pct_per_10m": -0.0199,
-      "recent_volume_delta": 877809600.0,
-      "recent_amount_delta": 10908350000.0,
+      "recent_interval_minutes": 58.45,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.0,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.6867,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.07,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 95.65,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -66,10 +66,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.1012,
+            "tail_spread_pct": 0.0216,
             "range_positions": [
-              0.8324,
               0.9373,
+              0.9149,
               0.9149
             ]
           }
@@ -81,9 +81,9 @@
     {
       "symbol": "000688",
       "asset_class": "A_SHARE_INDEX",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:54+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:09+08:00",
       "first_price": 1212.9,
       "latest_price": 1238.45,
       "path_change_pct": 2.1065,
@@ -99,32 +99,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:24+08:00",
         "reference_price": 1233.67,
-        "latest_as_of_beijing": "2026-12-31T15:07:00+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:09+08:00",
         "latest_price": 1238.45,
         "move_from_reference_pct": 0.3875,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 10.85,
-      "recent_move_pct": -0.0137,
-      "recent_slope_pct_per_10m": -0.0126,
-      "recent_volume_delta": 17168300.0,
-      "recent_amount_delta": 1206260000.0,
+      "recent_interval_minutes": 58.15,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.9219,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 0.2352,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.1,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 95.65,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -134,7 +134,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:54+08:00",
             "recovery_from_path_low_pct": 2.1065,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 0.923
           }
         },
@@ -142,10 +142,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.4012,
+            "tail_spread_pct": 0.0137,
             "range_positions": [
-              0.7504,
               0.9292,
+              0.923,
               0.923
             ]
           }
@@ -157,9 +157,9 @@
     {
       "symbol": "159307",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:48+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:30+08:00",
       "first_price": 1.087,
       "latest_price": 1.084,
       "path_change_pct": -0.276,
@@ -175,32 +175,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 1.086,
-        "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:30+08:00",
         "latest_price": 1.084,
         "move_from_reference_pct": -0.1842,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.4,
-      "recent_move_pct": -0.0922,
-      "recent_slope_pct_per_10m": -0.0808,
-      "recent_volume_delta": 861800.0,
-      "recent_amount_delta": 930000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -1.0406,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.7272,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.12,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.6,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -212,9 +212,9 @@
     {
       "symbol": "159326",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:33+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:33+08:00",
       "first_price": 1.299,
       "latest_price": 1.313,
       "path_change_pct": 1.0778,
@@ -230,32 +230,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 1.31,
-        "latest_as_of_beijing": "2026-12-31T15:07:33+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:33+08:00",
         "latest_price": 1.313,
         "move_from_reference_pct": 0.229,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.45,
-      "recent_move_pct": 0.0762,
-      "recent_slope_pct_per_10m": 0.0666,
-      "recent_volume_delta": 1525900.0,
-      "recent_amount_delta": 2000000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.7822,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 0.0955,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.1,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.6,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -265,8 +265,20 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:45+08:00",
             "recovery_from_path_low_pct": 1.0778,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 0.9333
+          }
+        },
+        {
+          "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
+          "evidence": {
+            "tail_points": 3,
+            "tail_spread_pct": 0.0762,
+            "range_positions": [
+              0.8667,
+              0.9333,
+              0.9333
+            ]
           }
         }
       ],
@@ -277,9 +289,9 @@
     {
       "symbol": "159501",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:34:51+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:15+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:04:51+08:00",
       "first_price": 2.051,
       "latest_price": 2.025,
       "path_change_pct": -1.2677,
@@ -295,32 +307,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 2.027,
-        "latest_as_of_beijing": "2026-12-31T15:07:15+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:04:51+08:00",
         "latest_price": 2.025,
         "move_from_reference_pct": -0.0987,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.15,
-      "recent_move_pct": -0.0987,
-      "recent_slope_pct_per_10m": -0.0885,
-      "recent_volume_delta": 1581600.0,
-      "recent_amount_delta": 3200000.0,
+      "recent_interval_minutes": 57.6,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -2.0323,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -2.7189,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.03,
+        "median_gap_minutes": 11.15,
         "max_gap_minutes": 96.65,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -342,9 +354,9 @@
     {
       "symbol": "159561",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:15+08:00",
       "first_price": 1.247,
       "latest_price": 1.244,
       "path_change_pct": -0.2406,
@@ -360,32 +372,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:15+08:00",
         "reference_price": 1.244,
-        "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:15+08:00",
         "latest_price": 1.244,
         "move_from_reference_pct": 0.0,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.45,
-      "recent_move_pct": -0.0803,
-      "recent_slope_pct_per_10m": -0.0701,
-      "recent_volume_delta": 1124200.0,
-      "recent_amount_delta": 1400000.0,
+      "recent_interval_minutes": 57.75,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -1.4036,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -2.0902,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.12,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.55,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -397,9 +409,9 @@
     {
       "symbol": "159565",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:27+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:27+08:00",
       "first_price": 1.2,
       "latest_price": 1.248,
       "path_change_pct": 4.0,
@@ -415,32 +427,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 1.243,
-        "latest_as_of_beijing": "2026-12-31T15:07:27+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:27+08:00",
         "latest_price": 1.248,
         "move_from_reference_pct": 0.4023,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.35,
-      "recent_move_pct": 0.0802,
-      "recent_slope_pct_per_10m": 0.0707,
-      "recent_volume_delta": 87200.0,
-      "recent_amount_delta": 110000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 3.6705,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 2.9839,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.1,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.6,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -450,7 +462,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:45+08:00",
             "recovery_from_path_low_pct": 4.0,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 0.9796
           }
         },
@@ -458,10 +470,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.4023,
+            "tail_spread_pct": 0.0802,
             "range_positions": [
-              0.8776,
               0.9592,
+              0.9796,
               0.9796
             ]
           }
@@ -472,11 +484,66 @@
       "fallback_reason": "minute_item_quality_gate_failed"
     },
     {
+      "symbol": "159613",
+      "asset_class": "ETF",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T16:05:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:00+08:00",
+      "first_price": 0.931,
+      "latest_price": 0.931,
+      "path_change_pct": 0.0,
+      "path_low": 0.931,
+      "path_low_as_of_beijing": "2026-12-31T16:05:00+08:00",
+      "path_high": 0.931,
+      "path_high_as_of_beijing": "2026-12-31T16:05:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.8537,
+      "late_session_context": {
+        "status": "READY",
+        "reference_clock_beijing": "14:30",
+        "reference_as_of_beijing": "2026-12-31T16:05:00+08:00",
+        "reference_price": 0.931,
+        "latest_as_of_beijing": "2026-12-31T16:05:00+08:00",
+        "latest_price": 0.931,
+        "move_from_reference_pct": 0.0,
+        "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
+        "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": 7.8702,
+          "benchmark_change_pct": 0.7646,
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": 7.1835,
+          "benchmark_change_pct": 1.4513,
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
+      "fallback_reason": "minute_missing"
+    },
+    {
       "symbol": "159699",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:30+08:00",
       "first_price": 0.912,
       "latest_price": 0.91,
       "path_change_pct": -0.2193,
@@ -492,32 +559,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:42:24+08:00",
         "reference_price": 0.91,
-        "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:30+08:00",
         "latest_price": 0.91,
         "move_from_reference_pct": 0.0,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.4,
+      "recent_interval_minutes": 58.0,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 63400.0,
-      "recent_amount_delta": 50000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.5443,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.231,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.25,
+        "median_gap_minutes": 11.4,
         "max_gap_minutes": 96.05,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -529,9 +596,9 @@
     {
       "symbol": "159781",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:00+08:00",
       "first_price": 0.671,
       "latest_price": 0.679,
       "path_change_pct": 1.1923,
@@ -547,32 +614,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:15+08:00",
         "reference_price": 0.676,
-        "latest_as_of_beijing": "2026-12-31T15:07:30+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:00+08:00",
         "latest_price": 0.679,
         "move_from_reference_pct": 0.4438,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.45,
+      "recent_interval_minutes": 57.5,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 9125700.0,
-      "recent_amount_delta": 6200000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.172,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.8587,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.12,
+        "median_gap_minutes": 11.35,
         "max_gap_minutes": 96.55,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -582,8 +649,20 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T10:08:57+08:00",
             "recovery_from_path_low_pct": 1.3433,
-            "points_after_low": 19,
+            "points_after_low": 20,
             "latest_range_position": 0.8182
+          }
+        },
+        {
+          "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
+          "evidence": {
+            "tail_points": 3,
+            "tail_spread_pct": 0.0,
+            "range_positions": [
+              0.8182,
+              0.8182,
+              0.8182
+            ]
           }
         }
       ],
@@ -594,9 +673,9 @@
     {
       "symbol": "159930",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:48+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:36+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:36+08:00",
       "first_price": 1.767,
       "latest_price": 1.765,
       "path_change_pct": -0.1132,
@@ -612,32 +691,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 1.769,
-        "latest_as_of_beijing": "2026-12-31T15:07:36+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:36+08:00",
         "latest_price": 1.765,
         "move_from_reference_pct": -0.2261,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.5,
+      "recent_interval_minutes": 58.0,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 662800.0,
-      "recent_amount_delta": 1170000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.5375,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.2241,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.1,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.65,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -649,9 +728,9 @@
     {
       "symbol": "159992",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:36+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:36+08:00",
       "first_price": 0.768,
       "latest_price": 0.784,
       "path_change_pct": 2.0833,
@@ -667,32 +746,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:15+08:00",
         "reference_price": 0.783,
-        "latest_as_of_beijing": "2026-12-31T15:07:36+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:36+08:00",
         "latest_price": 0.784,
         "move_from_reference_pct": 0.1277,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.5,
-      "recent_move_pct": -0.1274,
-      "recent_slope_pct_per_10m": -0.1108,
-      "recent_volume_delta": 6634100.0,
-      "recent_amount_delta": 5210000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 1.4518,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 0.7652,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.1,
+        "median_gap_minutes": 11.25,
         "max_gap_minutes": 96.55,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -702,7 +781,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:44:03+08:00",
             "recovery_from_path_low_pct": 2.2164,
-            "points_after_low": 21,
+            "points_after_low": 22,
             "latest_range_position": 0.9444
           }
         },
@@ -710,10 +789,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.2554,
+            "tail_spread_pct": 0.1276,
             "range_positions": [
-              0.8889,
               1.0,
+              0.9444,
               0.9444
             ]
           }
@@ -726,9 +805,9 @@
     {
       "symbol": "399006",
       "asset_class": "A_SHARE_INDEX",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:51+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:03+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:03+08:00",
       "first_price": 2195.91,
       "latest_price": 2227.2,
       "path_change_pct": 1.4249,
@@ -744,32 +823,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:21+08:00",
         "reference_price": 2223.61,
-        "latest_as_of_beijing": "2026-12-31T15:07:03+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:03+08:00",
         "latest_price": 2227.2,
         "move_from_reference_pct": 0.1614,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 10.9,
-      "recent_move_pct": -0.0417,
-      "recent_slope_pct_per_10m": -0.0383,
-      "recent_volume_delta": 294735500.0,
-      "recent_amount_delta": 5892810000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.6867,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 0.0,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.1,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 95.65,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -779,7 +858,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T10:09:00+08:00",
             "recovery_from_path_low_pct": 1.4614,
-            "points_after_low": 19,
+            "points_after_low": 20,
             "latest_range_position": 0.9142
           }
         },
@@ -787,10 +866,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.2033,
+            "tail_spread_pct": 0.0418,
             "range_positions": [
-              0.8119,
               0.9407,
+              0.9142,
               0.9142
             ]
           }
@@ -802,9 +881,9 @@
     {
       "symbol": "511270",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:49+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:25+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:25+08:00",
       "first_price": 120.098,
       "latest_price": 120.078,
       "path_change_pct": -0.0167,
@@ -820,32 +899,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:22+08:00",
         "reference_price": 120.107,
-        "latest_as_of_beijing": "2026-12-31T15:07:25+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:25+08:00",
         "latest_price": 120.078,
         "move_from_reference_pct": -0.0241,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.25,
-      "recent_move_pct": 0.0208,
-      "recent_slope_pct_per_10m": 0.0185,
-      "recent_volume_delta": 10500.0,
-      "recent_amount_delta": 1260000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.8545,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.5411,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.28,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 95.8,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -857,9 +936,9 @@
     {
       "symbol": "513180",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:47+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:38+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:11+08:00",
       "first_price": 0.435,
       "latest_price": 0.438,
       "path_change_pct": 0.6897,
@@ -875,36 +954,49 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:14+08:00",
         "reference_price": 0.437,
-        "latest_as_of_beijing": "2026-12-31T15:07:38+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:11+08:00",
         "latest_price": 0.438,
         "move_from_reference_pct": 0.2288,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.6,
+      "recent_interval_minutes": 57.55,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 94720700.0,
-      "recent_amount_delta": 41490000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.9924,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.679,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.27,
+        "median_gap_minutes": 11.35,
         "max_gap_minutes": 95.9,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
-      "structure_candidates": [],
+      "structure_candidates": [
+        {
+          "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
+          "evidence": {
+            "tail_points": 3,
+            "tail_spread_pct": 0.0,
+            "range_positions": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      ],
       "production_source": "DISCRETE_SNAPSHOT_PATH",
       "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
       "fallback_reason": "minute_item_quality_gate_failed"
@@ -912,9 +1004,9 @@
     {
       "symbol": "513350",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:47+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:41+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:41+08:00",
       "first_price": 1.176,
       "latest_price": 1.179,
       "path_change_pct": 0.2551,
@@ -930,36 +1022,49 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:17+08:00",
         "reference_price": 1.178,
-        "latest_as_of_beijing": "2026-12-31T15:07:41+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:41+08:00",
         "latest_price": 1.179,
         "move_from_reference_pct": 0.0849,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.6,
-      "recent_move_pct": -0.0847,
-      "recent_slope_pct_per_10m": -0.0731,
-      "recent_volume_delta": 4601800.0,
-      "recent_amount_delta": 5420000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.2531,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.9397,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.3,
+        "median_gap_minutes": 11.35,
         "max_gap_minutes": 95.9,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
-      "structure_candidates": [],
+      "structure_candidates": [
+        {
+          "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
+          "evidence": {
+            "tail_points": 3,
+            "tail_spread_pct": 0.0848,
+            "range_positions": [
+              1.0,
+              0.8571,
+              0.8571
+            ]
+          }
+        }
+      ],
       "production_source": "DISCRETE_SNAPSHOT_PATH",
       "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
       "fallback_reason": "minute_item_quality_gate_failed"
@@ -967,9 +1072,9 @@
     {
       "symbol": "513520",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:46+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:37+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:42+08:00",
       "first_price": 2.009,
       "latest_price": 2.009,
       "path_change_pct": 0.0,
@@ -985,32 +1090,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:16+08:00",
         "reference_price": 2.007,
-        "latest_as_of_beijing": "2026-12-31T15:07:37+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:42+08:00",
         "latest_price": 2.009,
         "move_from_reference_pct": 0.0997,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.55,
-      "recent_move_pct": 0.0997,
-      "recent_slope_pct_per_10m": 0.0863,
-      "recent_volume_delta": 1102600.0,
-      "recent_amount_delta": 2210000.0,
+      "recent_interval_minutes": 58.08,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -1.7015,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -2.3881,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.23,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.0,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1022,9 +1127,9 @@
     {
       "symbol": "513630",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:49+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:40+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:40+08:00",
       "first_price": 1.63,
       "latest_price": 1.627,
       "path_change_pct": -0.184,
@@ -1040,32 +1145,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:19+08:00",
         "reference_price": 1.631,
-        "latest_as_of_beijing": "2026-12-31T15:07:40+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:40+08:00",
         "latest_price": 1.627,
         "move_from_reference_pct": -0.2452,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.55,
+      "recent_interval_minutes": 58.0,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 1231500.0,
-      "recent_amount_delta": 2010000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.7646,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.4513,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.25,
+        "median_gap_minutes": 11.35,
         "max_gap_minutes": 96.0,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1077,9 +1182,9 @@
     {
       "symbol": "515220",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:46+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:33+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:33+08:00",
       "first_price": 1.19,
       "latest_price": 1.196,
       "path_change_pct": 0.5042,
@@ -1095,32 +1200,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:16+08:00",
         "reference_price": 1.196,
-        "latest_as_of_beijing": "2026-12-31T15:07:33+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:33+08:00",
         "latest_price": 1.196,
         "move_from_reference_pct": 0.0,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.48,
+      "recent_interval_minutes": 58.0,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 5418000.0,
-      "recent_amount_delta": 6480000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.1637,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.523,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.38,
+        "median_gap_minutes": 11.45,
         "max_gap_minutes": 95.7,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1145,9 +1250,9 @@
     {
       "symbol": "515880",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:41+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:42+08:00",
       "first_price": 0.368,
       "latest_price": 0.372,
       "path_change_pct": 1.087,
@@ -1163,32 +1268,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 0.37,
-        "latest_as_of_beijing": "2026-12-31T15:07:41+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:42+08:00",
         "latest_price": 0.372,
         "move_from_reference_pct": 0.5405,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.58,
+      "recent_interval_minutes": 58.02,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 61789200.0,
-      "recent_amount_delta": 22980000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.3224,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.3643,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.28,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 95.9,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1198,8 +1303,20 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:44:06+08:00",
             "recovery_from_path_low_pct": 1.3624,
-            "points_after_low": 21,
+            "points_after_low": 22,
             "latest_range_position": 1.0
+          }
+        },
+        {
+          "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
+          "evidence": {
+            "tail_points": 3,
+            "tail_spread_pct": 0.0,
+            "range_positions": [
+              1.0,
+              1.0,
+              1.0
+            ]
           }
         }
       ],
@@ -1210,9 +1327,9 @@
     {
       "symbol": "518880",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:46+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:31+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:41+08:00",
       "first_price": 7.204,
       "latest_price": 7.297,
       "path_change_pct": 1.2909,
@@ -1228,32 +1345,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:16+08:00",
         "reference_price": 7.292,
-        "latest_as_of_beijing": "2026-12-31T15:07:31+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:41+08:00",
         "latest_price": 7.297,
         "move_from_reference_pct": 0.0686,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.45,
+      "recent_interval_minutes": 58.17,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 3739500.0,
-      "recent_amount_delta": 27290000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": -0.4898,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -1.1764,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.18,
+        "median_gap_minutes": 11.25,
         "max_gap_minutes": 96.05,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1263,7 +1380,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:46+08:00",
             "recovery_from_path_low_pct": 1.2909,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 1.0
           }
         },
@@ -1271,9 +1388,9 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.0686,
+            "tail_spread_pct": 0.0,
             "range_positions": [
-              0.9462,
+              1.0,
               1.0,
               1.0
             ]
@@ -1287,9 +1404,9 @@
     {
       "symbol": "520720",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:47+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:18+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:18+08:00",
       "first_price": 0.58,
       "latest_price": 0.587,
       "path_change_pct": 1.2069,
@@ -1305,32 +1422,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:17+08:00",
         "reference_price": 0.585,
-        "latest_as_of_beijing": "2026-12-31T15:07:18+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:18+08:00",
         "latest_price": 0.587,
         "move_from_reference_pct": 0.3419,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.22,
-      "recent_move_pct": 0.3419,
-      "recent_slope_pct_per_10m": 0.3048,
-      "recent_volume_delta": 100.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
       "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.4423,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.2444,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.23,
+        "median_gap_minutes": 11.25,
         "max_gap_minutes": 95.5,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1349,7 +1466,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:47+08:00",
             "recovery_from_path_low_pct": 1.2069,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 1.0
           }
         }
@@ -1361,9 +1478,9 @@
     {
       "symbol": "560280",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:47+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:41+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:41+08:00",
       "first_price": 1.383,
       "latest_price": 1.405,
       "path_change_pct": 1.5907,
@@ -1379,32 +1496,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:17+08:00",
         "reference_price": 1.403,
-        "latest_as_of_beijing": "2026-12-31T15:07:41+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:41+08:00",
         "latest_price": 1.405,
         "move_from_reference_pct": 0.1426,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.6,
-      "recent_move_pct": 0.0712,
-      "recent_slope_pct_per_10m": 0.0614,
-      "recent_volume_delta": 115900.0,
-      "recent_amount_delta": 160000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 1.1948,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 0.5081,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.25,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 95.95,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1414,7 +1531,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:47+08:00",
             "recovery_from_path_low_pct": 1.5907,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 0.9167
           }
         },
@@ -1422,10 +1539,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.1426,
+            "tail_spread_pct": 0.0712,
             "range_positions": [
-              0.8333,
               0.875,
+              0.9167,
               0.9167
             ]
           }
@@ -1438,9 +1555,9 @@
     {
       "symbol": "562080",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:42+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:39+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:45+08:00",
       "first_price": 0.641,
       "latest_price": 0.645,
       "path_change_pct": 0.624,
@@ -1456,32 +1573,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:18+08:00",
         "reference_price": 0.645,
-        "latest_as_of_beijing": "2026-12-31T15:07:39+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:45+08:00",
         "latest_price": 0.645,
         "move_from_reference_pct": 0.0,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.5,
-      "recent_move_pct": -0.1548,
-      "recent_slope_pct_per_10m": -0.1346,
-      "recent_volume_delta": 811000.0,
-      "recent_amount_delta": 530000.0,
+      "recent_interval_minutes": 58.1,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.1744,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.5123,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.23,
+        "median_gap_minutes": 11.3,
         "max_gap_minutes": 96.0,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1491,7 +1608,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T10:09:00+08:00",
             "recovery_from_path_low_pct": 1.0972,
-            "points_after_low": 19,
+            "points_after_low": 20,
             "latest_range_position": 0.7778
           }
         },
@@ -1501,8 +1618,8 @@
             "tail_points": 3,
             "tail_spread_pct": 0.155,
             "range_positions": [
-              0.7778,
               0.8889,
+              0.7778,
               0.7778
             ]
           }
@@ -1515,9 +1632,9 @@
     {
       "symbol": "563900",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:44+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:38+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:38+08:00",
       "first_price": 1.189,
       "latest_price": 1.199,
       "path_change_pct": 0.841,
@@ -1533,32 +1650,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:20+08:00",
         "reference_price": 1.197,
-        "latest_as_of_beijing": "2026-12-31T15:07:38+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:38+08:00",
         "latest_price": 1.199,
         "move_from_reference_pct": 0.1671,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.55,
-      "recent_move_pct": 0.1671,
-      "recent_slope_pct_per_10m": 0.1447,
-      "recent_volume_delta": 2700.0,
-      "recent_amount_delta": 10000.0,
+      "recent_interval_minutes": 58.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.2464,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.4403,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.32,
+        "median_gap_minutes": 11.35,
         "max_gap_minutes": 95.8,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1568,7 +1685,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T10:22:17+08:00",
             "recovery_from_path_low_pct": 1.3525,
-            "points_after_low": 18,
+            "points_after_low": 19,
             "latest_range_position": 1.0
           }
         },
@@ -1579,7 +1696,7 @@
             "tail_spread_pct": 0.1671,
             "range_positions": [
               0.875,
-              0.875,
+              1.0,
               1.0
             ]
           }
@@ -1592,9 +1709,9 @@
     {
       "symbol": "588000",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:43+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:39+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:28+08:00",
       "first_price": 1.285,
       "latest_price": 1.311,
       "path_change_pct": 2.0233,
@@ -1610,32 +1727,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:16+08:00",
         "reference_price": 1.306,
-        "latest_as_of_beijing": "2026-12-31T15:07:39+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:28+08:00",
         "latest_price": 1.311,
         "move_from_reference_pct": 0.3828,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.58,
-      "recent_move_pct": -0.0762,
-      "recent_slope_pct_per_10m": -0.0658,
-      "recent_volume_delta": 87160700.0,
-      "recent_amount_delta": 114280000.0,
+      "recent_interval_minutes": 57.82,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.8633,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": 0.1767,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.43,
+        "median_gap_minutes": 11.55,
         "max_gap_minutes": 95.6,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1645,7 +1762,7 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:35:43+08:00",
             "recovery_from_path_low_pct": 2.0233,
-            "points_after_low": 22,
+            "points_after_low": 23,
             "latest_range_position": 0.9286
           }
         },
@@ -1653,10 +1770,10 @@
           "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
           "evidence": {
             "tail_points": 3,
-            "tail_spread_pct": 0.4594,
+            "tail_spread_pct": 0.0763,
             "range_positions": [
-              0.75,
               0.9643,
+              0.9286,
               0.9286
             ]
           }
@@ -1669,9 +1786,9 @@
     {
       "symbol": "588200",
       "asset_class": "ETF",
-      "sample_count": 23,
+      "sample_count": 24,
       "first_as_of_beijing": "2026-12-31T09:35:47+08:00",
-      "latest_as_of_beijing": "2026-12-31T15:07:40+08:00",
+      "latest_as_of_beijing": "2026-12-31T16:05:29+08:00",
       "first_price": 0.807,
       "latest_price": 0.823,
       "path_change_pct": 1.9827,
@@ -1687,32 +1804,32 @@
         "reference_clock_beijing": "14:30",
         "reference_as_of_beijing": "2026-12-31T14:43:17+08:00",
         "reference_price": 0.82,
-        "latest_as_of_beijing": "2026-12-31T15:07:40+08:00",
+        "latest_as_of_beijing": "2026-12-31T16:05:29+08:00",
         "latest_price": 0.823,
         "move_from_reference_pct": 0.3659,
         "reference_sampling_role": "FIRST_VALID_OBSERVATION_AT_OR_AFTER_14_30",
         "decision_boundary": "离散快照只描述14:30后已观察到的价格变化；采样间隔不足以证明未采样分钟内的完整形态。"
       },
-      "recent_interval_minutes": 11.58,
+      "recent_interval_minutes": 57.82,
       "recent_move_pct": 0.0,
       "recent_slope_pct_per_10m": 0.0,
-      "recent_volume_delta": 40424300.0,
-      "recent_amount_delta": 33270000.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
       "relative_to_indices": {
         "000001": {
           "latest_relative_change_pct_points": 0.5901,
           "benchmark_change_pct": 0.7646,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:00+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:27+08:00"
         },
         "399006": {
           "latest_relative_change_pct_points": -0.0966,
           "benchmark_change_pct": 1.4513,
-          "benchmark_as_of_beijing": "2026-12-31T15:07:03+08:00"
+          "benchmark_as_of_beijing": "2026-12-31T16:05:03+08:00"
         }
       },
       "sampling": {
         "coverage": "MEDIUM",
-        "median_gap_minutes": 11.4,
+        "median_gap_minutes": 11.55,
         "max_gap_minutes": 95.65,
         "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
       },
@@ -1722,8 +1839,20 @@
           "evidence": {
             "low_as_of_beijing": "2026-12-31T09:44:05+08:00",
             "recovery_from_path_low_pct": 2.1092,
-            "points_after_low": 21,
+            "points_after_low": 22,
             "latest_range_position": 0.8947
+          }
+        },
+        {
+          "label": "HIGH_ZONE_CONSOLIDATION_CANDIDATE",
+          "evidence": {
+            "tail_points": 3,
+            "tail_spread_pct": 0.0,
+            "range_positions": [
+              0.8947,
+              0.8947,
+              0.8947
+            ]
           }
         }
       ],
@@ -1739,7 +1868,7 @@
     "fallback_source": "DISCRETE_SNAPSHOT_PATH",
     "selection_mode": "PER_ETF_OBJECT",
     "minute_selected_count": 0,
-    "fallback_count": 23,
+    "fallback_count": 24,
     "native_discrete_count": 3,
     "minute_selected_symbols": [],
     "fallback_symbols": [
@@ -1748,6 +1877,7 @@
       "159501",
       "159561",
       "159565",
+      "159613",
       "159699",
       "159781",
       "159930",
@@ -1778,6 +1908,7 @@
       "159501": "minute_item_quality_gate_failed",
       "159561": "minute_item_quality_gate_failed",
       "159565": "minute_item_quality_gate_failed",
+      "159613": "minute_missing",
       "159699": "minute_item_quality_gate_failed",
       "159781": "minute_item_quality_gate_failed",
       "159930": "minute_item_quality_gate_failed",
