@@ -238,6 +238,15 @@ def unintegrated_executed_trade_events(root: Path, reconstructed_trades: list[di
 def canonical_etf_trade_facts(root: Path, reconstructed_trades: list[dict]) -> list[dict]:
     """Return one deduplicated ETF-only fact set for position, fee and count projections."""
     universe_codes = _etf_universe_codes(root)
+    # An explicitly typed current broker position proves ETF identity even
+    # before the instrument enters the monitoring universe. Names/aliases do
+    # not determine asset class, and explicit non-ETF event types still win.
+    account = read_json(root / "data/state/account_fact.json", {}) or {}
+    universe_codes.update(
+        str(p.get("code") or "").strip() for p in account.get("positions", [])
+        if isinstance(p, dict) and str(p.get("asset_type") or "").upper() in {"ETF", "ETF_FUND"}
+        and str(p.get("code") or "").strip()
+    )
     adoption_shadows = _fact_enrichment_adoption_shadows(root)
     facts: list[dict] = []
     seen: set[tuple] = set()

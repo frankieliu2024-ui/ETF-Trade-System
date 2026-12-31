@@ -96,6 +96,10 @@ def canonical_security_display(code: str, root: Path = ROOT, fallback_name: str 
     normalized = re.sub(r"\D", "", str(code or ""))[-6:]
     if len(normalized) != 6:
         return str(fallback_name or "").strip()
+    from security_display_identity import confirmed_name
+    confirmed = confirmed_name(root, normalized)
+    if confirmed:
+        return f"{confirmed}（{normalized}）"
     candidates: list[str] = []
     universe_path = root / "config" / "market" / "etf_monitor_universe.json"
     try:

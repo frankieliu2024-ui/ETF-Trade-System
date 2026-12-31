@@ -369,9 +369,23 @@ def _apply_attribution_request(req: dict) -> int:
         event["execution_attribution"] = {
             "status": "READY", "decision_id": decision_id, "resolution": "EXPLICIT_FORMAL_COMPLETION_PIT_VALID",
         }
+        from security_display_identity import corrected_objects, verify_account_name_only
+        correction = corrected_objects(ROOT, event, req)
+        name_info = None
+        if correction:
+            event, account_after, name_req = correction
+            account_path = ROOT / "data/state/account_fact.json"
+            account_before = read_json(account_path, {}) or {}
+            verify_account_name_only(account_before, account_after, name_req, ROOT)
+            if account_before != account_after:
+                write_json(account_path, account_after)
+            name_info = {"request_id": name_req["request_id"], "security_code": name_req["security_code"],
+                         "canonical_name": name_req["canonical_name"]}
         changed = event != before
         if changed:
             write_json(ROOT / "events/trades" / f"{event_id}.json", event)
+    else:
+        name_info = None
     receipt_path = ROOT / "data/state/trade_fact_correction_receipt.json"
     receipt = {
         "status": "APPLIED" if changed or not existing else "RECONCILED",
@@ -379,8 +393,10 @@ def _apply_attribution_request(req: dict) -> int:
         "request_id": req["request_id"], "trade_event_id": event_id,
         "linked_decision_id": decision_id, "provenance": p,
         "immutable_trade_source": True, "economic_fields_updated": False,
-        "account_fact_updated": False,
+        "account_fact_updated": bool(name_info),
     }
+    if name_info:
+        receipt["display_name_correction"] = name_info
     prior = read_json(receipt_path, {}) or {}
     if not changed and all(prior.get(k) == v for k, v in receipt.items() if k != "status") and prior.get("status") in {"APPLIED", "RECONCILED"}:
         receipt = prior
@@ -432,12 +448,44 @@ def attribution_readback(root: Path, request_path: str) -> dict:
         dashboard = (root / "ETF当前状态_DASHBOARD.md").read_text(encoding="utf-8")
         if index.strip() not in dashboard or not any(str(event.get("code")) in line and "归因已确认" in line for line in index.splitlines()):
             raise RuntimeError("Dashboard attribution projection does not match the current canonical index")
+    from security_display_identity import verify_applied
+    name_info = verify_applied(root, event, req)
+    if name_info:
+        if receipt.get("display_name_correction") != name_info:
+            raise RuntimeError("display-name correction receipt mismatch")
+        if rows[0].get("name") != name_info["canonical_name"]:
+            raise RuntimeError("execution quality display name mismatch")
+        marker = f"TRADE_EVENT:{event_id}"
+        experience = (root / "ETF交易复盘与经验库_2026.md").read_text(encoding="utf-8")
+        archive = (root / "ETF市场行情档案_2026.md").read_text(encoding="utf-8")
+        projections = (
+            [line for line in experience.splitlines() if marker in line],
+            [line for line in archive.splitlines() if line.startswith(event_id + "｜")],
+        )
+        for matches in projections:
+            if len(matches) != 1 or f'{name_info["canonical_name"]}（{name_info["security_code"]}）' not in matches[0]:
+                raise RuntimeError("trade display-name projection mismatch")
+        equity = read_json(root / "data/state/etf_strategy_equity.json", {}) or {}
+        series = equity.get("series") or []
+        valuation = series[-1] if series else {}
+        position = (valuation.get("positions") or {}).get(name_info["security_code"]) or {}
+        account_position = next(p for p in account["positions"] if p.get("code") == name_info["security_code"])
+        if (equity.get("current_valuation_status") != "PASS"
+                or valuation.get("date") != current.get("market_date")
+                or valuation.get("date", "") < str(event.get("execution_date") or "")
+                or position.get("quantity") != account_position.get("quantity")
+                or abs(float(valuation.get("cash") or 0) + float(valuation.get("market_value") or 0)
+                       - float(valuation.get("strategy_equity_gross") or 0)) > 0.01):
+            raise RuntimeError("current ETF strategy valuation does not include the corrected fill")
+    else:
+        valuation = None
     def digest(value):
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {"request_id": req["request_id"], "trade_event_id": event_id, "decision_id": decision_id,
             "account_batch": account["account_snapshot_id"], "account_sha256": digest(account),
             "current_account_sha256": digest(mirror), "execution_sha256": digest(event),
-            "receipt_sha256": digest(receipt), "execution_quality_row_sha256": digest(rows[0])}
+            "receipt_sha256": digest(receipt), "execution_quality_row_sha256": digest(rows[0]),
+            **({"strategy_valuation_sha256": digest(valuation)} if name_info else {})}
 
 
 def main() -> int:

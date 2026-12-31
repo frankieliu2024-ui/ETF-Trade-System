@@ -758,17 +758,29 @@ jobs:
           PYREQ
             )"
             test -f "$event_path"
-            account_before="$(git hash-object data/state/account_fact.json)"
+            cp data/state/account_fact.json "$RUNNER_TEMP/account-before.json"
             python scripts/apply_trade_fact_correction.py "$REQUEST_PATH"
             # Attribution changes the existing transaction-index projection too.
             # Refresh it from the exact corrected event, never from a new fill.
             PYTHONPATH=scripts ETF_CORRECTED_EVENT_PATH="$event_path" python - <<'PYINDEX'
           import json, os
           from pathlib import Path
-          from process_state_sync_request import sync_experience_transaction_index
+          from process_state_sync_request import sync_experience_transaction_index, sync_trade_archive_projection
           event = json.loads(Path(os.environ["ETF_CORRECTED_EVENT_PATH"]).read_text(encoding="utf-8"))
           sync_experience_transaction_index(event)
+          sync_trade_archive_projection(event)
           PYINDEX
+            name_repair="$(PYTHONPATH=scripts python - "$REQUEST_PATH" <<'PYNAME'
+          import json, sys
+          from pathlib import Path
+          from security_display_identity import for_attribution
+          req = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          print("true" if for_attribution(Path.cwd(), req["request_id"], req["trade_event_id"]) else "false")
+          PYNAME
+            )"
+            if [ "$name_repair" = "true" ]; then
+              python scripts/rebuild_etf_strategy_equity.py --current-only --output data/state/etf_strategy_equity.json
+            fi
             python scripts/build_execution_quality.py
             PYTHONPATH=scripts python - <<'PY'
           from pathlib import Path
@@ -778,10 +790,19 @@ jobs:
           sync_current_account_reference(root, account)
           sync_dashboard_projection(root, account)
           PY
-            test "$account_before" = "$(git hash-object data/state/account_fact.json)"
+            PYTHONPATH=scripts python - "$REQUEST_PATH" "$RUNNER_TEMP/account-before.json" <<'PYACCOUNT'
+          import json, sys
+          from pathlib import Path
+          from security_display_identity import for_attribution, verify_account_name_only
+          req = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          before = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          after = json.loads(Path("data/state/account_fact.json").read_text(encoding="utf-8"))
+          correction = for_attribution(Path.cwd(), req["request_id"], req["trade_event_id"])
+          verify_account_name_only(before, after, correction, Path.cwd())
+          PYACCOUNT
             python scripts/apply_trade_fact_correction.py "$REQUEST_PATH" --verify-attribution > "$RUNNER_TEMP/correction-identity.json"
             python scripts/check_system_consistency.py --scope account-fast --report-path "$RUNNER_TEMP/correction-fast.json"
-            git add -- "$event_path" data/state/trade_fact_correction_receipt.json data/state/execution_quality.json data/state/CURRENT.json ETF当前状态_DASHBOARD.md ETF交易复盘与经验库_2026.md
+            git add -- "$event_path" data/state/trade_fact_correction_receipt.json data/state/execution_quality.json data/state/CURRENT.json ETF当前状态_DASHBOARD.md ETF交易复盘与经验库_2026.md data/state/account_fact.json ETF市场行情档案_2026.md data/state/etf_strategy_equity.json
             if ! git diff --cached --quiet; then
               git commit -m "state: apply confirmed trade attribution and refresh projections"
               if ! git push origin HEAD:main; then continue; fi
