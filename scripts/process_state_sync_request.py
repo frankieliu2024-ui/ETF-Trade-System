@@ -2710,6 +2710,10 @@ def record_post_close_review(account: dict, request: dict, *, delivery_only: boo
     # Missing transport metadata is a warning-compatible legacy shape. Explicit
     # conflicting metadata remains fail-closed and cannot be reclassified.
     if trade_review_fact_type == "FORMAL_SCHEDULED_TRADE_REVIEW" and trade_review_task_id == "ETF交易复盘":
+        expected_entry = {"CHATGPT_MANUAL_SCHEDULED_FORMAL_ANALYSIS": "MANUAL_SCHEDULED_TASK",
+                          "CHATGPT_SCHEDULED_FORMAL_ANALYSIS": "AUTOMATIC_SCHEDULED_TASK"}.get(trade_review_source)
+        if expected_entry and str(request.get("entry_mode") or "").strip().upper() != expected_entry:
+            raise ValueError("scheduled trade review completion source/entry_mode mismatch")
         if trade_review_request_type and trade_review_request_type != "SCHEDULED_REVIEW_COMPLETION":
             raise ValueError("scheduled trade review completion request_type mismatch")
         if trade_review_source and trade_review_source not in trade_review_sources:
