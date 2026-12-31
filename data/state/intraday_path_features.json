@@ -1,44 +1,2028 @@
 {
-  "generated_at": "2026-12-31T01:26:08Z",
+  "generated_at": "2026-12-31T01:36:52Z",
   "market_date": "2026-12-31",
-  "source_snapshot": "data/market/snapshots/2026-12-31_092520.json",
-  "mode": "OBJECTIVE_INTRADAY_PATH_FEATURES",
+  "source_snapshot": "data/market/snapshots/2026-12-31_093555.json",
+  "mode": "HYBRID_TENCENT_1M_WITH_DISCRETE_OBJECT_FALLBACK",
   "read_only": true,
   "decision_boundary": "只描述离散行情脉冲形成的日内路径几何、成交增量、14:30后已观察路径和相对强弱；结构候选标签不是交易信号，不生成风险许可、机会状态、金额或买卖动作。",
   "label_boundary": "RAPID_RISE/SHARP_DROP/V_RECOVERY/HIGH_ZONE_CONSOLIDATION均为描述性候选标签。必须结合采样覆盖、实际时点、市场阶段及MASTER完整决策链解释。",
-  "status": "INSUFFICIENT_HISTORY",
-  "snapshot_count": 0,
-  "features": [],
+  "status": "READY",
+  "snapshot_count": 1,
+  "first_snapshot": "data/market/snapshots/2026-12-31_093555.json",
+  "latest_snapshot": "data/market/snapshots/2026-12-31_093555.json",
+  "features": [
+    {
+      "symbol": "000001",
+      "asset_class": "A_SHARE_INDEX",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "first_price": 3583.13,
+      "latest_price": 3583.13,
+      "path_change_pct": 0.0,
+      "path_low": 3583.13,
+      "path_low_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "path_high": 3583.13,
+      "path_high_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.5943,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": 0.0,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": -0.0382,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_NATIVE_DISCRETE_EVIDENCE"
+    },
+    {
+      "symbol": "000688",
+      "asset_class": "A_SHARE_INDEX",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:54+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:54+08:00",
+      "first_price": 1212.9,
+      "latest_price": 1212.9,
+      "path_change_pct": 0.0,
+      "path_low": 1212.9,
+      "path_low_as_of_beijing": "2026-12-31T09:35:54+08:00",
+      "path_high": 1212.9,
+      "path_high_as_of_beijing": "2026-12-31T09:35:54+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.3872,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": -0.3991,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": -0.4373,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_NATIVE_DISCRETE_EVIDENCE"
+    },
+    {
+      "symbol": "159307",
+      "name": "红利低波100ETF博时",
+      "thscode": "159307.SZ",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.763,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 48.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.087,
+      "latest_price": 1.087,
+      "path_change_pct": 0.0,
+      "path_low": 1.087,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 1.089,
+      "path_high_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": -0.1837,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 36504.0,
+      "recent_amount_delta": 3971725.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:48+08:00",
+        "price": 1.087,
+        "minute_time_delta_minutes": 0.2,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.087,
+        "quote_price": 1.087,
+        "quote_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "timestamp_delta_seconds": 48.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "159326",
+      "asset_class": "ETF",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "first_price": 1.299,
+      "latest_price": 1.299,
+      "path_change_pct": 0.0,
+      "path_low": 1.299,
+      "path_low_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "path_high": 1.299,
+      "path_high_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.7857,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": 0.4763,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": 0.4381,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
+      "fallback_reason": "minute_item_quality_gate_failed"
+    },
+    {
+      "symbol": "159501",
+      "name": "纳指ETF嘉实",
+      "thscode": "159501.SZ",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.768,
+      "sample_count": 6,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:00+08:00",
+      "latest_age_seconds_at_validation": 51.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:35:51+08:00",
+        "excluded_future_bucket_count": 2,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:36:00+08:00",
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 2.051,
+      "latest_price": 2.051,
+      "path_change_pct": 0.0,
+      "path_low": 2.051,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 2.051,
+      "path_high_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 5.0,
+      "recent_move_pct": 0.0,
+      "recent_slope_pct_per_10m": 0.0,
+      "recent_volume_delta": 0.0,
+      "recent_amount_delta": 0.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:34:51+08:00",
+        "price": 2.051,
+        "minute_time_delta_minutes": 0.15,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 2.051,
+        "quote_price": 2.051,
+        "quote_as_of_beijing": "2026-12-31T09:35:51+08:00",
+        "timestamp_delta_seconds": 51.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "159561",
+      "name": "德国ETF",
+      "thscode": "159561.SZ",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 1.139,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 48.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.249,
+      "latest_price": 1.246,
+      "path_change_pct": -0.2402,
+      "path_low": 1.246,
+      "path_low_as_of_beijing": "2026-12-31T09:35:00+08:00",
+      "path_high": 1.249,
+      "path_high_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": -0.2402,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": -0.2402,
+      "recent_slope_pct_per_10m": -0.4003,
+      "recent_volume_delta": 35424.0,
+      "recent_amount_delta": 4418322.2,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:45+08:00",
+        "price": 1.247,
+        "minute_time_delta_minutes": 0.25,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.246,
+        "quote_price": 1.247,
+        "quote_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "timestamp_delta_seconds": 48.0,
+        "abs_diff_pct": 0.0802,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "159565",
+      "asset_class": "ETF",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "first_price": 1.2,
+      "latest_price": 1.2,
+      "path_change_pct": 0.0,
+      "path_low": 1.2,
+      "path_low_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "path_high": 1.2,
+      "path_high_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 1.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": 0.4307,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": 0.3924,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
+      "fallback_reason": "minute_item_quality_gate_failed"
+    },
+    {
+      "symbol": "159699",
+      "name": "恒生消费ETF广发",
+      "thscode": "159699.SZ",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.757,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 48.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 0.907,
+      "latest_price": 0.912,
+      "path_change_pct": 0.5513,
+      "path_low": 0.905,
+      "path_low_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "path_high": 0.912,
+      "path_high_as_of_beijing": "2026-12-31T09:35:00+08:00",
+      "recovery_from_path_low_pct": 0.7735,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.5513,
+      "recent_slope_pct_per_10m": 0.9188,
+      "recent_volume_delta": 10471.0,
+      "recent_amount_delta": 953007.2,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:45+08:00",
+        "price": 0.912,
+        "minute_time_delta_minutes": 0.25,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 0.912,
+        "quote_price": 0.912,
+        "quote_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "timestamp_delta_seconds": 48.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.7735
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "159781",
+      "asset_class": "ETF",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "first_price": 0.671,
+      "latest_price": 0.671,
+      "path_change_pct": 0.0,
+      "path_low": 0.671,
+      "path_low_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "path_high": 0.671,
+      "path_high_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.4,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": -0.5803,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": -0.6186,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
+      "fallback_reason": "minute_item_quality_gate_failed"
+    },
+    {
+      "symbol": "159930",
+      "name": "能源ETF汇添富",
+      "thscode": "159930.SZ",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.807,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 48.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.753,
+      "latest_price": 1.767,
+      "path_change_pct": 0.7986,
+      "path_low": 1.753,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 1.769,
+      "path_high_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "recovery_from_path_low_pct": 0.7986,
+      "retreat_from_path_high_pct": -0.1131,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.7986,
+      "recent_slope_pct_per_10m": 1.3311,
+      "recent_volume_delta": 52659.0,
+      "recent_amount_delta": 9293283.4,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:48+08:00",
+        "price": 1.767,
+        "minute_time_delta_minutes": 0.2,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.767,
+        "quote_price": 1.767,
+        "quote_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "timestamp_delta_seconds": 48.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.7986
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "159992",
+      "name": "创新药ETF",
+      "thscode": "159992.SZ",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.771,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 48.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 0.765,
+      "latest_price": 0.768,
+      "path_change_pct": 0.3922,
+      "path_low": 0.765,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 0.771,
+      "path_high_as_of_beijing": "2026-12-31T09:34:00+08:00",
+      "recovery_from_path_low_pct": 0.3922,
+      "retreat_from_path_high_pct": -0.3891,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.3922,
+      "recent_slope_pct_per_10m": 0.6536,
+      "recent_volume_delta": 221508.0,
+      "recent_amount_delta": 17026274.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:45+08:00",
+        "price": 0.768,
+        "minute_time_delta_minutes": 0.25,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 0.768,
+        "quote_price": 0.767,
+        "quote_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "timestamp_delta_seconds": 48.0,
+        "abs_diff_pct": 0.1304,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.3922
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "399006",
+      "asset_class": "A_SHARE_INDEX",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "first_price": 2195.91,
+      "latest_price": 2195.91,
+      "path_change_pct": 0.0,
+      "path_low": 2195.91,
+      "path_low_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "path_high": 2195.91,
+      "path_high_as_of_beijing": "2026-12-31T09:35:51+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.6944,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": 0.0382,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": 0.0,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_NATIVE_DISCRETE_EVIDENCE"
+    },
+    {
+      "symbol": "511270",
+      "name": "10年地方债ETF海富通",
+      "thscode": "511270.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.811,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 52.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:52+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 120.164,
+      "latest_price": 120.092,
+      "path_change_pct": -0.0599,
+      "path_low": 120.092,
+      "path_low_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "path_high": 120.164,
+      "path_high_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": -0.0599,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": -0.0599,
+      "recent_slope_pct_per_10m": -0.0999,
+      "recent_volume_delta": 1536.0,
+      "recent_amount_delta": 18450921.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:49+08:00",
+        "price": 120.098,
+        "minute_time_delta_minutes": 0.18,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 120.092,
+        "quote_price": 120.081,
+        "quote_as_of_beijing": "2026-12-31T09:36:52+08:00",
+        "timestamp_delta_seconds": 52.0,
+        "abs_diff_pct": 0.0092,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "513180",
+      "name": "恒生科技ETF",
+      "thscode": "513180.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 1.141,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 50.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 0.434,
+      "latest_price": 0.435,
+      "path_change_pct": 0.2304,
+      "path_low": 0.434,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 0.437,
+      "path_high_as_of_beijing": "2026-12-31T09:33:00+08:00",
+      "recovery_from_path_low_pct": 0.2304,
+      "retreat_from_path_high_pct": -0.4577,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.2304,
+      "recent_slope_pct_per_10m": 0.384,
+      "recent_volume_delta": 4729477.0,
+      "recent_amount_delta": 205557118.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:47+08:00",
+        "price": 0.435,
+        "minute_time_delta_minutes": 0.22,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 0.435,
+        "quote_price": 0.436,
+        "quote_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "timestamp_delta_seconds": 50.0,
+        "abs_diff_pct": 0.2294,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "513350",
+      "name": "标普油气ETF",
+      "thscode": "513350.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.769,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 50.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.178,
+      "latest_price": 1.176,
+      "path_change_pct": -0.1698,
+      "path_low": 1.176,
+      "path_low_as_of_beijing": "2026-12-31T09:34:00+08:00",
+      "path_high": 1.18,
+      "path_high_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": -0.339,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": -0.1698,
+      "recent_slope_pct_per_10m": -0.283,
+      "recent_volume_delta": 201000.0,
+      "recent_amount_delta": 23671826.99,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:47+08:00",
+        "price": 1.176,
+        "minute_time_delta_minutes": 0.22,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.176,
+        "quote_price": 1.176,
+        "quote_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "timestamp_delta_seconds": 50.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "513520",
+      "name": "日经ETF",
+      "thscode": "513520.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 1.137,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 52.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:52+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 2.012,
+      "latest_price": 2.01,
+      "path_change_pct": -0.0994,
+      "path_low": 2.009,
+      "path_low_as_of_beijing": "2026-12-31T09:35:00+08:00",
+      "path_high": 2.012,
+      "path_high_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "recovery_from_path_low_pct": 0.0498,
+      "retreat_from_path_high_pct": -0.0994,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": -0.0994,
+      "recent_slope_pct_per_10m": -0.1657,
+      "recent_volume_delta": 40341.0,
+      "recent_amount_delta": 8111808.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:46+08:00",
+        "price": 2.009,
+        "minute_time_delta_minutes": 0.23,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 2.01,
+        "quote_price": 2.01,
+        "quote_as_of_beijing": "2026-12-31T09:36:52+08:00",
+        "timestamp_delta_seconds": 52.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "513630",
+      "name": "港股低波红利ETF摩根",
+      "thscode": "513630.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.809,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 52.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:52+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.624,
+      "latest_price": 1.63,
+      "path_change_pct": 0.3695,
+      "path_low": 1.624,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 1.63,
+      "path_high_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "recovery_from_path_low_pct": 0.3695,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.3695,
+      "recent_slope_pct_per_10m": 0.6158,
+      "recent_volume_delta": 78527.0,
+      "recent_amount_delta": 12784436.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:49+08:00",
+        "price": 1.63,
+        "minute_time_delta_minutes": 0.18,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.63,
+        "quote_price": 1.629,
+        "quote_as_of_beijing": "2026-12-31T09:36:52+08:00",
+        "timestamp_delta_seconds": 52.0,
+        "abs_diff_pct": 0.0614,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.3695
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "515220",
+      "name": "煤炭ETF",
+      "thscode": "515220.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.771,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 49.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:49+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.184,
+      "latest_price": 1.191,
+      "path_change_pct": 0.5912,
+      "path_low": 1.184,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 1.191,
+      "path_high_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "recovery_from_path_low_pct": 0.5912,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.5912,
+      "recent_slope_pct_per_10m": 0.9854,
+      "recent_volume_delta": 237790.0,
+      "recent_amount_delta": 28262544.23,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:46+08:00",
+        "price": 1.19,
+        "minute_time_delta_minutes": 0.23,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.191,
+        "quote_price": 1.192,
+        "quote_as_of_beijing": "2026-12-31T09:36:49+08:00",
+        "timestamp_delta_seconds": 49.0,
+        "abs_diff_pct": 0.0839,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.5912
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "515880",
+      "asset_class": "ETF",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "first_price": 0.368,
+      "latest_price": 0.368,
+      "path_change_pct": 0.0,
+      "path_low": 0.368,
+      "path_low_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "path_high": 0.368,
+      "path_high_as_of_beijing": "2026-12-31T09:35:45+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.75,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": 0.0123,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": -0.026,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
+      "fallback_reason": "minute_item_quality_gate_failed"
+    },
+    {
+      "symbol": "518880",
+      "name": "黄金ETF",
+      "thscode": "518880.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 1.14,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 49.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:49+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 7.213,
+      "latest_price": 7.204,
+      "path_change_pct": -0.1248,
+      "path_low": 7.204,
+      "path_low_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "path_high": 7.213,
+      "path_high_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": -0.1248,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": -0.1248,
+      "recent_slope_pct_per_10m": -0.208,
+      "recent_volume_delta": 438831.0,
+      "recent_amount_delta": 316281304.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:46+08:00",
+        "price": 7.204,
+        "minute_time_delta_minutes": 0.23,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 7.204,
+        "quote_price": 7.205,
+        "quote_as_of_beijing": "2026-12-31T09:36:49+08:00",
+        "timestamp_delta_seconds": 49.0,
+        "abs_diff_pct": 0.0139,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "520720",
+      "name": "港股汽车ETF国泰",
+      "thscode": "520720.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.772,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 50.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 0.578,
+      "latest_price": 0.58,
+      "path_change_pct": 0.346,
+      "path_low": 0.572,
+      "path_low_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "path_high": 0.58,
+      "path_high_as_of_beijing": "2026-12-31T09:34:00+08:00",
+      "recovery_from_path_low_pct": 1.3986,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.346,
+      "recent_slope_pct_per_10m": 0.5767,
+      "recent_volume_delta": 14702.0,
+      "recent_amount_delta": 850154.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:47+08:00",
+        "price": 0.58,
+        "minute_time_delta_minutes": 0.22,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 0.58,
+        "quote_price": 0.58,
+        "quote_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "timestamp_delta_seconds": 50.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 1.3986
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "560280",
+      "name": "工程机械ETF广发",
+      "thscode": "560280.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.748,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 50.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.367,
+      "latest_price": 1.382,
+      "path_change_pct": 1.0973,
+      "path_low": 1.367,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 1.384,
+      "path_high_as_of_beijing": "2026-12-31T09:34:00+08:00",
+      "recovery_from_path_low_pct": 1.0973,
+      "retreat_from_path_high_pct": -0.1445,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 1.0973,
+      "recent_slope_pct_per_10m": 1.8288,
+      "recent_volume_delta": 72129.0,
+      "recent_amount_delta": 9952549.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:47+08:00",
+        "price": 1.383,
+        "minute_time_delta_minutes": 0.22,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.382,
+        "quote_price": 1.385,
+        "quote_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "timestamp_delta_seconds": 50.0,
+        "abs_diff_pct": 0.2166,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 1.0973
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "562080",
+      "name": "300现金流ETF华宝",
+      "thscode": "562080.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.829,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 48.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 0.639,
+      "latest_price": 0.641,
+      "path_change_pct": 0.313,
+      "path_low": 0.639,
+      "path_low_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "path_high": 0.641,
+      "path_high_as_of_beijing": "2026-12-31T09:35:00+08:00",
+      "recovery_from_path_low_pct": 0.313,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.313,
+      "recent_slope_pct_per_10m": 0.5216,
+      "recent_volume_delta": 17357.0,
+      "recent_amount_delta": 1111335.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:42+08:00",
+        "price": 0.641,
+        "minute_time_delta_minutes": 0.3,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 0.641,
+        "quote_price": 0.641,
+        "quote_as_of_beijing": "2026-12-31T09:36:48+08:00",
+        "timestamp_delta_seconds": 48.0,
+        "abs_diff_pct": 0.0,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.313
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "563900",
+      "name": "300自由现金流ETF摩根",
+      "thscode": "563900.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.802,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 44.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:44+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 1.187,
+      "latest_price": 1.189,
+      "path_change_pct": 0.1685,
+      "path_low": 1.185,
+      "path_low_as_of_beijing": "2026-12-31T09:33:00+08:00",
+      "path_high": 1.189,
+      "path_high_as_of_beijing": "2026-12-31T09:34:00+08:00",
+      "recovery_from_path_low_pct": 0.3376,
+      "retreat_from_path_high_pct": 0.0,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": 0.1685,
+      "recent_slope_pct_per_10m": 0.2808,
+      "recent_volume_delta": 4696.0,
+      "recent_amount_delta": 557267.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:44+08:00",
+        "price": 1.189,
+        "minute_time_delta_minutes": 0.27,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 1.189,
+        "quote_price": 1.188,
+        "quote_as_of_beijing": "2026-12-31T09:36:44+08:00",
+        "timestamp_delta_seconds": 44.0,
+        "abs_diff_pct": 0.0842,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [
+        {
+          "label": "V_RECOVERY_CANDIDATE",
+          "evidence": {
+            "source": "tencent_1m",
+            "recovery_from_path_low_pct": 0.3376
+          }
+        }
+      ],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    },
+    {
+      "symbol": "588000",
+      "asset_class": "ETF",
+      "sample_count": 1,
+      "first_as_of_beijing": "2026-12-31T09:35:43+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:35:43+08:00",
+      "first_price": 1.285,
+      "latest_price": 1.285,
+      "path_change_pct": 0.0,
+      "path_low": 1.285,
+      "path_low_as_of_beijing": "2026-12-31T09:35:43+08:00",
+      "path_high": 1.285,
+      "path_high_as_of_beijing": "2026-12-31T09:35:43+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": 0.0,
+      "latest_day_range_position": 0.4,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得用未来节点或旧交易日替代。"
+      },
+      "recent_interval_minutes": null,
+      "recent_move_pct": null,
+      "recent_slope_pct_per_10m": null,
+      "recent_volume_delta": null,
+      "recent_amount_delta": null,
+      "relative_to_indices": {
+        "000001": {
+          "latest_relative_change_pct_points": -0.3753,
+          "benchmark_change_pct": -0.0123,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        },
+        "399006": {
+          "latest_relative_change_pct_points": -0.4136,
+          "benchmark_change_pct": 0.026,
+          "benchmark_as_of_beijing": "2026-12-31T09:35:51+08:00"
+        }
+      },
+      "sampling": {
+        "coverage": "LOW",
+        "median_gap_minutes": null,
+        "max_gap_minutes": null,
+        "limitation": "离散脉冲只能重建近实时路径；两次采样之间的瞬时拉升/急跌可能遗漏。日内high/low可证明期间发生过极值，但不能单独确定具体分钟形态。"
+      },
+      "structure_candidates": [],
+      "production_source": "DISCRETE_SNAPSHOT_PATH",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE_FALLBACK",
+      "fallback_reason": "minute_item_quality_gate_failed"
+    },
+    {
+      "symbol": "588200",
+      "name": "科创芯片ETF嘉实",
+      "thscode": "588200.SH",
+      "asset_class": "ETF",
+      "status": "READY",
+      "item_quality_pass": true,
+      "provider": "tencent_qq",
+      "provider_endpoint": "web.ifzq.gtimg.cn/appstock/app/minute/query",
+      "request_seconds": 0.768,
+      "sample_count": 7,
+      "raw_sample_count": 8,
+      "first_as_of_beijing": "2026-12-31T09:30:00+08:00",
+      "latest_as_of_beijing": "2026-12-31T09:36:00+08:00",
+      "latest_age_seconds_at_validation": 50.0,
+      "freshness_pass": true,
+      "freshness_max_seconds": 180.0,
+      "point_in_time": {
+        "pass": true,
+        "cutoff_source": "SIMULTANEOUS_TENCENT_QUOTE",
+        "cutoff_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "excluded_future_bucket_count": 1,
+        "excluded_future_bucket_times": [
+          "2026-12-31T09:37:00+08:00"
+        ],
+        "rule": "只消费不晚于同时腾讯quote provider timestamp的分钟点；更晚标签视为当前开放或未来分钟桶。"
+      },
+      "first_price": 0.809,
+      "latest_price": 0.808,
+      "path_change_pct": -0.1236,
+      "path_low": 0.808,
+      "path_low_as_of_beijing": "2026-12-31T09:31:00+08:00",
+      "path_high": 0.812,
+      "path_high_as_of_beijing": "2026-12-31T09:32:00+08:00",
+      "recovery_from_path_low_pct": 0.0,
+      "retreat_from_path_high_pct": -0.4926,
+      "late_session_context": {
+        "status": "NOT_YET_AVAILABLE",
+        "reference_clock_beijing": "14:30",
+        "move_from_reference_pct": null,
+        "decision_boundary": "14:30前不构造尾盘方向；不得使用未来分钟桶。"
+      },
+      "recent_interval_minutes": 6.0,
+      "recent_move_pct": -0.1236,
+      "recent_slope_pct_per_10m": -0.206,
+      "recent_volume_delta": 1094851.0,
+      "recent_amount_delta": 88455779.0,
+      "relative_to_indices": {},
+      "formal_snapshot_reference": {
+        "as_of_beijing": "2026-12-31T09:35:47+08:00",
+        "price": 0.807,
+        "minute_time_delta_minutes": 0.22,
+        "role": "context_only_not_live_alignment_gate"
+      },
+      "quote_alignment": {
+        "status": "PASS",
+        "pass": true,
+        "minute_price": 0.808,
+        "quote_price": 0.809,
+        "quote_as_of_beijing": "2026-12-31T09:36:50+08:00",
+        "timestamp_delta_seconds": 50.0,
+        "abs_diff_pct": 0.1236,
+        "max_abs_diff_pct": 0.25,
+        "comparable_max_seconds": 90.0,
+        "note": "该校验只确认minute/query与同时腾讯quote的同源一致性；正式最新价仍由quote router决定。"
+      },
+      "sampling": {
+        "coverage": "HIGH",
+        "continuity_pass": true,
+        "duplicate_minute_count": 0,
+        "duplicate_minutes": [],
+        "unexpected_gap_count": 0,
+        "unexpected_gaps": [],
+        "median_gap_minutes": 1.0,
+        "max_gap_minutes": 1.0,
+        "source_granularity": "1m",
+        "limitation": "腾讯minute/query提供每分钟末笔价格及累计成交量/额，不提供分钟OHLC；当前开放/未来分钟桶已按Point-in-Time过滤。"
+      },
+      "structure_candidates": [],
+      "production_source": "TENCENT_1M",
+      "path_role": "PRODUCTION_STRUCTURE_EVIDENCE"
+    }
+  ],
   "schema_version": "1.2",
   "production_selection": {
-    "selected_source": "DISCRETE_SNAPSHOT_PATH",
+    "selected_source": "HYBRID_OBJECT_LEVEL",
     "preferred_source": "TENCENT_1M",
     "fallback_source": "DISCRETE_SNAPSHOT_PATH",
     "selection_mode": "PER_ETF_OBJECT",
-    "minute_selected_count": 0,
-    "fallback_count": 0,
-    "native_discrete_count": 0,
-    "minute_selected_symbols": [],
-    "fallback_symbols": [],
-    "native_discrete_symbols": [],
-    "fallback_reasons": {},
+    "minute_selected_count": 18,
+    "fallback_count": 5,
+    "native_discrete_count": 3,
+    "minute_selected_symbols": [
+      "159307",
+      "159501",
+      "159561",
+      "159699",
+      "159930",
+      "159992",
+      "511270",
+      "513180",
+      "513350",
+      "513520",
+      "513630",
+      "515220",
+      "518880",
+      "520720",
+      "560280",
+      "562080",
+      "563900",
+      "588200"
+    ],
+    "fallback_symbols": [
+      "159326",
+      "159565",
+      "159781",
+      "515880",
+      "588000"
+    ],
+    "native_discrete_symbols": [
+      "000001",
+      "000688",
+      "399006"
+    ],
+    "fallback_reasons": {
+      "159326": "minute_item_quality_gate_failed",
+      "159565": "minute_item_quality_gate_failed",
+      "159781": "minute_item_quality_gate_failed",
+      "515880": "minute_item_quality_gate_failed",
+      "588000": "minute_item_quality_gate_failed"
+    },
     "formal_latest_price_source_unchanged": true,
     "decision_boundary": "腾讯分钟源只参与ETF日内结构；ETF单对象失败只回退该ETF。指数等非ETF对象继续使用其原生离散路径，不计入ETF fallback。正式最新价继续由quote router决定。"
   },
   "minute_validation_evidence": {
-    "status": "FAILED",
-    "coverage_ratio": 0.0,
+    "status": "DEGRADED",
+    "coverage_ratio": 1.0,
     "formal_gate_pass": false,
-    "production_usable_ratio": 0.0,
+    "production_usable_ratio": 0.7826,
     "quality_summary": {
-      "coverage_pass": false,
-      "freshness_pass": false,
-      "continuity_pass": false,
+      "coverage_pass": true,
+      "freshness_pass": true,
+      "continuity_pass": true,
       "quote_alignment_pass": false,
-      "point_in_time_pass": false,
+      "point_in_time_pass": true,
       "formal_gate_pass": false,
-      "production_usable_count": 0,
-      "production_usable_ratio": 0.0,
+      "production_usable_count": 18,
+      "production_usable_ratio": 0.7826,
       "quote_batch_error": null,
       "requirements": {
         "etf_coverage_ratio": 1.0,
