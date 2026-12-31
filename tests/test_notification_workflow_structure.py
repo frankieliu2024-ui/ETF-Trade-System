@@ -188,9 +188,18 @@ class NotificationWorkflowStructureTests(unittest.TestCase):
         self.assertNotIn("BDS写入、回读和通知尝试先于用户窗口输出", notice)
         self.assertNotIn("完成这些不阻塞正文的后置交接提交后，向用户输出", index)
         self.assertNotIn("1. ChatGPT完成业务判断后，必须先提交唯一 BUSINESS_DECISION_SOURCE", protocol)
-        self.assertIn("READY 后，必须先完成业务判断并冻结唯一", protocol)
-        self.assertIn("先发布此前冻结的同一份完整正文，再继续后置交接", protocol)
-        self.assertIn("后置交接不得阻断正文发布", protocol)
+        handoff = protocol.split("## 五、唯一 FINAL_CONTENT", 1)[1].split("## 七、事件、报告与通知回读", 1)[0]
+        sequence = (
+            "完成业务判断并冻结唯一 FINAL_CONTENT",
+            "统一 direct completion writer 写入并回读同一正文",
+            "同次运行显式调用既有通知入口",
+            "最后向对话输出同一份完整正文",
+        )
+        offsets = [handoff.index(step) for step in sequence]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertIn("事件、报告与审计投影不作为通知前置条件", handoff)
+        self.assertIn("已冻结正文仍须输出", handoff)
+        self.assertNotIn("先发布此前冻结的同一份完整正文，再继续后置交接", protocol)
         self.assertIn("SCHEDULED_REVIEW_COMPLETION", protocol)
         self.assertNotIn("在用户窗口返回前，先执行后置交接，再输出", protocol)
         self.assertNotIn("BUSINESS_DECISION_SOURCE", protocol)
