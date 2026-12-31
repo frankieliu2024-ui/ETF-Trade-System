@@ -1929,6 +1929,103 @@ def _discovery_quote_time_evidence(row: dict[str, Any], market_date: str,
     return result("REFERENCE_ONLY", "OUTSIDE_ACTIVE_SESSION_OR_STALE")
 
 
+def _retain_midday_research_references(root, rows, previous, snapshot, market_date, observed,
+                                       fresh_max_age_seconds=900):
+    """Retain only proven, still-fresh morning prices for research, never execution.
+
+    The new provider's post-break timestamp is not proof of a morning trade.
+    Do not pair its price or volume with an older timestamp. The previous
+    published artifact and its daily archive must agree on the original price
+    and evidence before a reference can be reused.
+    """
+    if (str(snapshot.get("node") or "").lower() not in {"1130", "midday"}
+            and str(snapshot.get("market_phase") or "").upper() != "MIDDAY_BREAK"):
+        return rows, 0
+    if not isinstance(previous, dict) or previous.get("market_date") != market_date:
+        return rows, 0
+    trace = (previous.get("discovery") or {}).get("research_trace") or {}
+    identity = str(previous.get("source_snapshot_identity") or "")
+    path = str(previous.get("latest_snapshot") or "")
+    if not identity or not path or Path(path).parent != Path("data/market/snapshots") or Path(path).suffix != ".json":
+        return rows, 0
+    cutoff = _quote_datetime(snapshot.get("captured_at_beijing"))
+    formed = _quote_datetime(previous.get("generated_at_beijing"))
+    current_identity = maintenance.digest(snapshot)
+    if not cutoff or not formed or cutoff > observed or formed > observed or (identity != current_identity and formed > cutoff):
+        return rows, 0
+    old_snapshot = maintenance.read(root / path, {})
+    if old_snapshot.get("market_date") != market_date or maintenance.digest(old_snapshot) != identity:
+        return rows, 0
+    try:
+        archived = maintenance.archive(root, market_date).get("research_trace") or {}
+    except (OSError, ValueError, TypeError):
+        return rows, 0
+    if identity not in (archived.get("nodes") or {}):
+        return rows, 0
+    prior = {str(x.get("code") or ""): x for x in trace.get("objects") or [] if isinstance(x, dict)}
+    archived_objects = archived.get("objects") or {}
+    verified_sources = {path: identity}
+    result, retained = [], 0
+    for row in rows:
+        proof = row.get("_discovery_quote_time") or {}
+        if (proof.get("status") != "REFERENCE_ONLY"
+                or proof.get("reason") not in {"MIDDAY_EFFECTIVE_MARKET_TIME_UNVERIFIED", "QUOTE_TIME_NOT_QUALIFIED"}
+                or row.get("tradable") is False
+                or str(row.get("trading_status") or "").upper() in {"HALTED", "SUSPENDED"}
+                or (row.get("_verified_spot_row") or {}).get("tradable") is False):
+            result.append(row)
+            continue
+        code = str(row.get("code") or "")
+        old = prior.get(code) or {}
+        saved = (archived_objects.get(code) or {}).get("latest") or {}
+        old_proof = old.get("quote_time_evidence") or {}
+        features = saved.get("features") or {}
+        price, prev = _num(old.get("price")), _num(row.get("prev_close"))
+        at = _quote_datetime(old_proof.get("effective_market_time_beijing"))
+        daily = _num(features.get("current_return_1d_pct"))
+        ref_path = str(old_proof.get("reference_snapshot_path") or path)
+        ref_id = str(old_proof.get("reference_snapshot_identity") or identity)
+        if ref_path not in verified_sources:
+            if Path(ref_path).parent != Path("data/market/snapshots") or Path(ref_path).suffix != ".json":
+                verified_sources[ref_path] = None
+            else:
+                ref_snapshot = maintenance.read(root / ref_path, {})
+                verified_sources[ref_path] = (maintenance.digest(ref_snapshot)
+                                             if ref_snapshot.get("market_date") == market_date else None)
+        if not (
+            saved.get("source_snapshot_identity") == identity
+            and saved.get("signal_price") == old.get("price")
+            and saved.get("quote_time_evidence") == old_proof
+            and old_proof.get("status") == "DIRECTIONAL_ELIGIBLE"
+            and features.get("current_observation_eligible") is True
+            and features.get("current_price") == price
+            and features.get("current_effective_time") == old_proof.get("effective_market_time_beijing")
+            and price is not None and price > 0 and prev is not None and prev > 0 and daily is not None
+            and abs((price / prev - 1) * 100 - daily) <= 0.00001
+            and at and at.date().isoformat() == market_date and clock_time(9, 30) <= at.time() <= clock_time(11, 30)
+            and 0 <= (cutoff - at).total_seconds() <= fresh_max_age_seconds
+            and verified_sources.get(ref_path) == ref_id
+        ):
+            result.append(row)
+            continue
+        # Only the original price and its own time survive. In particular,
+        # current-node OHLC/volume cannot be presented as the old observation.
+        copy = dict(row)
+        for key in ("open", "high", "low", "volume", "amount", "amplitude_pct", "turnover_pct",
+                    "volume_ratio", "return_60d_pct", "return_ytd_pct", "_verified_spot_row"):
+            copy.pop(key, None)
+        copy.update(price=price, change_pct=daily, provider_timestamp=at.isoformat())
+        copy["_discovery_quote_time"] = {
+            **old_proof, "reason": "RETAINED_VERIFIED_MORNING_RESEARCH_REFERENCE",
+            "reference_snapshot_path": ref_path, "reference_snapshot_identity": ref_id,
+            "reference_price": price, "research_only": True,
+            "current_quote_rejection_reason": proof.get("reason"),
+        }
+        result.append(copy)
+        retained += 1
+    return result, retained
+
+
 def _continuation_pullback_evidence(
     row: dict[str, Any], history: list[dict[str, Any]], market_date: str, dates: list[str]
 ) -> dict[str, Any] | None:
@@ -2679,6 +2776,7 @@ def discover_formal_candidates(
     external_driver_context: dict[str, Any] | None = None,
     verified_spot_rows: list[dict[str, Any]] | None = None,
     quote_snapshot: dict[str, Any] | None = None,
+    previous_research_artifact: dict[str, Any] | None = None,
     probe_held_only: bool = False,
     pulse_rotation_slot: int | None = None,
     maintain_history: bool = False,
@@ -2779,6 +2877,11 @@ def discover_formal_candidates(
         broad = [{**row, "_discovery_quote_time": _discovery_quote_time_evidence(
             row, market_date, quote_context, observed, freshness_limit
         )} for row in broad]
+        if not probe_held_only and previous_research_artifact:
+            broad, retained_count = _retain_midday_research_references(
+                root, broad, previous_research_artifact, quote_context, market_date, observed, freshness_limit
+            )
+            broad_source_meta["retained_midday_research_reference_count"] = retained_count
     directional = [row for row in broad if (row.get("_discovery_quote_time") or {}).get("status") != "REFERENCE_ONLY"]
     broad_source_meta["directional_quote_eligible_count"] = len(directional)
     broad_source_meta["directional_quote_reference_only_count"] = len(broad) - len(directional)
