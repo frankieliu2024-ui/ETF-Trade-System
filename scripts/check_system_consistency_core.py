@@ -155,9 +155,11 @@ def request_bound_snapshot_alignment(query_context: dict, decision_context: dict
     # Independent producers may advance within a verified same-day snapshot
     # series. Never use this allowance to conceal conflicting request IDs.
     same_day = qday == dday and _snapshot_day(qs) == qday and _snapshot_day(ds) == dday
-    if same_day and qid and qid == did:
-        return True, detail + " same_request_snapshot_rollforward=true"
-    if same_day and not did and ds > qs:
+    # A request-bound decision must consume the exact bound snapshot. A
+    # different same-day snapshot is not proof of the same request's PIT input.
+    if did:
+        return False, detail + " request_snapshot_binding_mismatch=true"
+    if same_day and ds > qs:
         return True, detail + " same_day_monotonic_snapshot_rollforward=true"
     return False, detail
 

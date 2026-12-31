@@ -81,6 +81,7 @@ def _normalize_async_context_freshness(report: dict) -> None:
     same_day_rollforward = (
         snapshot.get("status") == "FAIL"
         and "request_identity_conflict=true" not in detail
+        and "request_snapshot_binding_mismatch=true" not in detail
         and "missing_snapshot_identity=true" not in detail
         and len(paths) == 2
         and paths[0] != paths[1]
