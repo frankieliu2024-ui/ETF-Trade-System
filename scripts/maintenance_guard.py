@@ -217,6 +217,22 @@ def reconcile() -> dict:
     }
 
 
+def parse_report_time(value: str) -> datetime | None:
+    """Compare actual instants, not ISO strings with different UTC offsets."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+        return parsed.astimezone(timezone.utc) if parsed.tzinfo is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def report_time_precedes(earlier: str, later: str) -> bool:
+    first, second = parse_report_time(earlier), parse_report_time(later)
+    return first is not None and second is not None and first < second
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate maintenance health.")
     parser.add_argument("--scope", choices=("full", "account-fast"), default="full")
@@ -225,7 +241,7 @@ def main() -> int:
     now = datetime.now(TZ).isoformat(timespec="seconds")
     consistency = read_json(consistency_path(), {}) or {}
     persisted_self_heal = read_json(SELF_HEAL, {}) or {}
-    self_heal = reassess_runtime_health()
+    self_heal = reassess_runtime_health(consistency_report_path=consistency_path())
     self_heal["reassessment_source"] = "runtime_self_heal.assess"
     if not isinstance(self_heal, dict) or not self_heal:
         self_heal = persisted_self_heal
@@ -239,8 +255,11 @@ def main() -> int:
     self_heal_class = str(self_heal.get("classification") or "UNKNOWN").upper()
     self_heal_checked = str(self_heal.get("checked_at") or "")
     consistency_generated = str(consistency.get("generated_at") or "")
-    stale_escalation = bool(self_heal_checked and consistency_generated and self_heal_checked < consistency_generated)
-    self_heal_ok = self_heal_class not in {"CONSISTENCY_REGRESSION", "PERSISTENT_RUNTIME_FAILURE"} or stale_escalation
+    stale_escalation = report_time_precedes(self_heal_checked, consistency_generated)
+    self_heal_ok = (
+        self_heal_class not in {"CONSISTENCY_REGRESSION", "PERSISTENT_RUNTIME_FAILURE"}
+        or (self_heal_class == "CONSISTENCY_REGRESSION" and consistency_ok and stale_escalation)
+    )
     # The account-fast lane validates only the canonical account-derived chain.
     # Review-context freshness and full-system consistency remain diagnostics for
     # their own owners and must not block a confirmed account projection.

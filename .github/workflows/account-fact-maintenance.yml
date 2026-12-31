@@ -826,41 +826,8 @@ jobs:
           set -euo pipefail
           [[ "$PUBLISHED_SHA" =~ ^[0-9a-f]{40}$ ]]
           gh workflow run system-consistency.yml --ref main -f trade_correction_publication_sha="$PUBLISHED_SHA" -f trade_correction_request_path="$REQUEST_PATH"
-          echo "Fact correction and projections published; awaiting the exact full consistency readback for $PUBLISHED_SHA." >> "$GITHUB_STEP_SUMMARY"
-          # The existing consistency owner has its own independent concurrency
-          # group. Bound the wait and fail visibly rather than accept a stale
-          # report or replay the account request. The correction stays applied.
-          for attempt in $(seq 1 24); do
-            git fetch --no-tags origin main
-            git show origin/main:data/state/system_consistency.json > "$RUNNER_TEMP/correction-full-readback.json"
-            if python - "$RUNNER_TEMP/correction-full-readback.json" "$RUNNER_TEMP/correction-identity.json" "$PUBLISHED_SHA" <<'PY'
-          import json, sys
-          from pathlib import Path
-          report = json.loads(Path(sys.argv[1]).read_text())
-          identity = json.loads(Path(sys.argv[2]).read_text())
-          acceptance = report.get("trade_correction_acceptance") or {}
-          if acceptance.get("published_commit") != sys.argv[3] or acceptance.get("batch") != identity:
-              raise SystemExit(1)
-          if (report.get("commit_audit") or {}).get("checked_commit") != sys.argv[3] or report.get("hard_error_count") != 0:
-              raise SystemExit(2)
-          if (report.get("execution_quality_publish_readback") or {}).get("status") != "MATCHES_AUDIT_PROJECTION":
-              raise SystemExit(2)
-          print("exact full consistency report readback passed")
-          PY
-            then
-              git reset --hard origin/main
-              python scripts/apply_trade_fact_correction.py "$REQUEST_PATH" --verify-attribution > "$RUNNER_TEMP/correction-final-readback.json"
-              cmp "$RUNNER_TEMP/correction-identity.json" "$RUNNER_TEMP/correction-final-readback.json"
-              echo "Full correction and consistency closure verified: $PUBLISHED_SHA" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            else
-              status=$?
-              if [[ "$status" == 2 ]]; then
-                echo "Published correction retained; exact full consistency acceptance failed." >&2
-                exit 1
-              fi
-            fi
-            sleep 10
-          done
-          echo "Correction published; exact full consistency report not verified within bounded wait. Do not replay account facts." >&2
-          exit 1
+          # Account publication and exact attribution readback are complete above.
+          # The existing consistency owner independently verifies this exact SHA
+          # and request. Dispatch acceptance is not full consistency success.
+          echo "Account correction published and read back: $PUBLISHED_SHA"
+          echo "Full consistency acceptance dispatched for $PUBLISHED_SHA; result pending in ETF system consistency." >> "$GITHUB_STEP_SUMMARY"
