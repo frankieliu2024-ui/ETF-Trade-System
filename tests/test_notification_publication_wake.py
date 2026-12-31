@@ -42,6 +42,7 @@ class NotificationPublicationWakeTests(unittest.TestCase):
         self.assertIn('github.event.workflow_run.name == \'Overseas pre-open pulse\'', self.text)
         self.assertIn('github.event.workflow_run.name == \'US extended-hours pulse\'', self.text)
         self.assertIn("concurrency:\n  group: etf-notification-state-writer\n  cancel-in-progress: false", self.text)
+        self.assertIn("group: etf-notification-state-writer\n  cancel-in-progress: false\n  queue: max", self.text)
 
     def test_no_new_notification_workflow_or_direct_producer_notification_path(self):
         overseas = (ROOT / ".github" / "workflows" / "overseas-preopen-pulse.yml").read_text(encoding="utf-8")

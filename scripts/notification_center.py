@@ -616,6 +616,9 @@ def claim_provider_delivery(event: dict) -> tuple[bool, dict]:
     repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
     key = str(event.get("idempotency_key") or event.get("key") or "").strip()
     if not token or not repository or not key:
+        if (os.environ.get("ETF_REQUIRE_REMOTE_NOTIFICATION_CLAIM") == "true"
+                and event.get("event_type") == "REPORT_DELIVERY_REQUEST"):
+            return False, {"claim": "error", "error": "remote_report_claim_identity_unavailable"}
         return True, {"claim": "local_only"}
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
     path = f"requests/notification_claims/{digest}.json"
@@ -636,7 +639,7 @@ def claim_provider_delivery(event: dict) -> tuple[bool, dict]:
         with urllib.request.urlopen(request, timeout=20):
             return True, {"claim": "claimed", "path": path, "owner": owner}
     except urllib.error.HTTPError as exc:
-        if exc.code != 422:
+        if exc.code not in (409, 422):
             return False, {"claim": "error", "error": f"github_contents_http_{exc.code}"}
         get = urllib.request.Request(api, headers={"Accept": "application/vnd.github+json",
                                                    "Authorization": f"Bearer {token}"})
@@ -1143,7 +1146,17 @@ def normalize_notification(event: dict, record: dict | None = None) -> dict:
     record = record or {}
     created = str(record.get("created_at") or event.get("created_at") or now().isoformat(timespec="seconds"))
     context = event.get("confirmation_context") or {}
-    return {"notification_id": str(record.get("notification_id") or event.get("notification_id") or notification_id_for(event)), "event_type": str(record.get("event_type") or event.get("event_type") or event.get("type") or "SYSTEM_EVENT"), "notification_channel": str(record.get("notification_channel") or event.get("notification_channel") or ("REPORT" if event.get("event_type") == "REPORT_DELIVERY_REQUEST" else "INTERRUPT")), "delivery_mode": str(record.get("delivery_mode") or event.get("delivery_mode") or ("FULL_REPORT" if event.get("event_type") == "REPORT_DELIVERY_REQUEST" else "COMPACT")), "source_event_id": str(record.get("source_event_id") or event.get("source_event_id") or event.get("key") or ""), "request_id": str(record.get("request_id") or event.get("request_id") or ""), "parent_request_id": str(record.get("parent_request_id") or event.get("parent_request_id") or ""), "report_id": str(record.get("report_id") or event.get("report_id") or ""), "content_hash": str(record.get("content_hash") or event.get("content_hash") or ""), "related_decision_id": str(record.get("related_decision_id") or event.get("related_decision_id") or context.get("decision_id") or ""), "security_code": str(record.get("security_code") or event.get("security_code") or context.get("security_code") or ""), "security_name": str(record.get("security_name") or event.get("security_name") or context.get("security_name") or ""), "user_severity": str(record.get("user_severity") or event.get("user_severity") or ""), "user_action": str(record.get("user_action") or event.get("user_action") or ""), "lifecycle_status": str(record.get("lifecycle_status") or record.get("status") or "CREATED"), "created_at": created, "sent_at": record.get("sent_at"), "confirmed_at": record.get("confirmed_at"), "archived_at": record.get("archived_at"), "expires_at": record.get("expires_at") or ((parse_notification_time(created) + timedelta(days=NOTIFICATION_TTL_DAYS)).isoformat(timespec="seconds") if parse_notification_time(created) else None), "title": str(record.get("title") or event.get("title") or ""), "content": str(record.get("content") or event.get("content") or ""), "source": str(record.get("source") or event.get("source") or ""), "confirmation_context": context or record.get("confirmation_context") or {}, "response": record.get("response") or {}, "last_attempted_at": record.get("last_attempted_at") or record.get("attempted_at")}
+    item = {"notification_id": str(record.get("notification_id") or event.get("notification_id") or notification_id_for(event)), "event_type": str(record.get("event_type") or event.get("event_type") or event.get("type") or "SYSTEM_EVENT"), "notification_channel": str(record.get("notification_channel") or event.get("notification_channel") or ("REPORT" if event.get("event_type") == "REPORT_DELIVERY_REQUEST" else "INTERRUPT")), "delivery_mode": str(record.get("delivery_mode") or event.get("delivery_mode") or ("FULL_REPORT" if event.get("event_type") == "REPORT_DELIVERY_REQUEST" else "COMPACT")), "source_event_id": str(record.get("source_event_id") or event.get("source_event_id") or event.get("key") or ""), "request_id": str(record.get("request_id") or event.get("request_id") or ""), "parent_request_id": str(record.get("parent_request_id") or event.get("parent_request_id") or ""), "report_id": str(record.get("report_id") or event.get("report_id") or ""), "content_hash": str(record.get("content_hash") or event.get("content_hash") or ""), "related_decision_id": str(record.get("related_decision_id") or event.get("related_decision_id") or context.get("decision_id") or ""), "security_code": str(record.get("security_code") or event.get("security_code") or context.get("security_code") or ""), "security_name": str(record.get("security_name") or event.get("security_name") or context.get("security_name") or ""), "user_severity": str(record.get("user_severity") or event.get("user_severity") or ""), "user_action": str(record.get("user_action") or event.get("user_action") or ""), "lifecycle_status": str(record.get("lifecycle_status") or record.get("status") or "CREATED"), "created_at": created, "sent_at": record.get("sent_at"), "confirmed_at": record.get("confirmed_at"), "archived_at": record.get("archived_at"), "expires_at": record.get("expires_at") or ((parse_notification_time(created) + timedelta(days=NOTIFICATION_TTL_DAYS)).isoformat(timespec="seconds") if parse_notification_time(created) else None), "title": str(record.get("title") or event.get("title") or ""), "content": str(record.get("content") or event.get("content") or ""), "source": str(record.get("source") or event.get("source") or ""), "confirmation_context": context or record.get("confirmation_context") or {}, "response": record.get("response") or {}, "last_attempted_at": record.get("last_attempted_at") or record.get("attempted_at")}
+
+    # Preserve the identities required by the delivery dedupe gate when
+    # normalizing persisted records, including legacy path-bound reports.
+    for key in ("report_type", "task_id", "task_run_id", "occurrence_id",
+                "idempotency_key", "provider_claim", "presentation_binding"):
+        if record.get(key) not in (None, ""):
+            item[key] = record[key]
+        elif event.get(key) not in (None, ""):
+            item[key] = event[key]
+    return item
 
 
 def expire_notifications(items: list[dict]) -> list[dict]:
@@ -1161,6 +1174,18 @@ def expire_notifications(items: list[dict]) -> list[dict]:
 def find_existing_notification(items: list[dict], event: dict) -> dict | None:
     """Find an active notification using the exact Formal Decision run identity."""
     report_type = str(event.get("report_type") or "")
+    source = str(event.get("source_event_id") or "")
+    # Old direct completions could lack request_id and were recorded under a
+    # path-derived key. Match only the exact same source path and frozen body
+    # (the old sender stripped outer whitespace), never similar report text.
+    if source.startswith(("direct-formal-decision:", "direct-scheduled-review:")):
+        body = str(event.get("content") or "")
+        for item in items:
+            if (str(item.get("source_event_id") or "") == source
+                    and str(item.get("report_type") or "") == report_type
+                    and str(item.get("content") or "").strip() == body.strip()
+                    and body.strip()):
+                return item
     if report_type == "ETF_FORMAL_DECISION":
         keys = ("task_run_id", "request_id", "occurrence_id", "content_hash")
         current = {key: str(event.get(key) or "").strip() for key in keys}
@@ -1220,11 +1245,17 @@ def formal_content_event(source_path: Path) -> dict | None:
     # metadata, an unsafe/mismatched request path, or a changed body must.
     if str(event.get("request_type") or "").upper() == "SCHEDULED_REVIEW_COMPLETION":
         semantic = names.get(report_type)
-        request_id = str(event.get("request_id") or "").strip()
+        # The exact supplied completion path can carry the unique request
+        # identity even when the producer omitted the duplicate JSON field.
+        # Never search for another file or invent a platform identity. A
+        # supplied identity must agree with the path and any binding.
+        suffix = "__scheduled_review_completion.json"
+        path_request_id = source_path.name[:-len(suffix)] if source_path.name.endswith(suffix) else ""
+        request_id = str(event.get("request_id") or binding.get("request_id") or path_request_id).strip()
         direct_content = event.get("final_content")
         if (not semantic or (task_name and task_name != semantic)
             or not request_id or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:+-]{0,199}", request_id)
-            or ".." in request_id or source_path.name != request_id + "__scheduled_review_completion.json"
+            or ".." in request_id or source_path.name != request_id + suffix
             or not isinstance(direct_content, str) or not direct_content.strip()
             or not str(event.get("market_date") or "").strip()):
             return None
@@ -1670,7 +1701,10 @@ def main() -> int:
         state.update({"schema_version": "2.2", "updated_at": now().isoformat(timespec="seconds"), "notifications": notifications, "recent": [compact_recent(x) for x in notifications[-HISTORY_LIMIT:]], "pending_questions": [x["notification_id"] for x in notifications if x.get("lifecycle_status") == "WAITING_CONFIRMATION"]}); write_json(state_path, state); print(json.dumps({"status": "NO_NOTIFICATION_NEEDED"}, ensure_ascii=False)); return 0
     existing = find_existing_notification(notifications, event)
     force_resend = os.environ.get("FORCE_NOTIFICATION_RESEND", "").strip().lower() == "true"
-    if existing and existing.get("lifecycle_status") in {"SENT", "WAITING_CONFIRMATION", "CONFIRMED", "ARCHIVED"} and not force_resend:
+    managed_statuses = {"SENT", "WAITING_CONFIRMATION", "CONFIRMED", "ARCHIVED", "DELIVERY_UNKNOWN", "CLAIMED"}
+    if str((event or {}).get("source_event_id") or "").startswith(("direct-formal-decision:", "direct-scheduled-review:")):
+        managed_statuses.add("EXPIRED")  # Expiry is not permission to resend a frozen report.
+    if existing and existing.get("lifecycle_status") in managed_statuses and not force_resend:
         state.update({"schema_version": "2.2", "updated_at": now().isoformat(timespec="seconds"), "notifications": notifications, "recent": [compact_recent(x) for x in notifications[-HISTORY_LIMIT:]], "pending_questions": [x["notification_id"] for x in notifications if x.get("lifecycle_status") == "WAITING_CONFIRMATION"]}); write_json(state_path, state); print(json.dumps({"status": "ALREADY_MANAGED", "notification_id": existing.get("notification_id"), "lifecycle_status": existing.get("lifecycle_status")}, ensure_ascii=False)); return 0
     if force_resend:
         # Explicit manual recovery may resend the exact bound event once. It does
