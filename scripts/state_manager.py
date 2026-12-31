@@ -668,6 +668,19 @@ def build_decision_trace(root: Path, timing: dict[str, str] | None = None) -> di
     return metadata
 
 
+# These describe the Discovery producer's authority or historical decisions,
+# not the candidate's ability to compete for capital in Formal Decision.
+_DISCOVERY_PRODUCER_DECISION_FIELDS = frozenset({
+    "candidate_selection_tier", "discovery_tier", "default_recommendation",
+    "recommendation_status", "recommendation_boundary", "decision_boundary",
+    "early_trial_evaluation_required", "category", "eligibility", "formal_status",
+    "active_return_status", "candidate_quality_score", "validation_quality_score",
+    "opportunity_quality_score", "validation_priority_score", "candidate_quality_basis",
+    "admission_basis", "disqualification_reason", "trade_signal", "trial_confirm_permission",
+    "decision_output_generated", "auto_promote_to_observation", "formal_opportunity_qualification",
+})
+
+
 def project_discovery_research_evidence(item: dict[str, Any]) -> dict[str, Any]:
     """Normalize a temporary research input, never change the archived source.
 
@@ -676,14 +689,7 @@ def project_discovery_research_evidence(item: dict[str, Any]) -> dict[str, Any]:
     for/against trade. Preserve actual evidence while avoiding reuse of those
     legacy decisions in current formal consumer projections.
     """
-    legacy_decision_fields = {
-        "candidate_selection_tier", "discovery_tier", "default_recommendation",
-        "recommendation_status", "recommendation_boundary", "decision_boundary",
-        "early_trial_evaluation_required", "category", "eligibility", "formal_status",
-        "active_return_status", "candidate_quality_score", "validation_quality_score",
-        "opportunity_quality_score", "validation_priority_score", "candidate_quality_basis",
-        "admission_basis", "disqualification_reason", "trade_signal", "trial_confirm_permission",
-        "decision_output_generated", "auto_promote_to_observation",
+    legacy_decision_fields = _DISCOVERY_PRODUCER_DECISION_FIELDS | {
         "active_early_evidence", "research_path_evidence",
     }
     evidence = {key: copy.deepcopy(value) for key, value in item.items() if key not in legacy_decision_fields}
@@ -719,18 +725,41 @@ def project_discovery_research_evidence(item: dict[str, Any]) -> dict[str, Any]:
     evidence["category"] = "DISCOVERY_RESEARCH_INPUT"
     evidence["eligibility"] = "DISCOVERY_RESEARCH_EVIDENCE"
     evidence["discovery_semantic"] = "NODE_LOCAL_ACTIVE_RETURN_RESEARCH_INPUT"
-    evidence["recommendation_status"] = "DISCOVERY_EVIDENCE_ONLY"
     evidence["data_availability"] = _research_data_availability(item)
-    evidence["formal_opportunity_qualification"] = "PENDING_MASTER_DECISION"
-    evidence["trial_confirm_permission"] = False
-    evidence["trade_signal"] = None
-    evidence["decision_output_generated"] = False
-    evidence["auto_promote_to_observation"] = False
     evidence["decision_boundary"] = (
-        "仅为本节点主动收益研究证据；路径、研究优先级、数据可用性不构成机会资格、"
-        "观察身份、Trial/Confirm、金额或买卖建议，须由MASTER逐对象独立完整判断。"
+        "本节点研究证据供MASTER参与同批资本比较；研究身份不决定交易动作，"
+        "数据缺口仅影响相关事实，具体决议由正式决策独立形成。"
     )
     return evidence
+
+
+def _formal_discovery_consumer_view(discovery: dict[str, Any] | None) -> dict[str, Any]:
+    """Remove producer-only decision metadata from the formal read view.
+
+    Do not mutate the canonical Discovery artifact. Keep all candidate facts,
+    identities, quote fitness and paths; only the formal capital projection
+    supplies its own comparison starting point.
+    """
+    if not isinstance(discovery, dict):
+        return {"status": "NOT_REQUESTED", "candidates": []}
+
+    def project_rows(rows):
+        # Preserve role/category here: legacy readers use them to distinguish
+        # holdings from candidates. They are identities, never trade gates.
+        omit = _DISCOVERY_PRODUCER_DECISION_FIELDS - {"category", "eligibility", "formal_status"}
+        return [({k: copy.deepcopy(v) for k, v in row.items()
+                  if k not in omit}
+                 if isinstance(row, dict) else copy.deepcopy(row)) for row in rows]
+
+    view = dict(discovery)
+    if isinstance(view.get("candidates"), list):
+        view["candidates"] = project_rows(view["candidates"])
+    if isinstance(view.get("discovery"), dict):
+        nested = dict(view["discovery"])
+        if isinstance(nested.get("candidates"), list):
+            nested["candidates"] = project_rows(nested["candidates"])
+        view["discovery"] = nested
+    return view
 
 
 def _research_data_availability(item: dict[str, Any]) -> str:
@@ -814,7 +843,7 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
             "discovery_evidence": evidence,
             "action_boundary": (
                 "BUY仅为正式决策的可反驳起点，不是Discovery交易许可、订单或最终决议。"
-                "逐对象使用同批已取得的路径、价格结构、成交承接和相对强弱形成可证伪收益假设，"
+                "所有已形成候选参与同批、同主题资本比较，结合路径、价格结构、成交承接和相对强弱形成可证伪收益假设，"
                 "比较具体反证及同组、持仓和现金；符合MASTER且胜出的主表达默认5000元Trial，"
                 "已达Confirm标准则按原金额档立即决议。仅在对象级决定性反证、关键缺口或真实风险/"
                 "执行约束改变结论时选择0元，并说明改变条件；非关键缺失与研究降级不作整批否决。"
@@ -845,7 +874,7 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
         "formal_discovery_coverage_status": discovery.get("coverage_status") or "NOT_REQUESTED",
         "observation_eligibility_inputs": eligibility_inputs,
         "discovery_input_contract": "RESEARCH_EVIDENCE_ONLY_MASTER_DECIDES_EACH_CANDIDATE",
-        "next_unit_capital_use": "由ChatGPT按MASTER对现金、全部持仓、已完成本节点机会资格判断的Discovery/观察机会、可释放资本及其他合法资本状态完成最终比较；Discovery本身不直接形成交易动作或最终排名。",
+        "next_unit_capital_use": "由ChatGPT按MASTER对现金、全部持仓、全部已对齐的Discovery候选与观察机会、可释放资本及其他合法资本状态完成比较；Discovery本身不直接形成交易动作或最终排名。",
         "order_semantics": "LEGAL_CAPITAL_UNIVERSE_ONLY_NOT_RANKING",
     }
 
@@ -871,7 +900,7 @@ def _discovery_batch_readiness(formal_discovery, ranking_source):
         "discovery_status": (formal_discovery or {}).get("status") or "NOT_REQUESTED",
         "discovery_coverage_status": (formal_discovery or {}).get("coverage_status") or "UNAVAILABLE",
         "partial_object_evidence_available": batch_aligned and bool(ranking_source.get("observation_eligibility_inputs")),
-        "reason": "同批对齐与全市场分析完成分别核验；降级不得说成合法零机会，仍可按对象核实有效证据，不阻塞持仓风险链。",
+        "reason": "analysis_ready仅表示全市场覆盖是否完整，不是候选竞争或交易许可；同批已对齐的候选证据继续参与MASTER比较。",
         "read_only": True,
     }
 
@@ -918,6 +947,6 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         "research_context_file": "data/state/research_context.json", "relative_strength_file": "data/state/relative_strength.json", "research_evidence_delta_file": "data/state/research_evidence_delta.json",
         "research_master_feedback": {"current_decision": "研究证据及其节点变化直接进入机会判断、统一资本比较、持仓资本效率与正式输出解释。", "master_maintenance": "研究结论只有通过MASTER第8.1正式研究转化机制后才可修改MASTER；自动程序只提供证据，不修改规则。"},
         "dashboard_source": str(dashboard.relative_to(root)).replace("\\", "/"), "dashboard_summary": {"maintenance_mode": "candidate_only", "automatic_overwrite": False, "automatic_trade_output": False}, "account_fact_status": account["status"], "needs_account_screenshot": account["status"] != "VALID",
-        "formal_etf_discovery": formal_discovery or {"status": "NOT_REQUESTED", "candidates": []}, "interaction_boundary": "ChatGPT聊天负责账户截图与正式交易判断；本文件不生成交易动作。正式机会比较完整覆盖全部持仓/观察ETF；本节点池外发现对象作为主动收益研究证据进入同一次MASTER逐对象买入决策，默认BUY仅为可反驳的决策起点；合格主表达按现行规则默认Trial，达到Confirm标准则及时决议。发现本身不产生管理身份、最终动作或交易权限。",
+        "formal_etf_discovery": _formal_discovery_consumer_view(formal_discovery), "interaction_boundary": "ChatGPT聊天负责账户截图与正式交易判断；本文件不生成交易动作。正式机会比较覆盖全部持仓、观察ETF及本节点全部Discovery候选；按主题比较主表达和独立补充表达，默认BUY仅为可反驳的正式决策起点。正文按主题归纳关键决议，不要求逐候选重复展示。发现本身不产生管理身份、最终动作或交易权限。",
     }
 

@@ -9,6 +9,8 @@ import unittest
 from scripts.state_manager import (
     _extend_capital_comparison_with_discovery,
     _extend_analysis_coverage_with_discovery,
+    _discovery_batch_readiness,
+    _formal_discovery_consumer_view,
     formal_discovery_candidates,
     project_discovery_research_evidence,
 )
@@ -53,14 +55,13 @@ class DiscoveryResearchConsumerContractTests(unittest.TestCase):
             self.assertEqual(item["category"], "OBSERVATION_EVALUATION_INPUT")  # protocol, not eligibility
             self.assertNotIn("early_trial_evaluation_required", item)
             evidence = item["discovery_evidence"]
-            self.assertEqual(evidence["recommendation_status"], "DISCOVERY_EVIDENCE_ONLY")
             self.assertEqual(evidence["category"], "DISCOVERY_RESEARCH_INPUT")
             self.assertEqual(evidence["eligibility"], "DISCOVERY_RESEARCH_EVIDENCE")
             self.assertNotIn("candidate_selection_tier", evidence)
             self.assertNotIn("default_recommendation", evidence)
-            self.assertFalse(evidence["trial_confirm_permission"])
-            self.assertIsNone(evidence["trade_signal"])
-            self.assertFalse(evidence["decision_output_generated"])
+            for field in ("trial_confirm_permission", "trade_signal", "decision_output_generated",
+                          "auto_promote_to_observation", "formal_opportunity_qualification"):
+                self.assertNotIn(field, evidence)
             self.assertEqual(evidence["path_evidence"], common["path_evidence"])
         from scripts.context_read_projection import compact_decision
         context = compact_decision({"formal_etf_discovery": original, "capital_efficiency_ranking": result})
@@ -72,6 +73,36 @@ class DiscoveryResearchConsumerContractTests(unittest.TestCase):
         coverage = _extend_analysis_coverage_with_discovery({}, original)
         self.assertEqual(coverage["discovered_etfs_total"], 4)
         self.assertEqual(coverage["discovered_etfs_research_available"], 4)
+
+    def test_formal_read_view_never_reuses_producer_permission_or_mutates_archive(self):
+        row = {"code": "159201", "category": "OBSERVATION_EVALUATION_INPUT",
+               "trial_confirm_permission": False, "trade_signal": None,
+               "decision_output_generated": False, "auto_promote_to_observation": False,
+               "default_recommendation": "OLD", "recommendation_status": "OBSERVATION_ONLY",
+               "formal_quote_status": "READY", "path_evidence": [{"path": "TREND_PULLBACK"}]}
+        for raw in ({"candidates": [row]}, {"discovery": {"candidates": [row]}}):
+            original = copy.deepcopy(raw)
+            view = _formal_discovery_consumer_view(raw)
+            candidate = (view.get("discovery") or view)["candidates"][0]
+            for field in ("trial_confirm_permission", "trade_signal", "decision_output_generated",
+                          "auto_promote_to_observation", "default_recommendation", "recommendation_status"):
+                self.assertNotIn(field, candidate)
+            self.assertEqual(candidate["path_evidence"], row["path_evidence"])
+            self.assertEqual(candidate["formal_quote_status"], "READY")
+            self.assertEqual(raw, original)
+
+    def test_partial_coverage_does_not_exclude_aligned_candidates(self):
+        source = {"status": "DEGRADED", "coverage_status": "PARTIAL", "market_date": "2026-12-31",
+                  "latest_valid_node": "live", "latest_snapshot": "same.json", "generated_at_beijing": "same-time",
+                  "candidates": [{"code": "159201", "formal_quote_status": "READY", "trial_confirm_permission": False},
+                                 {"code": "159221", "formal_quote_status": "READY", "data_availability": "SHORT_HISTORY_LIMITED"}]}
+        ranking = _extend_capital_comparison_with_discovery({}, source)
+        batch = _discovery_batch_readiness(source, ranking)
+        self.assertEqual(batch["status"], "ALIGNED")
+        self.assertFalse(batch["analysis_ready"])  # whole-market coverage only
+        self.assertTrue(batch["partial_object_evidence_available"])
+        self.assertEqual([r["code"] for r in ranking["observation_eligibility_inputs"]], ["159201", "159221"])
+        self.assertEqual([r["default_recommendation"] for r in ranking["observation_eligibility_inputs"]], ["BUY", "BUY"])
 
     def test_legacy_tier_and_actions_are_not_reinterpreted_as_research_rank(self):
         legacy = {"code": "159201", "candidate_selection_tier": "QUALIFIED", "default_recommendation": "BUY",
