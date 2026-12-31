@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import unittest
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from scripts import check_system_consistency
 from scripts import check_system_consistency_core
@@ -98,30 +102,73 @@ class AsyncContextFreshnessContractTest(unittest.TestCase):
         self.assertEqual(target["status"], "FAIL")
 
 
-    def test_same_request_newer_query_snapshot_is_allowed(self) -> None:
+    def test_same_request_requires_exact_snapshot_binding(self) -> None:
         query = {
-            "current": {"market_date": "2026-09-10", "latest_snapshot": "snapshot-new"},
+            "current": {"market_date": "2026-09-10", "latest_snapshot": "data/market/snapshots/2026-09-10_113000.json"},
             "decision_fact_pack": {"trigger": {"request_id": "formal-1"}},
         }
         decision = {
-            "current": {"market_date": "2026-09-10", "latest_snapshot": "snapshot-old"},
+            "current": {"market_date": "2026-09-10", "latest_snapshot": "data/market/snapshots/2026-09-10_112000.json"},
             "request_id": "formal-1",
         }
         allowed, detail = check_system_consistency_core.request_bound_snapshot_alignment(query, decision)
-        self.assertTrue(allowed)
-        self.assertIn("same_request_snapshot_rollforward=true", detail)
+        self.assertFalse(allowed)
+        self.assertIn("request_snapshot_binding_mismatch=true", detail)
+        report = self._report()
+        snap = next(x for x in report["checks"] if x["name"] == "decision:query_decision_current_aligned")
+        snap.update(status="FAIL", detail=detail)
+        check_system_consistency._normalize_async_context_freshness(report)
+        self.assertEqual(snap["status"], "FAIL")
+        self.assertEqual(next(x for x in report["checks"] if x["name"] == "dynamic_freshness:query_decision_aligned")["status"], "FAIL")
+        decision["current"] = dict(query["current"])
+        self.assertTrue(check_system_consistency_core.request_bound_snapshot_alignment(query, decision)[0])
 
     def test_different_request_snapshot_mismatch_remains_blocked(self) -> None:
         query = {
-            "current": {"market_date": "2026-09-10", "latest_snapshot": "snapshot-new"},
+            "current": {"market_date": "2026-09-10", "latest_snapshot": "data/market/snapshots/2026-09-10_113000.json"},
             "decision_fact_pack": {"trigger": {"request_id": "formal-new"}},
         }
         decision = {
-            "current": {"market_date": "2026-09-10", "latest_snapshot": "snapshot-old"},
+            "current": {"market_date": "2026-09-10", "latest_snapshot": "data/market/snapshots/2026-09-10_112000.json"},
             "request_id": "formal-old",
         }
         allowed, _ = check_system_consistency_core.request_bound_snapshot_alignment(query, decision)
         self.assertFalse(allowed)
+
+    def test_prior_day_query_is_independent_only_of_verified_current_unbound_decision(self):
+        q = {"generated_at_beijing": "2026-12-30T13:40:59+08:00", "current": {
+            "market_date": "2026-12-30", "latest_snapshot": "data/market/snapshots/2026-12-30_133449.json"}}
+        d = {"current": {"market_date": "2026-12-31",
+                         "latest_snapshot": "data/market/snapshots/2026-12-31_093555.json"}}
+        current = dict(d["current"])
+        self.assertTrue(check_system_consistency_core.historical_query_is_independent(q, d, current))
+        for bad_q, bad_d, bad_current in (
+            (q, {**d, "request_id": "active-1"}, current),
+            (q, d, {**current, "latest_snapshot": "data/market/snapshots/2026-12-31_100000.json"}),
+            ({**q, "generated_at_beijing": "2026-12-31T09:40:00+08:00"}, d, current),
+            ({**q, "generated_at_beijing": ""}, d, current),
+            ({**q, "current": {**q["current"], "latest_snapshot": ""}}, d, current),
+            ({**q, "request_id": "one", "decision_fact_pack": {"trigger": {"request_id": "two"}}}, d, current),
+        ):
+            self.assertFalse(check_system_consistency_core.historical_query_is_independent(bad_q, bad_d, bad_current))
+
+    def test_conflicting_or_missing_request_cannot_be_normalized_by_same_day_rollforward(self):
+        q = {"current": {"market_date": "2026-12-31",
+                         "latest_snapshot": "data/market/snapshots/2026-12-31_090000.json"},
+             "request_id": "request-a"}
+        d = {"current": {"market_date": "2026-12-31",
+                         "latest_snapshot": "data/market/snapshots/2026-12-31_093000.json"},
+             "request_id": "request-b"}
+        for query in (q, {**q, "request_id": ""}):
+            ok, detail = check_system_consistency_core.request_bound_snapshot_alignment(query, d)
+            self.assertFalse(ok)
+            self.assertIn("request_identity_conflict=true", detail)
+            report = self._report()
+            snap = next(x for x in report["checks"] if x["name"] == "decision:query_decision_current_aligned")
+            snap.update(status="FAIL", detail=detail)
+            check_system_consistency._normalize_async_context_freshness(report)
+            self.assertEqual(snap["status"], "FAIL")
+            self.assertEqual(next(x for x in report["checks"] if x["name"] == "dynamic_freshness:query_decision_aligned")["status"], "FAIL")
 
 
 if __name__ == "__main__":
