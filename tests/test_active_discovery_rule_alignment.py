@@ -54,8 +54,8 @@ class ActiveDiscoveryRuleAlignmentTests(unittest.TestCase):
             self.assertEqual(x["platform_native_hash_status"], "NOT_EXPOSED_BY_UI")
         formal = next(x for x in left.values() if x["task_id"] == "ETF正式决策")
         prompt = self.read(formal["prompt_snapshot_path"])
-        for text in ("Discovery候选默认进入主动买入决策。正式决策必须逐只读取", "T+5/T+10历史相似样本及其成熟结果",
-                     "默认形成5,000元Trial", "只有逐只复核组内对象后", "最小单位超额不得突破金额档"):
+        for text in ("Discovery候选全部进入本节点同批资本竞争", "T+5/T+10历史相似样本及其成熟结果",
+                     "默认形成5,000元Trial", "连续两个正式节点同一主题组零部署", "最小单位超额不得突破金额档"):
             self.assertIn(text, prompt)
         self.assertIn("当前回读入口", self.read("docs/Formal Decision重构版任务指令.md"))
 
