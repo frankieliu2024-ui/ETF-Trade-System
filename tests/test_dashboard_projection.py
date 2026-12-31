@@ -88,6 +88,24 @@ class DashboardProjectionTests(unittest.TestCase):
             self.assertEqual(latest["_decision_stamp"], "2026-12-30T08:57:54+08:00")
             self.assertEqual(latest["_event_market_date"], "2026-12-29")
 
+    def test_zero_counts_and_negations_are_not_core_actions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            completions = root / "requests/live_snapshot"
+            completions.mkdir(parents=True)
+            body = ("【ETF正式决策】2026-12-31 10:02 正式判断\n"
+                    "【最终管理动作】\n"
+                    "1. 能源ETF汇添富（159930）继续Trial但仅延期一次，最迟13:00决议。\n"
+                    "2. 24个Discovery对象均受限候选；机会ETF0个、建议Trial0个、Confirm升级0个。\n"
+                    "3. 建议部署0元、建议释放0元、实际成交0笔。")
+            path = completions / "etf-formal-20261231-100239__scheduled_review_completion.json"
+            path.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                                        "final_content": body}, ensure_ascii=False))
+            rendered = render_same_day_formal_decision_index(root, {"updated_at": "2026-12-31T10:10:00+08:00"})
+            self.assertIn("10:02：正文已回读；正式事件未回读；明确无核心动作", rendered)
+            self.assertNotIn("|10:02|", rendered)
+            self.assertEqual(json.loads(path.read_text())["final_content"], body)
+
     def test_invalid_completion_archive_not_no_action_or_no_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

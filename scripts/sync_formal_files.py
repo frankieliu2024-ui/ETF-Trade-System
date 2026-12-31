@@ -681,6 +681,17 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             # not a copy of the numbered prose line. Remove only a leading
             # list marker; keep the canonical name(code) content unchanged.
             opportunity = re.sub(r"^\s*\d+\s*[.)、）:]\s*", "", opportunity).strip()
+            # Counts of zero and explicitly negated actions are not
+            # recommendations. Keep the frozen prose unchanged; sanitize only
+            # the classification view used by the Dashboard.
+            label_summary = re.sub(
+                r"(?:不建议|暂不|不予|无需|不得|未|不)\s*(?:新建\s*Trial|(?:升级|提升|直接|新建)\s*Confirm|全部(?:退出|释放|卖出))",
+                "", action_summary, flags=re.I,
+            )
+            label_summary = re.sub(
+                r"(?:新建\s*Trial|(?:Confirm\s*升级|升级\s*Confirm|新建\s*Confirm))\s*0(?:个|笔|项)",
+                "", label_summary, flags=re.I,
+            )
             action_labels = []
             def positive_confirm_upgrade(text: str) -> bool:
                 """Match an explicit Confirm upgrade, not a negated mention."""
@@ -692,27 +703,27 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
                     ):
                         return True
                 return False
-            if re.search(r"新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial", action_summary, re.I):
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?[^；。\n]{0,80}Trial", label_summary, re.I):
                 action_labels.append("新建Trial建议")
-            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", action_summary, re.I):
+            if re.search(r"新建\s*(?:[0-9,]+\s*元)?\s*Confirm", label_summary, re.I):
                 action_labels.append("新建Confirm建议")
-            if re.search(r"Trial[^；。\n]{0,30}继续", action_summary, re.I):
+            if re.search(r"Trial[^；。\n]{0,30}继续", label_summary, re.I):
                 action_labels.append("Trial继续")
-            if re.search(r"Confirm[^；。\n]{0,30}(?:继续|持有)", action_summary, re.I) and not re.search(
+            if re.search(r"Confirm[^；。\n]{0,30}(?:继续|持有)", label_summary, re.I) and not re.search(
                 r"(?:不|未|暂缓|取消|禁止|不得|尚未|没有|无须|无需)[^；。\n]{0,8}(?:升级\s*Confirm|Confirm\s*升级)",
-                action_summary,
+                label_summary,
                 re.I,
             ):
                 action_labels.append("Confirm继续")
-            if positive_confirm_upgrade(action_summary):
+            if positive_confirm_upgrade(label_summary):
                 action_labels.append("升级Confirm建议")
-            if re.search(r"Trial[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+            if re.search(r"Trial[^；。\n]{0,30}(?:失败|退出|全部退出)", label_summary, re.I):
                 action_labels.append("Trial失败/退出建议")
-            if re.search(r"Confirm[^；。\n]{0,30}(?:失败|退出|全部退出)", action_summary, re.I):
+            if re.search(r"Confirm[^；。\n]{0,30}(?:失败|退出|全部退出)", label_summary, re.I):
                 action_labels.append("Confirm失败/退出建议")
-            if re.search(r"部分(?:释放|减持)|减持[^；。\n]{0,20}(?:份|股)", action_summary):
+            if re.search(r"部分(?:释放|减持)|减持[^；。\n]{0,20}(?:份|股)", label_summary):
                 action_labels.append("部分释放建议")
-            if re.search(r"全部(?:释放|减持|退出)|全部卖出", action_summary):
+            if re.search(r"全部(?:释放|减持|退出)|全部卖出", label_summary):
                 action_labels.append("全部退出建议")
             action_status = "、".join(dict.fromkeys(action_labels)) or "未结构化动作"
             action_items = [x.strip() for x in action_summary.split("；") if x.strip()]
@@ -860,7 +871,8 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
             text = re.sub(r"^\s*\d+[.）)、]\s*", "", chunk).strip()
             # The final prose may contain a negated action in bold. Do not
             # make it a core action just because the same phrase occurs.
-            text = re.sub(r"(?:不建议|暂不|不予|无需|不|未)\s*(?:[＊*]+\s*)?(?:升级|提升|直接|新建|建立)\s*(?:[＊*]+\s*)?Confirm", "", text, flags=re.I)
+            text = re.sub(r"(?:不建议|暂不|不予|无需|不得|不|未)\s*(?:[＊*]+\s*)?(?:(?:升级|提升|直接|新建|建立)\s*(?:[＊*]+\s*)?Confirm|(?:新建|建立)\s*Trial)", "", text, flags=re.I)
+            text = re.sub(r"(?:新建\s*Trial|Confirm\s*升级|升级\s*Confirm|新建\s*Confirm)\s*0(?:个|笔|项)", "", text, flags=re.I)
             # Pure holding/observation/no-addition statements are deliberately
             # omitted: the index is an attention summary of capital/lifecycle
             # changing actions, not a register of every reviewed holding.
@@ -943,7 +955,10 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         status = "已被后续判断覆盖" if later_same_security else "当前判断"
         lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{status}|")
     if not rows:
-        lines = lines[:4] + ["- 已回读正式决策，未提取到可展示的核心动作。"]
+        note = ("- 已回读节点明确无新增或退出核心动作；持有与生命周期判断见原正文。"
+                if run_status and all("明确无核心动作" in status for status in run_status) and not unreadable
+                else "- 已回读正式决策，未提取到可展示的核心动作。")
+        lines = lines[:4] + [note]
     # Keep run/archival coverage independent of the six-column core-action
     # table. A no-action run or incomplete event projection must remain visible.
     lines[4:4] = ["正式决策运行及归档回读（未列时点的运行/归档状态尚未确认，不表示零动作）：", *run_status, *unreadable, ""]
