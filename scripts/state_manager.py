@@ -800,6 +800,10 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
             "category": "OBSERVATION_EVALUATION_INPUT",
             "eligibility": "OBSERVATION_FULL_EVALUATION",
             "research_input": True,
+            # Formal-consumer starting preference only, not a Discovery
+            # decision, trade signal, or permission. The original research
+            # evidence remains unchanged and MASTER owns the final decision.
+            "default_recommendation": "BUY",
             "formal_opportunity_qualification": "PENDING_MASTER_DECISION",
             "research_data_availability": _research_data_availability(item),
             "data_availability": data_availability,
@@ -809,10 +813,12 @@ def _extend_capital_comparison_with_discovery(base: dict[str, Any], formal_disco
             "research_priority": evidence.get("research_priority"),
             "discovery_evidence": evidence,
             "action_boundary": (
-                "必须逐对象按MASTER独立完成本节点完整机会资格判断，核实收益假设、支持证据、反向证据、"
-                "具体失效条件及正式行情；发现路径、研究优先级和数据可用性不预设买入、观察或0元。"
-                "持续Observation的ADMIT/RETAIN是独立身份判断，不是节点级机会形成的前置条件；"
-                "仅在MASTER机会资格、正式价格、风险、金额及资本比较成立后才产生合法决议。"
+                "BUY仅为正式决策的可反驳起点，不是Discovery交易许可、订单或最终决议。"
+                "逐对象使用同批已取得的路径、价格结构、成交承接和相对强弱形成可证伪收益假设，"
+                "比较具体反证及同组、持仓和现金；符合MASTER且胜出的主表达默认5000元Trial，"
+                "已达Confirm标准则按原金额档立即决议。仅在对象级决定性反证、关键缺口或真实风险/"
+                "执行约束改变结论时选择0元，并说明改变条件；非关键缺失与研究降级不作整批否决。"
+                "持续Observation身份不是节点机会的前置条件；交易仍由用户确认执行。"
             ),
         })
     return {
@@ -912,6 +918,6 @@ def build_decision_context(root: Path | None = None, observability: dict[str, An
         "research_context_file": "data/state/research_context.json", "relative_strength_file": "data/state/relative_strength.json", "research_evidence_delta_file": "data/state/research_evidence_delta.json",
         "research_master_feedback": {"current_decision": "研究证据及其节点变化直接进入机会判断、统一资本比较、持仓资本效率与正式输出解释。", "master_maintenance": "研究结论只有通过MASTER第8.1正式研究转化机制后才可修改MASTER；自动程序只提供证据，不修改规则。"},
         "dashboard_source": str(dashboard.relative_to(root)).replace("\\", "/"), "dashboard_summary": {"maintenance_mode": "candidate_only", "automatic_overwrite": False, "automatic_trade_output": False}, "account_fact_status": account["status"], "needs_account_screenshot": account["status"] != "VALID",
-        "formal_etf_discovery": formal_discovery or {"status": "NOT_REQUESTED", "candidates": []}, "interaction_boundary": "ChatGPT聊天负责账户截图与正式交易判断；本文件不生成交易动作。正式机会比较完整覆盖全部持仓/观察ETF；本节点池外发现对象首先作为主动收益研究证据进入同一次MASTER逐对象正式机会资格评估，只有独立资格成立时才进入全资本竞争；发现本身不产生管理身份、默认动作或交易权限。",
+        "formal_etf_discovery": formal_discovery or {"status": "NOT_REQUESTED", "candidates": []}, "interaction_boundary": "ChatGPT聊天负责账户截图与正式交易判断；本文件不生成交易动作。正式机会比较完整覆盖全部持仓/观察ETF；本节点池外发现对象作为主动收益研究证据进入同一次MASTER逐对象买入决策，默认BUY仅为可反驳的决策起点；合格主表达按现行规则默认Trial，达到Confirm标准则及时决议。发现本身不产生管理身份、最终动作或交易权限。",
     }
 

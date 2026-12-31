@@ -44,6 +44,11 @@ class DiscoveryResearchConsumerContractTests(unittest.TestCase):
         self.assertEqual(inputs["561560"]["research_data_availability"], "SHORT_HISTORY_LIMITED")
         for item in inputs.values():
             self.assertTrue(item["research_input"])
+            # A formal-consumer prior is not an archived Discovery vote or
+            # an executable permission, even for partial/unavailable data.
+            self.assertEqual(item["default_recommendation"], "BUY")
+            self.assertIn("可反驳", item["action_boundary"])
+            self.assertIn("5000元Trial", item["action_boundary"])
             self.assertEqual(item["formal_opportunity_qualification"], "PENDING_MASTER_DECISION")
             self.assertEqual(item["category"], "OBSERVATION_EVALUATION_INPUT")  # protocol, not eligibility
             self.assertNotIn("early_trial_evaluation_required", item)
@@ -53,7 +58,17 @@ class DiscoveryResearchConsumerContractTests(unittest.TestCase):
             self.assertEqual(evidence["eligibility"], "DISCOVERY_RESEARCH_EVIDENCE")
             self.assertNotIn("candidate_selection_tier", evidence)
             self.assertNotIn("default_recommendation", evidence)
+            self.assertFalse(evidence["trial_confirm_permission"])
+            self.assertIsNone(evidence["trade_signal"])
+            self.assertFalse(evidence["decision_output_generated"])
             self.assertEqual(evidence["path_evidence"], common["path_evidence"])
+        from scripts.context_read_projection import compact_decision
+        context = compact_decision({"formal_etf_discovery": original, "capital_efficiency_ranking": result})
+        self.assertEqual(
+            [x["default_recommendation"] for x in context["capital_efficiency_ranking"]["observation_eligibility_inputs"]],
+            ["BUY"] * len(inputs),
+        )
+        self.assertEqual(_extend_capital_comparison_with_discovery({}, {})["observation_eligibility_inputs"], [])
         coverage = _extend_analysis_coverage_with_discovery({}, original)
         self.assertEqual(coverage["discovered_etfs_total"], 4)
         self.assertEqual(coverage["discovered_etfs_research_available"], 4)
