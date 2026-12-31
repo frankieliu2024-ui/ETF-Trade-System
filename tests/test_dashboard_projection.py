@@ -29,7 +29,8 @@ class DashboardProjectionTests(unittest.TestCase):
             result = render_same_day_formal_decision_index(root, {})
             self.assertIn("正式决策日期：2026-12-30；市场日期：2026-12-29", result)
             self.assertIn("08:57", result)
-            self.assertIn("无核心动作", result)
+            self.assertIn("建议新增部署0元、建议释放0元", result)
+            self.assertIn("08:57 正式判断", result)
             self.assertEqual(json.loads(completion.read_text())["final_content"], body)
 
     def test_same_day_projection_keeps_all_formal_completion_nodes(self):
@@ -72,11 +73,14 @@ class DashboardProjectionTests(unittest.TestCase):
                                             "market_date": heading_day, "final_content": content}, ensure_ascii=False))
                 body[path] = path.read_bytes()
             rendered = render_same_day_formal_decision_index(root, {})
-            self.assertIn("- 08:57：正文已回读；正式事件未回读；核心动作1项；正文标题时点2026-12-29 08:57不一致", rendered)
+            self.assertIn("08:57 正式判断", rendered)
+            self.assertIn("正文标题时点2026-12-29 08:57不一致", rendered)
+            self.assertIn("|08:57|新建 Trial|", rendered)
             for minute in ("10:03", "10:57", "13:28"):
-                self.assertIn(f"- {minute}：正文已回读；正式事件未回读；明确无核心动作", rendered)
+                self.assertIn(f"{minute} 正式判断", rendered)
                 self.assertNotIn(f"|{minute}|", rendered)
-            self.assertIn("- 14:29：正文已回读；正式事件未回读；核心动作未提取（不能判定无动作）", rendered)
+            self.assertIn("14:29 正式判断", rendered)
+            self.assertIn("无法识别的动作", rendered)
             self.assertEqual(rendered.count("|08:57|"), 1)
             for path, expected in body.items():
                 self.assertEqual(path.read_bytes(), expected)
@@ -87,6 +91,27 @@ class DashboardProjectionTests(unittest.TestCase):
             latest = latest_canonical_formal_decision(root)
             self.assertEqual(latest["_decision_stamp"], "2026-12-30T08:57:54+08:00")
             self.assertEqual(latest["_event_market_date"], "2026-12-29")
+
+    def test_zero_counts_and_negations_are_not_core_actions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            completions = root / "requests/live_snapshot"
+            completions.mkdir(parents=True)
+            body = ("【ETF正式决策】2026-12-31 10:02 正式判断\n"
+                    "【最终管理动作】\n"
+                    "1. 能源ETF汇添富（159930）继续Trial但仅延期一次，最迟13:00决议。\n"
+                    "2. 24个Discovery对象均受限候选；机会ETF0个、建议Trial0个、Confirm升级0个。\n"
+                    "3. 建议部署0元、建议释放0元、实际成交0笔。")
+            path = completions / "etf-formal-20261231-100239__scheduled_review_completion.json"
+            path.write_text(json.dumps({"task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                                        "final_content": body}, ensure_ascii=False))
+            rendered = render_same_day_formal_decision_index(root, {"updated_at": "2026-12-31T10:10:00+08:00"})
+            self.assertIn("10:02 正式判断", rendered)
+            self.assertIn("159930", rendered)
+            self.assertIn("最迟13:00决议", rendered)
+            self.assertIn("建议部署0元、建议释放0元", rendered)
+            self.assertNotIn("|10:02|", rendered)
+            self.assertEqual(json.loads(path.read_text())["final_content"], body)
 
     def test_invalid_completion_archive_not_no_action_or_no_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -109,10 +134,21 @@ class DashboardProjectionTests(unittest.TestCase):
             (root / completion_rel).write_text(json.dumps({"report_type": "ETF_FORMAL_DECISION", "task_id": "opaque-platform-id",
                                                            "task_name": "ETF正式决策", "final_content": content}))
             (root / "events/reviews/formal_run.json").write_text(json.dumps({"event_type": "FORMAL_DECISION_REPORT",
-                "source_completion_path": completion_rel, "decision_time_beijing": "2026-12-30T10:03:19+08:00"}))
+                "source_completion_path": completion_rel, "decision_time_beijing": "2026-12-30T10:03:19+08:00",
+                "presentation_binding": {"full_content": content}}))
             output = render_same_day_formal_decision_index(root, {"updated_at": "2026-12-30T13:34:49+08:00"})
-            self.assertEqual(output.count("- 10:03："), 1)
-            self.assertIn("正文已回读；正式事件已回读；明确无核心动作", output)
+            self.assertEqual(output.count("10:03 正式判断"), 1)
+            self.assertIn("正式事件已归档", output)
+            self.assertIn("[事件](events/reviews/formal_run.json)", output)
+            self.assertIn("建议新增部署0元、建议释放0元", output)
+            event_path = root / "events/reviews/formal_run.json"
+            event = json.loads(event_path.read_text())
+            event["presentation_binding"]["full_content"] = "不一致的事件正文"
+            event_path.write_text(json.dumps(event, ensure_ascii=False))
+            mismatched = render_same_day_formal_decision_index(root, {"updated_at": "2026-12-30T13:34:49+08:00"})
+            self.assertIn("事件与冻结正文不一致", mismatched)
+            self.assertNotIn("正式事件已归档", mismatched)
+            self.assertEqual(mismatched.count("10:03 正式判断"), 1)
 
     def test_confirm_upgrade_parser_ignores_negated_phrase_and_accepts_explicit_amount(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -128,7 +164,7 @@ class DashboardProjectionTests(unittest.TestCase):
             write_completion("negative__scheduled_review_completion.json", "【最终管理动作】\n1. 港股低波红利ETF摩根（513630）：不升级Confirm，继续但不追加。")
             self.assertEqual(_formal_decision_index_records(root, "2026-12-24")[0]["action_status"], "未结构化动作")
             negative = render_same_day_formal_decision_index(root, {})
-            self.assertIn("已回读正式决策，未提取到可展示的核心动作", negative)
+            self.assertIn("不升级Confirm，继续但不追加", negative)
             self.assertNotIn("|升级 Confirm|", negative)
             (root / "requests/live_snapshot" / "negative__scheduled_review_completion.json").unlink()
             write_completion("positive__scheduled_review_completion.json", "【最终管理动作】\n1. 港股低波红利ETF摩根（513630）：升级Confirm，金额10,000元。")
