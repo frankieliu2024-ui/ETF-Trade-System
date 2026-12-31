@@ -1243,13 +1243,23 @@ def formal_content_event(source_path: Path) -> dict | None:
     # Only the explicitly supplied frozen completion can use this path.
     # Missing optional audit metadata must not gate delivery; conflicting
     # metadata, an unsafe/mismatched request path, or a changed body must.
-    if str(event.get("request_type") or "").upper() == "SCHEDULED_REVIEW_COMPLETION":
+    declared_type = str(event.get("request_type") or "").strip().upper()
+    suffix = "__scheduled_review_completion.json"
+    # The task contract does not require a transport request_type. An
+    # explicitly addressed, identity-bound completion is sufficient; do not
+    # treat missing audit metadata as a delivery failure. Never reclassify an
+    # explicitly different request type or a different task identity.
+    direct_legacy = (
+        not declared_type and source_path.name.endswith(suffix)
+        and report_type in names and task_name == names[report_type]
+        and bool(str(event.get("request_id") or "").strip())
+    )
+    if declared_type == "SCHEDULED_REVIEW_COMPLETION" or direct_legacy:
         semantic = names.get(report_type)
         # The exact supplied completion path can carry the unique request
         # identity even when the producer omitted the duplicate JSON field.
         # Never search for another file or invent a platform identity. A
         # supplied identity must agree with the path and any binding.
-        suffix = "__scheduled_review_completion.json"
         path_request_id = source_path.name[:-len(suffix)] if source_path.name.endswith(suffix) else ""
         request_id = str(event.get("request_id") or binding.get("request_id") or path_request_id).strip()
         direct_content = event.get("final_content")
@@ -1259,7 +1269,9 @@ def formal_content_event(source_path: Path) -> dict | None:
             or not isinstance(direct_content, str) or not direct_content.strip()
             or not str(event.get("market_date") or "").strip()):
             return None
-        for key in ("request_id", "report_type", "task_name", "task_id", "task_run_id", "occurrence_id"):
+        if task_id in names.values() and task_id != semantic:
+            return None
+        for key in ("request_id", "report_type", "task_name", "task_id", "task_run_id", "occurrence_id", "market_date"):
             if event.get(key) and binding.get(key) and str(event[key]) != str(binding[key]):
                 return None
         for key in ("full_content", "final_content"):
@@ -1272,10 +1284,11 @@ def formal_content_event(source_path: Path) -> dict | None:
         # Keep the existing direct delivery keys for fully identified runs.
         # When platform fields are absent, the unique request is the fallback,
         # not a fabricated platform identity or a historical report.
-        task_run_id = str(event.get("task_run_id") or binding.get("task_run_id") or request_id).strip()
-        occurrence_id = str(event.get("occurrence_id") or binding.get("occurrence_id") or task_run_id).strip()
-        report_id = str(event.get("report_id") or binding.get("report_id") or (report_type + ":" + task_run_id))
-        key_id = request_id if report_type == "ETF_FORMAL_DECISION" else task_run_id
+        task_run_id = str(event.get("task_run_id") or binding.get("task_run_id") or "").strip()
+        occurrence_id = str(event.get("occurrence_id") or binding.get("occurrence_id") or "").strip()
+        business_id = task_run_id or request_id
+        report_id = str(event.get("report_id") or binding.get("report_id") or (report_type + ":" + business_id))
+        key_id = request_id if report_type == "ETF_FORMAL_DECISION" else business_id
         key = report_type + ":" + key_id
         return {
             "key": "report-delivery:" + key,
@@ -1288,6 +1301,7 @@ def formal_content_event(source_path: Path) -> dict | None:
             "task_name": semantic, "task_id": task_id, "task_run_id": task_run_id,
             "occurrence_id": occurrence_id, "entry_mode": str(event.get("entry_mode") or ""),
             "identity_status": "PLATFORM_BOUND" if task_id else "REQUEST_BOUND_PLATFORM_ID_UNAVAILABLE",
+            "transport_metadata_status": "LEGACY_COMPLETION_WITHOUT_REQUEST_TYPE" if direct_legacy else "DECLARED_COMPLETION",
             "idempotency_key": key, "no_trade_authority": True, "content_hash": content_hash,
         }
 
