@@ -342,13 +342,21 @@ class FormalReadyHandoffContractTests(unittest.TestCase):
         self.assertIn('"completion_must_be_written_and_read_back_before_user_reply": True', text)
         self.assertNotIn("BDS_AUDIT_AND_PROVIDER_READBACK", text)
 
-    def test_protocol_publishes_before_post_reply_handoff(self):
+    def test_protocol_reads_completion_and_dispatches_before_reply(self):
         protocol = (Path(__file__).parents[1] / "docs/Formal Decision执行与用户回复协议.md").read_text(encoding="utf-8")
-        self.assertIn("READY 后，必须先完成业务判断并冻结唯一", protocol)
-        self.assertIn("先发布此前冻结的同一份完整正文，再继续后置交接", protocol)
-        self.assertIn("后置交接不得阻断正文发布", protocol)
-        self.assertIn("SCHEDULED_REVIEW_COMPLETION", protocol)
-        self.assertIn("后置交接", protocol)
+        handoff = protocol.split("## 五、唯一 FINAL_CONTENT", 1)[1].split("## 七、事件、报告与通知回读", 1)[0]
+        sequence = (
+            "完成业务判断并冻结唯一 FINAL_CONTENT",
+            "统一 direct completion writer 写入并回读同一正文",
+            "同次运行显式调用既有通知入口",
+            "最后向对话输出同一份完整正文",
+        )
+        offsets = [handoff.index(step) for step in sequence]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertIn("事件、报告与审计投影不作为通知前置条件", handoff)
+        self.assertIn("已冻结正文仍须输出", handoff)
+        self.assertIn("SCHEDULED_REVIEW_COMPLETION", handoff)
+        self.assertNotIn("先发布此前冻结的同一份完整正文，再继续后置交接", handoff)
 
 
 
