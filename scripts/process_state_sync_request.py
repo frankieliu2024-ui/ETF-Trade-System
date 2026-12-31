@@ -16,7 +16,7 @@ except ModuleNotFoundError:
     from scripts.trade_review_semantic_guard import normalize_verified_close_data_time, validate_trade_review_presentation_semantics
 from statistics import median
 
-from formal_document_structure import case_ownership_is_pending, case_ownership_excludes_auto_mapping, is_transaction_index_row
+from formal_document_structure import case_ownership_is_pending, case_ownership_excludes_auto_mapping, is_transaction_index_row, normalize_transaction_index_notes
 from historical_case_closure import audited_item, projected_remark, exact_prior_case_owner
 from state_manager import atomic_json_write, build_etf_strategy_risk_metrics, formal_discovery_candidates
 try:
@@ -4117,6 +4117,14 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
     if section_end not in text:
         raise RuntimeError("experience transaction-index boundary missing")
 
+    def normalize_index(current: str) -> str:
+        start = current.index("|日期时间|标的|代码|动作|数量|成交价|成交本金|实际费用|资金发生额|归属/备注|")
+        end = current.index(section_end, start)
+        return current[:start] + normalize_transaction_index_notes(current[start:end]) + current[end:]
+
+    # Legacy audit notes may have been placed between transaction rows. Keep
+    # their text, but never append a new fill on the far side of such a note.
+    text = normalize_index(text)
     marker = f"TRADE_EVENT:{event_id}"
     confirmed = str(event.get("confirmed_at_beijing") or "")
     execution_stamp = str(
@@ -4213,19 +4221,21 @@ def sync_experience_transaction_index(event: dict, *, fee_only: bool = False) ->
         lines[economic_index] = row
         if marker_index is not None and marker_index != economic_index:
             del lines[marker_index]
-        updated_table = "\n".join(lines)
+        updated_table = "\n".join(lines).rstrip("\n") + "\n" * (len(table) - len(table.rstrip("\n")))
         text = text[:table_start] + updated_table + text[table_end:]
     elif marker_index is not None:
         lines[marker_index] = row
-        updated_table = "\n".join(lines)
+        updated_table = "\n".join(lines).rstrip("\n") + "\n" * (len(table) - len(table.rstrip("\n")))
         text = text[:table_start] + updated_table + text[table_end:]
     elif economic_index is not None:
         lines[economic_index] = row
-        updated_table = "\n".join(lines)
+        updated_table = "\n".join(lines).rstrip("\n") + "\n" * (len(table) - len(table.rstrip("\n")))
         text = text[:table_start] + updated_table + text[table_end:]
     else:
         idx = text.index(section_end)
         text = text[:idx].rstrip() + "\n" + row + "\n" + text[idx:]
+
+    text = normalize_index(text)
 
     # Recompute the unique index counts from the actual table instead of carrying
     # a hand-maintained number that can lag a newly confirmed fill.

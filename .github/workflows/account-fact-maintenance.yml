@@ -760,6 +760,15 @@ jobs:
             test -f "$event_path"
             account_before="$(git hash-object data/state/account_fact.json)"
             python scripts/apply_trade_fact_correction.py "$REQUEST_PATH"
+            # Attribution changes the existing transaction-index projection too.
+            # Refresh it from the exact corrected event, never from a new fill.
+            PYTHONPATH=scripts ETF_CORRECTED_EVENT_PATH="$event_path" python - <<'PYINDEX'
+          import json, os
+          from pathlib import Path
+          from process_state_sync_request import sync_experience_transaction_index
+          event = json.loads(Path(os.environ["ETF_CORRECTED_EVENT_PATH"]).read_text(encoding="utf-8"))
+          sync_experience_transaction_index(event)
+          PYINDEX
             python scripts/build_execution_quality.py
             PYTHONPATH=scripts python - <<'PY'
           from pathlib import Path
@@ -772,7 +781,7 @@ jobs:
             test "$account_before" = "$(git hash-object data/state/account_fact.json)"
             python scripts/apply_trade_fact_correction.py "$REQUEST_PATH" --verify-attribution > "$RUNNER_TEMP/correction-identity.json"
             python scripts/check_system_consistency.py --scope account-fast --report-path "$RUNNER_TEMP/correction-fast.json"
-            git add -- "$event_path" data/state/trade_fact_correction_receipt.json data/state/execution_quality.json data/state/CURRENT.json ETF当前状态_DASHBOARD.md
+            git add -- "$event_path" data/state/trade_fact_correction_receipt.json data/state/execution_quality.json data/state/CURRENT.json ETF当前状态_DASHBOARD.md ETF交易复盘与经验库_2026.md
             if ! git diff --cached --quiet; then
               git commit -m "state: apply confirmed trade attribution and refresh projections"
               if ! git push origin HEAD:main; then continue; fi
