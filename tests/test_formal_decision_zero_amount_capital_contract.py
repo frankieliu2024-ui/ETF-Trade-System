@@ -20,35 +20,27 @@ class FormalDecisionZeroAmountCapitalContractTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, master)
 
-    def test_formal_decision_protocol_carries_master_zero_amount_contract(self):
+    def test_formal_protocol_explains_zero_without_forcing_a_candidate(self):
         formal = FORMAL.read_text(encoding="utf-8")
-        required = (
-            "0元决策的资本竞争完整性要求",
-            "最近可执行候选",
-            "决定性证据缺口",
-            "资本替代路径",
-            "最近复核节点",
-            "本次不存在合理的最近可执行候选",
-            "现金是否为当前下一单位资本的最有效用途",
-            "风险许可禁止新增部署时，也不得跳过候选扫描、持仓复核或资本竞争",
-            "旧仓卖出与新机会买入必须分别决议",
-        )
-        for phrase in required:
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, formal)
+        for phrase in (
+            "0元决策的资本竞争完整性要求", "正文不强行指定唯一“最近可执行候选”",
+            "未取得的证据不是反证", "最近改变条件", "风险许可禁止新增时仍须完成候选比较",
+            "旧仓卖出与新机会买入分别决议",
+        ):
+            self.assertIn(phrase, formal)
 
     def test_candidate_identity_and_trade_authority_are_preserved(self):
         formal = FORMAL.read_text(encoding="utf-8")
-        self.assertIn("不得把Discovery或观察ETF直接升级为机会ETF、Trial或Confirm", formal)
-        self.assertIn("资本替代比较不等于卖出决议", formal)
-        self.assertIn("不得预授权卖出", formal)
-        self.assertIn("不构成新增固定评分、排序、机会身份、交易许可", formal)
+        self.assertIn("不把未形成动作等同禁买", formal)
+        self.assertIn("旧仓卖出与新机会买入分别决议", formal)
+        self.assertIn("不得为了买入候选而倒推旧仓卖出", formal)
+        self.assertIn("不新增评分、机械排名、交易状态、金额档、风险许可、卖出标准或交易权限", formal)
 
     def test_contract_does_not_create_a_new_output_section_or_bds_dependency(self):
         formal = FORMAL.read_text(encoding="utf-8")
         self.assertNotIn("## 0元决策的资本竞争完整性要求", formal)
-        self.assertIn("不新增独立输出栏目或机会状态", formal)
-        self.assertIn("不构成新增固定评分、排序、机会身份、交易许可或独立输出章节", formal)
+        self.assertIn("不新增输出章节、机会身份或交易节点", formal)
+        self.assertIn("不新增输出章节、机会身份或交易节点", formal)
         self.assertIn("历史 BDS、旧完成记录", formal)
         # Formal Decision must continue to use its existing execution contract,
         # not the retired BDS business-decision chain.

@@ -97,7 +97,7 @@ class SymmetricCapitalCompetitionContractTests(unittest.TestCase):
         self.assertIn(
             "旧仓全部退出与新机会Trial/Confirm分别决议", text
         )
-        self.assertIn("不新增独立输出章节、机会身份或交易节点", text)
+        self.assertIn("不新增输出章节、机会身份或交易节点", text)
         self.assertNotIn("旧仓减仓/退出", text)
         self.assertNotIn("独立评估减持/退出", text)
         self.assertIn("所有交易仍由用户确认并人工执行", text)

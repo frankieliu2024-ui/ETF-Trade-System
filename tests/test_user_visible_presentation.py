@@ -7,6 +7,7 @@ from scripts.user_visible_presentation import (
     build_formal_decision_presentation_binding,
     validate_formal_decision_reply_nonblocking,
     validate_user_visible_content,
+    formal_decision_semantic_errors,
 )
 
 
@@ -172,31 +173,54 @@ class UserVisiblePresentationContractTests(unittest.TestCase):
                 security_map=SECURITIES,
             )
 
-    def test_still_requires_numbering_for_nonzero_opportunity_objects(self):
+    def test_discovery_and_observation_can_be_grouped_without_fake_numbering(self):
         content = (
-            "【机会ETF逐只评估】\n"
-            "候选甲具备部分观察依据，但尚未形成完整资格。"
+            "【ETF正式决策】2026-12-31 14:30 正式判断\n\n"
+            "【全市场发现】\n\n科技组以主表达参与资本比较，其他对象共享收益驱动。\n\n"
+            "【观察ETF】\n\n观察身份不变。\n\n"
+            "【机会ETF】\n\n已形成的机会按动作及金额另行说明。"
         )
-        self.assertEqual(
-            _formal_object_numbering_errors(content),
-            ["object section requires one separately numbered paragraph per object: 【机会ETF逐只评估】"],
-        )
+        self.assertEqual(_formal_object_numbering_errors(content), [])
 
-    def test_rejects_object_without_nested_secondary_analysis(self):
+    def test_single_discovery_entry_does_not_require_nested_numbering(self):
         content = (
-            "【ETF正式决策】2026-11-02 10:00 正式判断\\n\\n"
-            "【全市场发现逐只评估】\\n\\n"
-            "1. 候选甲（159001）：\\n\\n"
-            "仅有对象标题，没有对象内分析项。"
+            "【ETF正式决策】2026-12-31 14:30 正式判断\n\n"
+            "【全市场发现逐只评估】\n\n"
+            "1. 科技组：比较主表达和反向证据。"
         )
-        self.assertEqual(
-            _formal_object_numbering_errors(content),
-            ["each object must contain separately numbered secondary analysis items: 【全市场发现逐只评估】"],
+        self.assertEqual(_formal_object_numbering_errors(content), [])
+
+    def test_rejects_out_of_order_holding_numbering(self):
+        content = (
+            "【ETF正式决策】2026-12-31 14:30 正式判断\n\n"
+            "【全部实际持仓】\n\n2. 持仓甲：继续持有。"
         )
+        self.assertTrue(_formal_object_numbering_errors(content))
+
+    def test_zero_deployment_needs_no_forced_nearest_candidate_or_partial_sell(self):
+        content = (
+            "【ETF正式决策】2026-12-31 14:30 正式判断\n\n"
+            "【风险与市场状态】\n风险许可允许Trial。\n\n"
+            "【全市场机会与资本竞争】\n现金与持仓和机会比较，现金是下一单位资本的胜出用途，"
+            "原因是迁移成本和共同风险。建议新增部署0元。\n\n"
+            "【机会ETF】\n未形成机会对象，Trial和Confirm均为0元。\n\n"
+            "【全部实际持仓】\n能源ETF（159981）：继续持有，继续占资优于现金和替代机会；"
+            "因为失败风险和迁移成本可控，保留右尾及账户功能。若从零进入，愿意配置。追加不追加。"
+        )
+        errors = formal_decision_semantic_errors(content)
+        self.assertFalse(any("nearest_candidate" in e or "missing_reduce" in e for e in errors), errors)
+
+    def test_positive_opportunity_does_not_require_zero_deployment(self):
+        content = (
+            "【ETF正式决策】2026-12-31 14:30 正式判断\n\n"
+            "【机会ETF】\n1. 能源ETF（159981）：建议Trial 5,000元，资金来源为现金，失效则取消。"
+        )
+        errors = formal_decision_semantic_errors(content)
+        self.assertFalse(any(e.startswith("formal_presentation_opportunity_") for e in errors), errors)
 
     def test_rejects_global_primary_numbering_across_sections(self):
         content = "【第一节】\n\n1. 第一项\n\n【第二节】\n\n2. 第二项\n\n【第三节】\n\n3. 第三项"
-        with self.assertRaisesRegex(ValueError, "globally across sections"):
+        with self.assertRaisesRegex(ValueError, "numbering must restart"):
             validate_user_visible_content(content, security_map=SECURITIES)
 
     def test_rejects_missing_numbering_space(self):

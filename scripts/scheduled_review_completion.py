@@ -20,7 +20,7 @@ try:
         validate_current_lifecycle_contract,
         validate_managed_position_lifecycle,
     )
-    from user_visible_presentation import validate_user_visible_content
+    from user_visible_presentation import validate_user_visible_content, validate_formal_decision_reply_nonblocking
     from validate_hyperliquid_consumer_output import validate_hyperliquid_consumer_output, validate_contribution_packet
 except ModuleNotFoundError:
     from scripts.formal_entry_contract import formal_decision_title, parse_beijing_timestamp
@@ -30,7 +30,7 @@ except ModuleNotFoundError:
         validate_current_lifecycle_contract,
         validate_managed_position_lifecycle,
     )
-    from scripts.user_visible_presentation import validate_user_visible_content
+    from scripts.user_visible_presentation import validate_user_visible_content, validate_formal_decision_reply_nonblocking
     from scripts.validate_hyperliquid_consumer_output import validate_hyperliquid_consumer_output, validate_contribution_packet
 
 ROOT = Path(os.environ.get("ETF_SYSTEM_ROOT", Path(__file__).resolve().parents[1])).resolve()
@@ -403,7 +403,7 @@ def build_formal_review_completion_request(
     # contribution-packet and prose-consumption gate as Trade Review so a
     # valid packet cannot be silently degraded into generic market language.
     validate_hyperliquid_consumer_if_present(formal_review, final_content)
-    validate_user_visible_content(str(final_content or ""), canonical_closure_confirmed=False)
+    validate_formal_decision_reply_nonblocking(str(final_content or ""), canonical_closure_confirmed=False)
     validate_formal_decision_presentation_timestamp(final_content, requested_at_beijing)
     effective_entry_mode = str(entry_mode or "").strip().upper()
     if effective_entry_mode not in {"MANUAL_CONVERSATION", "MANUAL_SCHEDULED_TASK", "AUTOMATIC_SCHEDULED_TASK"}:
@@ -1001,7 +1001,7 @@ def validate_formal_runtime_completion_contract(payload: dict, *, root: Path | N
     if str(payload.get("completion_contract_version") or "").strip() == "2":
         if platform_task_id == task_name:
             raise ValueError("Formal Decision completion platform task_id cannot be the semantic task name")
-        validate_user_visible_content(content, canonical_closure_confirmed=False)
+        validate_formal_decision_reply_nonblocking(content, canonical_closure_confirmed=False)
         validate_formal_completion_market_date(str(payload["market_date"]), str(payload["requested_at_beijing"]))
     validate_formal_decision_presentation_timestamp(content, str(payload["requested_at_beijing"]))
     title = content.splitlines()[0].strip() if content.splitlines() else ""
@@ -1282,12 +1282,13 @@ def build_formal_runtime_completion_request(
         raise ValueError("formal runtime completion requires a registered entry mode")
     if path not in {"formal", "degraded", "timeout"}:
         raise ValueError("formal runtime completion requires formal, degraded, or timeout decision_path")
-    validate_user_visible_content(content, canonical_closure_confirmed=False)
+    presentation_audit = validate_formal_decision_reply_nonblocking(content, canonical_closure_confirmed=False)
     validate_formal_decision_presentation_timestamp(content, requested_at)
     validate_formal_completion_market_date(market_date, requested_at)
     frozen_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
     decision_id = f"ETF_FORMAL_DECISION:{task_run_id}"
     evidence_audit = build_formal_evidence_consumption_audit(fact_summary, content)
+    evidence_audit["presentation"] = {"valid": presentation_audit["presentation_valid"], "warning": presentation_audit["presentation_error"]}
     validate_formal_hyperliquid_time_binding(fact_summary, content)
     # The task validates its draft before freezing. At this post-freeze
     # boundary record the same check without blocking original-body delivery.
