@@ -133,6 +133,7 @@ def build(*, probe_held_only: bool = False) -> dict:
         history_by_code=load_discovery_history_snapshot(ROOT, market_date) if probe_held_only else None,
         verified_spot_rows=verified_spot_rows,
         quote_snapshot=snapshot,
+        previous_research_artifact=previous_artifact,
         external_driver_context={"latest": hyperliquid_latest, "mapping": (hyperliquid_latest or {}).get("mapping") or {}, "node_binding": hyperliquid_node},
         probe_held_only=probe_held_only,
         maintain_history=not probe_held_only,
