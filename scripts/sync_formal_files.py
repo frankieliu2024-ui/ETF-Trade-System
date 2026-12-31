@@ -737,20 +737,33 @@ def _formal_decision_index_records(root: Path, market_date: str) -> list[dict]:
             if not judgment_kind:
                 judgment_kind = "超时判断" if "超时判断" in content else ("降级判断" if "降级判断" in content else "正式判断")
             record = {"stamp": parsed, "judgment_kind": judgment_kind, "candidate": candidate or "未结构化摘要", "opportunity": opportunity or "未形成/未结构化", "opportunity_relation": relation, "action_summary": action_summary, "structured_actions": structured_actions, "action_status": action_status, "risk": risk or "未结构化", "amount": amount or "未提供", "release": release, "identity": identity, "_content": content, "attribution_aliases": sorted(aliases)}
-            record.update(completion_readback=is_completion, completion_body_readback=bool(is_completion and content),
-                          event_readback=not is_completion, clock_note=clock_note)
+            record.update(
+                completion_readback=is_completion, completion_body_readback=bool(is_completion and content),
+                event_readback=bool(not is_completion and content), clock_note=clock_note,
+                source_path=path.relative_to(root).as_posix(),
+                event_path="" if is_completion else path.relative_to(root).as_posix(),
+                event_content="" if is_completion else content,
+                event_content_mismatch=False,
+                legacy_unbound=bool(is_completion and not event.get("presentation_binding") and not event.get("request_id")),
+            )
             if key in seen:
                 existing = seen[key]
                 merged_aliases = sorted(set(existing["attribution_aliases"]) | aliases)
                 completion_readback = existing["completion_readback"] or is_completion
                 completion_body_readback = existing["completion_body_readback"] or bool(is_completion and content)
-                event_readback = existing["event_readback"] or not is_completion
+                event_path = existing["event_path"] or record["event_path"]
+                event_content = existing["event_content"] or record["event_content"]
+                frozen_content = content if is_completion and content else existing.get("_content") or content
+                event_content_mismatch = bool(event_content and frozen_content and event_content != frozen_content)
+                event_readback = bool(event_content and not event_content_mismatch)
                 # Prefer the frozen completion's body and business clock over
                 # a sparse downstream event; keep explicit event aliases.
                 if (is_completion and content) or (not existing.get("_content") and content):
                     existing.update(record)
                 existing.update(attribution_aliases=merged_aliases, completion_readback=completion_readback,
                                 completion_body_readback=completion_body_readback, event_readback=event_readback,
+                                event_path=event_path, event_content=event_content,
+                                event_content_mismatch=event_content_mismatch,
                                 clock_note=clock_note or existing["clock_note"])
                 continue
             seen[key] = record
@@ -899,24 +912,39 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
     actions_by_identity: dict[tuple[str, str, str], set[int]] = {}
     for item in records:
         core_rows = list(dict.fromkeys(action_rows(item)))
-        final_section = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", str(item.get("_content") or "").replace("\\n", "\n"), re.S)
-        final_text = final_section.group(1) if final_section else ""
-        # A missing/unsupported action parser result is not proof of a zero
-        # action. Require an explicit recommended (not executed) zero in both
-        # capital directions, and do not infer it from an account snapshot.
-        zero_buy = re.search(r"建议(?:新增部署|部署|新增金额)\s*[:：]?\s*0(?:\.0+)?\s*元", final_text)
-        zero_sell = re.search(r"建议(?:释放|卖出|退出)\s*[:：]?\s*0(?:\.0+)?\s*(?:元|份|股)", final_text)
-        if core_rows:
-            action_state = f"核心动作{len(core_rows)}项"
-        elif zero_buy and zero_sell and not re.search(r"新建|升级|退出|释放", str(item.get("action_status") or "")):
-            action_state = "明确无核心动作"
+        # Index the actual frozen decision, including hold/lifecycle decisions
+        # that are not new capital actions. A legacy direct completion has no
+        # independent event projection; its source is still readable. Never
+        # invent an event, a platform identity, or a zero-action decision.
+        if item["completion_readback"] and not item["completion_body_readback"]:
+            archive = "完成记录缺正文"
+        elif item["event_content_mismatch"]:
+            archive = "事件与冻结正文不一致"
+        elif item["event_readback"]:
+            archive = "正式事件已归档"
+        elif item["event_path"]:
+            archive = "事件正文待核"
+        elif item["legacy_unbound"]:
+            archive = "正文直读，独立事件未生成"
         else:
-            action_state = "核心动作未提取（不能判定无动作）"
-        archive = "正式事件已回读" if item["event_readback"] else "正式事件未回读"
-        if item["completion_readback"]:
-            archive = ("正文已回读" if item["completion_body_readback"] else "完成记录缺正文（归档异常）") + "；" + archive
+            archive = "正文已归档，事件投影待核"
         note = "；" + item["clock_note"] if item["clock_note"] else ""
-        run_status.append(f"- {item['stamp'].strftime('%H:%M')}：{archive}；{action_state}{note}")
+        content = str(item.get("_content") or "").replace("\\n", "\n")
+        section = re.search(r"【最终管理动作】\s*(.*?)(?=\n【|\Z)", content, re.S)
+        if not section:
+            section = re.search(r"【当前正式判断】\s*(.*?)(?=\n【|\Z)", content, re.S)
+        source = item.get("source_path") or item.get("event_path")
+        clock = item["stamp"].strftime("%H:%M")
+        label = f"[{clock} 正式判断]({source})" if source else f"{clock} 正式判断"
+        event_link = f" ([事件]({item['event_path']}))" if item.get("event_path") else ""
+        run_status.append(f"- {label} · {archive}{event_link}{note}")
+        if section:
+            for line in section.group(1).splitlines():
+                line = re.sub(r"^\s*\d+[.）)、]\s*", "", line).strip()
+                if line:
+                    run_status.append(f"  - {line}")
+        else:
+            run_status.append("  - 正文未提供可定位的管理动作段，具体判断见原文。")
         for core_action, target, action_funding in core_rows:
             side = "SELL" if core_action == "全部退出" else "BUY"
             code_match = re.search(r"（(\d{6})）", target)
@@ -955,13 +983,13 @@ def render_same_day_formal_decision_index(root: Path, account: dict) -> str:
         status = "已被后续判断覆盖" if later_same_security else "当前判断"
         lines.append(f"|{item['stamp'].strftime('%H:%M')}|{core_action}|{target}|{funding}|{execution}|{status}|")
     if not rows:
-        note = ("- 已回读节点明确无新增或退出核心动作；持有与生命周期判断见原正文。"
-                if run_status and all("明确无核心动作" in status for status in run_status) and not unreadable
-                else "- 已回读正式决策，未提取到可展示的核心动作。")
-        lines = lines[:4] + [note]
+        # The per-run index above still contains the actual hold, lifecycle,
+        # and zero-allocation conclusions. An empty capital-action table is
+        # not an empty decision.
+        lines = lines[:4]
     # Keep run/archival coverage independent of the six-column core-action
     # table. A no-action run or incomplete event projection must remain visible.
-    lines[4:4] = ["正式决策运行及归档回读（未列时点的运行/归档状态尚未确认，不表示零动作）：", *run_status, *unreadable, ""]
+    lines[4:4] = ["按正式判断时点索引（以下为原正文管理动作摘录，建议与实际成交分别核对）：", *run_status, *unreadable, ""]
     return "\n".join(lines + unresolved_note(attributed))
 
 def render_lifecycle_projection(root: Path, account: dict) -> str:
