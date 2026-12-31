@@ -2705,10 +2705,15 @@ def record_post_close_review(account: dict, request: dict, *, delivery_only: boo
     trade_review_source = str(request.get("source") or "").strip().upper()
     trade_review_fact_type = str(request.get("formal_fact_type") or "").strip().upper()
     trade_review_task_id = str((raw_presentation_binding or {}).get("task_id") or "").strip()
-    trade_review_sources = {"CHATGPT_SCHEDULED_TRADE_REVIEW_ACTOR", "CHATGPT_SCHEDULED_TRADE_REVIEW", "CHATGPT_MANUAL_TRADE_REVIEW", "CHATGPT_DIRECT_GITHUB_CONTENTS_WRITER"}
+    trade_review_sources = {"CHATGPT_SCHEDULED_TRADE_REVIEW_ACTOR", "CHATGPT_SCHEDULED_TRADE_REVIEW", "CHATGPT_MANUAL_TRADE_REVIEW", "CHATGPT_DIRECT_GITHUB_CONTENTS_WRITER",
+                            "CHATGPT_MANUAL_SCHEDULED_FORMAL_ANALYSIS", "CHATGPT_SCHEDULED_FORMAL_ANALYSIS"}
     # Missing transport metadata is a warning-compatible legacy shape. Explicit
     # conflicting metadata remains fail-closed and cannot be reclassified.
     if trade_review_fact_type == "FORMAL_SCHEDULED_TRADE_REVIEW" and trade_review_task_id == "ETF交易复盘":
+        expected_entry = {"CHATGPT_MANUAL_SCHEDULED_FORMAL_ANALYSIS": "MANUAL_SCHEDULED_TASK",
+                          "CHATGPT_SCHEDULED_FORMAL_ANALYSIS": "AUTOMATIC_SCHEDULED_TASK"}.get(trade_review_source)
+        if expected_entry and str(request.get("entry_mode") or "").strip().upper() != expected_entry:
+            raise ValueError("scheduled trade review completion source/entry_mode mismatch")
         if trade_review_request_type and trade_review_request_type != "SCHEDULED_REVIEW_COMPLETION":
             raise ValueError("scheduled trade review completion request_type mismatch")
         if trade_review_source and trade_review_source not in trade_review_sources:

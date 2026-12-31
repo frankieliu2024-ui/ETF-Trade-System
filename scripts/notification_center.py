@@ -1243,7 +1243,18 @@ def formal_content_event(source_path: Path) -> dict | None:
     # Only the explicitly supplied frozen completion can use this path.
     # Missing optional audit metadata must not gate delivery; conflicting
     # metadata, an unsafe/mismatched request path, or a changed body must.
-    if str(event.get("request_type") or "").upper() == "SCHEDULED_REVIEW_COMPLETION":
+    declared_type = str(event.get("request_type") or "").strip().upper()
+    # Trade Review's direct task contract does not require request_type.
+    # Keep the existing Formal Decision and System Review routes unchanged.
+    # Only recognize an explicitly addressed, named Trade Review completion;
+    # an explicitly different type or conflicting identity is never promoted.
+    trade_direct = (
+        not declared_type and report_type == "ETF_TRADE_REVIEW"
+        and task_name == "ETF交易复盘"
+        and bool(str(event.get("request_id") or "").strip())
+        and source_path.name == str(event.get("request_id")).strip() + "__scheduled_review_completion.json"
+    )
+    if declared_type == "SCHEDULED_REVIEW_COMPLETION" or trade_direct:
         semantic = names.get(report_type)
         # The exact supplied completion path can carry the unique request
         # identity even when the producer omitted the duplicate JSON field.
