@@ -710,12 +710,12 @@ def main() -> None:
     context["formal_intraday_response_contract"] = {
         "schema_version": "1.1",
         "scope": "FORMAL_INTRADAY_DECISION",
-        "rule": "正式盘中回复必须先完成市场层分析，再形成账户风险、生命周期和唯一主候选；不得只读取价格、持仓/观察ETF、涨幅或上一轮主候选。",
+        "rule": "正式盘中回复先分析市场，再处理账户风险、生命周期与各主题资本竞争；已形成的Discovery全部参与同批比较，可有不同主题主表达及独立补充表达。不得只读取涨幅或上一轮候选。",
         "required_before_main_candidate": [
             "先读取market_regime_context，完成上证指数（000001）、创业板指（399006）、ETF市场宽度和风格/风险偏好分析；必要时再读取海外/亚洲反馈",
             "读取candidate_selection_contract",
-            "重新统一比较持仓ETF、观察ETF、当前打新底仓与现金，不自动沿用上一轮主候选",
-            "对主候选显式解释历史位置与趋势、日内路径与极值时序、时间归一化成交承接、风险收益或下一单位资本效率",
+            "重新统一比较本节点全部Discovery候选、持仓ETF、观察ETF、当前打新底仓与现金，不自动沿用上一轮主候选",
+            "结合可用历史位置与趋势、日内路径与极值时序、时间归一化成交承接、风险收益或下一单位资本效率比较各主题；正文只展开关键决议",
             "横截面涨幅、名次与相对强弱仅作验证证据",
         ],
         "required_market_analysis": [
@@ -726,19 +726,19 @@ def main() -> None:
             "海外/亚洲信息仅在时点有效且与当前假设相关时使用，并说明是否与A股反馈背离",
         ],
         "required_candidate_evidence": ["historical_position_and_trend", "intraday_path_and_extreme_sequence", "time_normalized_turnover_acceptance", "risk_reward_or_capital_efficiency"],
-        "missing_evidence_rule": "任一必需证据缺失时必须显式标记MISSING或DEGRADED并说明影响，不得静默跳过后直接维持或生成主候选。",
+        "missing_evidence_rule": "证据缺失时说明影响的具体事实或动作；历史样本不足、覆盖降级和非关键字段缺失不单独否决候选。证据类别用于解释，不是必须全部满足的交易门槛。",
         "previous_candidate_rule": "previous_main_candidate只作连续性参考，不得自动继承；每个正式盘中节点必须重新进入统一比较。若继续保留上一主候选，必须说明本节点的新结构证据为何独立支持继续保留。",
         "cross_section_rule": "当日涨幅、横截面名次和相对指数强弱只能验证候选，不得产生主候选。",
         "market_analysis_rule": "市场层分析必须先于持仓和候选分析；禁止只围绕持仓ETF和观察ETF写回复而不解释指数、市场宽度及风格环境。",
         "refresh_rule": "EXPLICIT_LATEST/当前/最新行情请求只能在请求后新CURRENT满足requested_market_time后形成正式决策；正式决策data_as_of_beijing不得早于requested_market_time。",
-        "submission_expectation": "若formal_decision包含main_candidate，回复/提交应能明确指出已消费market_regime_context、market_structure_context及上一主候选已重新比较；否则按DECISION_CONTEXT_INCOMPLETE处理。",
+        "submission_expectation": "回复按主题说明关键资本比较、主表达或补充表达及改变条件；没有胜出对象时说明决定性比较依据。内部重新比较上一节点，不要求正文逐只罗列或生成唯一全局主候选。",
         "non_blocking": True,
         "decision_boundary": "本契约只约束ChatGPT盘中决策的读取与表达完整性，不生成风险许可、生命周期、机会状态、金额、卖出份额或订单。",
     }
     context["formal_intraday_context_completeness"] = {
         "status": "READY" if all(required_context_present.values()) else "DECISION_CONTEXT_INCOMPLETE",
         "required_context_present": required_context_present,
-        "note": "该状态只证明机器上下文已具备市场层+标的层正式盘中分析所需结构，不等于ChatGPT已实际消费；正式回复仍必须遵守formal_intraday_response_contract。",
+        "note": "该状态只描述机器上下文的结构覆盖，不等于ChatGPT已消费；部分字段缺失不取消已对齐Discovery的资本比较。",
     }
     context["intraday_path_production_selection"] = path_features.get("production_selection") or {}
     context["runtime_optimization"] = {
