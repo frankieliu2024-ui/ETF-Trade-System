@@ -720,7 +720,7 @@ jobs:
   trade-fact-correction:
     if: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.event.inputs.request_path, 'requests/trade_fact_correction/') && !inputs.execution_quality_only }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       ETF_SYSTEM_ROOT: ${{ github.workspace }}
       REQUEST_PATH: ${{ github.event.inputs.request_path }}
@@ -830,7 +830,9 @@ jobs:
           # The existing consistency owner has its own independent concurrency
           # group. Bound the wait and fail visibly rather than accept a stale
           # report or replay the account request. The correction stays applied.
-          for attempt in $(seq 1 24); do
+          # The full consistency owner can run for 12 minutes plus queue time.
+          # Keep the wait inside this job's budget without declaring a live audit failed.
+          for attempt in $(seq 1 120); do
             git fetch --no-tags origin main
             git show origin/main:data/state/system_consistency.json > "$RUNNER_TEMP/correction-full-readback.json"
             if python - "$RUNNER_TEMP/correction-full-readback.json" "$RUNNER_TEMP/correction-identity.json" "$PUBLISHED_SHA" <<'PY'
