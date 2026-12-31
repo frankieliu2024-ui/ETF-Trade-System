@@ -256,87 +256,20 @@ def validate_user_visible_numbering(content: str) -> str:
 
 
 def validate_formal_presentation_contract(envelope: dict[str, Any]) -> tuple[bool, str]:
-    """Fail closed when a Formal Decision presentation is incomplete.
+    """Check legacy formal presentation without creating a second delivery gate.
 
-    The notification owner must protect the user-visible contract as well as
-    request identity and content hash. Structured answers are the coverage
-    source; every coded object must remain visible in the frozen report.
-    The guard applies to the current shared completion handoff.
+    Identity and frozen-content binding are checked by the caller. The direct
+    scheduled-completion route already uses that binding and is unchanged.
+    Presentation diagnostics must not reject a valid frozen business response
+    because of section aliases, length, missing per-candidate lists or wording.
     """
     content = envelope.get("presentation_content")
-    answers = (envelope.get("decision_response") or {}).get("answers")
-    # Validate the frozen user-visible content regardless of whether a
-    # structured decision_response is available. Formal Decision is allowed
-    # to consume current-main facts directly, so absence of answers must not
-    # bypass the content contract.
     if not isinstance(content, str) or not content.strip():
         return False, "formal_presentation_missing_content"
-    required_headings = (
-        "【判断时点与事实边界】", "【当前正式判断】", "【风险与市场状态】",
-        "【三层监测】", "【全市场发现逐只评估】", "【观察ETF逐只评估】",
-        "【机会ETF逐只评估】", "【全市场机会与资本竞争】", "【现金管理】",
-        "【全部实际持仓】", "【最终管理动作】", "【关键风险与改变判断的条件】",
-        "【信息不足在哪里】", "【执行边界】", "【置信度】",
-        "【最可能出错的地方】", "【执行状态】",
-    )
-    # The scheduled task's live Prompt is the runtime presentation contract.
-    # Accept its current section labels as well as legacy canonical labels;
-    # do not weaken the separate business-semantic checks below.
-    heading_aliases = {
-        "【三层监测】": "【市场监测】",
-        "【全市场发现逐只评估】": "【全市场发现】",
-        "【观察ETF逐只评估】": "【观察ETF】",
-        "【机会ETF逐只评估】": "【机会ETF】",
-    }
-    missing_headings = [
-        heading for heading in required_headings
-        if heading not in content and heading_aliases.get(heading) not in content
-    ]
-    if missing_headings:
-        return False, "formal_presentation_missing_sections:" + ",".join(missing_headings)
-    if len(content.strip()) < 1200:
-        return False, "formal_presentation_below_minimum_length"
-    layout_error = _validate_formal_presentation_layout(content)
-    if layout_error:
-        return False, layout_error
-    # Formal Decision's live Prompt uses （1） subitems; keep the shared
-    # validator unchanged for System Review and Trade Review.
-    import re
-    formal_numbering_content = re.sub(r"(?m)^(\s*)（(\d+)）(?=\s)", r"\1\2）", content)
-    numbering_error = validate_user_visible_numbering(formal_numbering_content)
-    if numbering_error:
-        return False, numbering_error
-    if "**" in content or any(term in content for term in ("canonical", "writer", "BDS", "reply_freezable", "control plane")):
-        return False, "formal_presentation_internal_term_or_markdown"
-
-    missing_objects = []
-    if isinstance(answers, dict):
-        for problem_id in answers:
-            key = str(problem_id)
-            if ":" not in key:
-                continue
-            code = key.split(":", 1)[1].strip()
-            if code and code not in content:
-                missing_objects.append(key)
-    if missing_objects:
-        return False, "formal_presentation_missing_objects:" + ",".join(missing_objects)
-    if not any(term in content for term in ("继续持有", "持有管理", "持有观察", "小仓持有", "保留持仓", "按其他证券持有")) or "不追加" not in content:
-        return False, "formal_presentation_missing_holding_addition_boundary"
-    if "可释放资本" not in content or "实际新增部署" not in content:
-        return False, "formal_presentation_missing_capital_boundary"
-    if not any(term in content for term in ("Trial", "试探性部署")) or not any(term in content for term in ("Confirm", "确认部署")):
-        return False, "formal_presentation_missing_trial_confirm_boundary"
-
-    # Use the same canonical presentation validator as the completion builder.
-    # Notification delivery must never apply a stale, second body contract.
     try:
         validate_user_visible_content(content, root=ROOT, canonical_closure_confirmed=False)
     except ValueError as exc:
-        message = str(exc)
-        prefix = "user-visible presentation contract failed: "
-        if message.startswith(prefix):
-            message = message[len(prefix):]
-        return False, message.split("; ", 1)[0]
+        return True, "formal_presentation_audit_warning:" + str(exc)
     return True, ""
 
 

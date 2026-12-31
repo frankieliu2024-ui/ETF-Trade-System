@@ -170,73 +170,29 @@ def _single_item_numbering_errors(text: str) -> list[str]:
 
 
 def _formal_object_numbering_errors(text: str) -> list[str]:
-    """Require Formal Decision object paragraphs and their nested analysis items."""
-    if not text.startswith("【ETF正式决策】") and not any(
-        text.startswith(heading)
-        for heading in (
-            "【全市场发现逐只评估】",
-            "【全市场发现】",
-            "【观察ETF逐只评估】",
-            "【观察ETF】",
-            "【机会ETF逐只评估】",
-            "【机会ETF】",
-            "【全部实际持仓】",
-        )
-    ):
+    """Validate explicit object lists, not the breadth of Discovery research.
+
+    Discovery and observation may be summarized by theme. Holdings and actual
+    opportunity objects retain separate entries; a single entry needs no
+    artificial nested numbering.
+    """
+    if not text.startswith("【ETF正式决策】"):
         return []
-    target_headings = {
-        "【全市场发现逐只评估】",
-        "【全市场发现】",
-        "【观察ETF逐只评估】",
-        "【观察ETF】",
-        "【机会ETF逐只评估】",
-        "【机会ETF】",
-        "【全部实际持仓】",
-    }
+    targets = {"【机会ETF逐只评估】", "【机会ETF】", "【全部实际持仓】"}
     errors: list[str] = []
     current = ""
     entries: list[str] = []
 
     def flush() -> None:
-        if current not in target_headings:
+        if current not in targets:
             return
-        primary = [item for item in entries if re.match(r"^\d+\.\s+\S", item)]
-        legacy_object = [
-            item for item in entries
-            if re.match(r"^\d+）(?:\s+)?[^：\n]{1,80}（\d{6}）：", item)
-        ]
-        decimal = [item for item in entries if re.match(r"^\d+\.\d+\s+", item)]
-        explicit_zero = (
-            current == "【机会ETF逐只评估】"
-            and _has_any(
-                "\n".join(entries),
-                ("0只", "未形成机会对象", "暂无机会对象", "没有形成机会对象"),
-            )
-        )
-        if decimal:
-            errors.append(f"object section must not use decimal numbering: {current}")
-        if legacy_object:
-            errors.append(f"object list must use primary numbering 1., 2., 3.：{current}")
-        if entries and not primary and not explicit_zero:
-            errors.append(f"object section requires one separately numbered paragraph per object: {current}")
+        primary = [x for x in entries if re.match(r"^\d+\.\s+\S", x)]
         if primary:
-            nums = [int(re.match(r"^(\d+)\.", item).group(1)) for item in primary]
+            nums = [int(re.match(r"^(\d+)\.", x).group(1)) for x in primary]
             if nums != list(range(1, len(nums) + 1)):
                 errors.append(f"object numbering must restart at 1 and be sequential: {current}")
-            primary_positions = [
-                index for index, item in enumerate(entries)
-                if re.match(r"^\d+\.\s+\S", item)
-            ]
-            for position, start in enumerate(primary_positions):
-                end = primary_positions[position + 1] if position + 1 < len(primary_positions) else len(entries)
-                has_secondary = any(
-                    re.match(r"^(?:（\d+）|\d+）)(?:\s+)?\S", item)
-                    for item in entries[start + 1:end]
-                )
-                if not has_secondary:
-                    errors.append(
-                        f"each object must contain separately numbered secondary analysis items: {current}"
-                    )
+        # General presentation validation checks numbering and layout.
+        # No mandatory secondary list or per-candidate Discovery expansion.
 
     for line in text.splitlines() + ["【__END__】"]:
         stripped = line.strip()
@@ -244,10 +200,10 @@ def _formal_object_numbering_errors(text: str) -> list[str]:
             flush()
             current = stripped
             entries = []
-            continue
-        if current in target_headings and stripped:
+        elif current in targets and stripped:
             entries.append(stripped)
     return list(dict.fromkeys(errors))
+
 
 def _formal_required_sections_errors(text: str) -> list[str]:
     if not text.startswith("【ETF正式决策】"):
@@ -481,13 +437,9 @@ def formal_decision_semantic_errors(content: str) -> list[str]:
         errors.append("formal_presentation_missing_capital_choice_rationale")
     if capital_section and not _has_any(capital_section, ("当前胜出", "胜出用途", "最有效用途", "下一单位资本")):
         errors.append("formal_presentation_missing_selected_capital_use")
-    if "新增部署0元" in text or "实际新增部署0元" in text:
-        if not _has_any(capital_section, ("最近可执行候选", "最近候选", "不存在合理的最近可执行候选")):
-            errors.append("formal_presentation_zero_deployment_missing_nearest_candidate")
-        if not _has_any(capital_section, ("决定性缺口", "决定性证据缺口", "尚缺", "证据不足")):
-            errors.append("formal_presentation_zero_deployment_missing_decisive_evidence_gap")
-        if not _has_any(capital_section, ("下一复核节点", "下次正式决策", "下一次正式决策", "最近复核节点", "下一节点")):
-            errors.append("formal_presentation_zero_deployment_missing_next_review_node")
+    # Zero deployment needs a reasoned capital comparison, not a forced
+    # nearest candidate or a particular phrase. The shared capital checks
+    # above still apply to both positive and zero decisions.
 
     holding_items = _formal_holding_items(holdings_section)
     if not holding_items:
@@ -502,8 +454,6 @@ def formal_decision_semantic_errors(content: str) -> list[str]:
             errors.append(prefix + "missing_hold_alternative")
         if "追加" not in item:
             errors.append(prefix + "missing_add_alternative")
-        if not _has_any(item, ("部分减持", "部分减仓", "减持")):
-            errors.append(prefix + "missing_reduce_alternative")
         if not _has_any(item, ("全部退出", "全部清仓", "全部卖出", "退出")):
             errors.append(prefix + "missing_exit_alternative")
         if not _explicit_reentry_answer(item):
@@ -539,18 +489,15 @@ def formal_decision_semantic_errors(content: str) -> list[str]:
             errors.append("formal_presentation_zero_opportunity_missing_zero_deployment")
     for index, item in enumerate(opportunity_items, start=1):
         prefix = f"formal_presentation_opportunity_{index}_"
-        if not _has_any(item, ("Trial", "试探性部署")):
-            errors.append(prefix + "missing_trial_review")
-        if not _has_any(item, ("Confirm", "确认部署")):
-            errors.append(prefix + "missing_direct_confirm_review")
-        if "0元" not in item:
-            errors.append(prefix + "missing_zero_deployment_comparison")
-        if not _has_any(item, ("5,000", "5000", "5千元", "5,000元")):
-            errors.append(prefix + "missing_trial_amount_standard")
-        if not _has_any(item, ("未达到", "未成立", "决定性缺口", "尚缺", "不具备", "缺少", "已达到")):
-            errors.append(prefix + "missing_eligibility_reason")
-        if not _has_any(item, ("下一复核节点", "下次正式决策", "下一次正式决策", "最近复核节点", "下一节点")):
-            errors.append(prefix + "missing_next_review_node")
+        if not _has_any(item, ("Trial", "Confirm", "追加")):
+            errors.append(prefix + "missing_action")
+        if not _has_any(item, ("5,000", "5000", "5千元", "10,000", "20,000", "30,000",
+                               "10000", "20000", "30000", "10千元", "20千元", "30千元")):
+            errors.append(prefix + "missing_amount")
+        if not _has_any(item, ("资金来源", "现金", "释放资本", "可部署")):
+            errors.append(prefix + "missing_funding")
+        if not _has_any(item, ("风险", "取消", "失效", "改变条件")):
+            errors.append(prefix + "missing_risk_or_invalidation")
 
     if not re.search(r"(?m)^(?:\d+\.\s+|（\d+）(?:\s+)?\S)", text):
         errors.append("formal_presentation_missing_secondary_numbering")

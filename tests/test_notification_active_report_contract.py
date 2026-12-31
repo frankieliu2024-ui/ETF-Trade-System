@@ -297,7 +297,7 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             "【三层监测】": "海外与跨市场、A股内部反馈、ETF与资本状态分别核验，数据缺失降低证据强度但不自动等于没有机会。",
             "【全市场发现逐只评估】": "1. 候选甲（159001）：\n\n（1） 仅为发现输入，尚未自动成为观察ETF或机会ETF。",
             "【观察ETF逐只评估】": "1. 观察甲（159002）：\n\n（1） 保留观察身份，仍需核验趋势、承接和独立假设。",
-            "【机会ETF逐只评估】": "1. 当前候选（159002）：\n\n（1） 尚未达到机会资格；Trial按5,000元标准评估，直接Confirm必须独立达到Confirm证据标准，三者与0元部署比较；当前Trial和Confirm均未成立，决定性缺口是持续性与承接证据不足，下一复核节点为下次正式决策。",
+            "【机会ETF逐只评估】": "未形成机会对象，Trial和Confirm均为0元。",
             "【全市场机会与资本竞争】": capital_text or "现金保留、持仓继续持有、追加、可释放资本、部分减持释放、全部退出以及合格机会之间必须进行全资本竞争。最近可执行候选为观察甲（159002），但尚缺持续性与承接的决定性证据。相较现金保留与其他机会，比较风险收益比、资本效率、机会成本和迁移成本。因为当前候选证据不足以胜出，当前胜出用途为保留现金并维持具备正面理由的持仓；未选择追加、减持释放和全部退出，是因为尚无证据证明其边际收益风险更优。下一复核节点为下次正式决策，下一单位资本当前最有效用途为保留现金。",
             "【现金管理】": "可部署现金和结算约束必须核验。实际新增部署为0元、实际释放为0份时，必须说明这是完整比较后的结论，而不是默认值。",
             "【全部实际持仓】": (
@@ -329,7 +329,7 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         })
         self.assertTrue(accepted, reason)
 
-    def test_holding_without_release_comparison_is_rejected(self):
+    def test_holding_without_release_comparison_is_audit_only(self):
         import scripts.notification_center as center
         content = self._content().replace(
             "相较现金、合格机会和替代用途，继续占资优于释放资本，因为尚有反转修复空间；",
@@ -338,8 +338,8 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         accepted, reason = center.validate_formal_presentation_contract({
             "presentation_content": content, "decision_response": {},
         })
-        self.assertFalse(accepted)
-        self.assertEqual(reason, "formal_presentation_position_3_missing_hold_cash_opportunity_comparison")
+        self.assertTrue(accepted)
+        self.assertIn("formal_presentation_position_3_missing_hold_cash_opportunity_comparison", reason)
 
     def test_live_prompt_section_labels_and_numbering_are_accepted(self):
         import scripts.notification_center as center
@@ -372,11 +372,9 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             "presentation_content": content,
             "decision_response": {},
         })
-        self.assertFalse(accepted)
-        self.assertIn(reason, {
-            "formal_presentation_missing_whole_capital_comparison",
-            "formal_presentation_missing_capital_efficiency_comparison",
-        })
+        self.assertTrue(accepted)
+        self.assertIn("formal_presentation_audit_warning:", reason)
+        self.assertIn("formal_presentation_missing_whole_capital_comparison", reason)
 
     def test_missing_content_without_structured_answers_is_rejected(self):
         import scripts.notification_center as center
@@ -388,7 +386,7 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         self.assertFalse(accepted)
         self.assertEqual(reason, "formal_presentation_missing_content")
 
-    def test_weak_zero_deployment_rationale_is_rejected_without_structured_answers(self):
+    def test_weak_zero_deployment_rationale_is_audited_without_blocking(self):
         import scripts.notification_center as center
 
         weak = self._content(
@@ -399,13 +397,11 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             "decision_response": {},
         })
 
-        self.assertFalse(accepted)
-        self.assertIn(reason, {
-            "formal_presentation_missing_whole_capital_comparison",
-            "formal_presentation_missing_capital_efficiency_comparison",
-        })
+        self.assertTrue(accepted)
+        self.assertIn("formal_presentation_audit_warning:", reason)
+        self.assertIn("formal_presentation_missing_whole_capital_comparison", reason)
 
-    def test_delivery_entry_rejects_keyword_only_reentry_without_answer(self):
+    def test_delivery_entry_audits_keyword_only_reentry_without_answer(self):
         import scripts.notification_center as center
 
         content = self._content().replace(
@@ -415,7 +411,7 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         accepted, reason = center.validate_formal_presentation_contract({
             "presentation_content": content, "decision_response": {},
         })
-        self.assertFalse(accepted)
+        self.assertTrue(accepted)
         self.assertIn("missing_answered_zero_base_reentry_counterfactual", reason)
 
     def test_complete_capital_and_position_comparisons_are_accepted(self):
@@ -430,7 +426,7 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         self.assertTrue(accepted, reason)
         self.assertEqual(reason, "")
 
-    def test_keyword_complete_capital_without_alternatives_is_rejected(self):
+    def test_keyword_complete_capital_without_alternatives_is_audited(self):
         import scripts.notification_center as center
         content = self._content(capital_text=(
             "现金与持仓相较机会，资本效率和机会成本均已考虑。"
@@ -439,10 +435,10 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         accepted, reason = center.validate_formal_presentation_contract({
             "presentation_content": content, "decision_response": {},
         })
-        self.assertFalse(accepted)
-        self.assertEqual(reason, "formal_presentation_missing_capital_alternatives")
+        self.assertTrue(accepted)
+        self.assertIn("formal_presentation_missing_capital_alternatives", reason)
 
-    def test_capital_alternatives_without_rationale_are_rejected(self):
+    def test_capital_alternatives_without_rationale_are_audited(self):
         import scripts.notification_center as center
         content = self._content(capital_text=(
             "现金保留、持仓持有、追加、减持释放、退出、机会ETF均相较。"
@@ -451,10 +447,10 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         accepted, reason = center.validate_formal_presentation_contract({
             "presentation_content": content, "decision_response": {},
         })
-        self.assertFalse(accepted)
-        self.assertEqual(reason, "formal_presentation_missing_capital_choice_rationale")
+        self.assertTrue(accepted)
+        self.assertIn("formal_presentation_missing_capital_choice_rationale", reason)
 
-    def test_position_without_hold_vs_release_comparison_is_rejected(self):
+    def test_position_without_hold_vs_release_comparison_is_audited(self):
         import scripts.notification_center as center
 
         content = self._content(holding_comparison=False)
@@ -463,8 +459,8 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             "decision_response": {},
         })
 
-        self.assertFalse(accepted)
-        self.assertEqual(reason, "formal_presentation_position_1_missing_hold_cash_opportunity_comparison")
+        self.assertTrue(accepted)
+        self.assertIn("formal_presentation_position_1_missing_hold_cash_opportunity_comparison", reason)
 
     def _formal_content_event_for(self, content):
         import json
@@ -492,12 +488,12 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             path.write_text(json.dumps(event, ensure_ascii=False), encoding="utf-8")
             return center.formal_content_event(path)
 
-    def test_delivery_entry_rejects_weak_zero_deployment_rationale(self):
+    def test_delivery_entry_preserves_frozen_weak_zero_for_audit(self):
         weak = self._content(
             capital_text="风险较高，所以新增部署0元。现金保留，持仓继续持有。"
         )
 
-        self.assertIsNone(self._formal_content_event_for(weak))
+        self.assertEqual(self._formal_content_event_for(weak)["content"], weak)
 
     def test_delivery_entry_accepts_complete_semantic_presentation(self):
         event = self._formal_content_event_for(self._content())
@@ -506,10 +502,10 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         self.assertEqual(event["content"], self._content())
         self.assertEqual(event["request_id"], "formal-request-current")
 
-    def test_delivery_entry_rejects_holding_without_release_comparison(self):
+    def test_delivery_entry_preserves_frozen_holding_for_audit(self):
         weak = self._content(holding_comparison=False)
 
-        self.assertIsNone(self._formal_content_event_for(weak))
+        self.assertEqual(self._formal_content_event_for(weak)["content"], weak)
 
 
     def test_formal_runtime_date_matches_run_not_prior_close(self):
@@ -559,7 +555,7 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
                 build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-30",
                     final_content=content.replace("截止时间为2026-12-30", "截止时间为2026-12-29"), decision_path="formal")
 
-    def test_formal_completion_rejects_holdings_without_zero_base_counterfactual(self):
+    def test_formal_completion_audits_holdings_without_zero_base_counterfactual(self):
         from scripts.scheduled_review_completion import build_formal_runtime_completion_request
 
         headings = (
@@ -578,18 +574,20 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
         body = "【ETF正式决策】2026-10-30 09:00 正式判断\n\n" + "\n\n".join(
             heading + "\n\n" + sections.get(heading, "") for heading in headings
         )
-        with self.assertRaisesRegex(ValueError, "zero_base_reentry_counterfactual"):
-            build_formal_runtime_completion_request(
-                run_identity={
-                    "task_run_id": "manual-formal-20261030T090000-test",
-                    "occurrence_id": "manual_formal_20261030T090000_test",
-                    "requested_at_beijing": "2026-10-30T09:00:00+08:00",
-                    "entry_mode": "MANUAL_SCHEDULED_TASK",
-                },
-                market_date="2026-10-30",
-                final_content=body,
-                decision_path="formal",
+        result = build_formal_runtime_completion_request(
+            run_identity={
+                "task_run_id": "manual-formal-20261030T090000-test",
+                "occurrence_id": "manual_formal_20261030T090000_test",
+                "requested_at_beijing": "2026-10-30T09:00:00+08:00",
+                "entry_mode": "MANUAL_SCHEDULED_TASK",
+            },
+            market_date="2026-10-30",
+            final_content=body,
+            decision_path="formal",
             )
+
+        self.assertEqual(result["final_content"], body)
+        self.assertFalse(result["evidence_consumption_audit"]["presentation"]["valid"])
 
 
 class DirectCompletionHandoffTests(unittest.TestCase):

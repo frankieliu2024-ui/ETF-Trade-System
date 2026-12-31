@@ -1,10 +1,10 @@
 {
   "schema_version": "3.2",
-  "freeze_id": "ETF_THREE_TASKS_CURRENT_FREEZE_20261230_2137_LIVE_PROMPT_READBACK",
+  "freeze_id": "ETF_THREE_TASKS_FREEZE_20261231_FORMAL_DISCOVERY_DECOUPLING_READBACK",
   "freeze_status": "READBACK_CAPTURED_PENDING_MERGED_MAIN_AND_REAL_RUN_ACCEPTANCE",
   "authority": "CHATGPT_SCHEDULED_TASK_LIVE_PROMPT",
   "captured_at_beijing": "2026-12-30T21:44:01+08:00",
-  "captured_main_commit": "35a2e3fd20544cd8d340192e97a52b79e0534dc3",
+  "captured_main_commit": "ff66f13dda1fcb9191483cad71e3365603a88a0d",
   "current_pointer": "docs/freezes/ETF_THREE_TASKS_CURRENT_FREEZE.json",
   "index_path": "ETF_SYSTEM_INDEX.md",
   "purpose": "ChatGPT定时任务界面的当前live Prompt是三类定时任务的唯一运行指令；本仓库冻结记录仅是定时回读的审计快照，用于追溯、漂移核对和受控恢复，不得替代或覆盖live Prompt。",
@@ -14,12 +14,12 @@
     "不新增任务、workflow、producer、checker、state或writer"
   ],
   "live_readback": {
-    "captured_at_beijing": "2026-12-30T21:44:01+08:00",
+    "captured_at_beijing": "2026-12-31T14:30:10+08:00",
     "source": "ChatGPT scheduled-task current live configuration full readback; exact prompt and schedule bytes archived; platform-native hash not exposed",
     "platform_hash_status": "NOT_EXPOSED_BY_UI",
     "repository_snapshot_hash": "Git blob SHA per exact snapshot file; this is not a platform-native hash",
     "schedule_status": "THREE_TASKS_ENABLED_CUSTOM_SCHEDULES",
-    "result": "21:36:17正式决策及21:37:16交易复盘仅授权段落替换已实际回读，旧版本已保留；系统复核及三类Schedule原文 unchanged。",
+    "result": "正式决策新Prompt与替换稿逐字一致；其余两任务Prompt未变；Schedule按实际回读登记。",
     "rules_verified": [
       "三个ChatGPT定时任务界面中的live Prompt分别是各自唯一运行指令；仓库只保存审计快照，不覆盖live Prompt。",
       "ETF正式决策保留候选默认进入主动买入决策，正式交接研究证据独立核验机会资格、合格主表达默认Trial、达到Confirm标准立即决议及严格0元例外；固定比例止盈止损保持原样。",
@@ -28,7 +28,7 @@
       "三类任务均保持用户唯一交易负责人边界，不自动下单、不自动调仓、不改变交易权限。",
       "后验研究只作探索性证据；真实时点、事前报价、成交、事后价格与实际盈亏分开；不自动修改MASTER或交易权限。"
     ],
-    "rule_alignment_note": "#3033确定性事实消费与#3034后验研究消费已保存；当前仅登记实际读回配置，不以读回代替下一自然正式决策及交易复盘验收。",
+    "rule_alignment_note": "正式决策Discovery分组表达与资本竞争指令已回读；协议与展示校验对齐后仍须自然运行验收。",
     "merge_and_acceptance_status": "PENDING_PR_MERGE_AND_REAL_RUN_ACCEPTANCE",
     "authority_notice": {
       "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
@@ -62,6 +62,19 @@
         "new_git_blob_sha": "ecfd15d91532c919e30fd8a17076dea9c85b4ea1",
         "reason": "#3034已发布用户授权的正式决策后验学习和当日交易复盘事实消费，仅修改指定原段",
         "natural_run_acceptance": "PENDING"
+      },
+      {
+        "task_id": "ETF正式决策",
+        "automation_id": "6adb5dbc116c819185f9c6ab45630baa",
+        "old_updated_at_utc": "2026-12-30T13:36:17.209381+00:00",
+        "old_git_blob_sha": "0a3a8b48e83ba3f6d32c33b2596689aa96970289",
+        "old_sha256": "e676ddb9f82460a295117db84f546a0b65e8679d34acf19af0a831d0cbe81730",
+        "rollback_location": "docs/freezes/archive/live-readbacks/2026-12-30-2137/ETF正式决策.prompt.txt",
+        "new_updated_at_utc": "2026-12-31T06:11:03.798991+00:00",
+        "new_sha256": "d4a1aa39fe905d73d61c9841bce7495141df01e0302af31284d1c6189f69b1e9",
+        "new_git_blob_sha": "7a0d228657a4960b66269fd9e08865d3672a438c",
+        "reason": "Discovery正式消费解耦后的用户手动替换；原版保留可回退",
+        "natural_run_acceptance": "PENDING"
       }
     ]
   },
@@ -76,22 +89,22 @@
       "timing_mode": "exact_schedule",
       "thread_mode": "existing_chat",
       "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Shanghai:20261024T090000\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9,10,11,13,14;BYMINUTE=0,30;BYSETPOS=1,3,5,8,10\nEND:VEVENT",
-      "automation_record_updated_at_utc": "2026-12-30T13:36:17.209381+00:00",
+      "automation_record_updated_at_utc": "2026-12-31T06:11:03.798991+00:00",
       "prompt_readback_status": "FULL_CURRENT_PROMPT_READ_BACK_FROM_CHATGPT_SAVED_TASK",
-      "prompt_code_units": 15117,
-      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30-2137/ETF正式决策.prompt.txt",
-      "prompt_git_blob_sha": "0a3a8b48e83ba3f6d32c33b2596689aa96970289",
+      "prompt_code_units": 15171,
+      "prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-31-1411/ETF正式决策.prompt.txt",
+      "prompt_git_blob_sha": "7a0d228657a4960b66269fd9e08865d3672a438c",
       "schedule_readback_status": "FULL_CURRENT_SCHEDULE_READ_BACK",
-      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF正式决策.schedule.ics",
+      "schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-31-1411/ETF正式决策.schedule.ics",
       "schedule_git_blob_sha": "0d8f3834eef426bc87a6f886fab6419f857348b8",
       "platform_native_hash_status": "NOT_EXPOSED_BY_UI",
       "repository_role": "AUDIT_TEST_PRODUCTION_PROTOCOL_ONLY",
-      "maintenance_note": "用户仅替换指定原段，其余正文及Schedule逐字相同；新版本自然运行验收尚未发生。",
-      "previous_prompt_snapshot_path": "docs/freezes/archive/legacy/2026-12-30-before-decision-learning-ETF正式决策.prompt.txt",
-      "previous_schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-16/ETF正式决策.schedule.ics",
-      "last_verified_version": "2026-12-30-2137-live-prompt-readback",
-      "rollback_location": "docs/freezes/archive/legacy/2026-12-30-before-decision-learning-ETF正式决策.prompt.txt",
-      "prior_readback_version": "2026-12-30T13:00:33.070483+00:00"
+      "maintenance_note": "已回读线上正式决策完整Prompt和未变更的Schedule；仅登记审计快照，真实自然运行验收待完成。",
+      "previous_prompt_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30-2137/ETF正式决策.prompt.txt",
+      "previous_schedule_snapshot_path": "docs/freezes/archive/live-readbacks/2026-12-30/ETF正式决策.schedule.ics",
+      "last_verified_version": "2026-12-31-1411-live-prompt-readback",
+      "rollback_location": "docs/freezes/archive/live-readbacks/2026-12-30-2137/ETF正式决策.prompt.txt",
+      "prior_readback_version": "2026-12-30T13:36:17.209381+00:00"
     },
     {
       "task_id": "ETF交易复盘",
@@ -176,7 +189,7 @@
     "相关一致性、预检、故障注入和三类任务模拟验收通过"
   ],
   "evidence_note": "2026-12-30完整回读三类实际保存的live Prompt与Schedule，保存逐字节快照及Git blob SHA。原生hash未公开；当前指针不代表新Prompt已自然运行。旧快照原样保留。",
-  "alignment_note": "2026-12-30主分支主动Discovery重构与正式决策交接后的live配置回读；不是运行规则修改，也不是生产自然验收完成。",
+  "alignment_note": "2026-12-31正式决策指令与协议对齐的审计快照；不替代线上指令，合并及自然运行验收仍待完成。",
   "authority_notice": {
     "precedence": "For the current instructions of an ETF scheduled task, the live Prompt in the ChatGPT scheduled-task interface is authoritative.",
     "repository_record_role": "This repository freeze is a dated audit snapshot, used to inspect what was read back, detect drift, preserve traceability, and support controlled recovery. It is not a runtime instruction, does not refresh itself, and must not replace or override the current live Prompt.",
@@ -193,13 +206,15 @@
     "platform_hash_status": "NOT_EXPOSED_BY_UI"
   },
   "repository_sync": {
-    "base_main_commit": "83c2c213f65dfbf969e8c05816b8eedfa643f7a4",
-    "prepared_at_beijing": "2026-12-30T20:04:53+08:00",
-    "status": "PENDING_MERGED_MAIN_AND_REAL_RUN_ACCEPTANCE",
+    "prepared_at_beijing": "2026-12-31T14:19:00+08:00",
+    "status": "PENDING_PR_MERGE_AND_REAL_RUN_ACCEPTANCE",
     "paths": [
       "docs/freezes/ETF_THREE_TASKS_CURRENT_FREEZE.json",
-      "docs/freezes/archive/registries/ETF三类任务冻结注册表.json"
+      "docs/freezes/archive/registries/ETF三类任务冻结注册表.json",
+      "docs/freezes/archive/live-readbacks/2026-12-31-1411/ETF正式决策.prompt.txt",
+      "docs/freezes/archive/live-readbacks/2026-12-31-1411/ETF正式决策.schedule.ics"
     ],
-    "platform_hash_status": "NOT_EXPOSED_BY_UI"
+    "platform_hash_status": "NOT_EXPOSED_BY_UI",
+    "base_main_commit": "ff66f13dda1fcb9191483cad71e3365603a88a0d"
   }
 }

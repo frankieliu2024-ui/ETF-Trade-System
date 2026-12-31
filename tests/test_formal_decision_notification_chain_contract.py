@@ -18,7 +18,7 @@ class FormalDecisionNotificationChainContractTests(unittest.TestCase):
         direct = workflow.index('if [ -n "$SCHEDULED_REVIEW_COMPLETION_PATH" ]; then')
         report_branch = workflow.index('elif [ -n "$REPORT_DELIVERY_PATH" ]', direct)
         self.assertLess(direct, report_branch)
-        self.assertIn("Audit/event/report projections are post-notification metadata", workflow)
+        self.assertIn("event/report projections remain post-notification metadata", workflow)
 
     def test_dispatch_acceptance_without_run_is_not_reported_as_confirmed(self):
         owner = (ROOT / "scripts" / "scheduled_review_completion_owner.py").read_text(encoding="utf-8")
