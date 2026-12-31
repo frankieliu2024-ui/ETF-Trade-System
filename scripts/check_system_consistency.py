@@ -80,6 +80,8 @@ def _normalize_async_context_freshness(report: dict) -> None:
     paths = re.findall(r"(?:query|decision)=([^ ]+)", detail)
     same_day_rollforward = (
         snapshot.get("status") == "FAIL"
+        and "request_identity_conflict=true" not in detail
+        and "missing_snapshot_identity=true" not in detail
         and len(paths) == 2
         and paths[0] != paths[1]
         and Path(paths[0]).name[:10] == Path(paths[1]).name[:10]

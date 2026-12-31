@@ -86,56 +86,80 @@ def _test_evidence_summary(output: str) -> str:
     return "environment=NON_PRODUCTION; consumable_by_business_tasks=false; " + " ".join(summary[-8:])
 
 
+def _context_request_id(context: dict) -> str:
+    trigger = (context.get("decision_fact_pack") or {}).get("trigger") or {}
+    ids = {
+        str(value or "").strip()
+        for value in (context.get("request_id"), trigger.get("request_id"),
+                      (context.get("decision_trigger") or {}).get("request_id"))
+        if str(value or "").strip()
+    }
+    # A conflicting identity must never be treated as an unbound context.
+    return next(iter(ids)) if len(ids) == 1 else ("!CONFLICT!" if ids else "")
+
+
+def _snapshot_day(snapshot: str) -> str:
+    match = re.fullmatch(r"data/market/snapshots/(\d{4}-\d{2}-\d{2})_\d{6}\.json", snapshot)
+    if not match:
+        return ""
+    try:
+        return datetime.fromisoformat(match.group(1)).date().isoformat()
+    except ValueError:
+        return ""
+
+
+def historical_query_is_independent(query: dict, decision: dict, current: dict) -> bool:
+    """An older standalone query is not the current decision's input.
+
+    Exemption requires a real prior-day query artifact and a current unbound
+    decision projection verified against canonical CURRENT. Never exempt an
+    explicitly request-bound decision, a conflicting identity, or missing data.
+    """
+    q = query.get("current") or {}
+    d = decision.get("current") or {}
+    qday, dday = str(q.get("market_date") or ""), str(d.get("market_date") or "")
+    qs, ds = str(q.get("latest_snapshot") or ""), str(d.get("latest_snapshot") or "")
+    generated = str(query.get("generated_at_beijing") or "")
+    try:
+        generated_at = datetime.fromisoformat(generated.replace("Z", "+00:00"))
+        if generated_at.tzinfo is None:
+            return False
+        generated_day = generated_at.astimezone(timezone(timedelta(hours=8))).date().isoformat()
+    except (ValueError, TypeError):
+        return False
+    return bool(
+        _context_request_id(query) != "!CONFLICT!"
+        and not _context_request_id(decision)
+        and qday and dday and _snapshot_day(qs) == qday and _snapshot_day(ds) == dday
+        and qday <= generated_day < dday
+        and str(current.get("market_date") or "") == dday
+        and str(current.get("latest_snapshot") or "") == ds
+    )
+
+
 def request_bound_snapshot_alignment(query_context: dict, decision_context: dict) -> tuple[bool, str]:
-    """Allow a newer query projection only when it remains bound to the same request."""
+    """Check comparable projections; historical queries require separate proof."""
     query_current = query_context.get("current") or {}
     decision_current = decision_context.get("current") or {}
-    query_snapshot = str(query_current.get("latest_snapshot") or "")
-    decision_snapshot = str(decision_current.get("latest_snapshot") or "")
-    query_request_id = str(
-        ((query_context.get("decision_fact_pack") or {}).get("trigger") or {}).get("request_id")
-        or query_context.get("request_id")
-        or ""
-    ).strip()
-    decision_request_id = str(
-        decision_context.get("request_id")
-        or (decision_context.get("decision_trigger") or {}).get("request_id")
-        or ""
-    ).strip()
-    same_market_date = bool(
-        str(query_current.get("market_date") or "")
-        and str(query_current.get("market_date") or "") == str(decision_current.get("market_date") or "")
-    )
-    same_request_rollforward = bool(
-        query_snapshot
-        and decision_snapshot
-        and query_snapshot != decision_snapshot
-        and query_request_id
-        and query_request_id == decision_request_id
-        and same_market_date
-    )
-    # Query and decision projections are produced independently.  A decision
-    # projection may legally advance first while query_context still points to
-    # an earlier snapshot from the same Beijing trading day.  Accept only this
-    # monotonic same-day roll-forward; cross-day, reverse, or incomparable
-    # snapshot identities remain fail-closed.
-    query_name = query_snapshot.rsplit("/", 1)[-1]
-    decision_name = decision_snapshot.rsplit("/", 1)[-1]
-    monotonic_same_day_rollforward = bool(
-        same_market_date
-        and query_snapshot
-        and decision_snapshot
-        and query_snapshot != decision_snapshot
-        and query_name[:10] == decision_name[:10]
-        and decision_snapshot > query_snapshot
-    )
-    allowed = same_request_rollforward or monotonic_same_day_rollforward
-    detail = f"query={query_snapshot} decision={decision_snapshot}"
-    if same_request_rollforward:
-        detail += " same_request_snapshot_rollforward=true"
-    elif monotonic_same_day_rollforward:
-        detail += " same_day_monotonic_snapshot_rollforward=true"
-    return query_snapshot == decision_snapshot or allowed, detail
+    qs = str(query_current.get("latest_snapshot") or "")
+    ds = str(decision_current.get("latest_snapshot") or "")
+    qid, did = _context_request_id(query_context), _context_request_id(decision_context)
+    qday, dday = str(query_current.get("market_date") or ""), str(decision_current.get("market_date") or "")
+    detail = f"query={qs} decision={ds}"
+    if "!CONFLICT!" in (qid, did) or (qid and did and qid != did) or (did and not qid):
+        return False, detail + " request_identity_conflict=true"
+    if not qs or not ds or not qday or not dday:
+        return False, detail + " missing_snapshot_identity=true"
+    if qs == ds:
+        return qday == dday, detail
+    # Independent producers may advance within a verified same-day snapshot
+    # series. Never use this allowance to conceal conflicting request IDs.
+    same_day = qday == dday and _snapshot_day(qs) == qday and _snapshot_day(ds) == dday
+    if same_day and qid and qid == did:
+        return True, detail + " same_request_snapshot_rollforward=true"
+    if same_day and not did and ds > qs:
+        return True, detail + " same_day_monotonic_snapshot_rollforward=true"
+    return False, detail
 
 
 EXPECTED_INDICES = {"000001.SH", "399006.SZ", "000688.SH", "NDX", "SOX", "VIX", "N225", "KOSPI", "TWII", "HSTECH"}
@@ -919,8 +943,11 @@ def main() -> int:
     decision_expected = expected_freshness_status(decision_freshness["age_seconds"], runtime)
     check("dynamic_freshness:query_recalculated", bool(query_expected) and query_freshness["status"] == query_expected, f"declared={query_freshness['status']} expected={query_expected} age_seconds={query_freshness['age_seconds']}", warning=True)
     check("dynamic_freshness:decision_recalculated", bool(decision_expected) and decision_freshness["status"] == decision_expected, f"declared={decision_freshness['status']} expected={decision_expected} age_seconds={decision_freshness['age_seconds']}")
-    check("dynamic_freshness:query_decision_aligned", query_freshness["status"] == decision_freshness["status"], f"query={query_freshness['status']} decision={decision_freshness['status']}")
     current = read_json("data/state/CURRENT.json")
+    historical_query = historical_query_is_independent(query_context, decision_context, current)
+    check("dynamic_freshness:query_decision_aligned",
+          historical_query or query_freshness["status"] == decision_freshness["status"],
+          f"query={query_freshness['status']} decision={decision_freshness['status']} historical_query_not_current={historical_query}")
     current_status = str((current.get("data_freshness") or {}).get("status", "")).upper()
     check("dynamic_freshness:current_snapshot_boundary", bool(current_status) and bool(query_expected), f"CURRENT snapshot_status={current_status}; context_status={query_expected}; CURRENT is not required to age-transition automatically")
 
@@ -931,6 +958,9 @@ def main() -> int:
     check("decision:core_stock_coverage_fields", all(key in coverage for key in ("core_market_pass", "core_market_failed", "account_stock_market_pass", "account_stock_market_failed")), f"coverage_keys={sorted(coverage)}", warning=True)
     check("decision:failed_objects_explicit", not quality.get("failed_count") or bool(quality.get("failed_objects")), f"failed_count={quality.get('failed_count')} failed_objects={quality.get('failed_objects')}", warning=True)
     aligned, alignment_detail = request_bound_snapshot_alignment(query_context, decision_context)
+    if historical_query:
+        aligned = True
+        alignment_detail += " historical_query_not_current=true canonical_decision_current_verified=true"
     check("decision:query_decision_current_aligned", aligned, alignment_detail)
     discovery_projection = read_json("data/state/formal_discovery_current.json")
     opportunity_projection = read_json("data/state/formal_opportunity_current.json")
