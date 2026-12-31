@@ -1734,7 +1734,16 @@ def _validate_cross_object_account_closure(report: dict, *, include_discovery: b
             position = positions.get(code, {})
             if event_date == account_date and side in {"BUY", "B", "买", "买入"} and str(position.get("asset_type") or "").upper() in {"ETF", "ETF_FUND"}:
                 same_day_buys.append((path, event))
-    missing_lifecycle = [str(event.get("code") or event.get("security_code") or "") for _, event in same_day_buys if str(event.get("code") or event.get("security_code") or "") not in lifecycle_codes]
+    try:
+        from trade_cross_chain_contract import is_confirmed_independent_trade
+    except ModuleNotFoundError:
+        from scripts.trade_cross_chain_contract import is_confirmed_independent_trade
+    missing_lifecycle = [
+        str(event.get("code") or event.get("security_code") or "")
+        for _, event in same_day_buys
+        if not is_confirmed_independent_trade(event)
+        and str(event.get("code") or event.get("security_code") or "") not in lifecycle_codes
+    ]
     if missing_lifecycle:
         errors.append("current_account:confirmed_buy_missing_lifecycle:" + ",".join(sorted(set(missing_lifecycle))))
     details.append(f"account_batch={account_batch or 'MISSING'} same_day_etf_buys={len(same_day_buys)} active_lifecycle_codes={sorted(lifecycle_codes)} invalid_lifecycle={invalid_lifecycle}")
@@ -1762,6 +1771,9 @@ def _validate_cross_object_account_closure(report: dict, *, include_discovery: b
     attribution_mismatches = []
     for path, event in same_day_buys:
         requested = str(event.get("linked_decision_id") or "").strip()
+        if (not requested and (event.get("execution_attribution") or {}).get("status") == "NO_LINKED_DECISION"
+                and is_confirmed_independent_trade(event)):
+            continue  # Explicitly independent fills have no formal decision to resolve.
         resolved, _, status = resolve_link(ROOT, event, requested)
         if not requested or not resolved or requested != resolved:
             attribution_mismatches.append(f"{path.name}:stored={requested or 'MISSING'}:resolved={resolved or 'MISSING'}:{status}")

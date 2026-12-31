@@ -50,9 +50,11 @@ try:
 except ModuleNotFoundError:
     from scripts.trade_lifecycle_baseline import initialize_trade_lifecycle_baseline
 try:
-    from trade_cross_chain_contract import validate_trade_cross_chain
+    from trade_cross_chain_contract import (validate_trade_cross_chain, merge_trade_reference_evidence,
+                                        is_confirmed_independent_trade, TRADE_REFERENCE_FIELDS)
 except ModuleNotFoundError:
-    from scripts.trade_cross_chain_contract import validate_trade_cross_chain
+    from scripts.trade_cross_chain_contract import (validate_trade_cross_chain, merge_trade_reference_evidence,
+                                                is_confirmed_independent_trade, TRADE_REFERENCE_FIELDS)
 
 
 def _persist_formal_opportunity_projection(root: Path, source: dict) -> None:
@@ -3381,7 +3383,8 @@ def execution_attribution(trade: dict, linked_decision_id: str) -> dict:
     except Exception:
         pass
     if not linked_decision_id:
-        return {"status": "NO_LINKED_DECISION"}
+        return {"status": "NO_LINKED_DECISION" if is_confirmed_independent_trade(trade)
+                else "PENDING_DECISION_REFERENCE"}
     path = ROOT / "events/decisions" / f"{linked_decision_id}.json"
     if not path.exists():
         return {"status": "LINKED_DECISION_NOT_FOUND"}
@@ -4426,7 +4429,13 @@ def _request_trade_events(request: dict) -> list[dict]:
         if screenshot_confirmed_at and not trade.get("account_confirmed_at_beijing"):
             trade["account_confirmed_at_beijing"] = str(screenshot_confirmed_at)
         trade.setdefault("source", source)
-        if not any(same_trade(trade, existing) for existing in normalized):
+        matches = [i for i, existing in enumerate(normalized) if same_trade(trade, existing)]
+        if len(matches) > 1:
+            raise ValueError("ambiguous duplicate broker trade attribution evidence")
+        if matches:
+            i = matches[0]
+            normalized[i] = merge_trade_reference_evidence(normalized[i], trade)
+        else:
             normalized.append(trade)
     return normalized
 
@@ -6025,6 +6034,10 @@ def main() -> int:
                 event,event_id,trade_event_recorded=existing,str(existing["event_id"]),True
             elif existing:
                 event, event_id, trade_event_recorded = existing, str(existing.get("event_id") or ""), True
+                # Preserve explicit request evidence on the canonical event even
+                # when the economic fill already exists. Never infer a reference.
+                original_event = dict(event)
+                event = merge_trade_reference_evidence(event, trade)
                 # A request-scoped replay may repair an earlier unlinked trade, but
                 # never by guessing from the latest account action.  The replay must
                 # carry an explicit decision identity or a same-request formal decision.
@@ -6034,7 +6047,7 @@ def main() -> int:
                 # A request-scoped confirmation time is authoritative for an
                 # idempotent replay.  Never replace an earlier PIT confirmation with
                 # the current account snapshot's updated_at.
-                changed = False
+                changed = event != original_event
                 requested_confirmed_at = str(trade.get("confirmed_at_beijing") or request.get("requested_at_beijing") or trade.get("executed_at") or "").strip()
                 if requested_confirmed_at and not str(event.get("confirmed_at_beijing") or "").strip():
                     event["confirmed_at_beijing"] = requested_confirmed_at
@@ -6076,8 +6089,8 @@ def main() -> int:
                 linked_decision_id = resolve_trade_linked_decision_id(link_trade, decision_id)
                 attribution = execution_attribution(link_trade, linked_decision_id)
                 event = {"event_id": event_id, "idempotency_key": idempotency_key, "confirmed_at_beijing": confirmed_at, "executed_at_beijing": trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at, "account_confirmed_at_beijing": trade.get("account_confirmed_at_beijing"), "execution_date": trade.get("execution_date") or str(trade.get("executed_at_beijing") or trade.get("executed_at") or trade.get("trade_time_beijing") or trade.get("trade_time") or confirmed_at)[:10], "confirmation_date": trade.get("confirmation_date") or str(confirmed_at)[:10], "notification_id": trade.get("notification_id"), "name": trade.get("name"), "code": trade.get("code"), "side": trade.get("side"), "quantity": trade.get("quantity"), "price": trade.get("price"), "amount": trade.get("amount"), "lifecycle": trade.get("lifecycle"), "source": trade.get("source", account.get("source")), "source_confidence": trade.get("source_confidence"), "linked_decision_id": linked_decision_id or None, "hypothesis_id": trade.get("hypothesis_id") or attribution.get("hypothesis_id") or None, "execution_status": "EXECUTED", "execution_attribution": attribution}
-                for field in ("broker_execution_id", "fee_amount", "fee_status"):
-                    if trade.get(field) is not None:
+                for field in ("broker_execution_id", "fee_amount", "fee_status", *TRADE_REFERENCE_FIELDS):
+                    if trade.get(field) is not None and field not in {"linked_decision_id"}:
                         event[field] = trade[field]
                 normalize_trade_event_temporal_fields(event)
                 event_path = ROOT / "events" / "trades" / f"{event_id}.json"
