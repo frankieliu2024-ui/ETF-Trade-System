@@ -85,9 +85,13 @@ permissions:
 # completion facts. It must not wait behind (or be replaced by) market/state
 # producers in the repository-wide writer lane. Each persistence step below
 # re-reads latest main and retries boundedly before publishing.
+# Serialize shared notification-state writes, but do not replace a pending
+# completion wake with a later unrelated push. GitHub's default single
+# pending slot replaces older pending runs even with cancel-in-progress false.
 concurrency:
   group: etf-notification-state-writer
   cancel-in-progress: false
+  queue: max
 
 jobs:
   notify:
@@ -1282,6 +1286,10 @@ jobs:
         # Delivery uses the already-bound current REPORT/review event. It must still run when a prior state persistence step fails; the sender remains fail-closed and never creates a second object.
         if: ${{ always() && ((github.event_name == 'push' && (steps.trade_review_compensation.outputs.eligible == 'true' || steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true' || steps.push_kind.outputs.decision == 'true' || steps.push_kind.outputs.trade == 'true' || steps.push_kind.outputs.account == 'true' || steps.push_kind.outputs.report == 'true' || steps.push_kind.outputs.report_handoff == 'true' || steps.push_kind.outputs.discovery_pulse == 'true' || steps.push_kind.outputs.hyperliquid_pulse == 'true')) || (github.event_name == 'workflow_dispatch' && (inputs.scheduled_review_completion_path != '' || steps.scheduled_completion_event.outputs.review_event_path != '' || steps.formal_completion_event.outputs.review_event_path != ''))) }}
         env:
+          # The report delivery claim must be atomic across independent runs.
+          # github.token is not automatically exported as GITHUB_TOKEN.
+          GITHUB_TOKEN: ${{ github.token }}
+          ETF_REQUIRE_REMOTE_NOTIFICATION_CLAIM: "true"
           REPORT_DELIVERY_PATH: ${{ steps.push_kind.outputs.report_path || steps.scheduled_review_report_persist.outputs.report_path }}
           REPORT_HANDOFF_PATH: ${{ steps.push_kind.outputs.report_handoff_path }}
           REVIEW_EVENT_PATH: ${{ steps.scheduled_completion_event.outputs.review_event_path || steps.formal_completion_event.outputs.review_event_path || steps.push_kind.outputs.review_event_path || steps.workflow_review.outputs.review_event_path }}

@@ -395,6 +395,18 @@ def build_analysis_coverage(root: Path, snapshot: dict[str, Any], account: dict[
     stocks = memberships["stocks"]
     def usable(row): return bool(row) and str(row.get("quality_status") or row.get("status") or "").upper() not in {"FAILED", "FAIL"}
     observed = etfs - held
+    # Use the same configured monitoring identities and same snapshot as the
+    # coverage count. A missing quote does not remove an observation identity.
+    names = {str(x.get("code")): str(x.get("name") or "") for x in universe.get("objects", []) if x.get("code")}
+    observed_objects = []
+    for code in sorted(observed):
+        quote = by_code.get(code) or {}
+        observed_objects.append({
+            "code": code, "name": names.get(code) or code,
+            "quote_quality": quote.get("quality_status") or quote.get("status") or "UNAVAILABLE",
+            "quote_as_of_beijing": quote.get("as_of_beijing") or "",
+            "source": "ETF_MONITOR_UNIVERSE_MINUS_CONFIRMED_HOLDINGS",
+        })
     missing_held_etfs = sorted(code for code in held if code not in by_code)
     stock_objects = stocks_ctx.get("objects") or {}
     missing_account_stocks = sorted(
@@ -409,7 +421,7 @@ def build_analysis_coverage(root: Path, snapshot: dict[str, Any], account: dict[
     core_degraded = sum(str(x.get("quality_status") or "").upper() in {"DEGRADED", "PARTIAL"} for x in core_rows)
     account_stock_pass = sum(str((stock_objects.get(x) or {}).get("quality_status") or "").upper() == "PASS" for x in stocks)
     account_stock_failed = sum(str((stock_objects.get(x) or {}).get("quality_status") or "").upper() in {"FAILED", "FAIL"} for x in stocks)
-    return {"indices_total": len(expected_indices), "indices_available": sum(usable(x) for x in rows if x.get("asset_class") == "A_SHARE_INDEX"), "held_etfs_total": len(held), "held_etfs_available": sum(usable(by_code.get(x)) for x in held), "observed_etfs_total": len(observed), "observed_etfs_available": sum(usable(by_code.get(x)) for x in observed), "account_stocks_total": len(stocks), "account_stocks_available": sum(str((stock_objects.get(x) or {}).get("quality_status") or "").upper() in {"PASS", "DEGRADED"} for x in stocks), "core_market_pass": core_pass, "core_market_failed": core_failed, "core_market_degraded": core_degraded, "account_stock_market_pass": account_stock_pass, "account_stock_market_failed": account_stock_failed, "cash_available": account.get("cash") is not None, "failed_objects": quality["failed_objects"], "degraded_objects": quality["degraded_objects"] + quality["stale_objects"], "missing_objects": missing, "missing_held_etfs": missing_held_etfs, "missing_account_stocks": missing_account_stocks, "coverage_status": status, "read_only": True}
+    return {"indices_total": len(expected_indices), "indices_available": sum(usable(x) for x in rows if x.get("asset_class") == "A_SHARE_INDEX"), "held_etfs_total": len(held), "held_etfs_available": sum(usable(by_code.get(x)) for x in held), "observed_etfs_total": len(observed), "observed_etf_objects": observed_objects, "observed_etfs_available": sum(usable(by_code.get(x)) for x in observed), "account_stocks_total": len(stocks), "account_stocks_available": sum(str((stock_objects.get(x) or {}).get("quality_status") or "").upper() in {"PASS", "DEGRADED"} for x in stocks), "core_market_pass": core_pass, "core_market_failed": core_failed, "core_market_degraded": core_degraded, "account_stock_market_pass": account_stock_pass, "account_stock_market_failed": account_stock_failed, "cash_available": account.get("cash") is not None, "failed_objects": quality["failed_objects"], "degraded_objects": quality["degraded_objects"] + quality["stale_objects"], "missing_objects": missing, "missing_held_etfs": missing_held_etfs, "missing_account_stocks": missing_account_stocks, "coverage_status": status, "read_only": True}
 
 
 def build_scheduled_pulse_health(root: Path, current: dict[str, Any]) -> dict[str, Any]:

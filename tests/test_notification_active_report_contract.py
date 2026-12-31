@@ -543,9 +543,12 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Beijing run date"):
                 validate_formal_runtime_completion_contract({**payload, "market_date": "2026-12-29"}, root=root)
             no_platform = build_formal_runtime_completion_request(run_identity={**run, "task_id": ""},
-                market_date="2026-12-30", final_content=content, decision_path="formal")
+                market_date="2026-12-30", final_content=content, decision_path="formal", fact_summary=summary)
             self.assertEqual(no_platform["task_id"], "")
             self.assertEqual(no_platform["task_name"], "ETF正式决策")
+            validate_formal_runtime_completion_contract(no_platform, root=root)
+            self.assertNotIn("task_id", no_platform["presentation_binding"])
+            self.assertEqual(no_platform["platform_task_identity_status"], "NOT_PROVIDED")
             with self.assertRaisesRegex(ValueError, "Beijing run date"):
                 build_formal_runtime_completion_request(run_identity=run, market_date="2026-12-29",
                     final_content=content, decision_path="formal", fact_summary=summary)
@@ -587,6 +590,78 @@ class FormalPresentationSemanticGateTests(unittest.TestCase):
                 final_content=body,
                 decision_path="formal",
             )
+
+
+class DirectCompletionHandoffTests(unittest.TestCase):
+    def test_same_body_and_request_identity_without_platform_id(self):
+        import json
+        import tempfile
+        body = "【ETF正式决策】2026-12-31 09:00 正式判断\n\n正文保留尾部空白。\n"
+        request_id = "scheduled-formal-20261231-090000"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / (request_id + "__scheduled_review_completion.json")
+            payload = {"request_type": "SCHEDULED_REVIEW_COMPLETION", "request_id": request_id,
+                       "task_name": "ETF正式决策", "report_type": "ETF_FORMAL_DECISION",
+                       "market_date": "2026-12-31", "final_content": body}
+            path.write_text(json.dumps(payload, ensure_ascii=False))
+            event = center.formal_content_event(path)
+            self.assertIsNotNone(event)
+            self.assertEqual(event["content"], body)
+            self.assertEqual(event["task_id"], "")
+            self.assertEqual(event["idempotency_key"], "ETF_FORMAL_DECISION:" + request_id)
+            self.assertEqual(event["content_hash"], hashlib.sha256(body.encode()).hexdigest())
+            # An omitted/empty duplicate field still binds to the exact
+            # supplied completion path, with the same delivery key.
+            for missing in (None, ""):
+                path.write_text(json.dumps({**payload, "request_id": missing}, ensure_ascii=False))
+                recovered = center.formal_content_event(path)
+                self.assertEqual(recovered["request_id"], request_id)
+                self.assertEqual(recovered["idempotency_key"], event["idempotency_key"])
+                self.assertEqual(recovered["content"], body)
+                self.assertEqual(recovered["task_id"], "")
+            for change in ({"request_id": "different"},
+                           {"task_name": "ETF交易复盘"}, {"content_hash": "wrong"},
+                           {"presentation_binding": {"request_id": "different"}},
+                           {"presentation_binding": {"full_content": "changed"}}):
+                path.write_text(json.dumps({**payload, **change}, ensure_ascii=False))
+                self.assertIsNone(center.formal_content_event(path), change)
+
+    def test_legacy_path_record_prevents_resend_after_identity_recovery(self):
+        event = {"source_event_id": "direct-formal-decision:formal-1__scheduled_review_completion.json",
+                 "report_type": "ETF_FORMAL_DECISION", "request_id": "formal-1",
+                 "content": "正文\n", "task_run_id": "formal-1"}
+        old = {"source_event_id": event["source_event_id"], "report_type": event["report_type"],
+               "content": "正文", "lifecycle_status": "DELIVERY_UNKNOWN"}
+        self.assertIs(center.find_existing_notification([old], event), old)
+        normalized = center.expire_notifications([old])
+        self.assertEqual(normalized[0]["report_type"], event["report_type"])
+        self.assertEqual(center.find_existing_notification(normalized, event)["lifecycle_status"], "DELIVERY_UNKNOWN")
+        self.assertIsNone(center.find_existing_notification([{**old, "content": "其他正文"}], event))
+        self.assertIsNone(center.find_existing_notification([{**old, "source_event_id": "other"}], event))
+
+    def test_production_report_claim_cannot_fall_back_to_local_only(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"ETF_REQUIRE_REMOTE_NOTIFICATION_CLAIM": "true",
+                                       "GITHUB_TOKEN": "", "GITHUB_REPOSITORY": "owner/repo"}):
+            ok, result = center.claim_provider_delivery({"event_type": "REPORT_DELIVERY_REQUEST",
+                                                        "idempotency_key": "test"})
+        self.assertFalse(ok)
+        self.assertEqual(result["error"], "remote_report_claim_identity_unavailable")
+
+    def test_review_types_share_request_bound_handoff(self):
+        import json
+        import tempfile
+        for report_type, name in (("ETF_TRADE_REVIEW", "ETF交易复盘"), ("ETF_SYSTEM_REVIEW", "ETF系统复核")):
+            with self.subTest(report_type=report_type), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "review-1__scheduled_review_completion.json"
+                payload = {"request_type": "SCHEDULED_REVIEW_COMPLETION", "request_id": "review-1",
+                           "task_name": name, "report_type": report_type, "market_date": "2026-12-31",
+                           "final_content": "正文"}
+                path.write_text(json.dumps(payload, ensure_ascii=False))
+                event = center.formal_content_event(path)
+                self.assertEqual(event["content"], "正文")
+                self.assertEqual(event["idempotency_key"], report_type + ":review-1")
+                self.assertEqual(event["task_id"], "")
 
 if __name__ == "__main__":
     unittest.main()

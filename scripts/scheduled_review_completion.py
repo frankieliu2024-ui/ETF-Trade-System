@@ -909,11 +909,16 @@ def validate_formal_runtime_completion_contract(payload: dict, *, root: Path | N
     bound_task_id = str(binding.get("task_id") or "").strip()
     if task_name != "ETF正式决策":
         raise ValueError("Formal Decision completion task identity mismatch")
-    if not platform_task_id:
-        raise ValueError("Formal Decision completion missing platform task_id")
+    # Platform task identity is optional on some scheduled surfaces. The
+    # semantic task name plus the unique request/run identity still bind the
+    # completion; never invent a platform ID or substitute the display name.
     if bound_task_id and bound_task_id != platform_task_id:
         raise ValueError("Formal Decision completion platform task identity mismatch")
-    binding["task_id"] = platform_task_id
+    if platform_task_id:
+        binding["task_id"] = platform_task_id
+    else:
+        binding.pop("task_id", None)
+        payload["platform_task_identity_status"] = "NOT_PROVIDED"
     binding["task_name"] = task_name
     payload["presentation_binding"] = binding
     if str(payload.get("report_type") or binding.get("report_type") or "").strip().upper() != "ETF_FORMAL_DECISION":
@@ -1293,7 +1298,7 @@ def build_formal_runtime_completion_request(
         except ModuleNotFoundError:
             from scripts.formal_opportunity_projection import validate_formal_fact_display
         try:
-            validate_formal_fact_display(display, content)
+            validate_formal_fact_display(display, content, decision_market_date=market_date)
             evidence_audit["fact_display"] = {"status": "MATCH"}
         except ValueError as exc:
             evidence_audit["fact_display"] = {"status": "MISMATCH", "reason": str(exc)}

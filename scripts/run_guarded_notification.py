@@ -12,7 +12,7 @@ from notification_materiality_guard import notification_evidence_error
 from hyperliquid_contribution import build_contribution
 
 
-REPORT_RETRY_DELAYS_SECONDS = (2.0, 8.0)
+REPORT_RETRY_DELAYS_SECONDS = (2.0,)
 
 
 def _guarded_persist(original):
@@ -1297,15 +1297,13 @@ def _latest_failed_report_response(center, event: dict) -> dict:
 
 
 def _report_retryable_transport_failure(center, event: dict) -> bool:
+    """Retry only an explicit provider rejection; transport uncertainty is not a rejection."""
     response = _latest_failed_report_response(center, event)
-    error = str(response.get("error") or "")
-    message = str(response.get("message") or "")
-    lowered = message.lower()
-    if error == "URLError" and "handshake operation timed out" in lowered:
-        return True
-    if error == "HTTPError" and any(f"http error {status}:" in lowered for status in (502, 503, 504)):
-        return True
-    return False
+    try:
+        code = int(response["pushplus_code"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return response.get("http_status") == 200 and code != 200 and code > 0
 
 
 def _run_center(mode: str, formal_content_file: str | None = None) -> int:
