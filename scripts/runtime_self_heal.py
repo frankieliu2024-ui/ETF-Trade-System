@@ -494,14 +494,19 @@ def consistency_market_recovery_gate(consistency: dict) -> dict:
     }
 
 
-def assess(now: datetime | None = None) -> dict:
+def load_consistency_report(path: Path | None = None) -> dict:
+    """Read the same report being assessed by the caller, when supplied."""
+    return load_json(path or CONSISTENCY_PATH, {}) or {}
+
+
+def assess(now: datetime | None = None, *, consistency_report_path: Path | None = None) -> dict:
     now = (now or datetime.now(TZ)).astimezone(TZ)
     policy = load_json(POLICY_PATH, {}) or {}
     self_healing = policy.get("self_healing") or {}
     calendar = load_json(CALENDAR_PATH, {}) or {}
     current = load_json(CURRENT_PATH, {}) or {}
     health = load_json(RUNTIME_HEALTH_PATH, {}) or {}
-    consistency = load_json(CONSISTENCY_PATH, {}) or {}
+    consistency = load_consistency_report(consistency_report_path)
     consistency_gate = consistency_market_recovery_gate(consistency)
     previous = previous_status()
     attempts = recent_attempts(previous, now)
