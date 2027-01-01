@@ -119,9 +119,38 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Check scheduled completion applicability
+        id: schedule_applicability
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '') }}
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+          DISPATCH_PATH: ${{ inputs.scheduled_review_completion_path }}
+        run: |
+          set -euo pipefail
+          path=""
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            path="$DISPATCH_PATH"
+            case "$path" in
+              requests/live_snapshot/*) ;;
+              *) path="requests/live_snapshot/${path##*/}" ;;
+            esac
+          else
+            git cat-file -e "$PUSH_BEFORE^{commit}" || git fetch --no-tags origin "$PUSH_BEFORE"
+            git cat-file -e "$PUSH_AFTER^{commit}" || git fetch --no-tags origin "$PUSH_AFTER"
+            mapfile -t paths < <(git diff --name-only "$PUSH_BEFORE" "$PUSH_AFTER" -- 'requests/live_snapshot/*__scheduled_review_completion.json')
+            if [ "${#paths[@]}" -eq 1 ]; then path="${paths[0]}"; fi
+          fi
+          if [ -n "$path" ] && [[ "$path" == requests/live_snapshot/*__scheduled_review_completion.json ]] && [ -f "$path" ]; then
+            python scripts/task_schedule_applicability.py --completion "$path" --github-output "$GITHUB_OUTPUT"
+          else
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Classify manually dispatched Scheduled Review completion
         # Formal Decision and Trade Review use the shared scheduled_review_completion_path.
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.schedule_applicability.outputs.allowed != 'false' }}
         id: dispatch_completion_kind
         shell: bash
         env:
@@ -211,7 +240,15 @@ jobs:
               print("UNKNOWN")
           PY
           )
+            if [ "${{ steps.schedule_applicability.outputs.allowed }}" = "false" ]; then completion_kind="SKIP"; fi
             case "$completion_kind" in
+              SKIP)
+                echo "Automatic completion is outside its registered calendar; no report handoff."
+                echo "trade_review_recovery_candidate=false" >> "$GITHUB_OUTPUT"
+                echo "trade_review_recovery_path=" >> "$GITHUB_OUTPUT"
+                echo "formal_completion=false" >> "$GITHUB_OUTPUT"
+                echo "formal_review_source_path=" >> "$GITHUB_OUTPUT"
+                ;;
               FORMAL)
                 # The completion writer is the canonical producer.  A completion
                 # commit is also a valid wake when explicit dispatch is missed;
@@ -562,7 +599,7 @@ jobs:
         # become a second notification ingress.
         # Scheduled Review completion is consumed only from the producer's
         # explicit workflow_dispatch. A repository push is not a task handoff.
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.scheduled == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.scheduled == 'true' && steps.schedule_applicability.outputs.allowed != 'false' }}
         shell: bash
         env:
           COMPLETION_PATH: ${{ inputs.scheduled_review_completion_path }}
@@ -993,7 +1030,7 @@ jobs:
         # Formal event projection is audit-only and must not turn a successful
         # notification into a failed business handoff.
         continue-on-error: true
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true' && steps.schedule_applicability.outputs.allowed != 'false') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true') }}
         shell: bash
         env:
           COMPLETION_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path || steps.push_kind.outputs.formal_review_source_path || steps.workflow_review.outputs.formal_review_source_path }}
@@ -1210,7 +1247,7 @@ jobs:
       - name: Persist direct Formal Decision Dashboard projection
         # Keep the canonical-event hard gate unchanged. This is a read-only
         # Dashboard projection for a direct completion carrying frozen body only.
-        if: ${{ ((github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true')) && steps.formal_completion_event.outputs.review_event_path == '' }}
+        if: ${{ ((github.event_name == 'workflow_dispatch' && inputs.scheduled_review_completion_path != '' && steps.dispatch_completion_kind.outputs.formal == 'true' && steps.schedule_applicability.outputs.allowed != 'false') || (github.event_name == 'push' && steps.push_kind.outputs.formal_completion == 'true')) && steps.formal_completion_event.outputs.review_event_path == '' }}
         shell: bash
         env:
           COMPLETION_PATH: ${{ inputs.scheduled_review_completion_path }}
@@ -1284,7 +1321,7 @@ jobs:
       - name: Send material user-action notification
         id: event_notify
         # Delivery uses the already-bound current REPORT/review event. It must still run when a prior state persistence step fails; the sender remains fail-closed and never creates a second object.
-        if: ${{ always() && ((github.event_name == 'push' && (steps.trade_review_compensation.outputs.eligible == 'true' || steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true' || steps.push_kind.outputs.decision == 'true' || steps.push_kind.outputs.trade == 'true' || steps.push_kind.outputs.account == 'true' || steps.push_kind.outputs.report == 'true' || steps.push_kind.outputs.report_handoff == 'true' || steps.push_kind.outputs.discovery_pulse == 'true' || steps.push_kind.outputs.hyperliquid_pulse == 'true')) || (github.event_name == 'workflow_dispatch' && (inputs.scheduled_review_completion_path != '' || steps.scheduled_completion_event.outputs.review_event_path != '' || steps.formal_completion_event.outputs.review_event_path != ''))) }}
+        if: ${{ always() && steps.schedule_applicability.outcome != 'failure' && ((github.event_name == 'push' && (steps.trade_review_compensation.outputs.eligible == 'true' || steps.push_kind.outputs.formal_completion == 'true' || steps.push_kind.outputs.scheduled_review_completion == 'true' || steps.push_kind.outputs.decision == 'true' || steps.push_kind.outputs.trade == 'true' || steps.push_kind.outputs.account == 'true' || steps.push_kind.outputs.report == 'true' || steps.push_kind.outputs.report_handoff == 'true' || steps.push_kind.outputs.discovery_pulse == 'true' || steps.push_kind.outputs.hyperliquid_pulse == 'true')) || (github.event_name == 'workflow_dispatch' && steps.schedule_applicability.outputs.allowed != 'false' && (inputs.scheduled_review_completion_path != '' || steps.scheduled_completion_event.outputs.review_event_path != '' || steps.formal_completion_event.outputs.review_event_path != ''))) }}
         env:
           # The report delivery claim must be atomic across independent runs.
           # github.token is not automatically exported as GITHUB_TOKEN.
