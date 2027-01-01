@@ -78,7 +78,8 @@
         "completion_push_required_in_same_run": true,
         "completion_owner_is_primary": true,
         "production_entry": "TASK_DIRECT_GITHUB_CONTENTS_WRITER"
-      }
+      },
+      "automatic_day_rule": "EXISTING_SYSTEM_REVIEW_CONTRACT"
     },
     {
       "id": "ETF_TRADE_REVIEW",
@@ -137,7 +138,8 @@
         "explicit_dispatch_role": "SAME_RUN_PRIMARY",
         "completion_owner_is_primary": true,
         "production_entry": "TASK_DIRECT_GITHUB_CONTENTS_WRITER"
-      }
+      },
+      "automatic_day_rule": "A_SHARE_TRADING_DAY_OR_SUNDAY_WEEKLY"
     },
     {
       "id": "ETF_FORMAL_DECISION",
@@ -209,8 +211,7 @@
         "explicit_dispatch_required_in_same_run": true,
         "explicit_dispatch_role": "SAME_RUN_PRIMARY",
         "automatic_task_pause_forbidden": true,
-        "partial_fact_judgment_required": true,
-        "production_entry": "DIRECT_GITHUB_CONTENTS_WRITER"
+        "partial_fact_judgment_required": true
       },
       "fact_consumption": {
         "source": "CURRENT_MAIN_LATEST_VALID_FIXED_PERIOD_FACTS",
@@ -247,7 +248,22 @@
           "classification": "per_market",
           "missing_or_stale_market_non_blocking": true
         }
-      }
+      },
+      "entry_modes": {
+        "automatic": {
+          "source": "CHATGPT_SCHEDULED_FORMAL_ANALYSIS",
+          "entry_mode": "AUTOMATIC_SCHEDULED_TASK"
+        },
+        "manual": {
+          "source": "CHATGPT_MANUAL_SCHEDULED_FORMAL_ANALYSIS",
+          "entry_mode": "MANUAL_SCHEDULED_TASK"
+        },
+        "manual_conversation": {
+          "source": "CHATGPT_MANUAL_FORMAL_ANALYSIS",
+          "entry_mode": "MANUAL_CONVERSATION"
+        }
+      },
+      "automatic_day_rule": "A_SHARE_TRADING_DAY"
     }
   ],
   "invariants": [
